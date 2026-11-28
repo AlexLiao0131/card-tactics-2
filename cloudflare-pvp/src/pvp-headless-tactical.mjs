@@ -761,10 +761,13 @@ export function tacticalDebugProjection(game,seat){
                return{...aim,tiles,actionableTiles:tiles};
              });
            })(),
-           skillCatalog:SkillDatabase.list(engine.effect.skillIds(unit)).map(skill=>({
-             ...officialSkillView(unit,skill,engine),category:skill.category,
-             usable:engine.unitRuntime.canUseSkill(unit,skill)
-           })),
+           skillCatalog:SkillDatabase.list(engine.effect.skillIds(unit)).map(skill=>{
+             const resolved=engine.unitRuntime.skillForUnit(unit,skill)||skill;
+             const changed=resolved.name!==skill.name||resolved.target!==skill.target||resolved.description!==skill.description||resolved._bloodMemory;
+             return {...officialSkillView(unit,skill,engine),category:skill.category,
+               usable:engine.unitRuntime.canUseSkill(unit,skill),
+               ...(changed?{inspection:SkillDatabase.inspect(resolved,{resourceRules:unit.character.resourceRules})}:{})};
+           }),
           // The same DeploymentEngine legality drives the offline and online
           // command menu. A capture option is absent until a real point is legal.
           shieldBoardOptions:ColinShieldMobilityEngine.hasShield(unit)&&!unit.shieldPassengerId
