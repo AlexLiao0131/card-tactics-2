@@ -426,7 +426,12 @@ export class PvpTacticalUI {
     const button=this.menuUI.button(label,callback,{disabled,inspectable:!!skill});
     if(skill){
       let official=skill;
-      try{official=SkillDatabase.get(skill.id)||skill;}catch{} // Inert unknown test/display ID
+      try{
+        const base=SkillDatabase.get(skill.id)||skill;
+        official=skill.variantId?SkillDatabase.resolveVariant(base,skill.variantId)||base:base;
+        const live=this.selectedUnit()?.skillCatalog?.find(entry=>entry.id===skill.id);
+        if(!skill.variantId&&live?.inspection)official={...official,_inspection:live.inspection};
+      }catch{} // Inert unknown test/display ID
       this.menuUI.registerSkill(button,official);
     }
     return button;
@@ -566,9 +571,9 @@ export class PvpTacticalUI {
     }
     for(const entry of unit.pickpocketOptions||[])this.add(
       `${entry.skillName} → ${entry.targetName}`,
-      direct('CAST_PICKPOCKET',{skillId:entry.skillId,targetId:entry.targetId}));
+      direct('CAST_PICKPOCKET',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
     for(const entry of unit.bloodShadowOptions||[])this.add(`${entry.skillName} → ${entry.targetName}`,
-      direct('CAST_BLOOD_SHADOW',{skillId:entry.skillId,targetId:entry.targetId}));
+      direct('CAST_BLOOD_SHADOW',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
     for(const skill of unit.bloodBurstSkills||[])
       this.add(skill.name,direct('CAST_BLOOD_BURST',{skillId:skill.id}),{skill});
     for(const skill of unit.areaFieldSkills||[])
@@ -581,11 +586,11 @@ export class PvpTacticalUI {
     for(const choice of unit.chargeOptions||[]){
       if(choice.target!=='ALLY')continue;
       this.add(choice.name,tile('CAST_CHARGE',{skillId:choice.skillId,
-        variantId:choice.variantId,chargeTarget:'ALLY'}));
+        variantId:choice.variantId,chargeTarget:'ALLY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
     }
     for(const entry of (unit.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='special'))
       this.add(`${entry.skillName} → ${entry.targetName}`,
-        tile('CAST_TRANSPORT',{skillId:entry.skillId,targetId:entry.targetId}));
+        tile('CAST_TRANSPORT',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
     for(const skill of unit.perceptionSkills||[])
       this.add(skill.name,tile('CAST_PERCEPTION',{skillId:skill.id}),{skill});
     for(const skill of unit.enchantedTerrainSkills||[])
@@ -684,7 +689,7 @@ export class PvpTacticalUI {
             targetId:choice.targetId,weaponSlot:choice.weaponSlot})){
             this.cancelTarget();this.update();
           }
-        },{skill:knownSkill(skillId)});
+        },{skill:SkillDatabase.resolveVariant(knownSkill(skillId),variantId)});
         button.dataset.enchantRecipient=String(target.id);
       }
     }
@@ -795,11 +800,11 @@ export class PvpTacticalUI {
       for(const entry of (actor.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='attack'))
         this.add(`${entry.skillName} → ${entry.targetName}`,
           ()=>this.targetAction('CAST_TRANSPORT',
-            {unitId:actor.id,skillId:entry.skillId,targetId:entry.targetId}));
+            {unitId:actor.id,skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
       for(const choice of actor.chargeOptions||[]){
         if(choice.target!=='ENEMY')continue;
         this.add(choice.name,()=>this.targetAction('CAST_CHARGE',
-          {unitId:actor.id,skillId:choice.skillId,variantId:choice.variantId,chargeTarget:'ENEMY'}));
+          {unitId:actor.id,skillId:choice.skillId,variantId:choice.variantId,chargeTarget:'ENEMY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
       }
       for(const skill of actor.mapSkills||[]){
         if(skill.category!=='ATTACK')continue;

@@ -41,11 +41,11 @@ export const RESOURCE_PROFILES=Object.freeze({
         blue:{name:'奧義・淨界斬',category:'SPECIAL',target:'TILE',targetType:'AOE',
           range:{min:1,max:4},shape:'FAN',radius:0,
           purifiedSlash:{length:4,powerMultiplier:2.0},support:false,
-          description:'【完整型態・淨化奧義】水晶共鳴將黑劍延伸為巨大藍白光刃，對前方扇形範圍敵軍作一次高威力空間斬擊；斬過的地格留下施放後兩個完整回合的空間扭曲，敵軍移入時可能偏移落點。施放後雙極回到中央，完整型態增益結束。'},
+          description:'向前方扇形斬擊敵軍。施放後雙極回到中央。'},
         purple:{name:'奧義・幽影連斬',hitCount:4,
-          description:'【高維污染解放】四段獨立判定的空間連續斬擊。持續施放可維持紫色滿值，但每回合失控風險會上升。'}},
+          description:'連續斬擊敵人。維持紫色滿值，逐回合提高失控風險。'}},
       shadow_step:{purple:{name:'幽影步・高維解放',
-        description:'【高維污染解放】維持空間位移能力；使用後延長紫色滿值期間的恢復停頓，並增加持續污染風險。'}}},
+        description:'瞬移至合法空地，結束本次行動。延長紫色滿值的恢復停頓並提高失控風險。'}}},
     magicResist:{affix:'MAGIC_RESIST',procChance:.3,damageMultiplier:.5}
   })
 });

@@ -927,13 +927,13 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     globalThis.CardTacticsRenderer?.clearSkillHoldPreview?.();
   }
   function showSkillInspection(button,skill,point){
-    const detail=SkillDatabase.inspect(skill);if(!detail)return;
+    const detail=skill._inspection||SkillDatabase.inspect(skill,{resourceRules:selected?.character?.resourceRules||{}});if(!detail)return;
     const title=document.createElement("strong");title.textContent=detail.title;
     title.style.cssText="display:block;color:#f3dba5;font-size:15px;margin-bottom:7px;";
     const body=document.createElement("div");body.textContent=detail.description;
-    body.style.cssText="font-size:13px;color:#e2e8ef;white-space:pre-wrap;";
+    body.style.cssText="font-size:13px;color:#f3dba5;white-space:pre-wrap;";
     const stats=document.createElement("small");stats.textContent=detail.mechanics.join(" ｜ ");
-    stats.style.cssText="display:block;margin-top:9px;color:#a9bdcf;font-size:11px;";
+    stats.style.cssText="display:block;margin-bottom:7px;color:#e2e8ef;font-size:11px;";
     // Skill hover/hold never calls a gameplay command or consumes a resource.
     // Native/Gemini use the official action controller; PvP uses only the
     // server-published public range, and does not claim target legality.
@@ -953,7 +953,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         preview.kind==='ALLY_TARGET'?' ｜ 藍色：可及範圍／綠色：合法友軍':
         ' ｜ 藍色：可及範圍／紅色：合法目標';
     }
-    skillInspector.replaceChildren(title,body,stats);skillInspector.hidden=false;
+    skillInspector.replaceChildren(title,stats,body);skillInspector.hidden=false;
     const rect=button.getBoundingClientRect();
     const x=Number(point?.x??rect.left+rect.width/2),y=Number(point?.y??rect.top);
     const width=skillInspector.getBoundingClientRect().width;

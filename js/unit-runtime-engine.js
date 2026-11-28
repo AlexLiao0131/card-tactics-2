@@ -345,10 +345,10 @@ export function createUnitRuntimeEngine(){
       const area={...skill,target:"TILE",targetType:"AOE",radius:2,attackClass:"RANGED",
         areaDamage:{mode:"MAGIC_POWER",relation:"ENEMY",hitRule:"AREA_CONTACT"},
         relationEffects:[{relation:"ALLY",type:"HEAL",amount:60}],
-        description:"【30魂・森靈盛放】消耗全部森靈之魂，指定射程1～5格地點，在菱形半徑2格內對敵軍造成自然魔法傷害，對友軍立即治療60 HP。含自身若位於範圍內；傷害和治療各結算一次，不會誤傷友軍。未滿魂維持單體自然魔彈。"};
+        description:"消耗全部森靈之魂，對範圍內敵軍造成自然魔法傷害。"};
       if(reactionCounter)return {...area,target:"ENEMY",targetType:"SINGLE",radius:undefined,
         areaDamage:undefined,relationEffects:undefined,_reactionCounter:true,
-        description:"【反擊形態】以自然魔彈直接反擊當前攻擊者。滿30魂時仍會依森靈之魂計算威力並消耗全部魂量；反擊只命中攻擊者，不展開範圍治療。"};
+        description:"反擊攻擊者，消耗全部森靈之魂，不展開範圍治療。"};
       return area;
     }
     if(reactionCounter&&source?.id==="ophi_forest_wrath")
