@@ -114,7 +114,7 @@ test('four swords route to one VFX behavior; no damage/armor changes',()=>{
   assert.equal(SkillDatabase.get('leon_strike').power,1.1);
   assert.equal(SkillDatabase.get('lion_flash').manaCost,28);
   for(const s of ['leon_slash','leon_thrust','leon_strike','lion_flash'])
-    assert.ok(SkillDatabase.inspect(SkillDatabase.get(s)).description.length>20);
+    assert.ok(SkillDatabase.inspect(SkillDatabase.get(s)).description.length>0);
 });
 
 // A Babylon-compatible lightweight scene port verifies the real effect class

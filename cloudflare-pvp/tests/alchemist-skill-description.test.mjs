@@ -12,11 +12,11 @@ test('quality includes the inherent element and does not list a second material'
  const s={id:'temporary-alchemy-test',name:'火焰爆炸',category:'MAGIC',alchemyCast:{mode:'BASIC'},
    materialCost:{kind:'MINERAL',quality:'HIGH',affinity:'FIRE',amount:1},target:'TILE'};
  const d=SkillDatabase.inspect(s);
- assert.ok(d.mechanics.includes('消耗 高品質・FIRE礦質 ×1'));
+ assert.ok(d.mechanics.includes('消耗 高品質・火礦質 ×1'));
  assert.ok(!d.mechanics.includes('＋'));
 });
 test('terrain transmutation describes only the 3/3 rune',()=>{
  const s={id:'temporary-terrain-test',name:'萬象煉成',category:'MAGIC',alchemyCast:{mode:'TERRAIN'},target:'TILE'};
  const d=SkillDatabase.inspect(s);
- assert.ok(d.mechanics.includes('消耗 煉成紋路 3/3'));
+ assert.ok(d.mechanics.includes('消耗 全部煉成紋路（3/3）'));
 });

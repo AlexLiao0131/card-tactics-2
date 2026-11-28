@@ -109,14 +109,14 @@ test('poison, internal bleed, and non-explicit magic damage are NOT globally nul
 });
 test('elemental effect previews report their real mechanic, not just a material recipe',()=>{
  for(const [id,form,expected] of [
-  ['alchemy_hard_shell_potion','HIGH_THUNDER','外部元素防護 THUNDER'],
-  ['alchemy_power_potion','HIGH_WATER','水上行走'],
-  ['alchemy_hard_shell_potion','HIGH_DARK','擋下一次負面狀態'],
-  ['alchemy_healing_potion','HIGH_WATER','解除指定狀態：燃燒']
+  ['alchemy_hard_shell_potion','HIGH_THUNDER','免疫雷元素的外部傷害'],
+  ['alchemy_power_potion','HIGH_WATER','可在水面行走'],
+  ['alchemy_hard_shell_potion','HIGH_DARK','抵消 1 次負面狀態'],
+  ['alchemy_healing_potion','HIGH_WATER','解除燃燒']
  ]){
   const s=SkillDatabase.resolveVariant(id,form);
   const inspection=SkillDatabase.inspect(s);
-  assert.ok(inspection.mechanics.join(' ').includes(expected),`${s.name} missing ${expected}: ${inspection.mechanics}`);
+  assert.ok(inspection.description.includes(expected),`${s.name} missing ${expected}: ${inspection.mechanics}`);
  }
 });
 test('both actual browser lightning paths carry THUNDER tag; boiling is unchanged',()=>{

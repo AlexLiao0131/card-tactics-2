@@ -66,8 +66,8 @@ test('underwater potion grants breathing, not water walking or absolute immunity
 });
 test('underwater expiration and dispel remove breathing; preview shows real rules',()=>{
  const u=unit();effect.apply({source:u,target:u,effect:breath.effects[0]});
- assert.match(SkillDatabase.inspect(swift).mechanics.join('|'),/移動力 \+2/);
- assert.match(SkillDatabase.inspect(breath).mechanics.join('|'),/水下呼吸/);
+ assert.match(SkillDatabase.inspect(swift).description,/移動力 \+2/);
+ assert.match(SkillDatabase.inspect(breath).description,/水下呼吸/);
  effect.tick(u);effect.tick(u);assert.equal(WaterInteractionEngine.activeWaterRules(u).breathing,true);
  effect.tick(u);assert.equal(WaterInteractionEngine.activeWaterRules(u).breathing,false);
 });
