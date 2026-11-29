@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {RESOURCE_PROFILES,resourceAppearance} from '../../js/resource-profile-database.js';
 const src=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
 const context=(extras={})=>{const c={...extras};c.globalThis=c;return c;};
 const load=(name,sandbox)=>{
@@ -11,8 +12,6 @@ const load=(name,sandbox)=>{
   return vm.runInNewContext(script,sandbox,{filename:name});
 };
 function fixture(){
-  const profiles=context({});vm.runInNewContext(src('resource-profile-database.js').replace('export const RESOURCE_PROFILES=', 'globalThis.RESOURCE_PROFILES='),profiles);
-  const RESOURCE_PROFILES=profiles.RESOURCE_PROFILES;
   // Use ResourceEngine's existing scalar contract, not a second Ferality
   // store. The small in-memory adapter models only calls made by this fixture.
   const rules=u=>Object.fromEntries(Object.entries(u.character?.resourceRules||{})
@@ -49,7 +48,7 @@ function fixture(){
     attributes:{str:20,agi:20,int:9,wil:11,vit:12,luk:20},combat:{hp:200,atk:50,def:20,mdef:20},passives:[]},
     mana:100,maxMana:100,resources:{},hp:200,acted:false,waited:false};
   const db={get:id=>Object.values(skills).find(s=>s.id===id),passiveList:()=>[],list:ids=>ids.map(id=>db.get(id)).filter(Boolean)};
-  const sandbox=context({ResourceEngine:resource,ColinShieldMobilityEngine:{shieldOccupied:()=>false},
+  const sandbox=context({resourceAppearance,ResourceEngine:resource,ColinShieldMobilityEngine:{shieldOccupied:()=>false},
     UnitTraitEngine:trait,SkillDatabase:db,EffectEngine:{syncModifiers:()=>{},breakStealth:()=>{}},
     BATTLE_RULES:{combatParams:{agiSpeedStep:0}},BattleEngine:{actionSpeed:()=>0}});
   load('unit-runtime-engine.js',sandbox);

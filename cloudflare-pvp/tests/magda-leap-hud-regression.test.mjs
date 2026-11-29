@@ -100,15 +100,16 @@ test('Babylon FIGURE LEAP midair rises above terrain and does not apply ground w
   assert.equal(entry.facingMarker.root.position.y,0);
   renderer.applyWalk(entry,unit,event,1,{});assert(Math.abs(entry.root.position.y)<.00001);
 });
-test('憤怒紅條、其他角色顏色保留、未知資源不再默認紫色',()=>{
-  const hud=source('css/unit-hud.css');
-  assert.match(hud,/data-resource="rage"\] \.unit-hud-fill\{background:#c53838\}/);
-  assert.match(hud,/\.unit-hud-resource \.unit-hud-fill\{background:#8b98a7\}/);
-  for(const kind of ['faith','blood','forestSoul','humidity','duality'])
-    assert(hud.includes(`data-resource="${kind}"`),`missing ${kind}`);
-  const card=source('css/hero-card.css');
-  assert(card.includes('.hero-card__resource[data-resource="rage"],.hero-info-resource[data-resource="rage"] span{color:#c53838}'));
-  assert(card.includes('color: #aeb8c4; font-weight: 850;'),'unknown card resources must default to neutral');
-  for(const kind of ['faith','blood','sanity','humidity','forestSoul','holyPower'])
-    assert(card.includes(`data-resource="${kind}"`),`missing card color ${kind}`);
+test('憤怒紅條、Sanity 紫條與其他資源共用正式色盤',async()=>{
+  const {resourceAppearance}=await import('../../js/resource-profile-database.js');
+  for(const [key,color] of Object.entries({rage:'#C53838',sanity:'#8D5BD6',faith:'#E4B448',blood:'#C32D48',forestSoul:'#38AD78',humidity:'#14B8E6',duality:'#8429C8',reputation:'#EC4899',astralPower:'#8A9CDB',holyPower:'#F4CE63',soulStone:'#9A6CE8',ferality:'#D97726'}))
+    assert.equal(resourceAppearance(key).color,color);
+  assert.equal(resourceAppearance('UNKNOWN').color,'#8B98A7');
+  assert.equal(resourceAppearance('UNKNOWN').cardColor,'#AEB8C4');
+  assert.equal(resourceAppearance('duality').trackColor,'#2459DF');
+  assert.equal(resourceAppearance('faith').cardColor,'#B78318');
+  assert.match(source('css/unit-hud.css'),/background:var\(--resource-color,#8b98a7\)/);
+  assert.match(source('css/hero-card.css'),/color:var\(--resource-card-color,#aeb8c4\)/);
+  assert(source('js/unit-hud-overlay.js').includes('resourceAppearance(id)'));
+  assert(source('js/card-hand-ui.js').includes('resourceAppearance(resource.id).cardColor'));
 });

@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resourceAppearance,RESOURCE_PROFILES} from '../../js/resource-profile-database.js';
+import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
+import {UnitHudOverlay} from '../../js/unit-hud-overlay.js';
+import {heroCardFace} from '../../js/card-hand-ui.js';
+import '../../js/skill-database.js';
+const unit=(key)=>({id:'u',alive:true,team:'P',name:'測試',character:{id:'test',resourceRules:{mana:true,[key]:{label:key,max:100,initial:75}},attributes:{int:10,wil:10}},resources:{},hp:100,maxHp:100});
+test('Sanity color survives live shared runtime snapshot, without writing presentation metadata into gameplay state',()=>{
+  const u=unit('sanity');UnitRuntimeEngine.syncResources(u,{initialize:true});
+  const before=JSON.stringify(u.resources);
+  assert.equal(UnitRuntimeEngine.resourceSnapshot(u).sanity.color,'#8D5BD6');
+  assert.equal(JSON.stringify(u.resources),before);
+  UnitRuntimeEngine.changeResource(u,'sanity',-25);
+  assert.equal(UnitRuntimeEngine.resourceSnapshot(u).sanity.value,50);
+  assert.equal(UnitRuntimeEngine.resourceSnapshot(u).sanity.color,'#8D5BD6');
+});
+function element(){return {dataset:{},children:[],style:{setProperty(k,v){this[k]=v}},classList:{toggle(){}},replaceChildren(){this.children=[]},append(...nodes){this.children.push(...nodes)},appendChild(n){this.children.push(n)},setAttribute(){},removeAttribute(){}};}
+test('actual HUD update uses canonical color even for legacy PvP payload without color; unknown stays neutral',()=>{
+  const prior=globalThis.document;globalThis.document={createElement:element,baseURI:'https://example.test/'};
+  try{
+    const hud=Object.fromEntries(['name','hp','fill','manaRow','manaTrack','mana','manaFill','resourceBox','equipment','statuses','statusSection','node','image','fallback'].map(k=>[k,element()]));
+    const u={id:'legacy',team:'E',name:'測試',hp:100,maxHp:100,resources:{sanity:{value:75,max:100,label:'Sanity'},rage:{value:20,max:100,color:'#8D5BD6'},unknown:{value:10,max:100},reputation:{value:10,max:100},duality:{value:50,max:100}}};
+    UnitHudOverlay.prototype.updateContent.call({},hud,u);
+    const byKey=Object.fromEntries(hud.resourceBox.children.map(n=>[n.dataset.resource,n]));
+    for(const key of Object.keys(u.resources))assert.equal(byKey[key].style['--resource-color'],resourceAppearance(key).color);
+    assert.equal(byKey.sanity.style['--resource-color'],'#8D5BD6');
+    assert.equal(byKey.rage.style['--resource-color'],'#C53838');
+    assert.equal(byKey.duality.style['--resource-track-color'],'#2459DF');
+    assert.equal(byKey.reputation.children[1].children[0].style.boxShadow,'0 0 7px #EC4899');
+  }finally{globalThis.document=prior;}
+});
+test('actual hero card and detail resolve same color as HUD while retaining faith card contrast',()=>{
+  const old=globalThis.CHARACTERS;globalThis.CHARACTERS={test:{id:'test',name:'測試',combat:{hp:100},skills:[],passives:[],resourceRules:{sanity:{label:'Sanity',max:100,initial:100},faith:{label:'信仰',max:100,initial:50}}}};
+  try{
+    const card={id:'test_card',characterId:'test',name:'測試',type:'CHARACTER',unitType:'HERO',cost:1};
+    for(const html of [heroCardFace(card,{variant:'preview'}),globalThis.CardTacticsHeroCard.detail(card)]){
+      assert.match(html,/data-resource="sanity" style="--resource-card-color:#8D5BD6"/);
+      assert.match(html,/data-resource="faith" style="--resource-card-color:#B78318"/);
+    }
+  }finally{globalThis.CHARACTERS=old;}
+});
