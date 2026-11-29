@@ -1,3 +1,4 @@
+import {resourceAppearance} from "./resource-profile-database.js";
 import {ResourceEngine} from "./resource-engine.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 import {UnitTraitEngine} from "./unit-trait-engine.js";
@@ -243,8 +244,8 @@ export function createUnitRuntimeEngine(){
   }
   function resourceSnapshot(unit){
     syncResources(unit);UnitTraitEngine.initialize(unit);
-    return Object.fromEntries(Object.entries(ResourceEngine.snapshot(unit)).map(([key,state])=>[key,{...state,label:key==="duality"?(state.value===0?"雙極・水晶共鳴":state.value===100?"雙極・高維污染":"雙極"):(state.label||key.toUpperCase()),
-      ...(key==="blood"?{awakened:unit._bloodAwakened===true}:key==="forestSoul"?{color:"#38ad78",resonance:forestSoulFull(unit)}:key==="astralPower"?{color:"#8a9cdb"}:key==="rage"?{color:"#c53838"}:key==="reputation"?{color:ResourceEngine.RESOURCE_PROFILES.reputation.color}:key==="ferality"?{color:feralityProfile(unit).color,berserk:unit?.controlOverride?.behavior==="PREDATOR"}:key===UnitTraitEngine.resourceKey(unit)?{berserk:UnitTraitEngine.status(unit)?.berserk===true}:{})}]));
+    return Object.fromEntries(Object.entries(ResourceEngine.snapshot(unit)).map(([key,state])=>[key,{...state,color:resourceAppearance(key).color,label:key==="duality"?(state.value===0?"雙極・水晶共鳴":state.value===100?"雙極・高維污染":"雙極"):(state.label||key.toUpperCase()),
+      ...(key==="blood"?{awakened:unit._bloodAwakened===true}:key==="forestSoul"?{resonance:forestSoulFull(unit)}:key==="ferality"?{berserk:unit?.controlOverride?.behavior==="PREDATOR"}:key===UnitTraitEngine.resourceKey(unit)?{berserk:UnitTraitEngine.status(unit)?.berserk===true}:{})}]));
   }
   function resourceCosts(skill){
     const out={};

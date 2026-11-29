@@ -1,3 +1,4 @@
+import {resourceAppearance} from "./resource-profile-database.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
 import {visualManagerFor} from "./vfx-manager.js";
 
@@ -308,6 +309,9 @@ export class UnitHudOverlay{
       const wrap=createElement("div","unit-hud-resource"),label=createElement("div","unit-hud-mana-row"),track=createElement("div","unit-hud-track unit-hud-mana-track"),fill=createElement("i","unit-hud-fill unit-hud-mana-fill");
       label.textContent=`${resource?.label||id.toUpperCase()} ${Math.round(value)}/${Math.round(max)}`;
       wrap.dataset.resource=id;
+      const appearance=resourceAppearance(id);
+      wrap.style.setProperty("--resource-color",appearance.color);
+      if(appearance.trackColor)wrap.style.setProperty("--resource-track-color",appearance.trackColor);
       if(id==="ferality"){
         const berserk=resource?.berserk===true;
         label.textContent=berserk?`獸化程度｜野性暴走`:
@@ -354,13 +358,7 @@ export class UnitHudOverlay{
         }
         wrap.append(label,orbs);
       }else{
-        if(id==="reputation"){
-          // This gauge is HOT PINK, not the shared MP/polarity purple default.
-          const hotPink=String(resource?.color||"#EC4899");
-          fill.style.setProperty("background",hotPink,"important");
-          fill.style.setProperty("background-image","none","important");
-          fill.style.setProperty("box-shadow",`0 0 7px ${hotPink}`,"important");
-        }
+        if(appearance.glow)fill.style.boxShadow=`0 0 7px ${appearance.color}`;
         fill.style.width=`${Math.round(clamp01(value/max)*10000)/100}%`;
         track.appendChild(fill);wrap.append(label,track);
       }

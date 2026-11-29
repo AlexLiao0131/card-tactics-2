@@ -1,3 +1,4 @@
+import {resourceAppearance} from "./resource-profile-database.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function visual(obj,keys){if(!obj)return null;for(const key of keys){let cur=obj;for(const p of key.split(".")){cur=cur?.[p];if(cur==null)break}if(typeof cur==="string"&&cur)return cur}return null}
 function cardArt(card){return visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])}
@@ -73,9 +74,9 @@ function heroDetailedInformation(card,{unit=null}={}){
   const skills=ids.map(id=>{try{return globalThis.SkillDatabase?.get?.(id)||{id,name:id}}catch(_error){return{id,name:id}}});
   const skillList=skills.map(s=>`<li class="hero-info-skill"><details><summary>${esc(s.name||s.id)}<span>${esc(globalThis.SkillDatabase.inspect(s)?.category||"技能")}</span></summary>${skillExplanation(s,{resourceRules:c.resourceRules||{}})}</details></li>`).join("");
   const resourceRules=heroExtraResources(c);
-  const resourceBasics=resourceRules.map(rule=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(rule.id)}"><span>${esc(rule.label)}</span><strong>${esc(rule.initial)}/${esc(rule.max)}</strong></div>`).join("");
+  const resourceBasics=resourceRules.map(rule=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(rule.id)}" style="--resource-card-color:${resourceAppearance(rule.id).cardColor}"><span>${esc(rule.label)}</span><strong>${esc(rule.initial)}/${esc(rule.max)}</strong></div>`).join("");
   const resourceGuides=resourceRules.map(rule=>`<li><strong>${esc(rule.label)}</strong><small>${esc(rule.description)}</small></li>`).join("");
-  const resources=unit?Object.entries(unit.resources||{}).map(([key,resource])=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(key)}"><span>${esc(resource.label||key.toUpperCase())}</span><strong>${esc(resource.value??0)}/${esc(resource.max??0)}</strong></div>`).join(""):"";
+  const resources=unit?Object.entries(unit.resources||{}).map(([key,resource])=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(key)}" style="--resource-card-color:${resourceAppearance(key).cardColor}"><span>${esc(resource.label||key.toUpperCase())}</span><strong>${esc(resource.value??0)}/${esc(resource.max??0)}</strong></div>`).join(""):"";
   const liveInfo=unit?`<h4>戰場即時狀態</h4><div class="hero-info-value-list"><div class="hero-info-value"><span>目前 HP</span><strong>${esc(unit.hp)}/${esc(combat.hp??unit.hp)}</strong></div><div class="hero-info-value"><span>目前 MP</span><strong>${esc(unit.mana??0)}/${esc(unit.maxMana??0)}</strong></div>${resources}</div><p class="hero-info-action">${esc(unit.acted?(unit.waited?"已待機":"已完成主動行動"):unit.moved?"已移動／尚可行動":"尚未行動")}｜位置（${esc(unit.x)}, ${esc(unit.y)}）</p>`:"";
   const cost=card.cost==null?"":`<div class="hero-info-value"><span>水晶</span><strong>${esc(card.cost)}</strong></div>`;
   const introduction=c.lore?.introduction||c.lore?.summary||c.lore?.notes||m.introduction;
@@ -120,7 +121,7 @@ export function heroCardFace(card,{variant="hand"}={}){
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
   const icon=heroRoleIcon(model.character?.archetype);
-  const resourceLine=model.extraResources.map(resource=>`<span class="hero-card__resource" data-resource="${esc(resource.id)}" title="${esc(resource.label)} 初始值">${esc(resource.label)} ${esc(resource.initial)}/${esc(resource.max)}</span>`).join("");
+  const resourceLine=model.extraResources.map(resource=>`<span class="hero-card__resource" data-resource="${esc(resource.id)}" style="--resource-card-color:${resourceAppearance(resource.id).cardColor}" title="${esc(resource.label)} 初始值">${esc(resource.label)} ${esc(resource.initial)}/${esc(resource.max)}</span>`).join("");
   return `<span class="hero-card hero-card--${esc(variant)}${resourceLine?" hero-card--has-resources":""}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶，HP ${esc(model.hp)}，MP ${esc(model.mp)}">
     <span class="hero-card__background" aria-hidden="true"></span>
     <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span><img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}"></span>
