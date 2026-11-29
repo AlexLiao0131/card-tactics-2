@@ -32,7 +32,12 @@ class CardArtTests(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         base = Path(cls.tmp.name)
         cls.src = base/'original'; cls.src.mkdir()
-        for path in ['js/visual-database.js','js/card-hand-ui.js','css/hero-card.css','css/unit-hud.css']:
+        # Mirror the real runtime module tree, including transitive relative imports.
+        # This package scope is test-only; it covers both original and staged sites.
+        (base/'package.json').write_text('{"type":"module"}\n', encoding='utf-8')
+        shutil.copytree(ROOT/'js', cls.src/'js')
+        shutil.copytree(ROOT/'shared', cls.src/'shared')
+        for path in ['css/hero-card.css','css/unit-hud.css']:
             (cls.src/path).parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(ROOT/path,cls.src/path)
         fixture(cls.src/ART/'viola.PNG', 1, (540, 810))
@@ -78,10 +83,10 @@ class CardArtTests(unittest.TestCase):
     def test_manifest_runtime_and_fallback(self):
         code=r'''
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 const [site,source]=process.argv.slice(1);
 const events={};globalThis.document={baseURI:'https://example.test/card-tactics-2/index.html',addEventListener:(name,fn)=>events[name]=fn};
-const load=async file=>import('data:text/javascript;base64,'+Buffer.from(await readFile(file)).toString('base64'));
+const load=file=>import(pathToFileURL(file).href);
 const {VisualDatabase:v}=await load(site+'/js/visual-database.js');
 const base='assets/images/cards/heroes/';
 const hud=v.characterHudPortrait('viola'),card=v.artworkUrl(base+'viola.png','card'),preview=v.artworkUrl(base+'viola.png','preview');
