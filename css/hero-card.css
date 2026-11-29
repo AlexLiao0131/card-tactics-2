@@ -374,11 +374,5 @@
 .hero-info-help,.hero-info-action { color: #d7c9b0; font-size: 12px; line-height: 1.5; }
 .hero-info-content { touch-action: pan-y; }
 
-/* One resource semantic palette, not one purple default for all heroes. */
-.hero-card__resource[data-resource="faith"],.hero-info-resource[data-resource="faith"] span{color:#b78318}
-.hero-card__resource[data-resource="blood"],.hero-info-resource[data-resource="blood"] span{color:#c32d48}
-.hero-card__resource[data-resource="rage"],.hero-info-resource[data-resource="rage"] span{color:#c53838}
-.hero-card__resource[data-resource="sanity"],.hero-info-resource[data-resource="sanity"] span{color:#8d5bd6}
-.hero-card__resource[data-resource="humidity"],.hero-info-resource[data-resource="humidity"] span{color:#14b8e6}
-.hero-card__resource[data-resource="forestSoul"],.hero-info-resource[data-resource="forestSoul"] span{color:#38ad78}
-.hero-card__resource[data-resource="holyPower"],.hero-info-resource[data-resource="holyPower"] span{color:#f4ce63}
+/* Resource labels share the palette from resource-profile-database.js. */
+.hero-card__resource,.hero-info-resource span{color:var(--resource-card-color,#aeb8c4)}
