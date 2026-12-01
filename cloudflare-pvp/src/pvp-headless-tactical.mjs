@@ -4,7 +4,7 @@ import {UnitTraitEngine} from '../../js/unit-trait-engine.js';
 import {BattlefieldFieldEngine} from '../../js/battlefield-field-engine.js';
 import {BattleRoundRuleEngine} from '../../js/battle-round-rule-engine.js';
 import {NeutralActorEngine} from '../../js/neutral-actor-engine.js';
-import {MonsterDatabase,EncounterEngine} from '../../js/monster-database.js';
+import {MonsterDatabase} from '../../js/monster-database.js';
 import {chooseAutonomousBattleReaction} from '../../js/battle-reaction-decision-engine.js';
 /**
  * Headless battle command integration under development. NOT DEPLOYED.
@@ -112,19 +112,6 @@ function serverCallbacks(game,engine){
     if(logs.length>160)logs.splice(0,logs.length-160);
   };
   const stageEvent=event=>{
-    if(event?.type==='ROUND_START'||event?.type==='ENTER_TILE')
-      engine.unitRuntime.syncForestSouls(game.battlefield.map,game.units,event?.round??game.round);
-    if(event?.type==='ENTER_TILE'&&event.unitId){
-      const entered=game.units.find(u=>u.id===event.unitId);
-      if(entered?.alive){
-        BattlefieldFieldEngine.handleEntry({map:game.battlefield.map,units:game.units,round:game.round},entered,{
-          random:engine.random,log:msg=>pushLog(msg,'BATTLE')});
-        event={...event,x:entered.x,y:entered.y,z:entered.z};
-      }
-      const carrier=entered;
-      if(carrier?.shieldPassengerId)ColinShieldMobilityEngine.syncPassenger(game.units,carrier,{movement:true});
-      if(ColinShieldMobilityEngine.shieldOccupied(carrier))engine.effect.removeEffectById(carrier,"FULL_SHIELD_DEFENSE");
-    }
     if(!eventTypes.has(event?.type))fail('CANONICAL_STAGE_EVENT_UNSUPPORTED');
     // Script spawns follow tactical-game.spawnFromScript one-to-one, but the
     // resulting unit is persisted in the authoritative room rather than a
@@ -167,8 +154,24 @@ function serverCallbacks(game,engine){
       pushLog(`${character.name} 出現在 (${action.x},${action.y})。`);
       return unit;
     };
-    StageEngine.run(game.stageState,event,{units:game.units,
-      log:pushLog,spawn:spawned,onObjectiveChanged:()=>{}});
+    StageEngine.runBattleEvent(game.stageState,event,{
+      map:game.battlefield.map,units:game.units,round:game.round,random:engine.random,
+      unitRuntime:engine.unitRuntime,effectEngine:engine.effect,
+      fieldEngine:BattlefieldFieldEngine,shieldEngine:ColinShieldMobilityEngine,
+      createEncounterUnit:(id,team,characterId,x,y)=>{
+        const created=engine.unitRuntime.create({id,team,characterId,x,y,map:game.battlefield.map,cores:game.battlefield.cores});
+        if(!created)return null;
+        const {_runtimeMap,...unit}=created;
+        return unit;
+      },
+      onEncounterSpawn:unit=>{
+        engine.unitRuntime.syncLiveRoster(game.units);
+        engine.effect.syncConditionalPassives([unit],game.environmentState);
+        if(game.fieldState?.smokeFields?.length)
+          createCanonicalAreaFields(game,engine,{pushLog,handleDefeated}).syncSmokeCover(unit);
+      },
+      log:pushLog,spawn:spawned,onObjectiveChanged:()=>{}
+    });
   };
   const death=DeathLifecycleEngine.create({stageEvent,pushLog,units:()=>game.units,
     cardStateFor:unit=>game.perceptionState?.session?.defeatCards?.[(unit.controlOverride?.originalTeam||unit.team)==='P'?0:1]||
@@ -214,23 +217,8 @@ export function beginCanonicalPlayerCardPhase(game){
   game.stageState??=StageEngine.create(stage.scriptId,{victory:stage.victory,defeat:stage.defeat});
   return withCanonicalEngines(game,engine=>{
     const hooks=serverCallbacks(game,engine);
-    // One authoritative ecological setup, matching BattleSetupEngine's
-    // EncounterEngine.spawnInitial in the local game. Do NOT persist the
-    // EncounterEngine runtime closure into the Durable Object state.
-    // Initial marine monsters require a complete legal four-cell water patch.
-    const ecology=EncounterEngine.create(stage.encounters||[],{
-      map:game.battlefield.map,units:game.units});
-    EncounterEngine.spawnInitial(ecology,{
-      map:game.battlefield.map,units:game.units,
-      createUnit:(id,team,characterId,x,y)=>{
-        const created=engine.unitRuntime.create({id,team,characterId,x,y,
-          map:game.battlefield.map});
-        if(!created)return null;
-        const {_runtimeMap,...persistent}=created;
-        return persistent;
-      },
-      pushLog:hooks.pushLog
-    });
+    // BattleSetupEngine already created and fired the initial encounter state.
+    // BEGIN_BATTLE only starts the round; it must never recreate ecology.
     engine.unitRuntime.syncLiveRoster(game.units);
     hooks.stageEvent({type:'ROUND_START',round:game.round,team:OWNER[0]});
     CardPhaseEngine.begin(game.cards[0]);

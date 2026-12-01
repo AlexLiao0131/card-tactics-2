@@ -32,8 +32,9 @@ import '../../js/effect-engine.js';
 import '../../js/burial-engine.js';
 import '../../js/tactical-engine.js';
 import '../../js/vertical-mobility-engine.js';
-import '../../js/unit-runtime-engine.js';
+import {createUnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import '../../js/stage-engine.js';
+import '../../js/monster-database.js';
 import { BattleSetupEngine } from '../../js/battle-setup-engine.js';
 import { StageDatabase } from '../../js/stage-database.js';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
@@ -61,7 +62,7 @@ export function initializeCanonicalWorld({seed,mapSize,decks}) {
   const rng={value:seed>>>0};
   const setup=BattleSetupEngine.create({stageId:PVP_STAGE_ID,
     battleSetup:{seed,mapSize,deck:decks[0],enemyDeck:decks[1]},
-    TEAM:{PLAYER:'P',ENEMY:'E'},random:nextRandom(rng)});
+    TEAM:{PLAYER:'P',ENEMY:'E'},random:nextRandom(rng),unitRuntime:createUnitRuntimeEngine()});
   if(setup?.stage?.generatedBattlefield?.validation!=='PASS' ||
       setup?.map?.tiles?.length!==sizes[mapSize].width*sizes[mapSize].height ||
       setup?.cores?.length!==2 || !Array.isArray(setup.stage.deploymentPoints) ||
@@ -76,7 +77,7 @@ export function initializeCanonicalWorld({seed,mapSize,decks}) {
     map,cores,deploymentPoints:fullStage.deploymentPoints,
     meta:fullStage.generatedBattlefield};
   const world={battlefield,stage:fullStage,stageState,environmentState,
-    units:setup.units||[]};
+    units:(setup.units||[]).map(({_runtimeMap,...unit})=>unit)};
   structuredClone(world); // No nonserializable values may enter the Durable Object.
   return world;
 }

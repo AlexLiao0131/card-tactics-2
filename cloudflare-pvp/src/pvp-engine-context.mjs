@@ -30,7 +30,13 @@ export function withCanonicalEngines(state, execute) {
   const engine={
     // Official cost is charged to the acting mirror unit, then the shared
     // perception engine transfers precisely that expenditure to its real twin.
-    unitRuntime:{...officialRuntime,consumeSkill(...args){
+    unitRuntime:{...officialRuntime,
+      syncLiveRoster(units=state.units){return officialRuntime.syncLiveRoster(units,state.battlefield?.map);},
+      reconcileCompanions(units=state.units){
+        officialRuntime.syncLiveRoster(units,state.battlefield?.map);
+        return officialRuntime.reconcileCompanions(units);
+      },
+      consumeSkill(...args){
       const spent=officialRuntime.consumeSkill(...args);
       if(spent&&state.perceptionState?.session?.active)
         createCanonicalPerception(state,engine).charge(args[0],spent);
@@ -48,6 +54,9 @@ export function withCanonicalEngines(state, execute) {
     globalThis.EffectEngine=engine.effect;
     globalThis.UnitRuntimeEngine=engine.unitRuntime;
     globalThis.BattleResolution=engine.battleResolution;
+    // Reattach each restored unit to THIS room's current map on every command
+    // and projection; mirror-world switch callbacks rebind via syncLiveRoster.
+    if(Array.isArray(state.units))engine.unitRuntime.syncLiveRoster(state.units);
     // Do NOT use an async callback here: globals are restored on return.
     const result=RewardEngine.withMatchRewards(state,()=>execute({...engine,random}));
     if(result&&typeof result.then==='function')throw new PvpCommandError('ASYNCHRONOUS_GAME_CORE_FORBIDDEN');
