@@ -1,0 +1,164 @@
+{
+  "base_commit": "dea7c8a3966f69c97d210f84026c0e1df1a796b0",
+  "status": "CANDIDATE_NOT_DEPLOYABLE",
+  "node": "22.16.0",
+  "baseline": {
+    "tests": 1161,
+    "pass": 896,
+    "fail": 265
+  },
+  "candidate": {
+    "tests": 1182,
+    "pass": 1071,
+    "fail": 111,
+    "cancelled": 0,
+    "skipped": 0,
+    "todo": 0
+  },
+  "targeted": {
+    "tests": 30,
+    "pass": 30
+  },
+  "files": [
+    {
+      "path": "js/battle-setup-engine.js",
+      "base_blob_sha": "d4d0ff9f4d26800b6e392f7fb3e6d311bc8015b2",
+      "candidate_blob_sha": "9277932c23c6a70a30ff8fa571c09f977f77b4b7"
+    },
+    {
+      "path": "js/monster-database.js",
+      "base_blob_sha": "88b3ccdbebaee5032d749051693050c8cce8f2fc",
+      "candidate_blob_sha": "2918bbd5ef543a51b5b27aa33c3529e9dfa63cc9"
+    },
+    {
+      "path": "js/stage-engine.js",
+      "base_blob_sha": "a7537113667182717a12093085f79f88d402b6b3",
+      "candidate_blob_sha": "2a902cca26457fd4091f9f3e251964ee791ed2cc"
+    },
+    {
+      "path": "js/tactical-game.js",
+      "base_blob_sha": "31560a8e4c428ecde43ed87504147434a7c6a12b",
+      "candidate_blob_sha": "43235f338d943ff3e565a4670aa7626255948aa5"
+    },
+    {
+      "path": "js/unit-runtime-engine.js",
+      "base_blob_sha": "246cff06dd691cfda6d5f964449153351cc877a6",
+      "candidate_blob_sha": "51f1a9714de3d8d5dcbb78b1d5b302e52503b0e6"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-canonical-setup.mjs",
+      "base_blob_sha": "f61ea44d786298b793b899896c1d046408a61249",
+      "candidate_blob_sha": "19b0b01c3996a8ca77648a153ebe647d4cc22c1e"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-engine-context.mjs",
+      "base_blob_sha": "48ac5e36fa30d696a6b94bd63b3898b2ec9693a1",
+      "candidate_blob_sha": "a45240be406be3c7780a646edbaa6470458345d2"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-tactical.mjs",
+      "base_blob_sha": "edf94dbd392b00fca0c2554ed337f2ebd9215ef8",
+      "candidate_blob_sha": "8da01788523697c54f3a2fe9785b2d6edddc7815"
+    },
+    {
+      "path": "cloudflare-pvp/tests/alchemist-explosion-environment.test.mjs",
+      "base_blob_sha": "3cead9d7bfc5902f4b4fb195f761ab257b278df5",
+      "candidate_blob_sha": "78fc0dae30e0424fdeab811fc994c81604c0310d"
+    },
+    {
+      "path": "cloudflare-pvp/tests/avreshi-astral-engagement-integration.test.mjs",
+      "base_blob_sha": "b37df4309f0be058d8723ef65a3dcfd7500b2f66",
+      "candidate_blob_sha": "2b4804e139256b48f3ae5b4d9d10cad04179d97e"
+    },
+    {
+      "path": "cloudflare-pvp/tests/avreshi-swipe-bloodburst-action-runtime.test.mjs",
+      "base_blob_sha": "d162cead5ea23c3a6739727a3cfc358f2ede6b88",
+      "candidate_blob_sha": "9f3a157ee98a27a1d82e777f18b91105d0cb98a8"
+    },
+    {
+      "path": "cloudflare-pvp/tests/cat-ferality-regression.test.mjs",
+      "base_blob_sha": "b0f92017894f0e638b61e243d09d494d54b44c40",
+      "candidate_blob_sha": "598bdcdd41eedbdbcd2ab28782170ea17995a0bf"
+    },
+    {
+      "path": "cloudflare-pvp/tests/deck-intake.test.mjs",
+      "base_blob_sha": "9aa90a35fb5b1e19883ebbd0041e6a0973db30a5",
+      "candidate_blob_sha": "187050cd44dc719b26286a96953327089c1b6643"
+    },
+    {
+      "path": "cloudflare-pvp/tests/livia-duality-wiring.test.mjs",
+      "base_blob_sha": "63a6f162b8ba04a9b0ef8bc114ea182afdea34b0",
+      "candidate_blob_sha": "10d6fb2d85c5057545fe9c5a5bc75f3259c400ec"
+    },
+    {
+      "path": "cloudflare-pvp/tests/livia-ghost-flurry.test.mjs",
+      "base_blob_sha": "6bb2bc0d87476d0e4d8ed395a4225c4cbbdddc87",
+      "candidate_blob_sha": "a1a686c95530401e44db0ec13b4e0e73c68fc648"
+    },
+    {
+      "path": "cloudflare-pvp/tests/magda-leap-hud-regression.test.mjs",
+      "base_blob_sha": "2c0a75dca147d78ae5f31360f255720b8c451a46",
+      "candidate_blob_sha": "827735189a791e8129db5f323949843267a51050"
+    },
+    {
+      "path": "cloudflare-pvp/tests/magda-shockwave-radial.test.mjs",
+      "base_blob_sha": "ab4b673c5b5fbb6e2932093d9ab473c28595f329",
+      "candidate_blob_sha": "96af59dbac1005d5f697a0dd1e2f0a607abfdc65"
+    },
+    {
+      "path": "cloudflare-pvp/tests/magda-target-rage-regression.test.mjs",
+      "base_blob_sha": "c178c2efa6de3c490a424466087898f4d1c8a41e",
+      "candidate_blob_sha": "2e4b4ac81460a8dfaf8141788004e970907ef202"
+    },
+    {
+      "path": "cloudflare-pvp/tests/magic-evade-pvp-parity.test.mjs",
+      "base_blob_sha": "6d345b304efb78ea4fe502f78c94cab2b1c1e6a9",
+      "candidate_blob_sha": "0e6b2ef0cafac1073c34173576d7b90757d5bd31"
+    },
+    {
+      "path": "cloudflare-pvp/tests/multi-contact-floating-text.test.mjs",
+      "base_blob_sha": "a1720d35e6b7bf1e2adfffb63b1069d3868d9b8d",
+      "candidate_blob_sha": "f006521e564e36db11fa5e125f3eb7dfa94df8d3"
+    },
+    {
+      "path": "cloudflare-pvp/tests/position-initiative.test.mjs",
+      "base_blob_sha": "b33a8459d0264738ea743be4030132c316f066bd",
+      "candidate_blob_sha": "596da0c55b95fba84f6a3ce697c99fc7fd0b1b20"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-engine-context.test.mjs",
+      "base_blob_sha": "ad2b4db9d7ce1b5443deb09e405674c420724853",
+      "candidate_blob_sha": "f7c3f6dbfb3e6fca04b921b85f301161dbb3bcff"
+    },
+    {
+      "path": "cloudflare-pvp/tests/reina-volley-single-commit.test.mjs",
+      "base_blob_sha": "c4272090a5d19dcc7711727bc245adc875c68c98",
+      "candidate_blob_sha": "cf3ed7a2121f586e27bc5431103b8c43db346790"
+    },
+    {
+      "path": "cloudflare-pvp/tests/reina-volley-targeting-death.test.mjs",
+      "base_blob_sha": "ffe414ec66e15093ce7dca3432e3a4b4df6587c6",
+      "candidate_blob_sha": "a6838693a4dc8e1e89b8f5d5ae0d4a056d35a86a"
+    },
+    {
+      "path": "cloudflare-pvp/tests/shared-world-lifecycle.test.mjs",
+      "base_blob_sha": null,
+      "candidate_blob_sha": "381e4d577b2e0882ba39a1774aaf4c5c3ecfa7ba"
+    },
+    {
+      "path": "cloudflare-pvp/tests/water-lurker-four-cell.test.mjs",
+      "base_blob_sha": "4b45612657f58ac74c8a432203a1e1c9ab7f0301",
+      "candidate_blob_sha": "dc1728cd9c4fbb9b8ad86ab2d2665fa080d75d06"
+    },
+    {
+      "path": "cloudflare-pvp/tests/water-lurker-pvp-contract.test.mjs",
+      "base_blob_sha": "8e9719538b359cdd1c8aab7738a6d09ec0218447",
+      "candidate_blob_sha": "95b22e1ecffd62786bebba233c607895d8470989"
+    },
+    {
+      "path": "cloudflare-pvp/tests/weapon-defense-baselines.test.mjs",
+      "base_blob_sha": "75216d3e1810b66d3a1b0ecfd789bb1f1fb9a31f",
+      "candidate_blob_sha": "884397fb58f7a7385f2ebb0ec310b6f5a1ad3619"
+    }
+  ]
+}

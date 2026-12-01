@@ -1,0 +1,115 @@
+# 最終候選 npm test 失敗清單
+
+1182 項、1071 通過、111 失敗、0 跳過
+
+- 3: 純魔法不開普通迴避，但MAGIC類型的實體箭矢仍可閃避
+- 4: 多重箭重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束
+- 6: 多重箭正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血
+- 8: character, card, pack and visual use the same selected identity
+- 31: NORMAL: committed alchemy blast invokes official environment force on all five AOEs once
+- 32: HIGH_FIRE: committed alchemy blast invokes official environment force on all five AOEs once
+- 33: HIGH_ICE: committed alchemy blast invokes official environment force on all five AOEs once
+- 34: HIGH_WATER: committed alchemy blast invokes official environment force on all five AOEs once
+- 35: HIGH_STONE: committed alchemy blast invokes official environment force on all five AOEs once
+- 126: pure holy rain damage scales only from MATK/MDEF, never ATK, bow affixes or weapon enchant
+- 160: Moonfire against enemy Core gains astral using actual core HP loss
+- 162: zero actual Core HP loss never yields free astral charge
+- 186: 滿月增幅月火、半月增幅憤怒，並不重複疊加
+- 204: 豹揮擊按一次：中心周圍八格各自扣血，友軍不受傷，流血僅在 HP 損失後，動作收尾
+- 206: 揮擊擊倒敵人也會正確完成動作，下一名友軍仍可行動，不殘留瞄準／取消施放
+- 314: three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+- 315: cancelled or invisible dance events are not materialized
+- 341: dynamic overlays render after smoke without clearing opaque depth; deployment overlays stay in group zero
+- 343: exactly 21 new hero skills are routed by reusable behavior recipes
+- 366: every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+- 431: the HUD's live width fills purple from the RIGHT over solid blue
+- 500: authoritative shockwave has a horizontal impulse alongside upward lift
+- 501: targeted quake throws enemy outward instead of rising in place
+- 502: all cardinal directions throw outward and the existing weight rule shortens travel
+- 503: wall collision stops outward throw and the original collision owner reports it
+- 504: immune target does not get pushed or lifted
+- 509: 破陣與震地的文字解說如實告知重甲可以擊飛並破甲
+- 511: 點擊敵人：共享 TILE 瞄準涵蓋敵格，實際落到相鄰空格並震擊該敵軍
+- 512: 直接點合法空地仍可震地，僅一個技能花費
+- 557: humidity HUD has dedicated sea-blue color distinct from MP and cache-busted CSS entry
+- 618: canonical field skill metadata automatically recognizes smoke and sanctuary but no unimplemented mechanic
+- 621: sanctuary PUNISHMENT uses canonical faith-zero MP and real holy damage with friend exclusion
+- 643: blood burst is a private metadata-driven, legal-target skill, not a PVP name whitelist
+- 644: original bloodBurst detonates only enemy bleeding centers and leaves bleeding intact
+- 646: same seed and action use room RNG, never global Math.random, with identical full result
+- 647: duplicate replay through BattleAuthority commits one burst only; room reload keeps HP
+- 648: future skill with bloodBurst metadata can use same center and command path
+- 649: second seat is also allowed to cast on its tactical turn and enemies only
+- 650: serialized world passes map and climate to official line-of-sight, never reveals concealed bleeding targets
+- 651: blood burst automatically resolves the lone bleeding center and its nearby victims even with unfavorable attack accuracy RNG
+- 652: blood burst automatically detects bleeding applied by another friendly unit, without targeting that unit
+- 653: native offline self-cast uses the same auto-acquired bleeding centers and guaranteed detonation
+- 655: memory choice is private, revalidates original candidate and persists only one grant
+- 656: skip memory finalizes action, and a target with no copyable skills has no pending choice
+- 657: both player seats use the human memory choice path, never auto-copy enemy skill
+- 660: official rear-cell trap kills the infiltrator BEFORE draining or storing memory
+- 661: future blood-shadow skill ID inherits official transit and drain without a PvP ID registry
+- 662: same room seed and same original blood-shadow commands produce identical battle and random state
+- 664: copied skill uses original 5V unlock and blood-cost conversion, not a PvP resource formula
+- 682: PVP stage script spawns the original character with a serializable authoritative ID
+- 683: Stage spawns never overwrite an occupied tile or duplicate existing ID
+- 684: Neutral stage spawn fails closed until native autonomous neutral turns are available
+- 692: server resolves eligible ally equipment with original controller; caster pays official MP and action completes
+- 693: self enchant creates a persistable follow-up; official cancel ends action without consuming enchant
+- 695: future enchantment skill ID/variant automatically uses official execution without PvP registry
+- 696: authority revision makes one self-enchantment spend idempotent across reconnect
+- 698: ally fire enchant -> allied unit attack runs the same official weapon consumption/terrain impact
+- 700: official enchanted attack can target terrain without fabricated PvP effects or damage inputs
+- 712: movement removes official channel effect; waiting does not remove it
+- 713: future canonical channel rule needs no PvP skill-ID entry; unknown channel fails closed
+- 736: canonical status and space-rift hits are admitted; distinct cross-explosion stays gated
+- 741: steal-hand card selects opposing hand occurrence with per-room random, never global Math.random
+- 742: steal-hand card fails without an opposing hand and cannot be forged to choose specific card
+- 747: spatial transit rejects injected destination, cost and illegitimate seating without state change
+- 750: map spell rejects client-forged damage, illegal targets, other seat, and multi-step skills without committing
+- 760: defender evade commits official BattleResolution once, resumes attacker turn, and supports reconnect
+- 765: guard ally reaction uses official guard candidate and interception without authorizing client damage
+- 768: player-only authoritative deploy persists unit and card/crystals using original engines
+- 769: deployment in opponent base and forged tactical commands fail
+- 771: original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+- 774: opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+- 775: official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+- 776: official ObjectiveEngine announces victory only when captured Core HP reaches zero
+- 777: two-player full-round transition restores previous soldiers and persists original weather/hydrology
+- 778: official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+- 779: native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+- 780: item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+- 781: native capture command appears only when the official DeploymentEngine certifies the point
+- 782: native-facing turns are settled by official TacticalEngine with seat and input validation
+- 783: flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+- 785: official move reachability is projected privately, and the original move can be cancelled once
+- 786: facing changes do not discard the server-authoritative pending move cancellation
+- 805: all new direct-target capabilities come only from canonical skill database shape
+- 815: terrain owns all four boundary wall meshes even for minimum-elevation lone tile
+- 817: all exterior border edges are constructed in four official generated map sizes
+- 822: illegal diagonal, forged costs, out-of-turn command and unsafe targets fail without a committed match
+- 823: attack action list uses the same native menu and sends a map command, not a fake unit-only attack
+- 833: actual cat stealth commits original EffectEngine effect, consumes action and stays room-serializable
+- 837: deep-water native dive and surface use original vertical engine without spending action
+- 840: native app has one Babylon battle canvas, original deck and preparation screens, and no parallel 2D online game
+- 846: assault relocates through the canonical movement path then lets defender react before consuming MP and resolving knockback
+- 850: original verdict is eligible only when its canonical two-phase cross shape is supported
+- 851: single server-owned verdict uses human defender reaction and original holy cross second hit
+- 852: no verdict explosion if the canonical primary strike was not a hit
+- 853: a forged cross range/damage or missing holy resources never starts an attack
+- 865: server battle log never publishes an unfiltered global event stream
+- 874: official autonomous mirror counter spends only simulated opponent mana, not unaffected real mana
+- 910: native special skill menu uses official ally heal and map-target magic options
+- 912: native special commands handle enchant, terrain, shadow, burst, area field, perception and transport
+- 139: tests/reaction-skill-forms.test.mjs
+- 974: faith / holyPower / humidity / blood mutations share one clamp and resource storage
+- 152: tests/sixdim-derived-combat.test.mjs
+- 156: tests/star-iron-material.test.mjs
+- 171: tests/weapon-defense-baselines.test.mjs
+- 1155: existing environment Lightning / Meteor renderer is called once at the target, not duplicated
+- 1157: fresh Babylon module graph loads the new Moonmark VFX, not cached legacy hero effects
+- 1159: starfall and lightning dispatch from authentic unit-animation-shaped events exactly once
+- 1163: explicit test mode advances across opening -> start -> deploy -> next seat with real DO storage
+- 1168: Durable Object steal-hand command preserves opponent privacy and commits only once
+- 1170: Durable Object meteor uses official synchronous impact, charges once, and resists client damage override
+- 1174: Durable Object blood burst is server calculated, seat-private, idempotent and restart-safe
