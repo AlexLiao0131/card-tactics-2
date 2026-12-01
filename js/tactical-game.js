@@ -487,25 +487,17 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function captureOwnerForTeam(team){return coreCaptureController.ownerForTeam(team);}function coreForOwner(owner){return coreCaptureController.coreForOwner(owner);}function enemyOwner(owner){return coreCaptureController.enemyOwner(owner);}function coreAt(x,y){return coreCaptureController.coreAt(x,y);}function capturePointForUnit(unit){return coreCaptureController.capturePointForUnit(unit);}function canUnitCapture(unit){return coreCaptureController.canUnitCapture(unit);}function damageCore(owner,damage,source){return coreCaptureController.damageCore(owner,damage,source);}function executeCapture(unit){return coreCaptureController.executeCapture(unit);}function coreCombatTarget(core,attackerTeam){return coreCaptureController.coreCombatTarget(core,attackerTeam);}function combatTargetEntities(unit){return coreCaptureController.combatTargetEntities(unit);}function applyEnvironmentHazardToUnit(...args){return environmentController.applyEnvironmentHazardToUnit(...args);}function applyEnvironmentHazards(...args){return environmentController.applyEnvironmentHazards(...args);}function resolveEnvironmentEvents(...args){return environmentController.resolveEnvironmentEvents(...args);}function enterTile(...args){const result=environmentController.enterTile(...args);
       if(args[0])syncSmokeCover(args[0]);return result;}
   function stageEvent(event){
-    // Every canonical tile entry (normal movement, current, knockback, collision)
-    // must relocate the visible rider in the SAME authoritative event chain.
-    if(event?.type==="ENTER_TILE"&&event.unitId){
-      const entered=units.find(u=>u.id===event.unitId);
-      if(entered?.alive){
-        globalThis.BattlefieldFieldEngine?.handleEntry?.({map,units,round},entered,{
-          random:Math.random,
-          log:msg=>pushLog(msg,"BATTLE"),
-          commit:unit=>actionController?.commitPendingMove?.(unit)});
-        event={...event,x:entered.x,y:entered.y,z:entered.z};
-      }
-      const carrier=entered;
-      if(carrier?.shieldPassengerId)globalThis.ColinShieldMobilityEngine?.syncPassenger?.(units,carrier,{movement:true});
-      if(globalThis.ColinShieldMobilityEngine?.shieldOccupied?.(carrier))
-        globalThis.EffectEngine?.removeEffectById?.(carrier,"FULL_SHIELD_DEFENSE");
-    }
-    if((event?.type==="ROUND_START"||event?.type==="ENTER_TILE")&&map)
-      UnitRuntimeEngine.syncForestSouls(map,units,event?.round??round);
-    if(!stageState)return;StageEngine.run(stageState,event,{units,log:text=>pushLog(text),spawn:spawnFromScript,onObjectiveChanged:(active,action)=>{const target=String(action.target||"").toUpperCase();const label=action.objectives?"勝敗條件":target==="VICTORY"?"勝利條件":target==="DEFEAT"?"失敗條件":"勝敗條件";pushLog(`${label}已更新。`,"SYSTEM");}});}
+    if(!stageState)return;
+    return StageEngine.runBattleEvent(stageState,event,{
+      map,units,round,random:Math.random,
+      log:(text,kind)=>pushLog(text,kind),
+      commit:unit=>actionController?.commitPendingMove?.(unit),
+      createEncounterUnit:(id,team,characterId,x,y)=>UnitRuntimeEngine.create({id,team,characterId,x,y,map,cores}),
+      onEncounterSpawn:onUnitCreated,
+      spawn:spawnFromScript,
+      onObjectiveChanged:(active,action)=>{const target=String(action.target||"").toUpperCase();const label=action.objectives?"勝敗條件":target==="VICTORY"?"勝利條件":"失敗條件";pushLog(`${label}已更新。`,"SYSTEM");}
+    });
+  }
   function shortName(name){return name.replace(/（.*?）/g,"").slice(0,4);}
   // Stable per-battle identity: a unit retains its ordinal even if it moves,
   // finishes its turn, is defeated or leaves the current enchantment range.

@@ -54,16 +54,22 @@ export const EncounterEngine=(()=>{
    return candidates;
  }
  function ecologicalDefinitions(){return MonsterDatabase.list().filter(m=>m.spawnRule).map(m=>{const rule=clone(m.spawnRule)||{},trigger=clone(rule.trigger)||{type:TRIGGER.BATTLE_START};delete rule.trigger;return normalizeDefinition({id:`ecology_${m.id}`,monsterId:m.id,trigger,once:rule.once!==false,spawn:rule})})}
- function create(defs=[],ctx={}){const explicit=(defs||[]).map(normalizeDefinition),ids=new Set(explicit.map(d=>d.id)),eco=ecologicalDefinitions();return{definitions:[...explicit,...eco.filter(d=>!ids.has(d.id))],fired:new Set(),spawned:[],nextSerial:0,runtime:{map:ctx.map||null,units:ctx.units||null,createUnit:ctx.createUnit||null}}}
- function bindRuntime(state,ctx={}){if(!state)return state;state.runtime=state.runtime||{};if(ctx.map)state.runtime.map=ctx.map;if(ctx.units)state.runtime.units=ctx.units;if(ctx.createUnit)state.runtime.createUnit=ctx.createUnit;return state}
+ // Only gameplay data survives a clone / room restart. Runtime is supplied at each event.
+ function create(defs=[]){const explicit=(defs||[]).map(normalizeDefinition),ids=new Set(explicit.map(d=>d.id)),eco=ecologicalDefinitions();return{definitions:[...explicit,...eco.filter(d=>!ids.has(d.id))],fired:new Set(),spawned:[],nextSerial:0}}
  function triggerMatches(t,e){if(!t||!e||t.type!==e.type)return false;return Object.entries(t).every(([k,v])=>k==="type"||e[k]===v)}
  function conditionMatches(c,{map,units,event}={}){if(!c)return true;if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
  function nextUnitId(state,d,units){const base=`n_${d.id}`;let id;do{id=`${base}_${state.nextSerial++}`}while((units||[]).some(u=>u.id===id));return id}
  function spawnDefinition(state,d,{map,units,createUnit,pushLog,event}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const c=chooseSpawnTiles({map,units,monster:m,spawn:d.spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn:d.spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
- function trigger(state,event,ctx={}){if(!state)return[];bindRuntime(state,ctx);const runtime={...(state.runtime||{}),...ctx};if(!runtime.map||!runtime.units)return[];return(state.definitions||[]).flatMap(d=>spawnDefinition(state,d,{...runtime,event}))}
+ function trigger(state,event,ctx={}){
+   if(!state)return[];
+   if(!ctx.map||!Array.isArray(ctx.units))throw new Error("ENCOUNTER_WORLD_REQUIRED");
+   const spawned=(state.definitions||[]).flatMap(d=>spawnDefinition(state,d,{...ctx,event}));
+   for(const unit of spawned)ctx.onSpawn?.(unit);
+   return spawned;
+ }
  function spawnInitial(state,ctx={}){return trigger(state,{type:TRIGGER.BATTLE_START},ctx)}
  function habitatAllows(u,t){if(!u||!t)return false;const m=MonsterDatabase.get(u.monsterId)||MonsterDatabase.forCharacter(u.character?.id);return!m||!(m.habitat||[]).length?true:habitatMatches(t,m,{})}
- return Object.freeze({TEAM_NEUTRAL,TRIGGER,create,bindRuntime,trigger,spawnInitial,habitatAllows});
+ return Object.freeze({TEAM_NEUTRAL,TRIGGER,create,trigger,spawnInitial,habitatAllows});
 })();
 globalThis.MONSTERS=MONSTERS;
 globalThis.MonsterDatabase=MonsterDatabase;

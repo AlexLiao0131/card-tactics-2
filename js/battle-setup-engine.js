@@ -105,7 +105,7 @@ export const BattleSetupEngine=(()=>{
       moonPhase:preview.moonPhase,moonlight:preview.moonlight,wind:{...wind},climate:snapshot,selectedPreset:selectedPreset?.weather||null,selectedPrecipitation:selectedPrecipitation?{...selectedPrecipitation}:null}};
   }
 
-  function create({stageId,battleSetup,TEAM,random=Math.random}){
+  function create({stageId,battleSetup,TEAM,random=Math.random,unitRuntime=globalThis.UnitRuntimeEngine}){
     const stage=StageDatabase.get(stageId);
     if(!stage)throw new Error(`Unknown stage: ${stageId}`);
 
@@ -176,7 +176,7 @@ export const BattleSetupEngine=(()=>{
     }
 
     const createUnit=(id,team,characterId,x,y)=>
-      UnitRuntimeEngine.create({id,team,characterId,x,y,map,cores});
+      unitRuntime.create({id,team,characterId,x,y,map,cores});
 
     const forcedHeroIds=new Set(
       (stage.playerSpawns||[])
@@ -242,13 +242,12 @@ export const BattleSetupEngine=(()=>{
     );
 
     const encounterState=globalThis.EncounterEngine?.create?.(
-      stage.encounters||[],
-      {map,units,createUnit}
+      stage.encounters||[]
     )||null;
 
     if(encounterState){
       stageState.encounterState=encounterState;
-      EncounterEngine.spawnInitial(encounterState);
+      EncounterEngine.spawnInitial(encounterState,{map,units,createUnit});
     }
 
     return{

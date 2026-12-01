@@ -80,7 +80,32 @@ export const StageEngine=(()=>{
   }
   function triggerEncounter(state,event,context){
     if(!state?.encounterState||!globalThis.EncounterEngine?.trigger)return[];
-    return EncounterEngine.trigger(state.encounterState,event,{pushLog:context?.log});
+    return EncounterEngine.trigger(state.encounterState,event,{
+      map:context.map,units:context.units,createUnit:context.createEncounterUnit,
+      onSpawn:context.onEncounterSpawn,pushLog:context.log
+    });
+  }
+  // Shared world-event order: tile entry may move the actor before forest collection.
+  // All environment/rule dependencies belong to their existing engines. UI / network
+  // callers supply only the active battle context and mode-specific callbacks.
+  function runBattleEvent(state,event,context){
+    const {map,units,round,random,log,commit}=context;
+    const unitRuntime=context.unitRuntime??globalThis.UnitRuntimeEngine;
+    const effect=context.effectEngine??globalThis.EffectEngine;
+    const field=context.fieldEngine??globalThis.BattlefieldFieldEngine;
+    const shield=context.shieldEngine??globalThis.ColinShieldMobilityEngine;
+    if(event?.type==="ENTER_TILE"&&event.unitId){
+      const entered=units.find(u=>u.id===event.unitId);
+      if(entered?.alive){
+        field.handleEntry({map,units,round},entered,{random,log:msg=>log?.(msg,"BATTLE"),commit});
+        event={...event,x:entered.x,y:entered.y,z:entered.z};
+      }
+      if(entered?.shieldPassengerId)shield.syncPassenger(units,entered,{movement:true});
+      if(shield.shieldOccupied(entered))effect.removeEffectById(entered,"FULL_SHIELD_DEFENSE");
+    }
+    if((event?.type==="ROUND_START"||event?.type==="ENTER_TILE")&&map)
+      unitRuntime.syncForestSouls(map,units,event?.round??round);
+    return run(state,event,context);
   }
   function run(state,event,context){
     if(!state)return[];
@@ -129,7 +154,7 @@ export const StageEngine=(()=>{
     }
     return executed;
   }
-  return Object.freeze({create,run,objectives,setObjective,pendingActions,hasPendingSpawn});
+  return Object.freeze({create,run,runBattleEvent,objectives,setObjective,pendingActions,hasPendingSpawn});
 })();
 globalThis.STAGE_SCRIPTS=STAGE_SCRIPTS;
 globalThis.StageEngine=StageEngine;

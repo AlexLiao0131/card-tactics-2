@@ -481,7 +481,8 @@ export function createUnitRuntimeEngine(){
       companionId:runtimeCharacter.companionId||null,
       ownerCharacterId:runtimeCharacter.ownerCharacterId||null,
       cargo:[],inventory:[],itemInteractionUsed:0,
-      resources:{},skillResources:createSkillResources(),effects:[],grantedSkills:[],_runtimeMap:map};
+      resources:{},skillResources:createSkillResources(),effects:[],grantedSkills:[]};
+    bindRuntimeMap(unit,map);
     if(runtimeCharacter.forms?.[runtimeCharacter.forms.default]?.skillIds){
       const active=runtimeCharacter.forms[runtimeCharacter.forms.default];
       unit._originalFormProfile={move:runtimeCharacter.combat.move,
@@ -517,10 +518,16 @@ export function createUnitRuntimeEngine(){
     if(unit&&globalThis.ItemRuntimeEngine)ItemRuntimeEngine.initializeUnitInventory(unit,itemIds,{owned:true,source:"PREPARATION"});
     return unit;
   }
-  function syncLiveRoster(units=[]){
+  // The canonical map is an execution dependency, not a unit-state field.
+  // Nonenumerable references are excluded from spread, JSON and structuredClone.
+  function bindRuntimeMap(unit,map){
+    if(unit&&map)Object.defineProperty(unit,"_runtimeMap",{value:map,writable:true,configurable:true,enumerable:false});
+    return unit;
+  }
+  function syncLiveRoster(units=[],map=null){
     const roster=units||[],ids=new Set(roster.map(unit=>unit?.id).filter(Boolean));
     for(const id of [...liveUnits.keys()])if(!ids.has(id))liveUnits.delete(id);
-    for(const unit of roster)if(unit?.id)liveUnits.set(unit.id,unit);
+    for(const unit of roster)if(unit?.id){if(map)bindRuntimeMap(unit,map);liveUnits.set(unit.id,unit);}
     return roster;
   }
   function reconcileCompanions(units){const roster=syncLiveRoster(units||[]);if(!globalThis.CompanionDatabase?.reconcileUnits)return[];return CompanionDatabase.reconcileUnits(roster)}
