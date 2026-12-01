@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +10,7 @@ const load=(file,globalName,scope)=>{
   const source=fs.readFileSync(new URL(file,import.meta.url),'utf8')
     .replace(/^import\s+.*?;\s*$/gm,'')
     .replace(/\bexport (function|const)\b/g,'$1');
-  const sandbox={...scope};
+  const sandbox={attackWeaponFor,...scope};
   sandbox.globalThis=sandbox;
   vm.runInNewContext(source+`\nglobalThis.__tested=${globalName};`,sandbox,{filename:file});
   return sandbox.__tested;

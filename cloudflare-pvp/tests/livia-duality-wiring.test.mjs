@@ -4,8 +4,10 @@ import {readFileSync} from 'node:fs';
 const src=p=>readFileSync(new URL(`../../${p}`,import.meta.url),'utf8');
 test('offline/PvP authoritative tile-entry callback consumes wells and spatial anomaly exactly once',()=>{
  const a=src('js/tactical-game.js'),p=src('cloudflare-pvp/src/pvp-headless-tactical.mjs');
- assert.match(a,/function stageEvent\(event\)[\s\S]*?BattlefieldFieldEngine\?\.handleEntry/);
- assert.match(p,/const stageEvent=event=>[\s\S]*?BattlefieldFieldEngine\.handleEntry/);
+ const stage=src('js/stage-engine.js');
+ assert.match(a,/function stageEvent\(event\)[\s\S]*?StageEngine\.runBattleEvent/);
+ assert.match(p,/const stageEvent=event=>[\s\S]*?StageEngine\.runBattleEvent/);
+ assert.match(stage,/function runBattleEvent[\s\S]*?field\.handleEntry/);
  assert.match(a,/function traverseUnitPath\([\s\S]*?duality\?\.beginMove/);
  assert.match(p,/BattlefieldFieldEngine\.beginMove\(unit\)/);
  assert.match(p,/SPACE_DISTORTION/);

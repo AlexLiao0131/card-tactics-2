@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -22,7 +23,7 @@ function scene({blocked=[],actorX=1,actorY=2,enemyX=3,enemyY=2,hp=500}={}){
     attackDelivery:()=>"MELEE",
     resolve:(m,act,target,sk)=>({result:{hit:true,damage:40,crit:false,physicalCrit:false,magicCrit:false,graze:false,type:'SLASH',el:'NONE',hc:100,cc:0,accuracy:0,evasion:0},terrain:{acc:0,eva:0}})
   };
-  const sandbox={
+  const sandbox={attackWeaponFor,
     SkillDatabase:{get:k=>k==='shadow_step'?shadow:nether,passiveList:()=>[]},
     EquipmentDatabase:{defenseProfiles:()=>[]},
     BattleEngine:{actionSpeed:()=>0},

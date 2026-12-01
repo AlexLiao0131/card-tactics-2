@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {DeckEngine} from '../../js/deck-engine.js';
-import {CardDatabase} from '../../js/card-database.js';
+import {CARDS,CardDatabase} from '../../js/card-database.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
 import {markDeckSubmitted,roomView} from '../src/room-model.mjs';
 
@@ -24,6 +24,17 @@ test('same 20-card rule as existing js/deck-engine.js; no shadow copy',()=>{
   assert.equal(validateOfficialDeck([...validDeck.slice(0,19),{id:'livia_card'}]).valid,false);
   assert.equal(validateOfficialDeck(['constructor',...Array(19).fill('imperial_swordsman_card')]).valid,false);
   assert.equal(CardDatabase.get('livia_card').unitType,'HERO');
+});
+
+test('every officially collectible card passes the same browser and Worker deck intake',()=>{
+  const filler='imperial_swordsman_card';
+  const all=Object.values(CARDS).filter(CardDatabase.canPersist);
+  assert.ok(all.length>0);
+  for(const card of all){
+    const deck=[card.id,...Array(DeckEngine.BATTLE_DECK_SIZE-1).fill(filler)];
+    assert.equal(DeckEngine.validate(deck).valid,true,card.id);
+    assert.deepEqual(validateOfficialDeck(deck),{valid:true,cards:deck},card.id);
+  }
 });
 
 test('lobby room projection never exposes private cards',()=>{

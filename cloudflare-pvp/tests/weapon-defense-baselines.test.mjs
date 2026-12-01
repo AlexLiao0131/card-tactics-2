@@ -1,7 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
-const source=readFileSync(new URL("../js/equipment-database.js",import.meta.url),"utf8");
-const {EQUIPMENT,EquipmentDatabase,WEAPON_DEFENSE_BASELINES}=await import("data:text/javascript,"+encodeURIComponent(source));
+import {EQUIPMENT,EquipmentDatabase,WEAPON_DEFENSE_BASELINES} from "../../js/equipment-database.js";
 const expected={
   "imperial_sword": {
     "id": "sword_parry",

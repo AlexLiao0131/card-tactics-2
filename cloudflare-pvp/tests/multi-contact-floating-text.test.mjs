@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -37,7 +38,7 @@ function resolveCombo({id,actorId='cat',hits=2,enemyHp=500,missAt=-1,danceSequen
       value:kind};events.push(e);return e},
     emitHit:()=>{},emitMove:()=>{},emitPresentation:()=>{}
   };
-  const sandbox={SkillDatabase:{get:()=>skill,passiveList:()=>[]},EquipmentDatabase:{defenseProfiles:()=>[]},
+  const sandbox={attackWeaponFor,SkillDatabase:{get:()=>skill,passiveList:()=>[]},EquipmentDatabase:{defenseProfiles:()=>[]},
     BattleEngine:{actionSpeed:()=>0},TacticalEngine:tactical,
     ColinShieldMobilityEngine:{shieldOccupied:()=>false},WeaponMaterialEngine:{},
     chooseAutonomousBattleReaction:()=>null,CombatContactRules:{isPureMagic:()=>false,canGanfanDefend:()=>false},

@@ -1,3 +1,4 @@
+import {CombatContactRules} from '../../js/combat-contact-rules.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
@@ -12,9 +13,6 @@ const pvpClientSource=existsSync(new URL('../../js/pvp-tactical-ui.js',import.me
 const actor={character:{weapons:{staff:{attackType:'MAGIC'},bow:{attackType:'SHOT'}}}};
 const magic={attackType:'MAGIC',power:1,weapon:'staff'};
 const physical={attackType:'SHOT',power:1,weapon:'bow'};
-const sandbox={};
-const CombatContactRules=new Function('globalThis',combatSource.replace('export const CombatContactRules=','const CombatContactRules=')+'\nreturn CombatContactRules;')(sandbox);
-
 test('magic remains MAGIC and can use the same active evade as physical attacks',()=>{
   assert.equal(CombatContactRules.isPureMagic(actor,magic),true);
   assert.equal(CombatContactRules.canActiveEvade(actor,magic),true);

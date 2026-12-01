@@ -1,3 +1,5 @@
+import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -23,7 +25,7 @@ function fixture({armorWeight='LIGHT',wall=null}={}){
   const enemy={id:'enemy',team:'E',alive:true,x:7,y:6,z:0,hp:1000,
     character:{name:'enemy',displacement:{weightClass:armorWeight},combat:{hp:1000,def:0},armor:{type:'NONE'}}};
   units.push(actor,enemy);
-  const stubs={console,
+  const stubs={attackWeaponFor,AreaSpellMechanics,console,
     TERRAINS:{PLAIN:{passable:true}},
     TacticalEngine:{tile,range:s=>s.range,teamCanSee:()=>true,canSee:()=>true,
       canOccupyTerrain:()=>true,isBlockedByObject:()=>false,elevation:t=>t.elevation||0,
@@ -55,7 +57,7 @@ function fixture({armorWeight='LIGHT',wall=null}={}){
   // export keyword removed so that each owner registers on globalThis.
   for(const file of ['js/displacement-engine.js','js/post-engagement-engine.js'])
     vm.runInNewContext(src(file).replace(/^export /gm,''),stubs);
-  vm.runInNewContext(src('js/tactical-action-controller.js'),stubs);
+  vm.runInNewContext(src('js/tactical-action-controller.js').replace(/^import .*;\s*$/gm,''),stubs);
   let spent=0;
   const ctx={actionState:()=>({map,units,environmentState:null}),
     unitAt:(x,y)=>units.find(u=>u.alive&&u.x===x&&u.y===y)||null,

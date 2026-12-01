@@ -1,3 +1,5 @@
+import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -21,7 +23,7 @@ function targetFixture(){
     units=[hero,target,friend],seen=new Set(map.tiles.map(t=>`${t.x},${t.y}`));
   const events=[],logs=[];let spent=0,enterCount=0;
   const unitAt=(x,y)=>units.find(u=>u.alive&&u.x===x&&u.y===y)||null;
-  const sandbox={console,TERRAINS:{PLAIN:{passable:true}},AngelWingBarrierEngine:{TYPE:'ANGEL'},
+  const sandbox={attackWeaponFor,AreaSpellMechanics,console,TERRAINS:{PLAIN:{passable:true}},AngelWingBarrierEngine:{TYPE:'ANGEL'},
     TacticalEngine:{range:s=>s.range,teamCanSee:(m,us,team,t)=>seen.has(`${t.x},${t.y}`),
       canSee:()=>false,canOccupyTerrain:()=>true,isBlockedByObject:()=>false,
       tile:(m,x,y)=>at(m,x,y),elevation:t=>t.elevation,
@@ -42,7 +44,7 @@ function targetFixture(){
     PostEngagementEngine:{forcedMove:()=>({fallDamage:0})},
   };
   sandbox.globalThis=sandbox;
-  vm.runInNewContext(src('js/tactical-action-controller.js'),sandbox);
+  vm.runInNewContext(src('js/tactical-action-controller.js').replace(/^import .*;\s*$/gm,''),sandbox);
   const ctx={actionState:()=>({map,units,environmentState:null}),
     unitAt,coreAt:()=>null,targetType:s=>s.targetType,
     canUseSkill:()=>true,

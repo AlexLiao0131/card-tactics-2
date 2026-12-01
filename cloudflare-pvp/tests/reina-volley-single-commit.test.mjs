@@ -1,9 +1,11 @@
+import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const source=readFileSync(new URL('../../js/tactical-action-controller.js',import.meta.url),'utf8');
 // Exercise the original canonical controller, not an alternative game engine.
-const authored=source.replace(/^import \{AreaSpellMechanics\} from "\.\/area-spell-mechanics\.js";\r?\n/,'');
+const authored=source.replace(/^import .*;\s*$/gm,'');
 const commander={id:'reina',team:'P',x:1,y:1,z:0,alive:true,moved:true,acted:false,waited:false,
  character:{id:'reina',name:'蕾娜',passives:['RANGER_COMMANDER'],combat:{atk:60},weapons:{bow:{weaponKind:'BOW',element:'NONE'}}}};
 const ally={id:'archer',team:'P',x:1,y:2,z:0,alive:true,moved:false,acted:false,waited:false,
@@ -23,7 +25,7 @@ const ctx={TEAM:{PLAYER:'P',ENEMY:'E'},
  setSelectedSkill:()=>{clear++},setSelectedSkillVariant:()=>{},setMode:v=>{mode=v},
  checkMatchEnd:()=>false,maybeAutoEndPlayerTurn:()=>{auto++;return false},
  render:()=>{render++},pushLog:v=>logs.push(v),random:()=>.6};
-const context=vm.createContext({globalThis:null,SkillDatabase:{passiveList:()=>[{commandRadius:3}]},
+const context=vm.createContext({attackWeaponFor,AreaSpellMechanics,globalThis:null,SkillDatabase:{passiveList:()=>[{commandRadius:3}]},
  TacticalEngine:{range:s=>s.range,teamCanSee:()=>true,canSee:()=>true,
  faceToward:()=>{},resolve:()=>{battleCommit++;return{result:{hit:true,damage:10}}}},
  EffectEngine:{breakStealth:()=>{},interruptChannel:()=>{},consumeWeaponEnchantment:()=>null,

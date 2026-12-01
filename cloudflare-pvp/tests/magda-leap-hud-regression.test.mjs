@@ -1,3 +1,5 @@
+import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -19,7 +21,7 @@ function fixture(){
     jumpShockwave:true,moveToTarget:true,targetType:'AOE',areaDamage:{mode:'PHYSICAL_IMPACT',relation:'ENEMY'}};
   const seen=new Set(map.tiles.map(t=>`${t.x},${t.y}`));
   let spent=0;
-  const sandbox={console,TERRAINS:{PLAIN:{passable:true}},AngelWingBarrierEngine:{TYPE:'ANGEL'},
+  const sandbox={attackWeaponFor,AreaSpellMechanics,console,TERRAINS:{PLAIN:{passable:true}},AngelWingBarrierEngine:{TYPE:'ANGEL'},
     TacticalEngine:{
       range:s=>s.range,
       teamCanSee:(m,us,team,tile)=>seen.has(`${tile.x},${tile.y}`),
@@ -35,7 +37,7 @@ function fixture(){
     ...{},
   };
   sandbox.globalThis=sandbox;
-  vm.runInNewContext(source('js/tactical-action-controller.js'),sandbox);
+  vm.runInNewContext(source('js/tactical-action-controller.js').replace(/^import .*;\s*$/gm,''),sandbox);
   const ctx={
     actionState:()=>({map,units,environmentState:null}),
     unitAt:(x,y)=>units.find(u=>u.alive&&u.x===x&&u.y===y)||null,

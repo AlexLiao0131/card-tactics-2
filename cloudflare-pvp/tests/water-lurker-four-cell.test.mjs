@@ -25,7 +25,7 @@ const map=(w=7,h=7,wet=true)=>({id:'2x2-test',width:w,height:h,objects:[],tiles:
 const unit=(id,x,y,characterId='water_lurker')=>({id,x,y,alive:true,team:'N',monsterId:'water_lurker',
   footprint:{width:2,height:2},occupiesTile:true,character:{...CHARACTERS[characterId],skills:['water_tentacle'],combat:{move:3},weapons:{claw:{}}}});
 const spawn=(world,units=[],count=1)=>{
-  const state=EncounterEngine.create([{id:'ecology_water_lurker',monsterId:'water_lurker',spawn:{count,terrain:'WATER',minWaterDepth:1,preferDeepest:true}}],{map:world,units});
+  const state=EncounterEngine.create([{id:'ecology_water_lurker',monsterId:'water_lurker',spawn:{count,terrain:'WATER',minWaterDepth:1,preferDeepest:true}}]);
   return EncounterEngine.spawnInitial(state,{map:world,units,createUnit:(id,team,characterId,x,y)=>({
     id,team,x,y,character:{name:'深潭巨章',id:characterId,terrainTraits:['AQUATIC']},alive:true,occupiesTile:true
   })});
@@ -131,4 +131,15 @@ test('生成不允許四格中只有一格水深達標，其他三格太淺',()=
   assert.equal(spawn(world).length,0);
   world.tiles.find(t=>t.x===1&&t.y===0).waterDepth=3;
   assert.equal(spawn(world).length,1);
+});
+test('encounter state survives cloning and uses the current world for a delayed spawn',()=>{
+  const old=EncounterEngine.create([{id:'delayed',monsterId:'water_lurker',trigger:{type:'ROUND_START',round:2},spawn:{terrain:'WATER',minWaterDepth:1}}]);
+  const state=structuredClone(old),world=map(4,4),units=[];
+  const ctx={map:world,units,createUnit:(id,team,characterId,x,y)=>({id,team,x,y,character:{id:characterId,name:'巨章'},alive:true,occupiesTile:true})};
+  const result=EncounterEngine.trigger(state,{type:'ROUND_START',round:2},ctx);
+  assert.equal(result.length,1);assert.equal(units.length,1);
+  assert.equal(EncounterEngine.trigger(state,{type:'ROUND_START',round:2},ctx).length,0);
+  assert.equal(old.spawned.length,0);
+  assert.doesNotThrow(()=>structuredClone(state));
+  assert.equal(Object.hasOwn(state,'runtime'),false);
 });

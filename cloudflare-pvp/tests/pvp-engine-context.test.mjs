@@ -28,3 +28,14 @@ test('room scope restores original rules after failure',()=>{
 test('invalid random state rejected; effect engine still unchanged',()=>{
   assert.throws(()=>withCanonicalEngines({},()=>{}),{code:'SERVER_RANDOM_STATE_REQUIRED'});
 });
+test('serialized roster rebinds only to its current room map',()=>{
+  const a={...create(),units:[{id:'same'}],battlefield:{map:{id:'a'}}};
+  const b={...create(),units:[{id:'same'}],battlefield:{map:{id:'b'}}};
+  withCanonicalEngines(a,()=>assert.equal(a.units[0]._runtimeMap,a.battlefield.map));
+  const restored=structuredClone(a);
+  assert.equal(Object.hasOwn(restored.units[0],'_runtimeMap'),false);
+  withCanonicalEngines(b,()=>assert.equal(b.units[0]._runtimeMap,b.battlefield.map));
+  withCanonicalEngines(restored,()=>assert.equal(restored.units[0]._runtimeMap,restored.battlefield.map));
+  assert.equal(a.units[0]._runtimeMap,a.battlefield.map);
+  assert.equal(Object.keys(a.units[0]).includes('_runtimeMap'),false);
+});

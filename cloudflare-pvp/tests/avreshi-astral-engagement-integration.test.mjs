@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -43,7 +44,7 @@ function fixture({hit=true}={}){
     linkedGuardian:()=>null,apply:()=>({applied:true})};
   const UnitAnimationEngine={emitAction:()=>{},emitResolvedHit:()=>{},emitOutcome:()=>{},
     emitHit:()=>{},emitPresentation:(type,data)=>presentation.push({type,...data})};
-  const mocked={TacticalEngine,BattleEngine,SkillDatabase,EquipmentDatabase,EffectEngine,
+  const mocked={attackWeaponFor,TacticalEngine,BattleEngine,SkillDatabase,EquipmentDatabase,EffectEngine,
     UnitRuntimeEngine:runtime,UnitAnimationEngine,
     ColinShieldMobilityEngine:{shieldOccupied:()=>false},WeaponMaterialEngine:{},
     CombatContactRules:{isPureMagic:()=>true},PostEngagementEngine:null,
@@ -109,9 +110,9 @@ test('Moonfire against enemy Core gains astral using actual core HP loss',()=>{
   const runtime={...f.runtime};
   const EffectEngine={...f.EffectEngine,interruptChannel:()=>{}};
   const exec=Function('ctx','state','skillFailure','UnitRuntimeEngine','EffectEngine',
-    'TacticalEngine','globalThis','commitPendingMove','resolveEnchantmentImpact',
+    'TacticalEngine','globalThis','commitPendingMove','resolveEnchantmentImpact','attackWeaponFor',
     `${source}\nreturn resolveDirectTargetAttack;`)(ctx,()=>({map:{},environmentState:null}),
-    ()=>false,runtime,EffectEngine,f.TacticalEngine,f.globalThis,()=>{},()=>{});
+    ()=>false,runtime,EffectEngine,f.TacticalEngine,f.globalThis,()=>{},()=>{},attackWeaponFor);
   assert.equal(exec(f.hero,target,SKILLS.avreshi_moonfire),true);
   assert.ok(core.hp<600);assert.equal(f.hero.mana,80);
   assert.equal(f.hero.resources.astralPower.value,12);
@@ -142,9 +143,9 @@ test('zero actual Core HP loss never yields free astral charge',()=>{
     pushLog:()=>{},setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},
     setMode:()=>{},maybeAutoEndPlayerTurn:()=>false,render:()=>{}};
   const exec=Function('ctx','state','skillFailure','UnitRuntimeEngine','EffectEngine',
-    'TacticalEngine','globalThis','commitPendingMove','resolveEnchantmentImpact',
+    'TacticalEngine','globalThis','commitPendingMove','resolveEnchantmentImpact','attackWeaponFor',
     `${source}\nreturn resolveDirectTargetAttack;`)(ctx,()=>({map:{},environmentState:null}),
-    ()=>false,f.runtime,f.EffectEngine,f.TacticalEngine,f.globalThis,()=>{},()=>{});
+    ()=>false,f.runtime,f.EffectEngine,f.TacticalEngine,f.globalThis,()=>{},()=>{},attackWeaponFor);
   assert.equal(exec(f.hero,target,SKILLS.avreshi_moonfire),true);
   assert.equal(f.hero.resources.astralPower.value,0);
 });

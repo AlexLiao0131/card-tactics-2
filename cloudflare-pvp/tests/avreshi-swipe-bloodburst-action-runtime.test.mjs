@@ -1,3 +1,5 @@
+import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -8,7 +10,7 @@ import {SKILLS} from '../../js/skill-database.js';
 
 const here=dirname(fileURLToPath(import.meta.url));
 const source=readFileSync(resolve(here,'../../js/tactical-action-controller.js'),'utf8')
-  .replace(/^import \{AreaSpellMechanics\} from [^\n]*\n/, '');
+  .replace(/^import .*;\s*$/gm, '');
 function runtime({caster,others,blockedIds=[],missIds=[]}){
   const units=[caster,...others], tiles=[];
   for(let x=0;x<7;x++)for(let y=0;y<7;y++)tiles.push({x,y,terrain:'PLAIN',elevation:0});
@@ -29,7 +31,7 @@ function runtime({caster,others,blockedIds=[],missIds=[]}){
       result.statuses.push(target.id);return{applied:true};
     },
     bloodBurstCenters:(source,roster)=>roster.filter(u=>u.team!==source.team&&u.alive&&u.effects.some(e=>e.id==='BLEEDING'))};
-  const sandbox={EffectEngine:effects,UnitAnimationEngine:anim,EnvironmentEngine:env,AngelWingBarrierEngine:{TYPE:"HOLY_WING_BARRIER",blocksIncoming:()=>false},
+  const sandbox={attackWeaponFor,AreaSpellMechanics,EffectEngine:effects,UnitAnimationEngine:anim,EnvironmentEngine:env,AngelWingBarrierEngine:{TYPE:"HOLY_WING_BARRIER",blocksIncoming:()=>false},
     UnitRuntimeEngine:{beginBloodTransaction:()=>{},endBloodTransaction:()=>{},
       attackEnhancement:()=>1,onRageForcedLanding:()=>{}},
     TacticalEngine:{tile:(m,x,y)=>m.tiles.find(t=>t.x===x&&t.y===y),faceToward:()=>{},hasLineOfSight:()=>true},

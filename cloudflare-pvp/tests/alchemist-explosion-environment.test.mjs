@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,7 +13,7 @@ function cast(variant='NORMAL'){
   const map={tiles,objects:[]},at=(x,y)=>tiles.find(t=>t.x===x&&t.y===y);
   const caster={id:'alc',team:'P',alive:true,acted:false,waited:false,moved:false,x:1,y:3,character:{id:'alchemist',name:'梅莉安',alchemyHarvest:true,combat:{matk:50},weapons:{}}};
   const environmentState={effects:new Map()},units=[caster],calls=[],resolved=[],spent=[];
-  const g={globalThis:null,
+  const g={attackWeaponFor,globalThis:null,
     AngelWingBarrierEngine:{TYPE:'HOLY_WING_BARRIER'},
     TacticalEngine:{range:s=>s.range,tile:(m,x,y)=>at(x,y),faceToward:()=>{},canSee:()=>true,teamCanSee:()=>true,
       aoeTiles:(_m,c,r)=>tiles.filter(t=>Math.abs(t.x-c.x)+Math.abs(t.y-c.y)<=r)},

@@ -1,10 +1,11 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {RESOURCE_PROFILES,resourceAppearance} from '../../js/resource-profile-database.js';
 const src=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
-const context=(extras={})=>{const c={...extras};c.globalThis=c;return c;};
+const context=(extras={})=>{const c={attackWeaponFor,...extras};c.globalThis=c;return c;};
 const load=(name,sandbox)=>{
   const script=src(name).replace(/^import\s.+;\s*$/gm,'')
     .replace(/^export\s+const /gm,'const ').replace(/^export\s+function /gm,'function ')

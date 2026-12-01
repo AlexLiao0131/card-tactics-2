@@ -1,3 +1,4 @@
+import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -62,7 +63,7 @@ function canonicalFixture({hp=5,autoDead=false}={}){
     checkMatchEnd:()=>false,maybeAutoEndPlayerTurn:()=>false,render:()=>history.renders++,
     pushLog:()=>{},random:()=>.6,
     handleDefeated:(victim)=>{history.death++;victim.alive=false;history.actions.push('DEATH');}};
-  const box={globalThis:null,SkillDatabase:{passiveList:()=>[{commandRadius:3}]},
+  const box={attackWeaponFor,globalThis:null,SkillDatabase:{passiveList:()=>[{commandRadius:3}]},
     TacticalEngine:{range:s=>s.range,teamCanSee:()=>true,canSee:()=>true,faceToward:()=>{},
       resolve:()=>{history.rolls++;return{result:{hit:true,damage:10}}}},
     EffectEngine:{breakStealth:()=>{},interruptChannel:()=>{},consumeWeaponEnchantment:()=>null,
