@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: audio catalog has real nonempty files and numbered variations
+ok 1 - audio catalog has real nonempty files and numbered variations
+  ---
+  duration_ms: 17.820168
+  type: 'test'
+  ...
+# Subtest: committed action derives INHERIT from actual equipped weapon
+ok 2 - committed action derives INHERIT from actual equipped weapon
+  ---
+  duration_ms: 1.131757
+  type: 'test'
+  ...
+# Subtest: attack categories, defense, misses and real elemental components
+ok 3 - attack categories, defense, misses and real elemental components
+  ---
+  duration_ms: 0.625353
+  type: 'test'
+  ...
+# Subtest: movement uses actual material and vertical modes
+ok 4 - movement uses actual material and vertical modes
+  ---
+  duration_ms: 0.155772
+  type: 'test'
+  ...
+# Subtest: headless import and unactivated browsers cannot create sound or download media
+ok 5 - headless import and unactivated browsers cannot create sound or download media
+  ---
+  duration_ms: 0.836845
+  type: 'test'
+  ...
+# Subtest: one shared action and each authored contact play once, not at submission or retry
+ok 6 - one shared action and each authored contact play once, not at submission or retry
+  ---
+  duration_ms: 8.901727
+  type: 'test'
+  ...
+# Subtest: fog-hidden source, hidden target, and stale scene events cannot trigger combat audio
+ok 7 - fog-hidden source, hidden target, and stale scene events cannot trigger combat audio
+  ---
+  duration_ms: 2.244196
+  type: 'test'
+  ...
+# Subtest: a missing file or category is nonfatal and never changes simulation
+ok 8 - a missing file or category is nonfatal and never changes simulation
+  ---
+  duration_ms: 0.396977
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 116.597811

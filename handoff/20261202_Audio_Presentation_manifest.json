@@ -1,0 +1,277 @@
+{
+  "base": "5fac5393e95a723f097b68eb6c3141bd6ede6041",
+  "changed": {
+    "js/audio-manager.js": {
+      "original_git_blob": "18189d1a308cfb93a8459b9c85c67b86a3694845",
+      "new_git_blob": "e1d93cbdc8c5025ed603dc53a2e903b6b87d6e36",
+      "sha256": "71d83ce66cc0951238aac609c13d4c9e923d39a916cdd623c3d6b25d774f26a9"
+    },
+    "js/babylon-renderer.js": {
+      "original_git_blob": "082325fc0d6f46902e28d89058bb6de03bcadca9",
+      "new_git_blob": "51f8f3035cc1f2d9fb53267c58c24d484b14306b",
+      "sha256": "17f7c5ad0149b5fa611adfd3232fca730e9d592f3da7a59324adbcb5181f215b"
+    },
+    "js/battle-resolution.js": {
+      "original_git_blob": "e39d977195e1dd11a735fc2b13758cf5b5a4e38c",
+      "new_git_blob": "89ba3ed393d63356836a010ad0b5abe6b74bb895",
+      "sha256": "3ca71aba1aa28aac8f519dc111c70b4d83d8b60dcb52d5e793ddacb53afc3f9b"
+    },
+    "js/main.js": {
+      "original_git_blob": "0f8f86f4962a31bf49a591ed37beedadf3ee09b1",
+      "new_git_blob": "116ef69c28674fa09d8fb90926eaf04b74f01ceb",
+      "sha256": "f215d04ff8435b9a22173264123fccac8311046342265f4451ac51fd12f77699"
+    },
+    "js/unit-animation-engine.js": {
+      "original_git_blob": "cab3a7d708c24fab5ae1667600f70dc5dd3f8a21",
+      "new_git_blob": "0fb402338589800204d3dfd75d6a8d83aa1e55d7",
+      "sha256": "b334c77af94e1bc13613caeae917c9980c768e4eebfa4685839c6fa6cb4263e9"
+    },
+    ".github/workflows/pages-card-art.yml": {
+      "original_git_blob": "7e9e1276f0f38575e86b3fcd83544cebf9b85865",
+      "new_git_blob": "f8e73cceb6a96e3b1317af0278b2eeff2a5d6b47",
+      "sha256": "f84fdba7634d98bfc86d569d4ccfabbc8030565fc88df633af4ec462a66aab7f"
+    }
+  },
+  "new": {
+    "scripts/build-audio-catalog.py": {
+      "git_blob": "1f5a044bead85c5f1ce872982b26130e2b041018",
+      "sha256": "444eca827df1f930bd7c2d8e19392c21da4d8b232e1da72dd59d48d3d44dc6f6"
+    },
+    "cloudflare-pvp/tests/audio-presentation-contract.test.mjs": {
+      "git_blob": "7d398ef77687afdb62fb7e228572c3a9af33c67f",
+      "sha256": "c45e63732a6d95247c37377d378df4db9ac346434a8b4f57667b44af224354a4"
+    },
+    "assets/audio/README.md": {
+      "git_blob": "1008bc668103bea85fe4c6a2f56b2edcddffdd90",
+      "sha256": "e66abb1b5221855e2e810e73d94736ee90dfce79071c0729975f34ec3fe768e7"
+    },
+    "assets/audio/bgm/bgm_battle_01.mp3": {
+      "git_blob": "465d710004d6033d8314fb79d8cacb20407f0611",
+      "sha256": "3e3b0ea85131d4f50221401530a036b6ced09c48234e7f1c3b706a67617ccb6a"
+    },
+    "assets/audio/bgm/bgm_menu_01.mp3": {
+      "git_blob": "739cc6205c80a006b8309307fe3b94b60aba0f4e",
+      "sha256": "42556a46148966d7ff76c0cc19a072e25307a09696a1e978e5c1b5d879f5150d"
+    },
+    "assets/audio/bgm/bgm_preparation_01.mp3": {
+      "git_blob": "8b52f5118dc4d76f9cd49ffa13708586f21cd091",
+      "sha256": "78616f12db89e0007e5813fccd629d833215813a4c34b7028d23eb6251cda882"
+    },
+    "assets/audio/catalog.json": {
+      "git_blob": "df606cd45ca78de3d52afc2faa510970dec0965c",
+      "sha256": "5f1b245a733593559a5cd3e46190af0b6e4e846a837ecb2d2c1ea6326905d8fc"
+    },
+    "assets/audio/combat/defense/evade_01.mp3": {
+      "git_blob": "046ad9ee6daa7192fe5beab902dbdea3c138bad0",
+      "sha256": "bf17fe7bab8b1643f4e3849443b1a9aa73761fb6589eba0de3f57434ce59be66"
+    },
+    "assets/audio/combat/defense/parry_01.mp3": {
+      "git_blob": "65c866e224db830c3345d7f721dc795342a78d76",
+      "sha256": "ff02fb09e2f0f7270ee1d25a96bc413287834750abd44d8ba034ffa730e18ef2"
+    },
+    "assets/audio/combat/defense/parry_02.mp3": {
+      "git_blob": "487d7bcdd41c36f141842765d3155366e1352ddd",
+      "sha256": "a1f8b675708dd444fe648da9b4045fa16b5e51f3f9efc1432d7cbcaf8588322a"
+    },
+    "assets/audio/combat/defense/shield_block_01.mp3": {
+      "git_blob": "bb99420abe9fa795610504c8f79f68b433156e30",
+      "sha256": "6ba49c5a1b5bbc50d9c06554320a8c4c3a11ba58d97265c7cfb9e6faa870b983"
+    },
+    "assets/audio/combat/defense/shield_block_02.mp3": {
+      "git_blob": "4735a86a2b917bb073a3dae924dac3e325bec8a4",
+      "sha256": "48153896655c87c132ed13127cdc821e9c45ac9931259689fcb350f44bbd3627"
+    },
+    "assets/audio/combat/magic/cast_01.mp3": {
+      "git_blob": "6efec8f06d9ea025dbf8d3fb1759ff2560004356",
+      "sha256": "5ccf6a74d1ad4645529ae9b2245dbe77319e49862dc03175f5f4e6738410a06f"
+    },
+    "assets/audio/combat/magic/dark_01.mp3": {
+      "git_blob": "d6bebb176f0b1b2b48e09e32d2342e932f1a3ca0",
+      "sha256": "98a076acfe80961e23fe55ff0e0d0bcb6aff01613c2c146bd4f21cc692c84d8a"
+    },
+    "assets/audio/combat/magic/explosion_01.mp3": {
+      "git_blob": "08d3ed4cf759de8d8968ca5806e36ded1682492a",
+      "sha256": "c7a104a4c08eb07e75ddf7512f074f325bb8dbe054971185aa6e170b66e6eea3"
+    },
+    "assets/audio/combat/magic/fire_01.mp3": {
+      "git_blob": "cb4b043118e295edcab4c28c0a96d26faf6f462c",
+      "sha256": "e4cdacc8e49dc8fc4f00148e5dfeba13c575dc245d313a4b6e5787012f7ca4d2"
+    },
+    "assets/audio/combat/magic/heal_01.mp3": {
+      "git_blob": "10acca533b7ed522b6647cbd4e9c6beaac918440",
+      "sha256": "0e30ae63e7a103e04abf93f592d8e92b6c11def6c53f65ee9130e141d1546e2e"
+    },
+    "assets/audio/combat/magic/holy_01.mp3": {
+      "git_blob": "d5a4f100f921fe7fb59fb24c417225b0465d10b3",
+      "sha256": "e54465513cb2570f1262f4a21d49f1a127d8bcc7e79fb72cd92f3602ec7d2ec6"
+    },
+    "assets/audio/combat/magic/ice_01.mp3": {
+      "git_blob": "8bd977654e41c0bbd026a430f82e0a363bc8dcfd",
+      "sha256": "35d0bcac1636833457f5353fb8564fced617bf6571cb3596967fc0f381904c4d"
+    },
+    "assets/audio/combat/magic/magic_01.mp3": {
+      "git_blob": "75db62b7546ee91e75047c1e78167abbbdc64e59",
+      "sha256": "1f22c40c38f1e3dde16401c1af2be4d0365cd64a039b83b44744948c75846eee"
+    },
+    "assets/audio/combat/magic/nature_01.mp3": {
+      "git_blob": "fc44363c5dab0d0502fd605470b46b34fca159fe",
+      "sha256": "84d3fe560dd398e69b9f5deea659dc8d4da980f21331e2ea2476bff40cb009f8"
+    },
+    "assets/audio/combat/magic/thunder_01.mp3": {
+      "git_blob": "cad118545951d099920cc3c7a447d730fe647918",
+      "sha256": "3afec7d69354507f31ff24575c68444a66f903668dba5e5fefa1bf4c32aaa664"
+    },
+    "assets/audio/combat/magic/water_01.mp3": {
+      "git_blob": "d9d5b077b5f1783d2704d68893b87b4a2246d261",
+      "sha256": "fe34413f894c62762f8ea3f8ac469c79d4362cc3c76d1715bafbff3c0f9d5d24"
+    },
+    "assets/audio/combat/magic/wind_01.mp3": {
+      "git_blob": "6faade3612588550c5d4480e29491890d3eb4529",
+      "sha256": "95a3bf2e65d24fcefca508619c4dd9c3ac14f967f285bf6211149583a53ea4b4"
+    },
+    "assets/audio/combat/physical/arrow_impact_01.mp3": {
+      "git_blob": "48bae4fbf47315029999b444a192fc9cbef75cd5",
+      "sha256": "e0d49fc3b684f90fffdc29a4ffbdd047b6c3e357a4da1494f13b5443555dd9ff"
+    },
+    "assets/audio/combat/physical/arrow_impact_02.mp3": {
+      "git_blob": "142a2f64476021d53e00fcc189c8965dc9a98d95",
+      "sha256": "dcd3b85982ff6b0402dad9e7d8f0645635c0633a3ae469168631c6e5567765e2"
+    },
+    "assets/audio/combat/physical/bite_01.mp3": {
+      "git_blob": "7a4362421de332fbc32e9e90a1e135bd68d8af86",
+      "sha256": "9d7bf19ff5c2ebb34095f32c3b37f595c990db6432c8aba84d4d3708681bdd7b"
+    },
+    "assets/audio/combat/physical/blunt_01.mp3": {
+      "git_blob": "17d0a5e9e232288fefaa4c4f8c0ff069e25ea4d8",
+      "sha256": "a28a218c87b32a23c0e9621fdd13dda731b09cadae265e30d2403436453d90d2"
+    },
+    "assets/audio/combat/physical/blunt_02.mp3": {
+      "git_blob": "a28fdcc1fa744c0f2904d4350eb985d6514b329f",
+      "sha256": "73381c56b124180de812317ab3dd16121dd09b5dd33e34a6f77923661396b937"
+    },
+    "assets/audio/combat/physical/body_fall_01.mp3": {
+      "git_blob": "65ee87990a0976164aa5768858fac7d070c4624c",
+      "sha256": "6a06ef06edc6329f6a11ca51f654c5d86339e1529fd171b0291e6cf5fbb0dec1"
+    },
+    "assets/audio/combat/physical/heavy_impact_01.mp3": {
+      "git_blob": "d6ea00c40c12b84bfa0d38e9fcc3cc2b89807263",
+      "sha256": "311c3cc6e5ea1597c3a1779784111fe9d5b2ac14610e59ab8f32b6034567a30c"
+    },
+    "assets/audio/combat/physical/impact_01.mp3": {
+      "git_blob": "2a57a5f552e60512fd1d2393056755c966870af5",
+      "sha256": "8bc82fc39a90e5b83f35ce22ab8a8b28e1fa01ba37cfa0aafbc11167f1703c67"
+    },
+    "assets/audio/combat/physical/metal_impact_01.mp3": {
+      "git_blob": "8b0ede0919422635e8782d661305867ef4cb3bed",
+      "sha256": "d0c6b6802c8b72394546bd8601b2dd408d0dd53b57b1b43d4d604c2c16f3dac4"
+    },
+    "assets/audio/combat/physical/pierce_01.mp3": {
+      "git_blob": "cb40dcd4418090a4a8cdb57e555335d9504c9e0d",
+      "sha256": "ecc198b7429a18a2b5f6ad7688dd632db70f826ae272aeccb47072f3834815ae"
+    },
+    "assets/audio/combat/physical/pierce_02.mp3": {
+      "git_blob": "8ed81053b6036f90f1d8f81d29edfedf0ab7a70a",
+      "sha256": "99f5388b1605cc3cfa32be781464890960bdf67571716a62952945f465e12a04"
+    },
+    "assets/audio/combat/physical/slash_01.mp3": {
+      "git_blob": "19a913b818c17c1eb07b08b34b8a9510da82885a",
+      "sha256": "94119b05b1ca20ff408e09bf47deb949b0f881873844dcc8114efae02bf7dfc9"
+    },
+    "assets/audio/combat/physical/slash_02.mp3": {
+      "git_blob": "5eb5218a9bdd7b395b5395d3832b7a8cba1e4602",
+      "sha256": "075de15cce9dd6eedba52e7852a9085562318bec4affa1f81c2673f9a8296f2f"
+    },
+    "assets/audio/combat/weapon/arrow_flight_01.mp3": {
+      "git_blob": "3555785afd98c92d63ed4556809e8ad1a54b40ce",
+      "sha256": "c5167720c27c12de16298befbd8a9652037a5422756ba5656342f6f08d6ff4b4"
+    },
+    "assets/audio/combat/weapon/bow_release_01.mp3": {
+      "git_blob": "8f7a2077fe069a6504d53beb44c2e954bd2edc50",
+      "sha256": "9553af4854d774af03d6ef9814070999c088d9c374c4f0a8d4001352b9c51343"
+    },
+    "assets/audio/combat/weapon/swing_01.mp3": {
+      "git_blob": "4b14b321a40f571211f6281023fb22a37cbec4c7",
+      "sha256": "59bb02d87eab50813cf7be1f6c6397de0eedc7edf5715fb8aff8349aaba6f34d"
+    },
+    "assets/audio/combat/weapon/swing_02.mp3": {
+      "git_blob": "518403bcb50e76e45c8f8713386b42b451a34dc1",
+      "sha256": "839b2682f4e4a42cc104cce1975da400cb3a2644e65650da7aefa4a251df906a"
+    },
+    "assets/audio/environment/ambient_blizzard_01.mp3": {
+      "git_blob": "b750cdfe82ffe42f827a8b8b155881088dac813b",
+      "sha256": "6e4e26a62caf292728e2c7a1d6ece6fa073d86af83f13a337c6f8a2c18dccf99"
+    },
+    "assets/audio/environment/ambient_fire_01.mp3": {
+      "git_blob": "b4b25012b2528e14e91eaacd3faae53d3dc7f000",
+      "sha256": "79e21438fc5f97f074b4315778400701fe1b97df3103987bfafe06c79b3a091a"
+    },
+    "assets/audio/environment/ambient_heavy_rain_01.mp3": {
+      "git_blob": "83a3760868fd19598290dcbb43863c5d5eb76627",
+      "sha256": "9ad273cf2af4427d5645f01598bc1bd6bc6a525a307fc84b975e4a45c6fdae07"
+    },
+    "assets/audio/environment/ambient_rain_01.mp3": {
+      "git_blob": "25f546f06d02d17154653df377db89e484735301",
+      "sha256": "d49b986ece6ba3e2a02ec87b20f7326b099dbef8bce6d7ec9599da130bb518dc"
+    },
+    "assets/audio/environment/ambient_river_01.mp3": {
+      "git_blob": "230423f16a17c2cd15127dc6cd47259943952103",
+      "sha256": "c315b0a794975c933310ae0daa363107315575df4d107454d532fafe2b207c5c"
+    },
+    "assets/audio/environment/ambient_wind_01.mp3": {
+      "git_blob": "c40bf9a8a083a5af77f1633e56a358e395294146",
+      "sha256": "07f36616163faa4e712981b9766f5917aeec48f7a4603f606bd149efd7305ef2"
+    },
+    "assets/audio/movement/step_dirt_01.mp3": {
+      "git_blob": "ece90b96bdf1d83982159a425e7d13392780362e",
+      "sha256": "2ac1e63fa8759459ca1981dd0097faba3183357e9ebeaac81b0ed29fca84cf5f"
+    },
+    "assets/audio/movement/step_grass_01.mp3": {
+      "git_blob": "67a77c948e56bba45b7b9f12bd4799c726ba37a7",
+      "sha256": "efa8eca973f40b351a64c843eab44a4f534211317d073ad6a9b33de2ac6f20a1"
+    },
+    "assets/audio/movement/step_ice_01.mp3": {
+      "git_blob": "850a539388b19663e975becd7ebfe73202baade3",
+      "sha256": "bcae1c39ea2d9b6100bebd7c7826771e8eaff11b7ac8756992c4fb0e1c74ca13"
+    },
+    "assets/audio/movement/step_mud_01.mp3": {
+      "git_blob": "2b3fae86e6ac5b02cc740a4d20b6acbff33a79ec",
+      "sha256": "1a6bf09b78ddac6343c6c375e930222f9dbd01cd64d0d342b8774305e1836b2e"
+    },
+    "assets/audio/movement/step_sand_01.mp3": {
+      "git_blob": "0ae5cd34ae9b3199c3523c2c52c6ad1dd32ff784",
+      "sha256": "3471a0a2c2bc1bd43572aaafd1e02d4eb4822f9f57cf8cd2e3731071f4e41a52"
+    },
+    "assets/audio/movement/step_snow_01.mp3": {
+      "git_blob": "d9b577fa9e76a6fc8f680b752e2c845f6a68ef6c",
+      "sha256": "dd40f586868c49faa5ab3275c1deca2289ae8baa7111da8f1c724184eccde334"
+    },
+    "assets/audio/movement/step_stone_01.mp3": {
+      "git_blob": "bbad2b3d809bc284c9c5fdd481a394653adfa136",
+      "sha256": "686232aee296be3590bbcd96c62b6e4c0795beb5e69021e6c0e4c8bd5740be6d"
+    },
+    "assets/audio/movement/step_water_01.mp3": {
+      "git_blob": "2f7db5fa22a9f0af775d82c29d4ec629a82bc712",
+      "sha256": "3bfe80a38a77d3d4c53850d3af741164ad4900578cb53b612a4ed45480980dc2"
+    },
+    "assets/audio/movement/wing_flap_01.mp3": {
+      "git_blob": "1888a1788c387a566e302659361c0c221c1e040e",
+      "sha256": "12503436799c310712e46a37d8b506896dee6b6e08c879aa78d5217aa6e13d45"
+    },
+    "assets/audio/ui/turn_start_01.mp3": {
+      "git_blob": "9a53191e65fc284fb883a5dabea72f7810ca0d62",
+      "sha256": "2a6a9afc93f18467856416d8f5994699a168af341a7e6e9832b9c8ed92090778"
+    },
+    "assets/audio/ui/ui_click_01.mp3": {
+      "git_blob": "449ad3ed73228253d7968ab75699cf6b5aff68d2",
+      "sha256": "80fa52f1e10733f111ddda98874232ba666f344c371f5cff7ccbd73cccbf99db"
+    }
+  },
+  "validation": {
+    "full_test_count": 1195,
+    "full_pass": 1194,
+    "full_fail": 1,
+    "missing_local_alchemist_asset": true,
+    "new_audio_tests_pass": 8,
+    "browser_playback_test": "blocked by environment policy; not validated"
+  }
+}
