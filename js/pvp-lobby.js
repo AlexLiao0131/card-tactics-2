@@ -8,6 +8,7 @@
  */
 import { PVP_API_BASE } from './pvp-config.js';
 import { DeckEngine } from './deck-engine.js';
+import { CardDatabase } from './card-database.js';
 import { ItemInventoryEngine } from './item-inventory-engine.js';
 import { PvpTacticalUI } from './pvp-tactical-ui.js';
 import { PvpBattleRenderBridge } from './pvp-battle-render-bridge.js';
@@ -83,10 +84,14 @@ export class PvpLobbyController {
       const response=await fetch(`${origin}${path}`,{
         method:'POST',headers:{'Content-Type':'application/json',
           ...(token?{'Authorization':`Bearer ${token}`}:{})},
-        body:JSON.stringify(cards?{cards,...(inventory?{inventory}:{})}:name?{name}:{}),signal:controller.signal
+        body:JSON.stringify(cards?{cards,cardCatalogVersion:CardDatabase.catalogVersion(),...(inventory?{inventory}:{})}:name?{name}:{}),signal:controller.signal
       });
       const body=await response.json();
-      if(!response.ok)throw Error(body.error||`HTTP_${response.status}`);
+      if(!response.ok){
+        if(body.error==='CARD_CATALOG_VERSION_MISMATCH')throw Error('卡牌資料庫版本不一致，請重新整理網頁並確認 PVP Worker 已成功部署。');
+        if(body.error==='INVALID_DECK')throw Error(`INVALID_DECK${body.reason?`：${body.reason}`:''}${body.cardId?`（${body.cardId}）`:''}；請確認牌組及 Worker 更新版本。`);
+        throw Error(body.error||`HTTP_${response.status}`);
+      }
       return body;
     }finally{clearTimeout(timeout);}
   }
@@ -281,6 +286,7 @@ export class PvpLobbyController {
       hand:view.own?.hand||[],deckCount:view.own?.deckCount,
       opponentHandCount:view.opponent?.handCount,
       crystals:cardPhase?view.own?.crystals??null:null,
+      playableCardIds:view.own?.playableCardIds??null,
       canAct:(opening||cardPhase)&&view.activeSeat===this.session.seat&&
         (!opening||view.own?.openingDecisionAvailable===true)&&
         this.isConnected()&&!this.commandInFlight,

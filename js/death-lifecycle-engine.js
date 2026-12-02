@@ -47,7 +47,7 @@ export const DeathLifecycleEngine=(()=>{
       }
 
       if(ctx.allowRewards?.()!==false&&globalThis.EncounterRewardEngine?.resolveDefeat){
-        EncounterRewardEngine.resolveDefeat(unit,source,cause,{pushLog:ctx.pushLog});
+        EncounterRewardEngine.resolveDefeat(unit,source,cause,{pushLog:ctx.pushLog,...ctx.encounterRewardContext?.(unit,source,cause)});
       }
 
       if(ctx.allowRewards?.()!==false&&globalThis.RewardEngine?.resolveDefeat){

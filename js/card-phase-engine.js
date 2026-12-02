@@ -25,6 +25,11 @@ export function createCardPhaseEngine({deckEngine=null,cardDatabase=null,loadout
     return granted;
   }
   function begin(state,{handSize=state.handSize||DEFAULT_HAND_SIZE}={}){const expired=expireTurnCards(state);state.lastExpiredTurnCards=expired;state.active=true;state.crystalCapacity=Math.min(Number(state.maxCrystals||DEFAULT_MAX_CRYSTALS),Number(state.startingCrystals||DEFAULT_STARTING_CRYSTALS)+Math.max(0,Number(state.turnsStarted||0))*Number(state.crystalGrowth||DEFAULT_CRYSTAL_GROWTH));state.turnsStarted=Number(state.turnsStarted||0)+1;state.crystals=state.crystalCapacity;state.played=[];state.lastGeneratedCards=[];const missing=Math.max(0,Number(handSize||0)-handSizeCount(state));return deckRules().draw(state.zones,missing);}
+  // Exhausted decks skip the card phase without incrementing crystal growth.
+  function beginRound(state,options){
+    if(!state.zones.deck.length&&!state.zones.hand.length){state.crystals=Math.min(state.maxCrystals||DEFAULT_MAX_CRYSTALS,state.startingCrystals||DEFAULT_STARTING_CRYSTALS);end(state);return{skipped:true,drawn:[]};}
+    return{skipped:false,drawn:begin(state,options)};
+  }
   // A hand position is one physical draw occurrence. Card IDs describe card
   // definitions and may legally repeat; never deduplicate mulligan by card ID.
   // This same canonical hand-array position is used by the card UI and engine.
@@ -49,7 +54,7 @@ export function createCardPhaseEngine({deckEngine=null,cardDatabase=null,loadout
   function characterDefeated(state,cardId){if(cardId)deckRules().toGraveyard(state.zones,cardId);}
   function resolveTurnEndEffects(state,{units=[],team="P"}={}){const results=[];for(const unit of units){if(!unit?.alive||unit.team!==team)continue;for(const passive of skills().passiveList(unit.character?.passives)){const effect=passive.turnEndEffect;if(effect?.type!=="DRAW")continue;const drawn=deckRules().draw(state.zones,Math.max(0,Number(effect.count||0)));results.push({sourceId:passive.id,sourceName:passive.name,unitId:unit.id,drawn});}}return results;}
   function end(state){state.active=false;}
-  return{DEFAULT_STARTING_CRYSTALS,DEFAULT_MAX_CRYSTALS,DEFAULT_CRYSTAL_GROWTH,DEFAULT_HAND_SIZE,create,begin,mulligan,keepOpeningHand,canPlay,commit,characterDefeated,resolveTurnEndEffects,expireTurnCards,handSizeCount,grantGeneratedCards,end};
+  return{DEFAULT_STARTING_CRYSTALS,DEFAULT_MAX_CRYSTALS,DEFAULT_CRYSTAL_GROWTH,DEFAULT_HAND_SIZE,create,begin,beginRound,mulligan,keepOpeningHand,canPlay,commit,characterDefeated,resolveTurnEndEffects,expireTurnCards,handSizeCount,grantGeneratedCards,end};
 }
 
 export const CardPhaseEngine=createCardPhaseEngine();

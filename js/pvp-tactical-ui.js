@@ -70,10 +70,10 @@ export class PvpTacticalUI {
   receiveMatch(match){
     if(this.closed||match?.view?.seat!==this.seat||!Number.isSafeInteger(match.revision))return false;
     if(this.match&&match.revision<this.match.revision)return false;
-    const previous=this.match?.view?.phase;
+    const previous=this.match?.view?.phase,previousSeat=this.match?.view?.activeSeat;
     this.match=match;
     const pendingAttack=match.view?.pendingAttack;
-    const reactionKey=pendingAttack?`${match.revision}:${pendingAttack.attackerId}:${pendingAttack.targetId}:${pendingAttack.skillId}`:null;
+    const reactionKey=pendingAttack?`${match.revision}:${pendingAttack.attackerId}:${pendingAttack.defenderId??pendingAttack.targetId}:${pendingAttack.skillId}`:null;
     if(reactionKey!==this.reactionAttackKey){
       this.reactionStage='overview';this.reactionGuard=null;this.reactionMethod=null;
       this.reactionAttackKey=reactionKey;
@@ -85,7 +85,7 @@ export class PvpTacticalUI {
       if(remaining<pending.handCount)this.cancelTarget();
     }
     const selected=this.selectedUnit();
-    if(previous!==match.view.phase || (this.selectedUnitId&&!selected))this.cancelTarget({clearSelection:!selected});
+    if(previous!==match.view.phase || previousSeat!==match.view.activeSeat || (this.selectedUnitId&&!selected))this.cancelTarget({clearSelection:!selected});
     if(selected?.acted&&!match.view.enchantmentFollowup && this.mode!=='SELECT')this.cancelTarget();
     this.verifyTacticalProjection();
     this.update();this.publishSelection();this.refreshNativePresentation();return true;
@@ -122,6 +122,8 @@ export class PvpTacticalUI {
     if(!this.isCardPhase()||!this.myTurn()||!this.isConnected())return false;
     const available=this.match.view.own?.hand||[];
     if(!available.some(card=>card.id===cardId))return false;
+    const playable=this.match.view.own?.playableCardIds;
+    if(Array.isArray(playable)&&!playable.includes(cardId))return false;
     this.pendingCardCommit=null;
     const card=CardDatabase.get(cardId);
     if(CardDatabase.isCharacter(card)){

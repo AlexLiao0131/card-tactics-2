@@ -75,7 +75,15 @@ export const CardDatabase=(()=>{
   function lifetime(card){if(card?.lifetime)return card.lifetime;return availability(card)===AVAILABILITY.BATTLE_ONLY?LIFETIME.BATTLE:LIFETIME.PERMANENT;}
   function isBattleOnly(card){return lifetime(card)===LIFETIME.BATTLE||availability(card)===AVAILABILITY.BATTLE_ONLY;} function canPersist(card){return !!card&&lifetime(card)===LIFETIME.PERMANENT&&card.collectible!==false;}
   function isCharacter(card){return card?.type==="CHARACTER";} function isSpell(card){return card?.type==="SPELL";}
-  return Object.freeze({AVAILABILITY,ACQUISITION,LIFETIME,get,list,availability,acquisition,lifetime,isBattleOnly,canPersist,isCharacter,isSpell});
+  // A deterministic diagnostic fingerprint of the shared definitions, not an
+  // authentication token. No separate server-side card version list to maintain.
+  function catalogVersion(){
+    const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
+    let hash=2166136261;const text=JSON.stringify(canonical(CARDS));
+    for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619)>>>0;
+    return `cards-v1-${hash.toString(16).padStart(8,'0')}`;
+  }
+  return Object.freeze({AVAILABILITY,ACQUISITION,LIFETIME,get,list,availability,acquisition,lifetime,isBattleOnly,canPersist,isCharacter,isSpell,catalogVersion});
 })();
 globalThis.CARDS=CARDS;
 globalThis.CardDatabase=CardDatabase;

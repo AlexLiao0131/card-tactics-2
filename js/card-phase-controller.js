@@ -12,7 +12,25 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     if(TARGETED_SPELL_EFFECTS.has(card.effect?.type))return "TARGETED";
     return null;
   }
-function create(ctx){
+  function cardWorld(s){return {...s,cores:s.cores||s.stage?.cores||[]};}
+  function canTargetTile(s,card,tile,team){
+    return !!tile&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
+      (String(card.effect?.targetEnvironment||"").toUpperCase()!=="WATER"||!!globalThis.HydrologyEngine?.isWater?.(tile));
+  }
+  function canResolveInWorld(s,card,{team="P"}={}){
+    if(!s?.cardState||!CardPhaseEngine.canPlay(s.cardState,card))return false;
+    const owner=team==="P"||team==="PLAYER"?"PLAYER":team==="E"||team==="ENEMY"?"ENEMY":null;
+    if(!owner)return false;
+    if(CardDatabase.isCharacter(card))return DeploymentEngine.area(s.stage,owner).some(tile=>
+      DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner,x:tile.x,y:tile.y}));
+    if(commandKind(card)==="INSTANT")return card.effect?.type!=="STEAL_HAND"||(s.enemyCardState?.zones?.hand?.length||0)>0;
+    return commandKind(card)==="TARGETED"&&(s.map?.tiles||[]).some(tile=>canTargetTile(s,card,tile,team));
+  }
+  function shouldAutoEnd(s,options){
+    const c=s?.cardState;if(!c||s.matchResult||(c.mulliganAvailable&&!c.mulliganDone))return false;
+    return !c.zones.hand.some(id=>canResolveInWorld(s,CardDatabase.get(id),options));
+  }
+ function create(ctx){
   function cardFailure(card,reason,position=null){
     globalThis.CardTacticsDiagnostics?.gameAction?.("CARD_FAILURE",{
       cardId:card?.id,card:card?.name,reason,x:position?.x,y:position?.y
@@ -28,41 +46,24 @@ function create(ctx){
     if(c.precipitation?.type==="RAIN")parts.push("雨");else if(c.precipitation?.type==="HEAVY_RAIN")parts.push("豪大雨");else if(c.precipitation?.type==="SNOW")parts.push(EnvironmentEngine.isBlizzard?.(environmentState)?"暴風雪":"降雪");
     if(Number(c.fog?.intensity||0)>0)parts.push("迷霧");if(Number(c.thunder?.intensity||0)>0)parts.push("雷暴");return parts.length?parts.join("＋"):"晴朗";
   }
-  function hasDeploymentTile(s){
-    return DeploymentEngine.area(s.stage,"PLAYER").some(tile=>
-      DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",x:tile.x,y:tile.y})
-    );
-  }
   function canResolve(card){
     const s=state();
-    if(resolvingPresentation||s.phase!==PHASE.CARD||!CardPhaseEngine.canPlay(s.cardState,card))return false;
-    if(CardDatabase.isCharacter(card))return hasDeploymentTile(s);
-    if(!CardDatabase.isSpell(card))return false;
-    if(commandKind(card)==="INSTANT")return card.effect?.type==="STEAL_HAND"
-      ?(s.enemyCardState?.zones?.hand?.length||0)>0:true;
-    // An owned living Core or held point can anchor defensive magic even before
-    // any unit is deployed. Target legality is rechecked at resolveAt().
-    return commandKind(card)==="TARGETED"&&Array.isArray(s.map?.tiles)&&s.map.tiles.length>0&&
-      ((s.units||[]).some(unit=>unit?.alive&&unit.team===TEAM.PLAYER)||
-       TacticalEngine.teamVisionSources(s,TEAM.PLAYER).length>0);
+    return !resolvingPresentation&&s.phase===PHASE.CARD&&canResolveInWorld(s,card,{team:TEAM.PLAYER});
   }
-  function hasPlayableCard(){
-    const s=state();
-    return (s.cardState?.zones?.hand||[]).some(cardId=>canResolve(CardDatabase.get(cardId)));
-  }
+  function hasPlayableCard(){return (state().cardState?.zones?.hand||[]).some(id=>canResolve(CardDatabase.get(id)));}
   function maybeAutoEnd(){
     const s=state();
-    if(resolvingPresentation||s.phase!==PHASE.CARD||ctx.getPendingCard())return false;
-    if(s.cardState?.mulliganAvailable&&!s.cardState?.mulliganDone)return false;
-    if(hasPlayableCard())return false;
+    if(ctx.deferPhaseCompletion===true||resolvingPresentation||s.phase!==PHASE.CARD||ctx.getPendingCard()||s.matchResult)return false;
+    if(!shouldAutoEnd(s,{team:TEAM.PLAYER}))return false;
     ctx.pushLog(`Round ${s.round}｜目前已無可使用卡牌，自動結束卡牌階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
     return end({automatic:true});
   }
   function begin({initial=false}={}){
     resolvingPresentation=false;presentationGeneration++;
     const s=state(),cardState=s.cardState;
-    if(cardState.zones.deck.length===0&&cardState.zones.hand.length===0){cardState.crystals=Math.min(cardState.maxCrystals||10,cardState.startingCrystals||4);ctx.setPendingCard(null);CardPhaseEngine.end(cardState);ctx.setPhase(PHASE.PLAYER);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜牌庫已抽完，跳過卡牌階段，直接進入戰棋階段。`,"SYSTEM");ctx.render();ctx.emitState();return;}
-    ctx.setPhase(PHASE.CARD);ctx.clearSelection();const drawn=CardPhaseEngine.begin(cardState,{handSize:Number(s.stage.cardRules?.handSize||5)});ctx.pushLog(`Round ${s.round}｜卡牌階段開始｜💎 ${cardState.crystals}。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
+    const {skipped,drawn}=CardPhaseEngine.beginRound(cardState,{handSize:Number(s.stage.cardRules?.handSize||5)});
+    if(skipped){ctx.setPendingCard(null);ctx.pushLog(`Round ${s.round}｜牌庫已抽完，跳過卡牌階段，直接進入戰棋階段。`,"SYSTEM");ctx.setPhase(PHASE.CARD);return end({automatic:true});}
+    ctx.setPhase(PHASE.CARD);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜卡牌階段開始｜💎 ${cardState.crystals}。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
     if(cardState.lastExpiredTurnCards?.length)ctx.pushLog(`TURN 卡到期｜${cardState.lastExpiredTurnCards.length} 張離開本回合卡區。`,"DETAIL");if(drawn.length)ctx.pushLog(`抽牌 ${drawn.length} 張。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.setPendingCard(null);
     if(!maybeAutoEnd()){ctx.render();ctx.emitState();}
   }
@@ -145,7 +146,7 @@ function create(ctx){
     const s=state();if(resolvingPresentation||!card||s.phase!==PHASE.CARD||ctx.getPendingCard()!==card)return false;const effect=card.effect||{},centerTile=TacticalEngine.tile(s.map,center.x,center.y);
     // Authority belongs at commit, never the highlight or terrain intel mode.
     // Resolve positional cards from a real allied source with LOS + cast distance.
-    if(!centerTile||!TacticalEngine.teamCanCastSpell(s.map,s.units,TEAM.PLAYER,centerTile,s.environmentState,s,card)){
+    if(!centerTile||!TacticalEngine.teamCanCastSpell(s.map,s.units,TEAM.PLAYER,centerTile,s.environmentState,cardWorld(s),card)){
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
@@ -222,5 +223,5 @@ function create(ctx){
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,commandKind});
+globalThis.CardPhaseController=Object.freeze({create,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();

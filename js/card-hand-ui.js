@@ -166,7 +166,7 @@ export class CardHandUI{
    * copied. Remote callbacks issue WebSocket commands to the authority.
    */
   setRemoteCards({phase,matchId,seat,hand,deckCount,opponentHandCount,
-    crystals=null,canAct,onDecision,onPlayCard,onEndCard,onCancel}={}){
+    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel}={}){
     if(!['OPENING_HAND','CARD_PHASE','TACTICAL_PHASE'].includes(phase)||
        typeof matchId!=="string"||!matchId||![0,1].includes(seat)||
        !Array.isArray(hand)||hand.some(card=>typeof card?.id!=="string"||!globalThis.CardDatabase?.get(card.id))||
@@ -178,13 +178,13 @@ export class CardHandUI{
     const handIds=hand.map(card=>card.id);
     const handKey=JSON.stringify([matchId,seat,phase==='OPENING_HAND'?'OPENING_HAND':'BATTLE',handIds]);
     const previous=this.remoteCards;
-    if(previous?.handKey!==handKey){
+    if(previous?.handKey!==handKey||previous?.phase!==phase||previous?.canAct!==canAct){
       this.mulligan.clear();this.openingHandRef=null;
       this.previewId=null;this.detailsOpen=false;
     }
     this.remoteCards={phase,handIds,handKey,deckCount,opponentHandCount,
-      crystals,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
-      pendingCardId:previous?.handKey===handKey?previous.pendingCardId:null};
+      crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
+      pendingCardId:previous?.handKey===handKey&&previous.phase===phase&&canAct?previous.pendingCardId:null};
     this.render();
   }
   /** Only committed card actions clear the remote target, not socket sends. */
@@ -325,7 +325,7 @@ export class CardHandUI{
         if(remote){
           if(!remote.canAct)return;
           const chosen=this.previewId;
-          if(!chosen)return;
+          if(!chosen||(remote.playableCardIds&&!remote.playableCardIds.has(chosen)))return;
           const result=remote.onPlayCard(chosen);
           if(!result)return; // Keep preview when server action was rejected.
           this.previewId=null;this.detailsOpen=false;
@@ -390,7 +390,7 @@ export class CardHandUI{
     const enemyHtml=remote?`<div class="opponent-hand">${Array.from({length:remote.opponentHandCount},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-(remote.opponentHandCount-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">對手手牌 ${remote.opponentHandCount} 張｜${remote.canAct?"輪到你操作":"等待對手"}</div>`
       :enemy?`<div class="opponent-hand ${enemyMotion}">${Array.from({length:enemy.zones?.hand?.length||0},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-((enemy.zones?.hand?.length||1)-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">敵方　💎 ${enemy.crystals||0}/${enemy.crystalCapacity||0}　牌庫 ${enemy.zones?.deck?.length||0}</div>${phase==="ENEMY_TURN"?`<div class="opponent-message">${esc(view?.message||"敵方思考中…")}</div>`:""}`:"";
     const hand=cards.map((c,i)=>{const rawArt=cardArt(c),art=globalThis.VisualDatabase?.artworkUrl?.(rawArt,"card")||rawArt,off=i-(cards.length-1)/2,selected=this.mulligan.has(i),disabled=remote?(remote.phase==='TACTICAL_PHASE'||!remote.canAct||!!pending||(opening?c.mulliganEligible===false:
-      !globalThis.CardPhaseEngine.canPlay(state,c))):
+      !(remote.playableCardIds?remote.playableCardIds.has(c.id):globalThis.CardPhaseEngine.canPlay(state,c)))):
       (opening?c.mulliganEligible===false:!(phase==="CARD_PHASE"&&(r.canPlayCard?.(c.id)??globalThis.CardPhaseEngine.canPlay(state,c)))),hero=isHeroCard(c);return`<button class="fan-card ${hero?"hero-fan-card":""} ${selected?"mulligan-selected":""} ${pending?.id===c.id?"pending":""}" data-card="${esc(c.id)}" data-hand-index="${i}" style="--fan:${off};--i:${i}" ${disabled?"disabled":""}>${hero?heroCardFace(c,{variant:"hand"}):`${art?`<span class="fan-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="fan-sheen"></span><span class="fan-cost">${c.cost}</span><span class="fan-name">${esc(c.name)}</span><small>${opening?(selected?"將換掉":"保留"):(c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL"))}</small>`}</button>`}).join("");
     const rawPreviewArt=preview?cardArt(preview):null,art=globalThis.VisualDatabase?.artworkUrl?.(rawPreviewArt,"preview")||rawPreviewArt,heroPreview=isHeroCard(preview);
     const previewHtml=!opening&&!targeting&&preview?`<div class="card-preview ${heroPreview?"hero-preview":""}">${heroPreview?heroCardFace(preview,{variant:"preview"}):`<div class="preview-card-face">${art?`<span class="preview-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="preview-cost">${preview.cost}</span><strong>${esc(preview.name)}</strong><small>${esc(preview.type)}</small><p>${esc(describe(preview))}</p></div>`}<div class="preview-actions"><button id="confirmCardUse" ${remote&&!remote.canAct?"disabled":""}>使用</button>${heroPreview?`<button id="openHeroCardInfo" type="button">詳細資訊</button>`:""}<button id="cancelCardPreview">取消</button></div></div>`:"";
