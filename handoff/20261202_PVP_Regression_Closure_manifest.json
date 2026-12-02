@@ -1,0 +1,146 @@
+{
+  "base_main": "4f4ef0fbc8edc6f47644e3bb679b538bc449126a",
+  "test_command": "cd cloudflare-pvp && npm test",
+  "test_results": {
+    "tests": 1183,
+    "pass": 1182,
+    "fail": 1,
+    "skipped": 0,
+    "cancelled": 0,
+    "duration_ms": 76452.022403
+  },
+  "verified_remote_asset": {
+    "path": "assets/images/cards/heroes/alchemist.PNG",
+    "git_blob_sha": "199e1658755e96a20a37a0abf6fc942e61cd2304",
+    "size": 2294401,
+    "local_copy_available": false
+  },
+  "files": [
+    {
+      "path": "js/card-database.js",
+      "base_git_blob_sha": "7a28f4c13b0d9d324f8b10c8d9b37b9e428fd250",
+      "updated_git_blob_sha": "f93faab4ea768f5c7a086ba641268ace41e239f1",
+      "updated_sha256": "259fe68b6eb190a69fa13c59de1a84a1f5d868fc463c1f16be4701ab4685d0d0"
+    },
+    {
+      "path": "js/tactical-action-controller.js",
+      "base_git_blob_sha": "ca56966188d2f436d1a28c842333b07c179e7cab",
+      "updated_git_blob_sha": "df9b2d91d55c606049f741cfa4f889d165139ee9",
+      "updated_sha256": "a3ffd8c2d37c820bdb7850fac8b9b67196a541c9e613de0de46146810fde428d"
+    },
+    {
+      "path": "cloudflare-pvp/tests/20261114-shared-skills-regressions.test.mjs",
+      "base_git_blob_sha": "992547c89b8f34de0616ad6c496b749e554c61e1",
+      "updated_git_blob_sha": "27d04bfbc124911d5df2e77166b2893f540d160a",
+      "updated_sha256": "7fec00bef47cd8d021a10108f545e46ac5ceb24e9456104ee86b47232e975219"
+    },
+    {
+      "path": "cloudflare-pvp/tests/avreshi-forms.test.mjs",
+      "base_git_blob_sha": "3ca2a09eb601b3c115921283b3bd620dba11801a",
+      "updated_git_blob_sha": "0ed649f4049fbc204e64ef4d3dc33d61188c32d3",
+      "updated_sha256": "23120b7a7dccf0c12c1addaa636bf8a64f2552ed3f48e209131fb45f32e8bf6a"
+    },
+    {
+      "path": "cloudflare-pvp/tests/dancer-vfx-motion-memory.test.mjs",
+      "base_git_blob_sha": "ebe6af56dfbefc471c086eaa7ec5210d2c251157",
+      "updated_git_blob_sha": "9609ed3005dac2b8078d7352ffba7d022edf4899",
+      "updated_sha256": "d5f1fa4e72def8d85ef8cdc2db300b51241ee26de68cdd92d59410d879057277"
+    },
+    {
+      "path": "cloudflare-pvp/tests/fire-smoke-map-interaction.test.mjs",
+      "base_git_blob_sha": "2adff2f2263472ff3b62d7bf4fd963558cae9fbd",
+      "updated_git_blob_sha": "3ede6d76f081f467524843cd27a121717a9c63b3",
+      "updated_sha256": "cba40c3aed6796dea933f6bcbd10a04d3aec12777991dfdd15ab5e79259245f7"
+    },
+    {
+      "path": "cloudflare-pvp/tests/four-heroes-vfx.test.mjs",
+      "base_git_blob_sha": "dfe6304de3d72c04f4d1a0f1f858c81a509ea0f5",
+      "updated_git_blob_sha": "233811b2714c2f5ac55eb5f51725427a10bc8200",
+      "updated_sha256": "6817f505332927789cfb44ecc18aa85b9c91e3941b018346f47f3b2bf0523618"
+    },
+    {
+      "path": "cloudflare-pvp/tests/nereia-approved-skills.test.mjs",
+      "base_git_blob_sha": "4dca259d7d2fa46a675319a84f4ad10d56d732a0",
+      "updated_git_blob_sha": "62dc689ebdda5cba441f7c4eb287d23a596d6921",
+      "updated_sha256": "4d279ab5ddea87b66565f7d4258186728699cf523a0353a04dfb29fdabb00ccf"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-canonical-followup.test.mjs",
+      "base_git_blob_sha": "8b76e19f99235e717ac4ee37d4a9b93c42bd779f",
+      "updated_git_blob_sha": "2caf0690bd6f04b94ad7bc3dc0383aa214bad0f1",
+      "updated_sha256": "cfef8082139a7e59ef5c427b42edc003d7fcdbc0707e8542823e11786da6c793"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-headless-tactical.test.mjs",
+      "base_git_blob_sha": "25ed190c26da9c20c84fdd136a1e8382e83e103d",
+      "updated_git_blob_sha": "f499e21558d94bd813ee61fedf088370d476377d",
+      "updated_sha256": "751f9846fd3648b704e035ee39176b6703f741d11e93e79f7a40cf46af8fc3bc"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-native-hand-core-boundary.test.mjs",
+      "base_git_blob_sha": "d31d0384b8c93660c70f200355e9a266b52937a8",
+      "updated_git_blob_sha": "147ca57f12649ee54aac2fd745cddd88cd807b2e",
+      "updated_sha256": "7a8e05933fa63f26512a43e8631016024618237e90f53a72a5b5de1228c807f0"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-native-line-transit.test.mjs",
+      "base_git_blob_sha": "df249393cd31eecce1acf58feefc1b06e6f320f1",
+      "updated_git_blob_sha": "c74c749c9cfa2a8b108d9fc79f011413c1cf38c4",
+      "updated_sha256": "a8e57256d20eba12aba12b5859479106bfa6797446189ea73c47ecb08af2f85c"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-native-shell-integration.test.mjs",
+      "base_git_blob_sha": "88ef74bdc41ccf5127375b9809f38e765664f317",
+      "updated_git_blob_sha": "4aeef3039b067530eab34a85dc1edbc29ed0d076",
+      "updated_sha256": "258f23ce7f8c06ba43da6e85b68b23fe0712abf7a9a13d26b10d46864fb6870b"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-native-wiring-parity.test.mjs",
+      "base_git_blob_sha": "dd9dfa65375a0e45106239059097a38be53f42e6",
+      "updated_git_blob_sha": "9bb9876f3c3f60d24f0bfeb9a25897ed4ceff5dd",
+      "updated_sha256": "89dd515d1af36fb3580b099dc068ddbf522c9778316076a1a77c4b56f50d0592"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-perception-real-turn-integration.test.mjs",
+      "base_git_blob_sha": "5e6e585f3c6d15346c28898eb24baca9cefab50d",
+      "updated_git_blob_sha": "d0b422d5cbca1ddc019b4517eea040d119c89a20",
+      "updated_sha256": "f7f4f42ddf6c95d583fde3e84bc8e6caa745fe422a27a5ed6374f2f2030521de"
+    },
+    {
+      "path": "cloudflare-pvp/tests/pvp-tactical-ui.test.mjs",
+      "base_git_blob_sha": "a26c369a6d03b4443a4dffddb19ccd86fd240162",
+      "updated_git_blob_sha": "b65a93920bef8361f82f9560ef38c09254c7d15d",
+      "updated_sha256": "9258d1c52df7089ff482200131d3e9d69958ca24a455ad77797d92cce67416fe"
+    },
+    {
+      "path": "cloudflare-pvp/tests/sixdim-derived-combat.test.mjs",
+      "base_git_blob_sha": "c6d4392cdc546066e7776fd9f0ce2c7433b5c14c",
+      "updated_git_blob_sha": "4dd8cc0e31fdcdf7678073141a97ed10fd90c469",
+      "updated_sha256": "70c0a98c2f10e34bfa0c3f0469d47feb2565f9d91da02a820e2e5f7f9c146227"
+    },
+    {
+      "path": "cloudflare-pvp/tests/star-iron-material.test.mjs",
+      "base_git_blob_sha": "c94fc0a1d8c0a95d63e994c279d007b5bf81fff2",
+      "updated_git_blob_sha": "8714d337bbb04f19a7dbffbd29c71c49b06fda88",
+      "updated_sha256": "0ea089bbd8b5fa3be33619332b5d9f51fdf4d9399828ddc163d116c39c07b4a8"
+    },
+    {
+      "path": "cloudflare-pvp/tests/weapon-defense-baselines.test.mjs",
+      "base_git_blob_sha": "884397fb58f7a7385f2ebb0ec310b6f5a1ad3619",
+      "updated_git_blob_sha": "92679cf2273b0fa5047fdb9c9e572e6e54d3ae38",
+      "updated_sha256": "535b61f83ceea58fd995da73e1c84eb84e5c7f9e476579439aed22e0021849f3"
+    },
+    {
+      "path": "cloudflare-pvp/tests/wild-magic-vfx.test.mjs",
+      "base_git_blob_sha": "1227526b0bcaa24f5e374a0320a54f9fd6209d86",
+      "updated_git_blob_sha": "eb8a3582f7c58987f35b8c73dd72fc3fbbae6d21",
+      "updated_sha256": "fb8639ea574bfae54e87b220c8349205a73ece0cc28bc5489de967823afa1a0f"
+    },
+    {
+      "path": "cloudflare-pvp/BUILD_SETTINGS.md",
+      "base_git_blob_sha": "53fcae4f0ec9fcd619e4a34f4de047b098d17aa6",
+      "updated_git_blob_sha": "7be927ac5ff5e6bbaecc458f5383a13980cffff1",
+      "updated_sha256": "3791f48dbe03aa74558b153383e478b305b1c908835cb608a1b3093d98957fe0"
+    }
+  ]
+}
