@@ -1,0 +1,31 @@
+{
+  "base_main": "fbd900a6ecdab3a46a5452f8621cc75ca8a414ef",
+  "sha256": {
+    "cloudflare-pvp/src/canonical-deck-rules.mjs": "2103e1fb9f8422b46649e490e946ad0a7019fbee4d24e232544deb996d01a292",
+    "cloudflare-pvp/src/pvp-headless-instant-cards.mjs": "c3119b2171e24a49a922de0d9ae6dc8693303e8b7acd36d2a3a31745e4b5e1a5",
+    "cloudflare-pvp/src/pvp-headless-tactical.mjs": "89841cc2e07be93b0fbd25e0073d15327317591b6ba4d313bc98e27239a11f27",
+    "cloudflare-pvp/src/pvp-headless-targeted-cards.mjs": "606571569da2b6d6e8744fdf2f2e5e013dad17ca3d2e871e84ccf2b0a185b557",
+    "cloudflare-pvp/src/pvp-headless-turns.mjs": "ab392676a328e0c04ec9bcbee430f2e7008586e3ca18b60d86f87c07b45bbbec",
+    "cloudflare-pvp/src/worker.mjs": "5aa783d8727934a1a417c823cb9e89eb09ac3b5c88e355d50e97bbf9b0b683cc",
+    "cloudflare-pvp/tests/deck-intake.test.mjs": "03acb143cf650f34bafff590c2196a258d466c660dda1eeb4731c432a79de7f3",
+    "cloudflare-pvp/tests/livia-pvp-cross-round.test.mjs": "c426a68e78b4052a6494efad8cf351363e6eb47f1f420a1f94c53d0c2a5cd67f",
+    "cloudflare-pvp/tests/pvp-headless-authority-integration.test.mjs": "592059c8903b8c3f10ce71df1ad6a1f861f39785b39a18ed58f9e2b732de9ffb",
+    "cloudflare-pvp/tests/pvp-headless-reaction-authority.test.mjs": "2cc2e2617a48440794cd3a67a1c64e8a7827743184441b98a01418d63caa75e8",
+    "cloudflare-pvp/tests/pvp-native-pickpocket-authority.test.mjs": "195462cadd26eca3e11f4f45381783ce4603192fdd6ac05b97ee7250ba0330b3",
+    "cloudflare-pvp/tests/pvp-perception-real-turn-integration.test.mjs": "6ea3ac345f2b69daf085d8e81c5453bbee13ab46b2626a270f572c5830f982c1",
+    "cloudflare-pvp/tests/pvp-shared-item-preparation.test.mjs": "82cc3d3a5383338eef72eb064d24a0584064a7cb2903f370dde402abf3c46cb0",
+    "cloudflare-pvp/tests/pvp-two-seat-match-road-test.test.mjs": "d6d39b907296a7bd92fd2aa889cc3f3dbafa0cb153dcb2a0bb6f99db5fc588b5",
+    "cloudflare-pvp/tests/worker-tactical-wiring.test.mjs": "8942856441ae24c7d75daeb54aa7d9e85ca3d88f04e4e0ee21131580bc20a6b5",
+    "js/battle-presentation-controller.js": "5999c0af2eee39cd6f05661efea2e250359347925623f696efb08813a3c276b4",
+    "js/card-database.js": "fb2da098c547904da38996cb6bd3b3b5bd54028eac5e2d750ea5feba680ab57e",
+    "js/card-hand-ui.js": "f7c3dd0121a104ada971b24ab513922d2ff27bdffb19095c7030f3121d502301",
+    "js/card-phase-controller.js": "b76551ce69e691082b73c99cddd3f1c07af6402c2ea42ff7794241cd282f20c8",
+    "js/card-phase-engine.js": "db0fb524c24b09ab4333a6f01308e1fe6b653f8ec3fcf7e9ae82223e67963c8f",
+    "js/death-lifecycle-engine.js": "8d9fcbebd41d960ec70f142f5e91525a6c464d22e9c5042e486aa6000a16c623",
+    "js/encounter-reward-engine.js": "7ffc2146cadd1a0f0b1b3b0d5c257d27c59b61447ceea7eaf3c8553db70cf4cf",
+    "js/pvp-lobby.js": "3704fe5cb5038cd6a30ee11c2281b3fda6d4b1ba7fae11422c3464b5db69cb64",
+    "js/pvp-tactical-ui.js": "a932c3d7869798d05c61ae15db16941992bbf19b980c8c4d7f68c47698a61fa6",
+    "cloudflare-pvp/tests/fixtures/reserve-actor.mjs": "47a9ba1b2b0f7b3265b5ebfd6f17b0e32c955cbd7f5b8c9aee73100a0903f84a",
+    "cloudflare-pvp/tests/pvp-auto-phase-contract.test.mjs": "a4f4c85d20aaa3f16e16845d717f6ab97a3a7bd03988c3969d937a42439d3cfa"
+  }
+}
