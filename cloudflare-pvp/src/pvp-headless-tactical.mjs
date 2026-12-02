@@ -27,6 +27,8 @@ import { TacticalEngine } from '../../js/tactical-engine.js';
 import { VerticalMobilityEngine } from '../../js/vertical-mobility-engine.js';
 import { ItemRuntimeEngine } from '../../js/item-runtime-engine.js';
 import { DeathLifecycleEngine } from '../../js/death-lifecycle-engine.js';
+import { EncounterRewardEngine } from '../../js/encounter-reward-engine.js';
+import '../../js/card-phase-controller.js';
 import { BattleCoreCaptureController } from '../../js/battle-core-capture-controller.js';
 import { BattleObjectiveController } from '../../js/battle-objective-controller.js';
 import '../../js/objective-engine.js';
@@ -87,6 +89,10 @@ export function isCanonicalCoreAttackSkill(unit,skill){
     !skill.effects&&!skill.relationEffects&&!skill.verdictCross&&
     !skill.affixes?.length&&!unit.character?.passives?.includes('AMBUSH');
 }
+function canonicalCoreAttackSkills(unit,engine,{usableOnly=true}={}){
+  return SkillDatabase.list(engine.effect.skillIds(unit)).map(skill=>engine.unitRuntime.skillForUnit(unit,skill)||skill)
+    .filter(skill=>isCanonicalCoreAttackSkill(unit,skill)&&(!usableOnly||engine.unitRuntime.canUseSkill(unit,skill)));
+}
 function officialSkillView(unit,skill,engine){
   const range=TacticalEngine.range(skill);
   return {id:skill.id,name:skill.name,range:{min:range.min,max:range.max},
@@ -102,7 +108,7 @@ function snapshotUnit(u){return {
 function serverCallbacks(game,engine){
   const logs=game.events??=([]);
   const pushLog=(message,type='SYSTEM',scope=null)=>{
-    const seats=scope?.combat===true?[0,1]:[game.activeSeat];
+    const seats=scope?.viewerTeam!=null?[UNIT_TEAM.indexOf(scope.viewerTeam)]:scope?.combat===true?[0,1]:[game.activeSeat];
     const stage=game.stage||StageDatabase.get(game.stageId);
     const world={map:game.battlefield?.map,units:game.units,cores:game.battlefield?.cores,stage:{...stage,deploymentPoints:game.battlefield?.deploymentPoints},environmentState:game.environmentState};
     for(const seat of seats){
@@ -178,6 +184,8 @@ function serverCallbacks(game,engine){
     cardStateFor:unit=>game.perceptionState?.session?.defeatCards?.[(unit.controlOverride?.originalTeam||unit.team)==='P'?0:1]||
       game.cards[(unit.controlOverride?.originalTeam||unit.team)==='P'?0:1],
     deathScope:()=>game.perceptionState?.session,allowRewards:()=>!game.perceptionState?.session?.active,
+    encounterRewardContext:(_unit,source)=>({playerCardState:()=>game.cards[0],enemyCardState:()=>game.cards[1],rng:engine.random,
+      pushLog:(message,type)=>pushLog(message,type,{viewerTeam:source?.team})}),
     onDefeated:()=>{},onFinalized:()=>{}});
   const handleDefeated=(unit,source,cause)=>{
     const result=death.finalize(unit,source,cause);
@@ -223,7 +231,7 @@ export function beginCanonicalPlayerCardPhase(game){
     // BEGIN_BATTLE only starts the round; it must never recreate ecology.
     engine.unitRuntime.syncLiveRoster(game.units);
     hooks.stageEvent({type:'ROUND_START',round:game.round,team:OWNER[0]});
-    CardPhaseEngine.begin(game.cards[0]);
+    CardPhaseEngine.beginRound(game.cards[0]);
     return game;
   });
 }
@@ -345,6 +353,9 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       createCanonicalEnvironmentController(game,hooks).applyEnvironmentHazardToUnit(
         deployed,{reason:'部署進入環境',waterTrigger:'ENTER'});
       createCanonicalAreaFields(game,engine,hooks).syncSmokeCover(deployed);
+      if(!game.perceptionState?.session?.active)EncounterRewardEngine.resolveDominion(deployed,game.units,{
+        playerCardState:()=>game.cards[0],enemyCardState:()=>game.cards[1],rng:engine.random,pushLog:(message,type)=>hooks.pushLog(message,type,{viewerTeam:deployed.team})});
+      matchObjectiveAuthority(game,hooks).checkMatchEnd();
       return result;
     }
     if(action?.type==='END_CARD_PHASE'){
@@ -603,7 +614,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       game.activeSeat=1;
       game.phase=CARD_PHASE[1];
       const stage=StageDatabase.get(game.stageId);
-      CardPhaseEngine.begin(game.cards[1],{handSize:stage.enemyCardRules?.handSize||stage.cardRules?.handSize});
+      CardPhaseEngine.beginRound(game.cards[1],{handSize:stage.enemyCardRules?.handSize||stage.cardRules?.handSize});
       return {accepted:true,state:game};
     }
     if(action?.type==='ATTACK_CORE'){
@@ -624,7 +635,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       if(!target)fail('CORE_DESTROYED');
       // UnitRuntimeEngine and TacticalEngine are canonical sources; complex
       // variant/ambush/enchantment follow-ups are not yet permitted here.
-      const skill=globalThis.SkillDatabase.list(unit.character.skills).find(x=>x.id===action.skillId);
+      const skill=canonicalCoreAttackSkills(unit,engine,{usableOnly:false}).find(x=>x.id===action.skillId);
       if(!isCanonicalCoreAttackSkill(unit,skill))fail('FULL_CORE_SKILL_ORCHESTRATION_REQUIRED');
       if(!engine.unitRuntime.canUseSkill(unit,skill))fail('ATTACK_RESOURCES_UNAVAILABLE');
       const plan=canonicalTargetPlan(game,unit,target,skill,engine,{extraTargets:[target]});
@@ -679,6 +690,36 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     // No fake attack/spell/capture/end-turn transitions before original flows.
     fail('FULL_TACTICAL_ACTION_NOT_CONNECTED');
   });
+}
+// The shared controller owns card availability. Seat identity only maps its
+// world/hand into the original rule contract; never consult the opponent UI.
+function cardWorldForSeat(game,seat){
+  const stage=StageDatabase.get(game.stageId);
+  return {stage:{...stage,cores:game.battlefield.cores,deploymentPoints:game.battlefield.deploymentPoints},
+    map:game.battlefield.map,cores:game.battlefield.cores,units:game.units,round:game.round,
+    cardState:game.cards[seat],enemyCardState:game.cards[1-seat],environmentState:game.environmentState,matchResult:game.matchResult};
+}
+function pendingPhaseDecision(game){return !!(game.pendingAttack||game.pendingBloodMemoryChoice||game.pendingEnchantmentFollowup||game.pendingMove);}
+// Automatic phase transitions use the exact same authoritative manual command
+// path. Resolve one complete round at most per accepted command: a board with
+// mutually blocked actors must yield to manual input, not spin in a Worker.
+export function settleCanonicalPhases(game,{onTransition=()=>{}}={}){
+  const transitions=[];
+  for(let count=0;count<CARD_PHASE.length+TACTICAL_PHASE.length;count++){
+    const seat=game.activeSeat;
+    if(game.matchResult||![0,1].includes(seat)||pendingPhaseDecision(game))break;
+    const type=withCanonicalEngines(game,engine=>{
+      if(game.phase===CARD_PHASE[seat]&&globalThis.CardPhaseController.shouldAutoEnd(cardWorldForSeat(game,seat),{team:UNIT_TEAM[seat]}))return 'END_CARD_PHASE';
+      if(game.phase===TACTICAL_PHASE[seat]&&engine.unitRuntime.allFinished(game.units,UNIT_TEAM[seat]))return 'END_TACTICAL_PHASE';
+      return null;
+    });
+    if(!type)break;
+    withCanonicalEngines(game,engine=>serverCallbacks(game,engine).pushLog(type==='END_CARD_PHASE'?`Round ${game.round}｜目前已無可使用卡牌，自動結束卡牌階段。`:'我方所有存活角色皆已完成行動，自動結束回合。','SYSTEM',{viewerTeam:UNIT_TEAM[seat]}));
+    const result=resolveCanonicalPlayerCommand(game,{type},seat);
+    if(result?.accepted!==true)fail('CANONICAL_AUTO_PHASE_REJECTED');
+    transitions.push({type,seat});onTransition();
+  }
+  return transitions;
 }
 export function tacticalDebugProjection(game,seat){
   requireReady(game);if(seat!==0&&seat!==1)fail('BAD_SEAT');
@@ -738,8 +779,7 @@ export function tacticalDebugProjection(game,seat){
            // a conditional command has no targets this frame.
            aimOptions:(()=>{
              const aims=projectCanonicalAimOptions(game,seat,unit,engine,{
-               coreAttackSkillIds:SkillDatabase.list(unit.character.skills)
-                 .filter(skill=>isCanonicalCoreAttackSkill(unit,skill)&&engine.unitRuntime.canUseSkill(unit,skill))
+               coreAttackSkillIds:canonicalCoreAttackSkills(unit,engine)
                  .map(skill=>skill.id)
              });
              return aims.map(aim=>{
@@ -810,8 +850,7 @@ export function tacticalDebugProjection(game,seat){
           attackSkills:canonicalDirectAttackSkillOptions(unit)
             .map(skill=>({...officialSkillView(unit,skill,engine),weaponSlot:skill.weapon,
               usable:engine.unitRuntime.canUseSkill(unit,skill)})),
-          coreAttackSkillIds:SkillDatabase.list(unit.character.skills)
-            .filter(skill=>isCanonicalCoreAttackSkill(unit,skill)&&engine.unitRuntime.canUseSkill(unit,skill))
+          coreAttackSkillIds:canonicalCoreAttackSkills(unit,engine)
             .map(skill=>skill.id),
           selfUtilitySkills:canonicalSelfUtilityOptions(unit,engine,game.battlefield.map),
           environmentContactSkillIds:canonicalEnvironmentContactOptions(unit,engine)
@@ -826,7 +865,9 @@ export function tacticalDebugProjection(game,seat){
         }:{})
       })),
       pendingMoveUnitId:game.pendingMove?.seat===seat?game.pendingMove.unitId:null,
-      own:{crystals:game.cards[seat].crystals,hand:[...game.cards[seat].zones.hand]},
+      own:{crystals:game.cards[seat].crystals,hand:[...game.cards[seat].zones.hand],
+        playableCardIds:game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
+          ?[...new Set(game.cards[seat].zones.hand)].filter(id=>globalThis.CardPhaseController.canResolveInWorld(cardWorldForSeat(game,seat),CardDatabase.get(id),{team:UNIT_TEAM[seat]})):[]},
       opponent:{handCount:game.cards[1-seat].zones.hand.length},
       reactionOptions:game.pendingAttack?.defendingSeat===seat
         ?pendingReactionOptions(game,seat,engine):null,
@@ -855,8 +896,6 @@ export const experimentalTacticalCore=Object.freeze({
     if(game.phase==='BATTLEFIELD_READY'){
       if(seat!==0||!sameKeys(action,['type'])||action.type!=='BEGIN_BATTLE')
         fail('BATTLE_NOT_STARTED');
-      beginCanonicalPlayerCardPhase(game);
-      return {accepted:true,state:game};
     }
     // The same UnitAnimationEngine observes both snapshots and receives the
     // true on-hit callbacks from BattleResolution. Clear its process-wide
@@ -879,8 +918,13 @@ export const experimentalTacticalCore=Object.freeze({
     visuals?.observe?.({units:toVisual()});
     let result;
     try{
-      result=resolveCanonicalPlayerCommand(game,action,seat);
+      result=game.phase==='BATTLEFIELD_READY'
+        ?{accepted:true,state:beginCanonicalPlayerCardPhase(game)}
+        :resolveCanonicalPlayerCommand(game,action,seat);
       visuals?.observe?.({units:toVisual()});
+      if(result?.accepted===true){
+        result.autoTransitions=settleCanonicalPhases(game,{onTransition:()=>visuals?.observe?.({units:toVisual()})});
+      }
       game.lastPresentation={revision:Number.isSafeInteger(revision)?revision+1:null,
         events:visuals?.drain?.()||[],visibleBefore:initialVisibility};
     }finally{visuals?.clear?.();}

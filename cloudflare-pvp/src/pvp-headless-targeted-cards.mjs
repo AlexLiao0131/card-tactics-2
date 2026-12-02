@@ -34,13 +34,14 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
   stage.deploymentPoints=game.battlefield.deploymentPoints;
   const environment=createCanonicalEnvironmentController(game,hooks);
   if(typeof globalThis.CardPhaseController?.create!=='function')fail('OFFICIAL_CARD_CONTROLLER_REQUIRED');
+  let pendingCard=null;
   const state=()=>({stage,map,units:game.units,cores:game.battlefield.cores,
     round:game.round,phase:'PVP_CARD_ACTIVE',cardState:cards,
     enemyCardState:game.cards[1-seat],environmentState:game.environmentState});
   const ctrl=globalThis.CardPhaseController.create({
     TEAM:{PLAYER:seat===0?'P':'E',ENEMY:seat===0?'E':'P'},
     PHASE:{CARD:'PVP_CARD_ACTIVE',PLAYER:'PVP_TACTICAL_ACTIVE'},
-    state,getPendingCard:()=>card,setPendingCard:()=>{},random:engine.random,
+    state,getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},deferPhaseCompletion:true,random:engine.random,
     pushLog:hooks.pushLog,
     checkMatchEnd:checkMatchEnd||(()=>false),
     render:()=>{},emitState:()=>{},clearSelection:()=>{},

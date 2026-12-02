@@ -54,7 +54,7 @@ export function advanceCanonicalRound(game,engine,callbacks,checkMatchEnd,{onRou
     beginCardPhase:()=>{
       game.activeSeat=0;game.phase='PLAYER_CARD_PHASE';
       const rules=StageDatabase.get(game.stageId).cardRules;
-      CardPhaseEngine.begin(game.cards[0],{handSize:rules.handSize});
+      CardPhaseEngine.beginRound(game.cards[0],{handSize:rules.handSize});
     }
   });
   return {accepted:true,state:game};

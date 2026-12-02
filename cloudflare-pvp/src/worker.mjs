@@ -9,6 +9,7 @@ import {
   joinRoom, seatForToken, setReady, markDeckSubmitted, roomView
 } from './room-model.mjs';
 import { validateOfficialDeck } from './canonical-deck-rules.mjs';
+import { CardDatabase } from '../../js/card-database.js';
 import { ItemInventoryEngine } from '../../js/item-inventory-engine.js';
 import { createOpeningGame, openingGameCore } from './pvp-match-core.mjs';
 import { pvpAuthoritativeMatchCore } from './pvp-authoritative-match-core.mjs';
@@ -71,7 +72,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL}, 200, headers);
+    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion()}, 200, headers);
     if (!path.startsWith('/v1/rooms')) return reject('NOT_FOUND', 404);
     try {
       if (request.method === 'POST' && path === '/v1/rooms') {
@@ -139,8 +140,9 @@ export default {
       }
       if (operation === 'deck') {
         const input = await bodyJson(request);
+        if(input?.cardCatalogVersion!=null&&input.cardCatalogVersion!==CardDatabase.catalogVersion())return json({ok:false,error:'CARD_CATALOG_VERSION_MISMATCH',serverVersion:CardDatabase.catalogVersion()},409,headers);
         const result = validateOfficialDeck(input?.cards);
-        if (!result.valid) return reject(result.error, 400);
+        if (!result.valid) return json({ok:false,error:result.error,reason:result.reason,index:result.index,cardId:result.cardId,required:result.required},400,headers);
         const prepared = ItemInventoryEngine.validateMatchPreparation(result.cards,input?.inventory);
         if (!prepared.valid) return reject(prepared.reason,400);
         const response = await stub.fetch('https://room.internal/deck', {

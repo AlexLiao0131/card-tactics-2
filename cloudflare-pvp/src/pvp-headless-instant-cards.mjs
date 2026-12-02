@@ -33,7 +33,8 @@ export function playCanonicalInstantCard(game,action,seat,engine,hooks,checkMatc
   if(typeof originalController!=='function')fail('OFFICIAL_CARD_CONTROLLER_REQUIRED');
   // The single-player controller's state adapter presents the current seat as
   // the active player. WEATHER modifies the common atmosphere without a team
-  // target. Automatic UI turn ending is suppressed: PvP ends phases explicitly.
+  // target. Phase completion belongs to the authority command transaction, after the card resolves.
+  let pendingCard=null;
   const state=()=>({stage,map:game.battlefield.map,units:game.units,
     round:game.round,phase:'PVP_CARD_ACTIVE',cardState:cards,
     enemyCardState:game.cards[1-seat],environmentState:game.environmentState});
@@ -42,7 +43,7 @@ export function playCanonicalInstantCard(game,action,seat,engine,hooks,checkMatc
   const controller=originalController({
     TEAM:{PLAYER:seat===0?'P':'E',ENEMY:seat===0?'E':'P'},
     PHASE:{CARD:'PVP_CARD_ACTIVE',PLAYER:'PVP_TACTICAL_ACTIVE'},
-    state,getPendingCard:()=>card,setPendingCard:()=>{},random:engine.random,
+    state,getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},deferPhaseCompletion:true,random:engine.random,
     pushLog:hooks.pushLog,
     logEnvironmentEvent:environment.logEnvironmentEvent,
     resolveEnvironmentEvents:environment.resolveEnvironmentEvents,
