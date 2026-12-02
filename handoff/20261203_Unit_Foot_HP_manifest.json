@@ -1,0 +1,42 @@
+{
+  "base_main": "84fccc529ebdcfe016a0dd18fce2912cae1c76b6",
+  "replacements": {
+    "js/unit-hud-overlay.js": {
+      "original_sha256": "dbea68b2fbefada84dc6fd2afbc65f8c58fee7a24b13fa88c6ff3fac215414c9",
+      "updated_sha256": "8b5a1e43effa91205c5724916eca05d5f3a5b89b514fcd70dd05d63f3e50c97a"
+    },
+    "js/shell-ui.js": {
+      "original_sha256": "e4b130b721a8b86d275df803e1634980357740f39b204c36f52170596f26da42",
+      "updated_sha256": "d2a4ca9105267eb800d94dfa57128fcc8e94a4695156700af26034d92e1ebd39"
+    },
+    "js/babylon-renderer.js": {
+      "original_sha256": "17f7c5ad0149b5fa611adfd3232fca730e9d592f3da7a59324adbcb5181f215b",
+      "updated_sha256": "084ecdb4907b89aedcdf2197433d3d14733ba0eadc012ad76189ca893fc7ac20"
+    },
+    "css/unit-hud.css": {
+      "original_sha256": "55433746e80d37954ebce5d9a395d00858c2dde4a489f641d0cbcb96ad485347",
+      "updated_sha256": "5327afa39fce9ff934f4fb78296a565aec1d69916e2d54c242a83bcc88adc449"
+    },
+    "index.html": {
+      "original_sha256": "490cbba097f3a2f5a06b763a826dad944a14f7d027d679a4887af2986f7c0513",
+      "updated_sha256": "dfeab27074b859b6ace3b65fcfbe3c78cc60b2e84421baf012671e81c9e3519a"
+    },
+    "battletestindex.html": {
+      "original_sha256": "a4a4591de7a723abae2e923127af63188c79dacc4a49bf01e4d980b3cbfbef86",
+      "updated_sha256": "da295890c47c60c34771aeb5222a1805d1ecb2db4016b40e9146ca0e16e7f090"
+    }
+  },
+  "new_test": {
+    "cloudflare-pvp/tests/unit-foot-health-bar.test.mjs": "209ff81d3fd78a2579f9c538531b2eb4bf434ced2a2b6154da5820d218ad8f6f"
+  },
+  "full_test": {
+    "tests": 1208,
+    "passed": 1206,
+    "failed": 2
+  },
+  "targeted_test": {
+    "tests": 45,
+    "passed": 45,
+    "failed": 0
+  }
+}

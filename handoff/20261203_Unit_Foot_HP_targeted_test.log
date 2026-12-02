@@ -1,0 +1,280 @@
+TAP version 13
+# Subtest: audio catalog has real nonempty files and numbered variations
+ok 1 - audio catalog has real nonempty files and numbered variations
+  ---
+  duration_ms: 24.402136
+  type: 'test'
+  ...
+# Subtest: committed action derives INHERIT from actual equipped weapon
+ok 2 - committed action derives INHERIT from actual equipped weapon
+  ---
+  duration_ms: 1.334795
+  type: 'test'
+  ...
+# Subtest: attack categories, defense, misses and real elemental components
+ok 3 - attack categories, defense, misses and real elemental components
+  ---
+  duration_ms: 8.553518
+  type: 'test'
+  ...
+# Subtest: movement uses actual material and vertical modes
+ok 4 - movement uses actual material and vertical modes
+  ---
+  duration_ms: 0.241348
+  type: 'test'
+  ...
+# Subtest: headless import and unactivated browsers cannot create sound or download media
+ok 5 - headless import and unactivated browsers cannot create sound or download media
+  ---
+  duration_ms: 1.034147
+  type: 'test'
+  ...
+# Subtest: one shared action and each authored contact play once, not at submission or retry
+ok 6 - one shared action and each authored contact play once, not at submission or retry
+  ---
+  duration_ms: 29.844367
+  type: 'test'
+  ...
+# Subtest: fog-hidden source, hidden target, and stale scene events cannot trigger combat audio
+ok 7 - fog-hidden source, hidden target, and stale scene events cannot trigger combat audio
+  ---
+  duration_ms: 1.579368
+  type: 'test'
+  ...
+# Subtest: a missing file or category is nonfatal and never changes simulation
+ok 8 - a missing file or category is nonfatal and never changes simulation
+  ---
+  duration_ms: 0.540652
+  type: 'test'
+  ...
+# Subtest: all volumes zero: turn transitions and ambient loops remain silent
+ok 9 - all volumes zero: turn transitions and ambient loops remain silent
+  ---
+  duration_ms: 11.551362
+  type: 'test'
+  ...
+# Subtest: river and fire coexist and are not restarted by unchanged phase snapshots
+ok 10 - river and fire coexist and are not restarted by unchanged phase snapshots
+  ---
+  duration_ms: 1.844233
+  type: 'test'
+  ...
+# Subtest: muting during decode cancels a stale one-shot even if immediately unmuted
+ok 11 - muting during decode cancels a stale one-shot even if immediately unmuted
+  ---
+  duration_ms: 8.853426
+  type: 'test'
+  ...
+# Subtest: battle options reuse settings and original PvP navigation
+ok 12 - battle options reuse settings and original PvP navigation
+  ---
+  duration_ms: 0.50306
+  type: 'test'
+  ...
+# Subtest: ambient PCM joins the end to the next consecutive head sample
+ok 13 - ambient PCM joins the end to the next consecutive head sample
+  ---
+  duration_ms: 1.330253
+  type: 'test'
+  ...
+# Subtest: versioned imports within one browser document share the mixer
+ok 14 - versioned imports within one browser document share the mixer
+  ---
+  duration_ms: 15.582704
+  type: 'test'
+  ...
+# Subtest: cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+ok 15 - cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 42.440094
+  type: 'test'
+  ...
+# Subtest: ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+ok 16 - ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 11.384803
+  type: 'test'
+  ...
+# Subtest: nether_slash: 4 independent hit floats reference one official action and consume resources once
+ok 17 - nether_slash: 4 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 9.288702
+  type: 'test'
+  ...
+# Subtest: safiya sword dance: independent followups point to three distinct action receipts
+ok 18 - safiya sword dance: independent followups point to three distinct action receipts
+  ---
+  duration_ms: 7.683711
+  type: 'test'
+  ...
+# Subtest: MISS remains attached to the second contact, no fake damage float
+ok 19 - MISS remains attached to the second contact, no fake damage float
+  ---
+  duration_ms: 27.39551
+  type: 'test'
+  ...
+# Subtest: killing blow stops the sequence; no phantom final contacts
+ok 20 - killing blow stops the sequence; no phantom final contacts
+  ---
+  duration_ms: 6.95718
+  type: 'test'
+  ...
+# Subtest: 2-contact animation reveals each damage float in order
+ok 21 - 2-contact animation reveals each damage float in order
+  ---
+  duration_ms: 9.690592
+  type: 'test'
+  ...
+# Subtest: 3-contact animation reveals each damage float in order
+ok 22 - 3-contact animation reveals each damage float in order
+  ---
+  duration_ms: 6.725117
+  type: 'test'
+  ...
+# Subtest: 4-contact animation reveals each damage float in order
+ok 23 - 4-contact animation reveals each damage float in order
+  ---
+  duration_ms: 7.865695
+  type: 'test'
+  ...
+# Subtest: same skill on distinct actions binds each result to its exact source action
+ok 24 - same skill on distinct actions binds each result to its exact source action
+  ---
+  duration_ms: 12.929124
+  type: 'test'
+  ...
+# Subtest: native app has one Babylon battle canvas, original deck and preparation screens, and no parallel 2D online game
+ok 25 - native app has one Babylon battle canvas, original deck and preparation screens, and no parallel 2D online game
+  ---
+  duration_ms: 5.968723
+  type: 'test'
+  ...
+# Subtest: existing ShellUI owns online room -> original deck -> full-screen battle; reconnect messages cannot hijack an offline game
+ok 26 - existing ShellUI owns online room -> original deck -> full-screen battle; reconnect messages cannot hijack an offline game
+  ---
+  duration_ms: 46.653808
+  type: 'test'
+  ...
+# Subtest: PvP opening hand uses the original CardHandUI on battleScreen, never a second lobby list
+ok 27 - PvP opening hand uses the original CardHandUI on battleScreen, never a second lobby list
+  ---
+  duration_ms: 2.443138
+  type: 'test'
+  ...
+# Subtest: a rejected PVP move/deployment is NOT presented as a network disconnect
+ok 28 - a rejected PVP move/deployment is NOT presented as a network disconnect
+  ---
+  duration_ms: 0.276999
+  type: 'test'
+  ...
+# Subtest: one original Babylon canvas and one native battle screen across all modes
+ok 29 - one original Babylon canvas and one native battle screen across all modes
+  ---
+  duration_ms: 29.542231
+  type: 'test'
+  ...
+# Subtest: PvP lobby and controller reuse original renderer and skill menu, never create a separate battlefield
+ok 30 - PvP lobby and controller reuse original renderer and skill menu, never create a separate battlefield
+  ---
+  duration_ms: 1.933045
+  type: 'test'
+  ...
+# Subtest: original offline and Gemini battle entry remain in ShellUI, with no invented PvP end-turn dialog
+ok 31 - original offline and Gemini battle entry remain in ShellUI, with no invented PvP end-turn dialog
+  ---
+  duration_ms: 0.811229
+  type: 'test'
+  ...
+# Subtest: legacy multiplayer address only redirects to the original app, not a new PVP site
+ok 32 - legacy multiplayer address only redirects to the original app, not a new PVP site
+  ---
+  duration_ms: 0.835682
+  type: 'test'
+  ...
+# Subtest: Sanity color survives live shared runtime snapshot, without writing presentation metadata into gameplay state
+ok 33 - Sanity color survives live shared runtime snapshot, without writing presentation metadata into gameplay state
+  ---
+  duration_ms: 2.23257
+  type: 'test'
+  ...
+# Subtest: actual HUD update uses canonical color even for legacy PvP payload without color; unknown stays neutral
+ok 34 - actual HUD update uses canonical color even for legacy PvP payload without color; unknown stays neutral
+  ---
+  duration_ms: 1.937613
+  type: 'test'
+  ...
+# Subtest: actual hero card and detail resolve same color as HUD while retaining faith card contrast
+ok 35 - actual hero card and detail resolve same color as HUD while retaining faith card contrast
+  ---
+  duration_ms: 2.420022
+  type: 'test'
+  ...
+# Subtest: sword dance shows three separate actual damage numbers as each attack enters playback
+ok 36 - sword dance shows three separate actual damage numbers as each attack enters playback
+  ---
+  duration_ms: 15.215155
+  type: 'test'
+  ...
+# Subtest: unplayed visible authoritative result falls back to showing rather than staying hidden
+ok 37 - unplayed visible authoritative result falls back to showing rather than staying hidden
+  ---
+  duration_ms: 6.390686
+  type: 'test'
+  ...
+# Subtest: no zero damage float from blocked or shield-only hits
+ok 38 - no zero damage float from blocked or shield-only hits
+  ---
+  duration_ms: 1.001792
+  type: 'test'
+  ...
+# Subtest: foot bar uses the animated root and resizes with zoom/footprint; HP tone and length update without replacing nodes
+ok 39 - foot bar uses the animated root and resizes with zoom/footprint; HP tone and length update without replacing nodes
+  ---
+  duration_ms: 4.692395
+  type: 'test'
+  ...
+# Subtest: capsule anchors to its foot and visible divers anchor to the surface
+ok 40 - capsule anchors to its foot and visible divers anchor to the surface
+  ---
+  duration_ms: 1.058408
+  type: 'test'
+  ...
+# Subtest: only snapshot-authorized living units receive bars; hidden and dead units remove meters even if mesh is retained
+ok 41 - only snapshot-authorized living units receive bars; hidden and dead units remove meters even if mesh is retained
+  ---
+  duration_ms: 1.6587
+  type: 'test'
+  ...
+# Subtest: setting defaults on, disables all bar projection, persists across reload, and does not remove floats or inspector nodes
+ok 42 - setting defaults on, disables all bar projection, persists across reload, and does not remove floats or inspector nodes
+  ---
+  duration_ms: 2.003981
+  type: 'test'
+  ...
+# Subtest: PvP second seat uses official friendlyToViewer relation and does not recolor neutral units
+ok 43 - PvP second seat uses official friendlyToViewer relation and does not recolor neutral units
+  ---
+  duration_ms: 0.939942
+  type: 'test'
+  ...
+# Subtest: existing settings panel has one persistent checkbox; change applies even when storage is blocked
+ok 44 - existing settings panel has one persistent checkbox; change applies even when storage is blocked
+  ---
+  duration_ms: 0.985869
+  type: 'test'
+  ...
+# Subtest: all official modes use one HUD module and stylesheet; overlay is non-interactive
+ok 45 - all official modes use one HUD module and stylesheet; overlay is non-interactive
+  ---
+  duration_ms: 0.874289
+  type: 'test'
+  ...
+1..45
+# tests 45
+# suites 0
+# pass 45
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 670.453319
