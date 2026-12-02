@@ -1,3 +1,4 @@
+import {createBattleAreaFieldState} from "../../js/battle-area-field-engine.js";
 import {BattleLog} from "../../js/battle-log.js";
 import {ColinShieldMobilityEngine} from "../../js/colin-shield-mobility-engine.js";
 import {UnitTraitEngine} from '../../js/unit-trait-engine.js';
@@ -187,7 +188,7 @@ function serverCallbacks(game,engine){
     if(!unit?.alive)return;
     const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL'});
     if(!actual)fail('CANONICAL_ENVIRONMENT_DAMAGE_FAILED');
-    pushLog(`${name} → ${unit.character.name}｜${actual.hpLoss} 傷害｜HP ${unit.hp}。`,'BATTLE');
+    pushLog(`${name} → ${unit.character.name}｜${actual.hpLoss} 傷害｜HP ${unit.hp}。`,'BATTLE',{units:[unit],combat:true});
     if(unit.hp<=0)handleDefeated(unit,null,{type:'ENVIRONMENT',name});
   };
   return {damageUnitFlat,handleDefeated,stageEvent,pushLog,random:engine.random};
@@ -211,6 +212,7 @@ export function beginCanonicalPlayerCardPhase(game){
   if(game.phase!=='BATTLEFIELD_READY')fail('BATTLE_ALREADY_STARTED');
   if(game.activeSeat!=null)fail('BAD_PREBATTLE_SEAT');
   game.events=[];
+  game.fieldState??=createBattleAreaFieldState();
   game.activeSeat=0;
   game.phase=CARD_PHASE[0];
   const stage=StageDatabase.get(game.stageId);

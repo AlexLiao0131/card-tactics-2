@@ -8,6 +8,7 @@
  * Deployment, attacks, climate and turn resolution remain DISABLED until
  * their exact canonical tactical engines can run on the Worker. Never call it a duel.
  */
+import {createBattleAreaFieldState} from '../../js/battle-area-field-engine.js';
 import { CardDatabase } from '../../js/card-database.js';
 import { createDeckEngine } from '../../js/deck-engine.js';
 import { createCardPhaseEngine } from '../../js/card-phase-engine.js';
@@ -134,6 +135,7 @@ export const openingGameCore = Object.freeze({
       state.battlefield=world.battlefield;
       state.environmentState=world.environmentState;
       state.stageState=world.stageState;
+      state.fieldState=createBattleAreaFieldState();
       state.units=world.units;
       state.battleGroundItems=[];
       state.nextUnitSerial=0;

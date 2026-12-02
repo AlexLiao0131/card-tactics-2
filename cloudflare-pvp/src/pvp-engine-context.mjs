@@ -26,7 +26,9 @@ export function canonicalRandom(state) {
 export function withCanonicalEngines(state, execute) {
   if(typeof execute!=='function')throw new PvpCommandError('CANONICAL_COMMAND_REQUIRED');
   const random=canonicalRandom(state);
-  const officialRuntime=createUnitRuntimeEngine();
+  const officialRuntime=createUnitRuntimeEngine({getWorld:()=>({
+    map:state.battlefield?.map,environmentState:state.environmentState
+  })});
   const engine={
     // Official cost is charged to the acting mirror unit, then the shared
     // perception engine transfers precisely that expenditure to its real twin.

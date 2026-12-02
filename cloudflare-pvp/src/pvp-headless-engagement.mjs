@@ -72,6 +72,14 @@ function basicAttackSkill(actor,skillId){
   return skill;
 }
 
+// Forecast and settlement must use the same server-validated impact skill.
+function pendingAttackSkill(actor,p,engine){
+  if(p.kind!=='CHARGE')return basicAttackSkill(actor,p.skillId);
+  const charge=resolveCanonicalChargeVariant(actor,p.skillId,p.variantId,engine);
+  if(!charge||charge.target!=='ENEMY')fail('CANONICAL_CHARGE_SKILL_REQUIRED');
+  return {...charge,range:{min:1,max:1},approach:null,approachCommitted:true};
+}
+
 /** Commit the exact original planned path through the same environment
  * controller used for MOVE_UNIT. An interrupted traversal is a real move,
  * never a remote reaction, and does not charge an uncast skill. */
@@ -158,7 +166,7 @@ export function pendingReactionOptions(game,seat,engine){
   const defender=combatant(game,p.targetId,TEAM[p.defendingSeat]);
   if(!attacker||!defender)fail('PENDING_COMBATANT_MISSING');
   const resolution=engine.battleResolution;
-  const attackSkill=basicAttackSkill(attacker,p.skillId);
+  const attackSkill=pendingAttackSkill(attacker,p,engine);
   const prep=resolution.prepareSingleTargetReaction({defender,attacker,attackSkill,
     canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
   const counterSkills=prep.counterSkills.filter(s=>TacticalEngine.canTarget(
@@ -253,10 +261,7 @@ export function reactCanonicalAttack(game,action,seat,engine,callbacks,checkMatc
   const defender=combatant(game,p.targetId,TEAM[p.defendingSeat]);
   if(!attacker||!defender)fail('PENDING_COMBATANT_MISSING');
   const charged=p.kind==='CHARGE';
-  const charge=charged?resolveCanonicalChargeVariant(attacker,p.skillId,p.variantId,engine):null;
-  if(charged&&(!charge||charge.target!=='ENEMY'))fail('CANONICAL_CHARGE_SKILL_REQUIRED');
-  const skill=charged?{...charge,range:{min:1,max:1},approach:null,approachCommitted:true}
-    :basicAttackSkill(attacker,p.skillId);
+  const skill=pendingAttackSkill(attacker,p,engine);
   if(charged&&!engine.unitRuntime.canUseSkill(attacker,skill))fail('CHARGE_RESOURCES_UNAVAILABLE');
   if(!TacticalEngine.canTarget(game.battlefield.map,attacker,defender,skill,game.environmentState))
     fail('ATTACK_TARGET_NO_LONGER_VALID');
