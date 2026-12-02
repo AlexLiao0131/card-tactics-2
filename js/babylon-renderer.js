@@ -13,7 +13,7 @@ import { VfxManager } from "./vfx-manager.js?rev=20261126-aquatic-owner-1";
 
 
 
-import { UnitHudOverlay } from "./unit-hud-overlay.js";
+import { UnitHudOverlay } from "./unit-hud-overlay.js?v=20261203-foot-hp";
 import { ObjectiveRenderer } from "./objective-renderer.js";
 import { MapObjectRenderer } from "./map-object-renderer.js";
 import { EnvironmentRenderer } from "./environment-renderer.js?rev=20261118-avreshi-vfx-2";

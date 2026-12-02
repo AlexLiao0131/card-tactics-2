@@ -1,3 +1,4 @@
+import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-foot-hp";
 const $=id=>document.getElementById(id);
 export class ShellUI{
   constructor(runtime,renderer){
@@ -31,10 +32,20 @@ export class ShellUI{
     $("saveDeck").onclick=()=>{if(!this.validDeck())return;const n=prompt("牌組名稱",globalThis.PackDatabase.get(this.activeGroup)?.name||"我的牌組");if(n)globalThis.DeckEngine.save(n,this.deck)};
     $("loadDeck").onclick=()=>{const names=Object.keys(globalThis.DeckEngine.saved());if(!names.length){alert("目前沒有已儲存牌組。");return}const n=prompt(`輸入牌組名稱：\n${names.join("\n")}`,names[0]);if(n)this.replaceDeck(globalThis.DeckEngine.load(n))};
     $("deployDeck").onclick=()=>this.openPreparation();$("prepBack").onclick=()=>this.show("deckScreen");$("startPreparedBattle").onclick=()=>this.startBattle();$("battleBack").onclick=()=>this.pvp?.isBattleActive()?this.pvp.backToLobby():this.show("menuScreen");
+    this.bindHealthBarSetting();
     this.bindBattleOptions();
     document.querySelectorAll("[data-shop-mode]").forEach(b=>b.onclick=()=>{this.shopMode=b.dataset.shopMode;this.renderShop()});
     document.addEventListener("keydown",event=>{if(event.key!=="Escape"||!this.cardInspector)return;const info=this.cardInspector.querySelector(".hero-info-overlay");if(info)info.remove();else this.closeCardPreview();});
     this.updateVersusMeta();this.show("titleScreen");
+  }
+  bindHealthBarSetting(){
+    const panel=$("settingsScreen")?.querySelector(".settings-panel");
+    if(!panel||$("unitHealthBarsToggle"))return;
+    const label=document.createElement("label"),title=document.createElement("span"),input=document.createElement("input");
+    title.textContent="角色血條";input.id="unitHealthBarsToggle";input.type="checkbox";
+    input.checked=UnitHudOverlay.healthBarsEnabled();
+    input.addEventListener("change",()=>UnitHudOverlay.setHealthBarsEnabled(input.checked));
+    label.append(title,input);panel.insertBefore(label,panel.querySelector(".audio-diagnostics"));
   }
   bindBattleOptions(){
     const back=$("battleBack"),screen=$("settingsScreen"),panel=screen?.querySelector(".settings-panel"),returnButton=panel?.querySelector("header button[data-back]");
