@@ -1459,7 +1459,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 
     function executeMapSkill(attacker,center,skill){
       // Canonical action gate: stale UI button clicks may never cast after commit.
-      if(!canCommitActiveAction(attacker))return false;
+      if(!skill||!canCommitActiveAction(attacker))return false;
       const {map,environmentState}=state();
       // A self-centered sweep has no legal remote aim. Reject stale/forged
       // coordinates even when called through the authoritative PvP bridge.
