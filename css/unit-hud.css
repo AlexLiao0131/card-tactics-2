@@ -6,6 +6,23 @@
   pointer-events:none;
 }
 
+/* Compact battlefield HP: projected from the actual unit foot, never a
+   second character panel. No text, no pointer capture and no head obstruction. */
+.unit-foot-hp{
+  position:absolute;left:0;top:0;z-index:1;box-sizing:border-box;
+  width:40px;height:6px;padding:0;overflow:hidden;pointer-events:none;
+  background:rgba(12,17,20,.88);border:1px solid #b8a367;border-radius:2px;
+  box-shadow:0 1px 2px rgba(0,0,0,.75);user-select:none;
+}
+.unit-foot-hp[hidden]{display:none}
+.unit-foot-hp[data-team="PLAYER"]{border-color:#82bdfb}
+.unit-foot-hp[data-team="ENEMY"]{border-color:#e87575}
+.unit-foot-hp[data-team="NEUTRAL"]{border-color:#dcc481}
+.unit-foot-hp.selected{outline:1px solid #f4e5b2}
+.unit-foot-hp-fill{display:block;width:100%;height:100%;background:#52d59b;transform-origin:left center}
+.unit-foot-hp[data-hp-tone="warning"] .unit-foot-hp-fill{background:#e5bb55}
+.unit-foot-hp[data-hp-tone="danger"] .unit-foot-hp-fill{background:#e96363}
+
 .unit-hud{
   position:absolute;
   left:0;
