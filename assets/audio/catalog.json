@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "categories": {
+    "bgm_battle": [
+      "bgm/bgm_battle_01.mp3"
+    ],
+    "bgm_menu": [
+      "bgm/bgm_menu_01.mp3"
+    ],
+    "bgm_preparation": [
+      "bgm/bgm_preparation_01.mp3"
+    ],
+    "evade": [
+      "combat/defense/evade_01.mp3"
+    ],
+    "parry": [
+      "combat/defense/parry_01.mp3",
+      "combat/defense/parry_02.mp3"
+    ],
+    "shield_block": [
+      "combat/defense/shield_block_01.mp3",
+      "combat/defense/shield_block_02.mp3"
+    ],
+    "cast": [
+      "combat/magic/cast_01.mp3"
+    ],
+    "dark": [
+      "combat/magic/dark_01.mp3"
+    ],
+    "explosion": [
+      "combat/magic/explosion_01.mp3"
+    ],
+    "fire": [
+      "combat/magic/fire_01.mp3"
+    ],
+    "heal": [
+      "combat/magic/heal_01.mp3"
+    ],
+    "holy": [
+      "combat/magic/holy_01.mp3"
+    ],
+    "ice": [
+      "combat/magic/ice_01.mp3"
+    ],
+    "magic": [
+      "combat/magic/magic_01.mp3"
+    ],
+    "nature": [
+      "combat/magic/nature_01.mp3"
+    ],
+    "thunder": [
+      "combat/magic/thunder_01.mp3"
+    ],
+    "water": [
+      "combat/magic/water_01.mp3"
+    ],
+    "wind": [
+      "combat/magic/wind_01.mp3"
+    ],
+    "arrow_impact": [
+      "combat/physical/arrow_impact_01.mp3",
+      "combat/physical/arrow_impact_02.mp3"
+    ],
+    "bite": [
+      "combat/physical/bite_01.mp3"
+    ],
+    "blunt": [
+      "combat/physical/blunt_01.mp3",
+      "combat/physical/blunt_02.mp3"
+    ],
+    "body_fall": [
+      "combat/physical/body_fall_01.mp3"
+    ],
+    "heavy_impact": [
+      "combat/physical/heavy_impact_01.mp3"
+    ],
+    "impact": [
+      "combat/physical/impact_01.mp3"
+    ],
+    "metal_impact": [
+      "combat/physical/metal_impact_01.mp3"
+    ],
+    "pierce": [
+      "combat/physical/pierce_01.mp3",
+      "combat/physical/pierce_02.mp3"
+    ],
+    "slash": [
+      "combat/physical/slash_01.mp3",
+      "combat/physical/slash_02.mp3"
+    ],
+    "arrow_flight": [
+      "combat/weapon/arrow_flight_01.mp3"
+    ],
+    "bow_release": [
+      "combat/weapon/bow_release_01.mp3"
+    ],
+    "swing": [
+      "combat/weapon/swing_01.mp3",
+      "combat/weapon/swing_02.mp3"
+    ],
+    "ambient_blizzard": [
+      "environment/ambient_blizzard_01.mp3"
+    ],
+    "ambient_fire": [
+      "environment/ambient_fire_01.mp3"
+    ],
+    "ambient_heavy_rain": [
+      "environment/ambient_heavy_rain_01.mp3"
+    ],
+    "ambient_rain": [
+      "environment/ambient_rain_01.mp3"
+    ],
+    "ambient_river": [
+      "environment/ambient_river_01.mp3"
+    ],
+    "ambient_wind": [
+      "environment/ambient_wind_01.mp3"
+    ],
+    "step_dirt": [
+      "movement/step_dirt_01.mp3"
+    ],
+    "step_grass": [
+      "movement/step_grass_01.mp3"
+    ],
+    "step_ice": [
+      "movement/step_ice_01.mp3"
+    ],
+    "step_mud": [
+      "movement/step_mud_01.mp3"
+    ],
+    "step_sand": [
+      "movement/step_sand_01.mp3"
+    ],
+    "step_snow": [
+      "movement/step_snow_01.mp3"
+    ],
+    "step_stone": [
+      "movement/step_stone_01.mp3"
+    ],
+    "step_water": [
+      "movement/step_water_01.mp3"
+    ],
+    "wing_flap": [
+      "movement/wing_flap_01.mp3"
+    ],
+    "turn_start": [
+      "ui/turn_start_01.mp3"
+    ],
+    "ui_click": [
+      "ui/ui_click_01.mp3"
+    ]
+  }
+}
