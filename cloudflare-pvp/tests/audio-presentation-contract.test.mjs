@@ -58,3 +58,40 @@ test('fog-hidden source, hidden target, and stale scene events cannot trigger co
 test('a missing file or category is nonfatal and never changes simulation',async()=>{
  const h=harness();await h.a.unlock();assert.equal(await h.a.playSe('unknown_category'),false);h.a.setSeEnabled(false);assert.equal(await h.a.playSe('slash'),false);
 });
+
+test('all volumes zero: turn transitions and ambient loops remain silent',async()=>{
+ const h=harness();await h.a.unlock();h.a.setScreen('battleScreen');h.a.setBgmVolume(0);h.a.setSeVolume(0);h.a.setAmbientVolume(0);
+ const s=state();s.map.tiles=[{x:0,y:0,atmosphericVisible:true,river:true,waterDepth:2,effects:['FIRE']}];s.presentation.environment.weather='RAIN';
+ h.a.sync(s);h.a.sync({...s,phase:'ENEMY_TURN'});h.a.sync({...s,phase:'PLAYER_TURN'});await h.flush();
+ assert.equal(h.a.diagnostics().voices,0);assert.equal(h.a.diagnostics().issues.length,0);assert.equal(has(h,'turn_start'),false);assert.equal(has(h,'ambient_river'),false);
+ assert.ok(h.a.diagnostics().recent.some(x=>x.type==='blocked'&&x.reason==='muted'&&x.category==='turn_start'));
+});
+test('river and fire coexist and are not restarted by unchanged phase snapshots',async()=>{
+ const h=harness();await h.a.unlock();h.a.setScreen('battleScreen');const s=state();s.map.tiles=[{x:0,y:0,atmosphericVisible:true,river:true,waterDepth:2,effects:['FIRE']}];
+ h.a.sync(s);await h.flush();assert.ok(has(h,'ambient_river'));assert.ok(has(h,'ambient_fire'));
+ h.a.sync({...s,phase:'ENEMY_TURN'});h.a.sync({...s,phase:'PLAYER_TURN'});await h.flush();
+ assert.equal(h.played.filter(x=>x.includes('/ambient_river_')).length,1);assert.equal(h.played.filter(x=>x.includes('/ambient_fire_')).length,1);
+ h.a.setMasterVolume(0);assert.equal(h.a.diagnostics().voices,0);assert.equal(h.a.diagnostics().masterGain,0);assert.equal(await h.a.playSe('slash'),false);
+});
+test('muting during decode cancels a stale one-shot even if immediately unmuted',async()=>{
+ let release;const deferred=new Promise(r=>{release=r;});const played=[];
+ const ctx={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),resume(){this.state='running';return Promise.resolve();},decodeAudioData:()=>deferred,createBufferSource(){return{connect(){},disconnect(){},start(){played.push(this.buffer);},stop(){this.onended?.();}};}};
+ const a=createAudioManager({root,storage:()=>null,contextFactory:()=>ctx,fetcher:async()=>({ok:true,json:async()=>catalog,arrayBuffer:async()=>new ArrayBuffer(1)})});
+ await a.unlock();const p=a.playSe('slash');await settle();a.setMasterEnabled(false);a.setMasterEnabled(true);release('slash');assert.equal(await p,false);assert.equal(played.length,0);
+});
+test('battle options reuse settings and original PvP navigation',()=>{
+ const shell=readFileSync(new URL('../../js/shell-ui.js',import.meta.url),'utf8');
+ assert.match(shell,/dialog\.append\(panel\)/);assert.match(shell,/dialog\.showModal\(\)/);assert.match(shell,/s\.screen\.append\(s\.panel\)/);assert.match(shell,/this\.pvp\?\.isBattleActive\(\)\?this\.pvp\.backToLobby\(\)/);
+});
+test('ambient PCM joins the end to the next consecutive head sample',async()=>{
+ const makeBuffer=(channels,length,sampleRate)=>{const samples=Array.from({length:channels},()=>new Float32Array(length));return {numberOfChannels:channels,length,sampleRate,duration:length/sampleRate,getChannelData:i=>samples[i]};};
+ const original=makeBuffer(1,100,100);original.getChannelData(0).set(Array.from({length:100},(_,i)=>i/100));const played=[];
+ const ctx={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),resume(){this.state='running';return Promise.resolve();},decodeAudioData:async()=>original,createBuffer:makeBuffer,createBufferSource(){return{connect(){},disconnect(){},start(){played.push(this.buffer);},stop(){this.onended?.();}};}};
+ const a=createAudioManager({root,storage:()=>null,contextFactory:()=>ctx,fetcher:async()=>({ok:true,json:async()=>catalog,arrayBuffer:async()=>new ArrayBuffer(1)})});
+ a.setBgmEnabled(false);await a.unlock();a.setScreen('battleScreen');const s=state();s.map.tiles=[{atmosphericVisible:true,river:true,waterDepth:1}];a.sync(s);await settle();await settle();
+ assert.equal(played.length,1);assert.equal(played[0].length,75);const dst=played[0].getChannelData(0);assert.ok(Math.abs(dst[0]-.25)<1e-6);assert.ok(Math.abs(dst.at(-1)-.24)<1e-6);
+ assert.equal(a.diagnostics().assets[0].crossfadeSeconds,.25);
+});
+test('versioned imports within one browser document share the mixer',async()=>{
+ const first=await import('../../js/audio-manager.js?audio-test-one');const second=await import('../../js/audio-manager.js?audio-test-two');assert.equal(first.AudioManager,second.AudioManager);
+});
