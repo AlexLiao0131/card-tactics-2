@@ -7,7 +7,7 @@ export class ShellUI{
     this.shopMode="PACK";this.geminiWanted=false;this.startingBattle=false;this.pvp=null;this.prepSelectedKey=null;this.cardInspector=null;this.cardInspectorOrigin=null;
   }
   attachPvp(controller){this.pvp=controller;}
-  show(id){if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
+  show(id){this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
       if(!$("battleScreen")?.classList.contains("active"))return;
       // Scene startup is lazy; the registered event creates it on first entry.
       if(this.renderer){this.renderer.resize();this.renderer.resetView();}
@@ -31,10 +31,30 @@ export class ShellUI{
     $("saveDeck").onclick=()=>{if(!this.validDeck())return;const n=prompt("牌組名稱",globalThis.PackDatabase.get(this.activeGroup)?.name||"我的牌組");if(n)globalThis.DeckEngine.save(n,this.deck)};
     $("loadDeck").onclick=()=>{const names=Object.keys(globalThis.DeckEngine.saved());if(!names.length){alert("目前沒有已儲存牌組。");return}const n=prompt(`輸入牌組名稱：\n${names.join("\n")}`,names[0]);if(n)this.replaceDeck(globalThis.DeckEngine.load(n))};
     $("deployDeck").onclick=()=>this.openPreparation();$("prepBack").onclick=()=>this.show("deckScreen");$("startPreparedBattle").onclick=()=>this.startBattle();$("battleBack").onclick=()=>this.pvp?.isBattleActive()?this.pvp.backToLobby():this.show("menuScreen");
+    this.bindBattleOptions();
     document.querySelectorAll("[data-shop-mode]").forEach(b=>b.onclick=()=>{this.shopMode=b.dataset.shopMode;this.renderShop()});
     document.addEventListener("keydown",event=>{if(event.key!=="Escape"||!this.cardInspector)return;const info=this.cardInspector.querySelector(".hero-info-overlay");if(info)info.remove();else this.closeCardPreview();});
     this.updateVersusMeta();this.show("titleScreen");
   }
+  bindBattleOptions(){
+    const back=$("battleBack"),screen=$("settingsScreen"),panel=screen?.querySelector(".settings-panel"),returnButton=panel?.querySelector("header button[data-back]");
+    if(!back||!panel||!returnButton||this.battleOptions)return;
+    const options=document.createElement("details");options.className="battle-options";
+    const toggle=document.createElement("summary");toggle.textContent="⚙";toggle.title="戰場選單";toggle.setAttribute("aria-label","戰場選單");
+    const menu=document.createElement("div");menu.className="battle-options-menu";
+    const settings=document.createElement("button");settings.type="button";settings.textContent="設定";
+    back.before(options);menu.append(settings,back);options.append(toggle,menu);
+    const dialog=document.createElement("dialog");dialog.className="battle-settings-dialog";dialog.setAttribute("aria-label","戰場設定");document.body.append(dialog);
+    this.battleOptions=options;this.battleSettings={dialog,screen,panel,returnButton};
+    settings.onclick=()=>{options.open=false;if(dialog.open)return;dialog.append(panel);returnButton.textContent="返回戰場";try{dialog.showModal();}catch{this.restoreBattleSettings();}};
+    returnButton.onclick=()=>dialog.open?this.closeBattleSettings():this.show("menuScreen");
+    dialog.addEventListener("close",()=>{if(!dialog.open)this.restoreBattleSettings();});
+    document.addEventListener("pointerdown",event=>{if(options.open&&!options.contains(event.target))options.open=false;});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&options.open)options.open=false;});
+    back.addEventListener("click",()=>{options.open=false;});
+  }
+  restoreBattleSettings(){const s=this.battleSettings;if(!s)return;if(s.panel.parentElement!==s.screen)s.screen.append(s.panel);s.returnButton.textContent="返回";}
+  closeBattleSettings(){const s=this.battleSettings;if(!s)return;if(s.dialog.open)s.dialog.close();this.restoreBattleSettings();}
   cardLabel(c){const type=c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL");return`<strong>${c.name}</strong><span>${type}　💎 ${c.cost}</span>`}
   collectionFace(c,variant="collection"){
     const hero=globalThis.CardTacticsHeroCard?.isHero(c);
