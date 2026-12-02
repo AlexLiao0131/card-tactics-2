@@ -25,7 +25,7 @@ function fixture(seed=20261103){
  const e=s.state.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
  accept(1,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:e.x,y:e.y});
  accept(1,{type:'END_CARD_PHASE'});
- const [defender,attacker]=s.state.units;
+ const defender=s.state.units.find(u=>u.team==='P'),attacker=s.state.units.find(u=>u.team==='E');
  let found=false;
  for(const tile of s.state.battlefield.map.tiles){
    const adjacent=TacticalEngine.tile(s.state.battlefield.map,tile.x+1,tile.y);
@@ -53,7 +53,7 @@ test('attack waits for defender; incorrect seat, stale message and forged damage
  assert.equal(started.state.activeSeat,0);
  assert.equal(started.state.phase,'PVP_REACTION_PENDING');
  assert.deepEqual(f.session.state,before,'authority accepts a clone only');
- assert.equal(started.state.units[0].hp,before.units[0].hp);
+ assert.equal(started.state.units.find(u=>u.team==='P').hp,before.units.find(u=>u.team==='P').hp);
  assert.throws(()=>commit(started,1,{type:'REACT_ATTACK',reaction:'ACCEPT'},f.n+1),{code:'NOT_YOUR_TURN'});
  assert.throws(()=>commit(started,0,{type:'DAMAGE',amount:9999},f.n+2),{code:'FULL_TACTICAL_ACTION_NOT_CONNECTED'});
  assert.equal(started.state.phase,'PVP_REACTION_PENDING');
@@ -71,8 +71,8 @@ test('defender evade commits official BattleResolution once, resumes attacker tu
  assert.equal(next.state.phase,'ENEMY_TACTICAL_PHASE');
  assert.equal(next.state.activeSeat,1);
  assert.equal(next.state.pendingAttack,null);
- assert.equal(next.state.units[1].acted,true);
- assert.equal(next.state.units[1].moved,true);
+ assert.equal(next.state.units.find(u=>u.team==='E').acted,true);
+ assert.equal(next.state.units.find(u=>u.team==='E').moved,true);
  assert.equal(next.state.cards[1].crystals,pending.state.cards[1].crystals);
  const duplicate=commitAuthorityCommand({session:next,seat:0,
    envelope:{protocol:PVP_COMMAND_PROTOCOL,commandId:`pvp_reaction_${String(f.n+1).padStart(6,'0')}`,
@@ -99,7 +99,7 @@ test('defense and counter must be offered by the official defenders, not invente
  assert.equal(p.state.pendingAttack.attackerId,f.attacker.id);
  const counter=react(p,{reaction:'COUNTER',skillId:'slash'},f.n+4).nextSession;
  assert.equal(counter.state.phase,'ENEMY_TACTICAL_PHASE');
- assert.equal(counter.state.units[1].acted,true);
+ assert.equal(counter.state.units.find(u=>u.team==='E').acted,true);
  assert.ok(counter.state.events.some(e=>e.type==='BATTLE'));
 });
 
@@ -132,12 +132,12 @@ test('guard ally reaction uses official guard candidate and interception without
  const {withCanonicalEngines}=await import('../src/pvp-engine-context.mjs');
  const guard=withCanonicalEngines(game,engine=>engine.unitRuntime.create({
   id:'guard-unit',team:'P',characterId:'imperial_heavy_guard',
-  x:game.units[0].x,y:game.units[0].y+1,map:game.battlefield.map,cores:game.battlefield.cores
+  x:game.units.find(u=>u.team==='P').x,y:game.units.find(u=>u.team==='P').y+1,map:game.battlefield.map,cores:game.battlefield.cores
  }));
  const tile=game.battlefield.map.tiles.find(t=>
-   Math.abs(t.x-game.units[0].x)+Math.abs(t.y-game.units[0].y)===1 &&
+   Math.abs(t.x-game.units.find(u=>u.team==='P').x)+Math.abs(t.y-game.units.find(u=>u.team==='P').y)===1 &&
    !game.units.some(u=>u.x===t.x&&u.y===t.y)&&globalThis.TERRAINS[t.terrain]?.passable &&
-   Math.abs(t.elevation-game.battlefield.map.tiles.find(z=>z.x===game.units[0].x&&z.y===game.units[0].y)?.elevation)<=1);
+   Math.abs(t.elevation-game.battlefield.map.tiles.find(z=>z.x===game.units.find(u=>u.team==='P').x&&z.y===game.units.find(u=>u.team==='P').y)?.elevation)<=1);
  assert.ok(tile,'neighboring guard tile');
  guard.x=tile.x;guard.y=tile.y;guard.z=tile.elevation;
  delete guard._runtimeMap;
@@ -147,16 +147,16 @@ test('guard ally reaction uses official guard candidate and interception without
  const candidate=options.guardians.find(x=>x.guardianId==='guard-unit');
  assert.ok(candidate,'official guard target');
  assert.ok(candidate.methods.some(m=>m.id==='large_shield_guard'));
- const before=game.units[0].hp;
+ const before=game.units.find(u=>u.team==='P').hp;
  const outcome=react(p,{reaction:'GUARD',guardianId:'guard-unit',methodId:'large_shield_guard'},f.n+1);
  assert.equal(outcome.nextSession.state.phase,'ENEMY_TACTICAL_PHASE');
- assert.equal(outcome.nextSession.state.units[0].hp,before);
+ assert.equal(outcome.nextSession.state.units.find(u=>u.team==='P').hp,before);
 });
 
 test('seat tactical view hides distant stealthed opponent using official visibility engine',async()=>{
  const f=fixture(3221),game=f.session.state;
  const {withCanonicalEngines}=await import('../src/pvp-engine-context.mjs');
- const enemy=game.units[1],friend=game.units[0];
+ const enemy=game.units.find(u=>u.team==='E'),friend=game.units.find(u=>u.team==='P');
  const nearCore=(owner)=>game.battlefield.cores.find(c=>c.owner===owner);
  const coreP=nearCore('PLAYER'),coreE=nearCore('ENEMY');
  const left=game.battlefield.map.tiles.find(t=>t.x===coreP.x+1&&t.y===coreP.y),

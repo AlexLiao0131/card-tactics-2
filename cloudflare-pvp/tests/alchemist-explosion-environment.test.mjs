@@ -1,3 +1,4 @@
+import {TacticalEngine as OfficialTacticalEngine} from '../../js/tactical-engine.js';
 import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ function cast(variant='NORMAL'){
   const environmentState={effects:new Map()},units=[caster],calls=[],resolved=[],spent=[];
   const g={attackWeaponFor,globalThis:null,
     AngelWingBarrierEngine:{TYPE:'HOLY_WING_BARRIER'},
-    TacticalEngine:{range:s=>s.range,tile:(m,x,y)=>at(x,y),faceToward:()=>{},canSee:()=>true,teamCanSee:()=>true,
+    TacticalEngine:{...OfficialTacticalEngine,range:s=>s.range,tile:(m,x,y)=>at(x,y),faceToward:()=>{},canSee:()=>true,teamCanSee:()=>true,
       aoeTiles:(_m,c,r)=>tiles.filter(t=>Math.abs(t.x-c.x)+Math.abs(t.y-c.y)<=r)},
     HydrologyEngine:{isWater:tile=>Number(tile?.waterDepth||0)>0},
     EnvironmentEngine:{EFFECT:{BURNING:'BURNING'},effectAt:()=>[],isConductive:()=>false,

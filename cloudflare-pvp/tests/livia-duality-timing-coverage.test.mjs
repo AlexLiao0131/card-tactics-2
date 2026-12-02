@@ -42,9 +42,9 @@ test("the HUD's live width fills purple from the RIGHT over solid blue",()=>{
   const css=fs.readFileSync(new URL('../../css/unit-hud.css',import.meta.url),'utf8');
   const track=css.match(/\[data-resource="duality"\] \.unit-hud-track \{([^}]+)\}/)?.[1]||'';
   const fill=css.match(/\[data-resource="duality"\] \.unit-hud-fill \{([^}]+)\}/)?.[1]||'';
-  assert.match(track,/background:#2459df/);
+  assert.match(track,/background:var\(--resource-track-color,#2459df\)/);
   assert.doesNotMatch(track,/linear-gradient/);
-  assert.match(fill,/background:#8429c8/);
+  assert.match(fill,/background:var\(--resource-color,#8429c8\)/);
   assert.match(fill,/right:0/);
   assert.match(fill,/left:auto/);
   const purpleWidthFor=value=>Math.max(0,Math.min(100,value));

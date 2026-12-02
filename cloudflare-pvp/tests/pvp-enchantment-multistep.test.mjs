@@ -52,9 +52,9 @@ test('official SkillDatabase variant merge matches original selected-skill behav
 });
 
 test('server resolves eligible ally equipment with original controller; caster pays official MP and action completes',()=>{
- const g=make();const caster=g.units[0],target=g.units[1];
+ const g=make();const caster=g.units.find(u=>u.id==='livia'),target=g.units.find(u=>u.id==='ally');
  const o=option(g,'ally','ENCHANT_FIRE');
- assert.ok(o,JSON.stringify(tacticalDebugProjection(g,0).units[0].enchantmentOptions));
+ assert.ok(o,JSON.stringify(tacticalDebugProjection(g,0).units.find(u=>u.id==='livia').enchantmentOptions));
  const before=caster.mana,hand=structuredClone(g.cards[0].zones.hand);
  const result=cast(g,o);
  assert.equal(result.accepted,true);
@@ -69,7 +69,7 @@ test('server resolves eligible ally equipment with original controller; caster p
 });
 
 test('self enchant creates a persistable follow-up; official cancel ends action without consuming enchant',()=>{
- const g=make();const caster=g.units[0];
+ const g=make();const caster=g.units.find(u=>u.id==='livia');
  const o=option(g,'livia','ENCHANT_THUNDER');assert.ok(o);
  const output=cast(g,o);
  assert.equal(output.accepted,true);
@@ -111,10 +111,10 @@ test('future enchantment skill ID/variant automatically uses official execution 
  const id='qa_future_enchantment';assert.equal(SKILLS[id],undefined);
  SKILLS[id]={...p,id,variants:[{...p.variants[0],id:'QA_FUTURE_FIRE'}]};
  try {
-   const g=make();g.units[0].grantedSkills.push({skillId:id,remaining:null});
+   const g=make();g.units.find(u=>u.id==='livia').grantedSkills.push({skillId:id,remaining:null});
    const o=option(g,'ally','QA_FUTURE_FIRE');assert.ok(o);
    assert.equal(cast(g,o).accepted,true);
-   assert.equal(g.units[1].effects.find(e=>e.type==='WEAPON_ENCHANT')?.sourceSkillId,id);
+   assert.equal(g.units.find(u=>u.id==='ally').effects.find(e=>e.type==='WEAPON_ENCHANT')?.sourceSkillId,id);
  }finally{delete SKILLS[id]}
 });
 
@@ -127,8 +127,8 @@ test('authority revision makes one self-enchantment spend idempotent across reco
  const replay=commitAuthorityCommand({session:one,seat:0,core:experimentalTacticalCore,
   envelope:{protocol:PVP_COMMAND_PROTOCOL,commandId:'qa_enchant_00000001',baseRevision:s0.revision,action:cmd}});
  assert.equal(replay.duplicate,true);
- assert.equal(one.state.units[0].effects.filter(e=>e.type==='WEAPON_ENCHANT').length,1);
- assert.equal(one.state.units[0].mana,g.units[0].mana-SkillDatabase.get('elemental_enchant').manaCost);
+ assert.equal(one.state.units.find(u=>u.id==='livia').effects.filter(e=>e.type==='WEAPON_ENCHANT').length,1);
+ assert.equal(one.state.units.find(u=>u.id==='livia').mana,g.units.find(u=>u.id==='livia').mana-SkillDatabase.get('elemental_enchant').manaCost);
  assert.equal(one.revision,s0.revision+1);
  assert.doesNotThrow(()=>structuredClone(one));
 });
@@ -152,7 +152,7 @@ function attachEnemyFor(g,attacker,skillId){
 }
 
 test('self fire enchant -> official attack/reaction -> consume enchant exactly once with original impact effects',()=>{
- const g=make(8455),actor=g.units[0];
+ const g=make(8455),actor=g.units.find(u=>u.id==='livia');
  const enchant=option(g,'livia','ENCHANT_FIRE','kahns_bow');assert.ok(enchant);
  const enemy=attachEnemyFor(g,actor,'bow_shot');
  const startMana=actor.mana,startEnemyHp=enemy.hp;
@@ -178,7 +178,7 @@ test('self fire enchant -> official attack/reaction -> consume enchant exactly o
 });
 
 test('ally fire enchant -> allied unit attack runs the same official weapon consumption/terrain impact',()=>{
- const g=make(5995),livia=g.units[0],ally=g.units[1];
+ const g=make(5995),livia=g.units.find(u=>u.id==='livia'),ally=g.units.find(u=>u.id==='ally');
  const selection=option(g,'ally','ENCHANT_FIRE');assert.ok(selection);
  const enemy=attachEnemyFor(g,ally,'slash');
  cast(g,selection);
@@ -192,7 +192,7 @@ test('ally fire enchant -> allied unit attack runs the same official weapon cons
 
 test('same seed and action stream deterministically resolve enchanted weapon hit and environment followup',()=>{
  function run(){
-  const g=make(4555),actor=g.units[0],o=option(g,'livia','ENCHANT_FIRE','kahns_bow');
+  const g=make(4555),actor=g.units.find(u=>u.id==='livia'),o=option(g,'livia','ENCHANT_FIRE','kahns_bow');
   const enemy=attachEnemyFor(g,actor,'bow_shot');
   cast(g,o);
   resolveCanonicalPlayerCommand(g,{type:'DECLARE_ATTACK',attackerId:actor.id,targetId:enemy.id,skillId:'bow_shot'},0);
@@ -204,7 +204,7 @@ test('same seed and action stream deterministically resolve enchanted weapon hit
 });
 
 test('official enchanted attack can target terrain without fabricated PvP effects or damage inputs',()=>{
- const g=make(6429),actor=g.units[0];
+ const g=make(6429),actor=g.units.find(u=>u.id==='livia');
  const selected=option(g,'livia','ENCHANT_FIRE','kahns_bow');assert.ok(selected);
  cast(g,selected);
  const candidates=g.battlefield.map.tiles.filter(tile=>{

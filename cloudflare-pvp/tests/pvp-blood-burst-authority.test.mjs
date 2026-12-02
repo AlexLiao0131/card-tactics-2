@@ -44,11 +44,13 @@ function build({seed=239022,seat=0,bleeding=true,extraBleeding=true,third=true}=
       delete u._runtimeMap;
       u.acted=false;u.waited=false;u.moved=false;
       if(item.id==='victim')u.hp=Math.max(1,u.hp);
+      // Blood Burst consumes authored blood, not mana; fixture models a previously charged caster.
+      if(item.id==='vampire')u.resources.blood.value=SkillDatabase.get('seraphina_blood_burst').resourceCosts.blood;
       game.units.push(u);
     }
     const bleed=SkillDatabase.get('seraphina_rending_claw').statusEffects[0];
-    if(bleeding)e.effect.apply({source:game.units[0],target:game.units[1],effect:bleed});
-    if(extraBleeding)e.effect.apply({source:game.units[0],target:game.units[2],effect:bleed});
+    if(bleeding)e.effect.apply({source:game.units.find(u=>u.id==='vampire'),target:game.units.find(u=>u.id==='bleeder'),effect:bleed});
+    if(extraBleeding)e.effect.apply({source:game.units.find(u=>u.id==='vampire'),target:game.units.find(u=>u.id==='other'),effect:bleed});
     // One own-side unit near the blasts: bursts must NEVER damage allies.
     const ally=e.unitRuntime.create({id:'friend',team:['P','E'][seat],characterId:'imperial_swordsman',x:x+2,y:y+1,map,cores:game.battlefield.cores});
     assert.ok(ally);
@@ -69,26 +71,26 @@ test('blood burst is a private metadata-driven, legal-target skill, not a PVP na
 });
 
 test('original bloodBurst detonates only enemy bleeding centers and leaves bleeding intact',()=>{
-  const game=build();const [caster,first,second,third,friend]=game.units;
-  const hp=game.units.map(u=>u.hp),mana=caster.mana,blood=caster.resources.blood.value;
+  const game=build();const [caster,first,second,third,friend]=['vampire','bleeder','other','victim','friend'].map(id=>game.units.find(u=>u.id===id));
+  const hp=[caster,first,second,third,friend].map(u=>u.hp),mana=caster.mana,blood=caster.resources.blood.value;
   const action=cast(game);
   assert.equal(action.accepted,true);
   assert.equal(action.skillId,'seraphina_blood_burst');
   assert.equal(caster.mana,mana-SkillDatabase.get('seraphina_blood_burst').manaCost);
   assert.ok(first.hp<hp[1]||second.hp<hp[2]||third.hp<hp[3]);
   assert.ok(third.hp<hp[3],'the non-bleeding enemy within the blast area also takes damage');
-  assert.match(game.events.find(entry=>entry.text.includes('血爆｜'))?.text||'',/2 個流血爆點/);
+  assert.match(game.events.find(entry=>entry.text.includes('血爆・暗屬性魔法｜'))?.text||'',/2 個流血爆點/);
   assert.equal(friend.hp,hp[4]);
   assert.equal(caster.hp,hp[0]);
   assert.equal(first.effects.some(e=>e.id==='BLEEDING'),true);
   assert.equal(second.effects.some(e=>e.id==='BLEEDING'),true);
   assert.equal(caster.acted,true);
-  assert.ok(caster.resources.blood.value>=blood,'original blood gain from actual HP loss');
+  assert.ok(caster.resources.blood.value>=blood-SkillDatabase.get('seraphina_blood_burst').resourceCosts.blood,'real HP damage may regenerate blood after paying cost');
   assert.doesNotThrow(()=>structuredClone(game));
   assert.throws(()=>cast(game),{code:'BLOOD_BURST_ACTOR_UNAVAILABLE'});
 });
 
-test('no bleeding, wrong seat, forged damage, fake character and low MP all reject without damage',()=>{
+test('no bleeding, wrong seat, forged damage, fake character and insufficient blood all reject without damage',()=>{
   const g=build({bleeding:false,extraBleeding:false});
   const before=structuredClone(g);
   assert.throws(()=>cast(g),{code:'BLOOD_BURST_SKILL_UNAVAILABLE'});
@@ -99,7 +101,7 @@ test('no bleeding, wrong seat, forged damage, fake character and low MP all reje
     {code:'BLOOD_BURST_ACTOR_UNAVAILABLE'});
   assert.deepEqual(g,before);
   const good=build();const snapshot=good.units.map(x=>x.hp);
-  good.units[0].mana=0;
+  good.units.find(u=>u.id==='vampire').resources.blood.value=0;
   assert.throws(()=>cast(good),{code:'BLOOD_BURST_SKILL_UNAVAILABLE'});
   assert.deepEqual(good.units.map(x=>x.hp),snapshot);
 });
@@ -140,10 +142,10 @@ test('future skill with bloodBurst metadata can use same center and command path
   assert.equal(SKILLS[id],undefined);
   SKILLS[id]={...original,id,name:'Test blood burst variant'};
   try{
-    g.units[0].grantedSkills.push({skillId:id});
+    g.units.find(u=>u.id==='vampire').grantedSkills.push({skillId:id});
     withCanonicalEngines(g,engine=>{
       engine.unitRuntime.syncLiveRoster(g.units);
-      assert.ok(canonicalBloodBurstSkills(g.units[0],engine,g.units).some(s=>s.id===id));
+      assert.ok(canonicalBloodBurstSkills(g.units.find(u=>u.id==='vampire'),engine,g.units).some(s=>s.id===id));
     });
     assert.equal(cast(g,0,id).accepted,true);
   }finally{delete SKILLS[id];}
@@ -152,12 +154,12 @@ test('future skill with bloodBurst metadata can use same center and command path
 test('second seat is also allowed to cast on its tactical turn and enemies only',()=>{
   const g=build({seed:5151,seat:1});
   assert.equal(cast(g,1).accepted,true);
-  assert.equal(g.units[4].hp,g.units[4].character.combat.hp);
+  assert.equal(g.units.find(u=>u.id==='friend').hp,g.units.find(u=>u.id==='friend').character.combat.hp);
 });
 
 test('serialized world passes map and climate to official line-of-sight, never reveals concealed bleeding targets',()=>{
   const g=build({seed:18723});
-  assert.equal('_runtimeMap' in g.units[0],false,'DO units intentionally exclude circular map references');
+  assert.equal('_runtimeMap' in structuredClone(g).units.find(u=>u.id==='vampire'),false,'DO serialized units exclude runtime map references');
   const original=TacticalEngine.teamCanSee;
   let calls=0;
   try{
@@ -179,7 +181,7 @@ test('serialized world passes map and climate to official line-of-sight, never r
 
 test('blood burst automatically resolves the lone bleeding center and its nearby victims even with unfavorable attack accuracy RNG',()=>{
   const game=build({extraBleeding:false});
-  const [caster,bleeder,other,victim,friend]=game.units;
+  const [caster,bleeder,other,victim,friend]=['vampire','bleeder','other','victim','friend'].map(id=>game.units.find(u=>u.id===id));
   // Deterministic room RNG: the first two draws are 0.9951 and 0.9987.
   // Ordinary attack rolls can MISS both, but an already-bleeding target must
   // still detonate without asking the player to pick a victim or roll to hit.
@@ -197,7 +199,7 @@ test('blood burst automatically resolves the lone bleeding center and its nearby
 test('blood burst automatically detects bleeding applied by another friendly unit, without targeting that unit',()=>{
   const game=build({bleeding:false,extraBleeding:false});
   withCanonicalEngines(game,e=>{
-    const [caster,bleeder,other,,friend]=game.units;
+    const [caster,bleeder,other,friend]=['vampire','bleeder','other','friend'].map(id=>game.units.find(u=>u.id===id));
     const bleed=SkillDatabase.get('cat_dual_slash').statusEffects[0];
     e.effect.apply({source:friend,target:bleeder,effect:bleed});
     e.unitRuntime.syncLiveRoster(game.units);
@@ -212,7 +214,7 @@ test('native offline self-cast uses the same auto-acquired bleeding centers and 
   const game=build({bleeding:false,extraBleeding:false});
   const map=game.battlefield.map,environmentState=game.environmentState;
   withCanonicalEngines(game,engine=>{
-    const [actor,bleeder,,,ally]=game.units;
+    const [actor,bleeder,ally]=['vampire','bleeder','friend'].map(id=>game.units.find(u=>u.id===id));
     const bleed=SkillDatabase.get('cat_dual_slash').statusEffects[0];
     engine.effect.apply({source:ally,target:bleeder,effect:bleed});
     engine.unitRuntime.syncLiveRoster(game.units);
@@ -230,6 +232,6 @@ test('native offline self-cast uses the same auto-acquired bleeding centers and 
     assert.ok(bleeder.hp<hp);
     assert.equal(actor.mana,mana-SkillDatabase.get('seraphina_blood_burst').manaCost);
     assert.equal(actor.acted,true);
-    assert.ok(log.some(t=>t.includes('血爆｜1 個流血爆點')));
+    assert.ok(log.some(t=>t.includes('血爆・暗屬性魔法｜1 個流血爆點')));
   });
 });

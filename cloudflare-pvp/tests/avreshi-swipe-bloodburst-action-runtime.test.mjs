@@ -1,3 +1,4 @@
+import {TacticalEngine as OfficialTacticalEngine} from '../../js/tactical-engine.js';
 import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
 import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
@@ -34,7 +35,7 @@ function runtime({caster,others,blockedIds=[],missIds=[]}){
   const sandbox={attackWeaponFor,AreaSpellMechanics,EffectEngine:effects,UnitAnimationEngine:anim,EnvironmentEngine:env,AngelWingBarrierEngine:{TYPE:"HOLY_WING_BARRIER",blocksIncoming:()=>false},
     UnitRuntimeEngine:{beginBloodTransaction:()=>{},endBloodTransaction:()=>{},
       attackEnhancement:()=>1,onRageForcedLanding:()=>{}},
-    TacticalEngine:{tile:(m,x,y)=>m.tiles.find(t=>t.x===x&&t.y===y),faceToward:()=>{},hasLineOfSight:()=>true},
+    TacticalEngine:{...OfficialTacticalEngine,tile:(m,x,y)=>m.tiles.find(t=>t.x===x&&t.y===y),faceToward:()=>{},hasLineOfSight:()=>true},
     BattleEngine:{calculate:(_a,b,s)=>({hit:!missIds.includes(b.name),damage:25,type:s.attackType==='MAGIC'?'MAGIC':'PHYSICAL',crit:false,el:s.element})},
     BattleResolution:{splitActualHpLoss:(roll,hp)=>({physical:roll.type==='MAGIC'?0:hp,magic:roll.type==='MAGIC'?hp:0})},
     Math,Set,Map,Array,Number,Object,String,console};

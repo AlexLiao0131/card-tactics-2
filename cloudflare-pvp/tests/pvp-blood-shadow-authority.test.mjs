@@ -32,7 +32,7 @@ function setup(seed=87533,{seat=0,copyable=true}={}){
       game.units.push(unit);
     }
   });
-  const actor=game.units[0],victim=game.units[1],skill=SkillDatabase.get('seraphina_blood_drain');
+  const actor=game.units.find(u=>u.id==='vampire'),victim=game.units.find(u=>u.id==='victim'),skill=SkillDatabase.get('seraphina_blood_drain');
   const controller=globalThis.TacticalActionController.create({actionState:()=>({map,units:game.units,
     environmentState:game.environmentState})});
   const landable=t=>globalThis.TERRAINS[t.terrain]?.passable&&
@@ -216,7 +216,11 @@ test('copied skill uses original 5V unlock and blood-cost conversion, not a PvP 
   const skill=SkillDatabase.get(chosen);
   engine.unitRuntime.changeBlood(unit,-100);
   assert.equal(engine.unitRuntime.canUseSkill(unit,skill),false,'memory cannot cast before awakening');
-  engine.unitRuntime.changeBlood(unit,100);
+  for(let i=0;i<3;i++){
+    engine.unitRuntime.beginBloodTransaction(unit);
+    engine.unitRuntime.changeBlood(unit,200);
+    engine.unitRuntime.endBloodTransaction(unit);
+  }
   assert.equal(unit._bloodAwakened,true);
   // The live UnitRuntimeEngine constructs the mimic weapon if needed and
   // charges its real blood conversion, never the copied skill's MP.

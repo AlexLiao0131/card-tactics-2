@@ -99,12 +99,12 @@ test('explicit test mode advances across opening -> start -> deploy -> next seat
  assert.equal(begin.state.state.activeSeat,0);
  const base=begin.state.state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
  const deployed=await send(room.room,room.ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y});
- assert.equal(deployed.state.state.units.length,1);
- assert.equal(deployed.state.state.units[0].team,'P');
+ assert.equal(deployed.state.state.units.filter(u=>u.team!=='N').length,1);
+ assert.equal(deployed.state.state.units.find(u=>u.team!=='N').team,'P');
  const duplicate=await send(room.room,room.ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y},
    deployed.envelope.baseRevision,deployed.envelope.commandId);
  assert.equal(duplicate.state.revision,deployed.state.revision);
- assert.equal(duplicate.state.state.units.length,1);
+ assert.equal(duplicate.state.state.units.filter(u=>u.team!=='N').length,1);
  assert.equal(room.ws[0].sent.at(-1).duplicate,true);
  const ended=await send(room.room,room.ws[0],{type:'END_CARD_PHASE'});
  assert.equal(ended.state.state.phase,'PLAYER_TACTICAL_PHASE');
@@ -117,7 +117,7 @@ test('explicit test mode advances across opening -> start -> deploy -> next seat
  const own=await post(room.service.env,`/v1/rooms/${room.players[0].code}/opening`,{},room.players[0].token);
  assert.equal(own.data.match.view.own.hand.length,4);
  assert.equal(own.data.match.view.opponent.handCount,5);
- assert.equal(own.data.match.view.units.length,1);
+ assert.equal(own.data.match.view.units.filter(u=>u.team!=='N').length,1);
  assert.ok(room.ws[0].sent.some(m=>m.type==='PVP_RENDER_SNAPSHOT'));
  assert.equal(room.ws[0].sent.findLast(m=>m.type==='MATCH_STATE').match.tacticalEnabled,true);
  assert.equal(room.ws[0].sent.findLast(m=>m.type==='PVP_RENDER_SNAPSHOT').seat,0);
@@ -148,7 +148,7 @@ test('WebSocket round-trip attack -> opponent reaction -> official damage, no du
  await send(room.room,room.ws[1],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:place1.x,y:place1.y});
  await send(room.room,room.ws[1],{type:'END_CARD_PHASE'});
  const setup=await room.room.ctx.storage.get('authoritative-battle-session');
- const [defender,attacker]=setup.state.units;
+ const defender=setup.state.units.find(u=>u.team==='P'),attacker=setup.state.units.find(u=>u.team==='E');
  const map=setup.state.battlefield.map;
  const skill=SkillDatabase.get('slash');
  let legal=false;
@@ -185,7 +185,7 @@ test('WebSocket round-trip attack -> opponent reaction -> official damage, no du
  assert.equal(react.state.state.phase,'ENEMY_TACTICAL_PHASE');
  assert.equal(react.state.state.activeSeat,1);
  assert.equal(react.state.state.pendingAttack,null);
- assert.equal(react.state.state.units[1].acted,true);
+ assert.equal(react.state.state.units.find(u=>u.id===attacker.id).acted,true);
  assert.equal(room.ws[0].sent.findLast(m=>m.type==='MATCH_STATE').match.view.phase,'ENEMY_TACTICAL_PHASE');
  const duplicate=await send(room.room,room.ws[0],{type:'REACT_ATTACK',reaction:'EVADE'},
    react.envelope.baseRevision,react.envelope.commandId);
@@ -285,14 +285,14 @@ test('Durable Object meteor uses official synchronous impact, charges once, and 
  const before=await pair.room.ctx.storage.get('authoritative-battle-session');
  before.state.cards[0].zones.hand.push('starfall_card');
  before.state.cards[0].crystals=10;
- const unitBefore=before.state.units[0].hp;
+ const unitBefore=before.state.units.find(u=>u.team==='P').hp;
  await pair.room.ctx.storage.put('authoritative-battle-session',before);
  const cmd={type:'PLAY_TARGET_CARD',cardId:'starfall_card',x:base.x,y:base.y};
  const result=await send(pair.room,pair.ws[0],cmd);
  assert.equal(result.state.revision,before.revision+1);
  assert.equal(result.state.state.cards[0].crystals,0);
  assert.equal(result.state.state.cards[0].zones.discard.includes('starfall_card'),true);
- assert.ok(result.state.state.units[0].hp<unitBefore,'HP damage must be in committed DO state, not later animation');
+ assert.ok(result.state.state.units.find(u=>u.team==='P').hp<unitBefore,'HP damage must be in committed DO state, not later animation');
  const old=await send(pair.room,pair.ws[0],cmd,result.envelope.baseRevision,result.envelope.commandId);
  assert.equal(old.state.revision,result.state.revision);
  assert.equal(pair.ws[0].sent.at(-1).duplicate,true);
@@ -326,7 +326,7 @@ test('Durable Object WebSocket self-enchantment survives serialized restart; pri
  assert.equal(one.state.revision,saved.revision+1);
  assert.deepEqual(one.state.state.pendingEnchantmentFollowup,
    {unitId:'owner_livia',weaponSlot:option.weaponSlot});
- assert.ok(one.state.state.units[0].effects.some(e=>e.type==='WEAPON_ENCHANT'&&e.weaponSlot===option.weaponSlot));
+ assert.ok(one.state.state.units.find(u=>u.id==='owner_livia').effects.some(e=>e.type==='WEAPON_ENCHANT'&&e.weaponSlot===option.weaponSlot));
  const selfView=pair.ws[0].sent.findLast(m=>m.type==='MATCH_STATE').match.view;
  const otherView=pair.ws[1].sent.findLast(m=>m.type==='MATCH_STATE').match.view;
  assert.equal(selfView.enchantmentFollowup.unitId,'owner_livia');
@@ -343,8 +343,8 @@ test('Durable Object WebSocket self-enchantment survives serialized restart; pri
  const end=await send(pair.room,pair.ws[0],{type:'END_ENCHANT_FOLLOWUP',unitId:'owner_livia'});
  assert.equal(end.state.revision,one.state.revision+1);
  assert.equal(end.state.state.pendingEnchantmentFollowup,null);
- assert.equal(end.state.state.units[0].acted,true);
- assert.ok(end.state.state.units[0].effects.some(e=>e.type==='WEAPON_ENCHANT'),
+ assert.equal(end.state.state.units.find(u=>u.id==='owner_livia').acted,true);
+ assert.ok(end.state.state.units.find(u=>u.id==='owner_livia').effects.some(e=>e.type==='WEAPON_ENCHANT'),
    'ending the optional attack keeps enchantment for its next attack');
 });
 
@@ -404,7 +404,7 @@ test('Durable Object blood-shadow attack and private memory selection survive re
    session.state.units.push(u);
   }
  });
- const [actor,victim]=session.state.units;
+ const actor=session.state.units.find(u=>u.id==='vampire'),victim=session.state.units.find(u=>u.id==='victim');
  const controller=globalThis.TacticalActionController.create({actionState:()=>({map,
   units:session.state.units,environmentState:session.state.environmentState})});
  const legal=tile=>globalThis.TERRAINS[tile.terrain]?.passable&&
@@ -432,7 +432,7 @@ test('Durable Object blood-shadow attack and private memory selection survive re
  const cast=await send(room.room,room.ws[0],action);
  assert.equal(cast.state.revision,session.revision+1);
  assert.ok(cast.state.state.pendingBloodMemoryChoice?.skillIds.length>0);
- assert.ok(cast.state.state.units[1].hp<victim.hp);
+ assert.ok(cast.state.state.units.find(u=>u.id==='victim').hp<victim.hp);
  const private0=room.ws[0].sent.findLast(m=>m.type==='MATCH_STATE').match.view;
  const private1=room.ws[1].sent.findLast(m=>m.type==='MATCH_STATE').match.view;
  assert.ok(private0.bloodMemoryChoice?.options.length>0);
@@ -451,8 +451,8 @@ test('Durable Object blood-shadow attack and private memory selection survive re
  const accepted=await send(room.room,room.ws[0],{type:'CHOOSE_BLOOD_MEMORY',unitId:'vampire',skillId:choiceId});
  assert.equal(accepted.state.revision,cast.state.revision+1);
  assert.equal(accepted.state.state.pendingBloodMemoryChoice,null);
- assert.ok(accepted.state.state.units[0].grantedSkills.some(g=>g.bloodMemory&&g.skillId===choiceId));
- assert.equal(accepted.state.state.units[0].acted,true);
+ assert.ok(accepted.state.state.units.find(u=>u.id==='vampire').grantedSkills.some(g=>g.bloodMemory&&g.skillId===choiceId));
+ assert.equal(accepted.state.state.units.find(u=>u.id==='vampire').acted,true);
  const another=await send(room.room,room.ws[0],{type:'CHOOSE_BLOOD_MEMORY',unitId:'vampire',skillId:choiceId});
  assert.equal(another.state.revision,accepted.state.revision);
  assert.equal(room.ws[0].sent.at(-1).error,'NO_BLOOD_MEMORY_CHOICE');
@@ -479,7 +479,9 @@ test('Durable Object blood burst is server calculated, seat-private, idempotent 
      assert.ok(u);delete u._runtimeMap;u.acted=false;u.waited=false;u.moved=false;
      initial.state.units.push(u);
    }
-   e.effect.apply({source:initial.state.units[0],target:initial.state.units[1],
+   const vampire=initial.state.units.find(u=>u.id==='vampire');
+   vampire.resources.blood.value=SkillDatabase.get('seraphina_blood_burst').resourceCosts.blood;
+   e.effect.apply({source:vampire,target:initial.state.units.find(u=>u.id==='bleeding_target'),
      effect:SkillDatabase.get('seraphina_rending_claw').statusEffects[0]});
  });
  await pair.room.ctx.storage.put('authoritative-battle-session',initial);
@@ -493,8 +495,8 @@ test('Durable Object blood burst is server calculated, seat-private, idempotent 
  const action={type:'CAST_BLOOD_BURST',unitId:'vampire',skillId:'seraphina_blood_burst'};
  const first=await send(pair.room,pair.ws[0],action);
  assert.equal(first.state.revision,initial.revision+1);
- assert.ok(first.state.state.units[1].hp<initial.state.units[1].hp);
- assert.equal(first.state.state.units[1].effects.some(e=>e.id==='BLEEDING'),true);
+ assert.ok(first.state.state.units.find(u=>u.id==='bleeding_target').hp<initial.state.units.find(u=>u.id==='bleeding_target').hp);
+ assert.equal(first.state.state.units.find(u=>u.id==='bleeding_target').effects.some(e=>e.id==='BLEEDING'),true);
  const context=pair.room.ctx;pair.room.do=new PvpRoom(context,pair.service.env);
  const replay=await send(pair.room,pair.ws[0],action,first.envelope.baseRevision,first.envelope.commandId);
  assert.equal(replay.state.revision,first.state.revision);
@@ -712,7 +714,7 @@ test('canonical PVP inventory: two private player loadouts persist, equip the co
  authority=await room.ctx.storage.get('authoritative-battle-session');
  const base=authority.state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
  const deployed=await send(room,ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y});
- const soldier=deployed.state.state.units[0];
+ const soldier=deployed.state.state.units.find(u=>u.team==='P'&&u.character.id==='imperial_swordsman');
  assert.deepEqual(soldier.inventory.map(p=>p.itemId),['torch','hp_potion_small']);
  assert.ok(soldier.inventory.every(p=>p.owned===false&&p.source==='PVP_PREPARATION'));
  assert.equal(deployed.state.state.preparedItems[0].imperial_swordsman_card.length,19);
@@ -721,20 +723,20 @@ test('canonical PVP inventory: two private player loadouts persist, equip the co
  await send(room,ws[0],{type:'END_CARD_PHASE'});
  // Injure fixture only; actual item use goes through official ItemRuntimeEngine.
  authority=await room.ctx.storage.get('authoritative-battle-session');
- authority.state.units[0].hp-=60;
- authority.state.units[0].acted=false;authority.state.units[0].waited=false;
+ authority.state.units.find(u=>u.id===soldier.id).hp-=60;
+ authority.state.units.find(u=>u.id===soldier.id).acted=false;authority.state.units.find(u=>u.id===soldier.id).waited=false;
  await room.ctx.storage.put('authoritative-battle-session',authority);
  const potion=soldier.inventory.find(p=>p.itemId==='hp_potion_small');
  const consumed=await send(room,ws[0],{type:'USE_BATTLE_ITEM',unitId:soldier.id,payloadId:potion.id});
- const after=consumed.state.state.units[0];
- assert.equal(after.hp,authority.state.units[0].hp+50);
+ const after=consumed.state.state.units.find(u=>u.id===soldier.id);
+ assert.equal(after.hp,authority.state.units.find(u=>u.id===soldier.id).hp+50);
  assert.deepEqual(after.inventory.map(p=>p.itemId),['torch']);
  assert.deepEqual(after.itemConsumptions,{hp_potion_small:1});
  assert.deepEqual(ws[0].sent.findLast(x=>x.type==='MATCH_STATE').match.view.own.itemConsumptions,{hp_potion_small:1});
  assert.equal(ws[1].sent.findLast(x=>x.type==='MATCH_STATE').match.view.own.itemConsumptions?.hp_potion_small,undefined);
  const retry=await send(room,ws[0],{type:'USE_BATTLE_ITEM',unitId:soldier.id,payloadId:potion.id},consumed.envelope.baseRevision,consumed.envelope.commandId);
  assert.equal(retry.state.revision,consumed.state.revision);
- assert.deepEqual(retry.state.state.units[0].itemConsumptions,{hp_potion_small:1});
+ assert.deepEqual(retry.state.state.units.find(u=>u.id===soldier.id).itemConsumptions,{hp_potion_small:1});
  room.do=new PvpRoom(room.ctx,service.env);
  await openSocket(service,a.code,a.token);
  const returned=room.ctx.getWebSockets().find(s=>s.deserializeAttachment()?.seat===0);

@@ -30,7 +30,7 @@ function make({characterId='nereia',enemy=false}={}){
  return g;
 }
 function tiles(game,skillId){
- const actor=game.units[0];
+ const actor=game.units.find(u=>u.id==='caster');
  const c=globalThis.TacticalActionController.create({
    actionState:()=>({map:game.battlefield.map,units:game.units,environmentState:game.environmentState}),
    unitAt:(x,y)=>game.units.find(u=>u.alive&&u.x===x&&u.y===y)||null
@@ -54,14 +54,14 @@ test('one official capability contract covers future map spells; unknown / multi
  const fresh={...tsunami,id:'qa_future_flood_spell',name:'new spell by metadata'};
  SKILLS[fresh.id]=fresh;
  try{
-  const g=make();g.units[0].grantedSkills.push({skillId:fresh.id,remaining:null});
+  const g=make();g.units.find(u=>u.id==='caster').grantedSkills.push({skillId:fresh.id,remaining:null});
   const own=tacticalDebugProjection(g,0).units.find(u=>u.id==='caster');
   assert.ok(own.mapSkills.some(s=>s.id===fresh.id));
   const target=tiles(g,fresh.id)[0];
   assert.ok(target);
-  const mp=g.units[0].mana;
+  const mp=g.units.find(u=>u.id==='caster').mana;
   assert.equal(resolveCanonicalPlayerCommand(g,command(fresh.id,target),0).accepted,true);
-  assert.equal(g.units[0].mana,mp-withCanonicalEngines(g,e=>e.unitRuntime.skillManaCost(g.units[0],fresh)));
+  assert.equal(g.units.find(u=>u.id==='caster').mana,mp-withCanonicalEngines(g,e=>e.unitRuntime.skillManaCost(g.units.find(u=>u.id==='caster'),fresh)));
  }finally{delete SKILLS[fresh.id];}
 });
 
@@ -92,8 +92,8 @@ test('spatial-transit capability uses existing synchronous controller and closes
 test('W_STEP and wormhole spend original resources and enter the actual destination without replaying movement',()=>{
  for(const skillId of ['shadow_step','velsa_space_fold']){
    const g=make({characterId:skillId==='shadow_step'?'nereia':'velsa'});
-   if(skillId==='shadow_step')g.units[0].grantedSkills.push({skillId,remaining:null});
-   const actor=g.units[0],skill=SkillDatabase.get(skillId);
+   if(skillId==='shadow_step')g.units.find(u=>u.id==='caster').grantedSkills.push({skillId,remaining:null});
+   const actor=g.units.find(u=>u.id==='caster'),skill=SkillDatabase.get(skillId);
    const before={x:actor.x,y:actor.y,mana:actor.mana,
      sanity:actor.resources?.sanity?.value,randomState:g.randomState};
    const legal=tiles(g,skillId).filter(t=>t.x!==actor.x||t.y!==actor.y);
@@ -127,10 +127,10 @@ test('spatial transit rejects injected destination, cost and illegitimate seatin
 test('Nereia tsunami commits real flood, mana and turn via original MapSkill + Hydrology engines',()=>{
  const g=make();
  const legal=tiles(g,'nereia_tsunami');assert.ok(legal.length>0);
- const t=legal[0];const beforeMana=g.units[0].mana,random=g.randomState,waterBefore=g.battlefield.map.tiles.reduce((sum,tile)=>sum+Number(tile.waterDepth||0),0);
+ const t=legal[0];const beforeMana=g.units.find(u=>u.id==='caster').mana,random=g.randomState,waterBefore=g.battlefield.map.tiles.reduce((sum,tile)=>sum+Number(tile.waterDepth||0),0);
  const out=resolveCanonicalPlayerCommand(g,command('nereia_tsunami',t),0);
- assert.equal(out.accepted,true);assert.equal(g.units[0].mana,beforeMana-withCanonicalEngines(g,e=>e.unitRuntime.skillManaCost(g.units[0],SkillDatabase.get('nereia_tsunami'))));
- assert.equal(g.units[0].acted,true);assert.equal(g.units[0].waited,true);
+ assert.equal(out.accepted,true);assert.equal(g.units.find(u=>u.id==='caster').mana,beforeMana-withCanonicalEngines(g,e=>e.unitRuntime.skillManaCost(g.units.find(u=>u.id==='caster'),SkillDatabase.get('nereia_tsunami'))));
+ assert.equal(g.units.find(u=>u.id==='caster').acted,true);assert.equal(g.units.find(u=>u.id==='caster').waited,true);
  assert.ok(g.battlefield.map.tiles.reduce((sum,tile)=>sum+Number(tile.waterDepth||0),0)>waterBefore,'the directed tsunami deposits real water');
  assert.equal(g.randomState,random,'a deterministic flood need not invent hit/crit draws');
 });
@@ -150,8 +150,8 @@ test('Velsa dimension collapse uses canonical mana, sanity, hit and crit RNG; no
   assert.equal(resolveCanonicalPlayerCommand(b,command('velsa_dimension_collapse',target),0).accepted,true);
   assert.deepEqual(a,b,'same state and server seed must have identical damage, RNG and events');
   assert.ok(a.units.find(u=>u.id==='enemy').hp<before[1].hp);
-  assert.equal(a.units[0].mana,before[0].mana-SkillDatabase.get('velsa_dimension_collapse').manaCost);
-  assert.equal(a.units[0].resources.sanity.value,before[0].sanity-15);
+  assert.equal(a.units.find(u=>u.id==='caster').mana,before[0].mana-SkillDatabase.get('velsa_dimension_collapse').manaCost);
+  assert.equal(a.units.find(u=>u.id==='caster').resources.sanity.value,before[0].sanity-15);
  }finally{Math.random=originalRandom}
 });
 
@@ -175,9 +175,9 @@ test('authoritative receipt and copy protect one-commit AOE spells against repla
    baseRevision:initial.revision,action:command('nereia_tsunami',t)};
  const {nextSession,duplicate}=commitAuthorityCommand({session:initial,seat:0,envelope,core:experimentalTacticalCore});
  assert.equal(duplicate,false);assert.equal(initial.revision,0);assert.equal(nextSession.revision,1);
- const mp=nextSession.state.units[0].mana;
+ const mp=nextSession.state.units.find(u=>u.id==='caster').mana;
  const repeat=commitAuthorityCommand({session:nextSession,seat:0,envelope,core:experimentalTacticalCore});
- assert.equal(repeat.duplicate,true);assert.equal(repeat.nextSession.state.units[0].mana,mp);
+ assert.equal(repeat.duplicate,true);assert.equal(repeat.nextSession.state.units.find(u=>u.id==='caster').mana,mp);
  assert.throws(()=>commitAuthorityCommand({session:nextSession,seat:0,
    envelope:{...envelope,commandId:'canonical-map-skill-0002'},core:experimentalTacticalCore}),
    {code:'STALE_REVISION'});

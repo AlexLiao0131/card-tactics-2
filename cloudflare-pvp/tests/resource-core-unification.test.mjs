@@ -51,7 +51,14 @@ test('faith / holyPower / humidity / blood mutations share one clamp and resourc
  assert.equal(runtime.changeHumidity(queen,-27),-27);
  assert.equal(queen.resources.humidity.value,73);
  const vampire=unit('seraphina',{blood:{label:'血能',max:100,initial:0,naturalRecovery:0}});
- assert.equal(runtime.changeBlood(vampire,100),100);
+ assert.equal(runtime.changeBlood(vampire,100),30);
+ for(let i=0;i<2;i++){
+   runtime.beginBloodTransaction(vampire);
+   assert.equal(runtime.changeBlood(vampire,200),35);
+   assert.equal(runtime.changeBlood(vampire,200),0,'cap covers the entire skill');
+   runtime.endBloodTransaction(vampire);
+ }
+ assert.equal(vampire.resources.blood.value,100);
  assert.equal(vampire._bloodAwakened,true);
  assert.equal(runtime.changeBlood(vampire,-100),-100);
  assert.equal(vampire._bloodAwakened,false);

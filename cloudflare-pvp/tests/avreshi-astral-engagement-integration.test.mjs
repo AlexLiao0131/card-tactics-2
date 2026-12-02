@@ -96,7 +96,7 @@ test('miss spends Moonfire MP but grants zero astral',()=>{
 
 test('Moonfire against enemy Core gains astral using actual core HP loss',()=>{
   const f=fixture();
-  const first=controllerSource.indexOf('    function resolveDirectTargetAttack(unit,target,skill){');
+  const first=controllerSource.indexOf('    function coreAttackDamage(unit,target,skill,enchantment=null){');
   const end=controllerSource.indexOf('    // LINE + moveToTarget',first);
   assert.ok(first>=0&&end>first);
   const source=controllerSource.slice(first,end);
@@ -135,7 +135,7 @@ test('two separate Moonfire casts in one engagement each earn their own single c
 test('zero actual Core HP loss never yields free astral charge',()=>{
   const f=fixture(),core={owner:'ENEMY',hp:0,defense:30};
   const target={id:'enemy-core',kind:'CORE',alive:true,x:3,y:2,core};
-  const first=controllerSource.indexOf('    function resolveDirectTargetAttack(unit,target,skill){');
+  const first=controllerSource.indexOf('    function coreAttackDamage(unit,target,skill,enchantment=null){');
   const end=controllerSource.indexOf('    // LINE + moveToTarget',first);
   const source=controllerSource.slice(first,end);
   const ctx={effectiveSkill:(_u,s)=>s,consumeSkill:f.hooks.consumeSkill,

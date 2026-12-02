@@ -30,10 +30,10 @@ test('headless canonical battle START uses original official CardPhaseEngine',()
 test('player-only authoritative deploy persists unit and card/crystals using original engines',()=>{
   const game=make();deployment(game);
   assert.equal(game.cards[0].crystals,1);
-  assert.equal(game.units.length,1);
-  assert.equal(game.units[0].team,'P');
-  assert.equal(game.units[0].character.id,'imperial_archer');
-  assert.equal(game.units[0].acted,true);
+  assert.equal(game.units.filter(u=>u.team!=='N').length,1);
+  assert.equal(game.units.find(u=>u.team!=='N').team,'P');
+  assert.equal(game.units.find(u=>u.team!=='N').character.id,'imperial_archer');
+  assert.equal(game.units.find(u=>u.team!=='N').acted,true);
   assert.doesNotThrow(()=>structuredClone(game));
 });
 test('deployment in opponent base and forged tactical commands fail',()=>{
@@ -42,11 +42,11 @@ test('deployment in opponent base and forged tactical commands fail',()=>{
   assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_archer_card',x:opp.x,y:opp.y},0),{code:'ILLEGAL_DEPLOY_TILE'});
   assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_archer_card',...pt(game)[0]},1),{code:'NOT_YOUR_TURN'});
   assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'SET_DAMAGE',damage:600},0),{code:'FULL_TACTICAL_ACTION_NOT_CONNECTED'});
-  assert.equal(game.units.length,0);
+  assert.equal(game.units.filter(u=>u.team!=='N').length,0);
 });
 test('newly deployed units may not move in same turn, and illegal paths do not change unit location',()=>{
   const game=make();deployment(game);
-  const unit=game.units[0],before={x:unit.x,y:unit.y};
+  const unit=game.units.find(u=>u.team!=='N'),before={x:unit.x,y:unit.y};
   resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
   assert.equal(game.phase,'PLAYER_TACTICAL_PHASE');
   assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:unit.id,x:unit.x+1,y:unit.y},0),{code:'UNIT_CANNOT_MOVE'});
@@ -56,7 +56,7 @@ test('newly deployed units may not move in same turn, and illegal paths do not c
 test('original TacticalEngine legal movement is processed through actual BattleEnvironmentController',()=>{
   const game=make();deployment(game);
   resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
-  const unit=game.units[0];
+  const unit=game.units.find(u=>u.team!=='N');
   // In the next own round, only the official UnitRuntimeEngine resets these flags.
   // This isolated test explicitly exercises legal movement after such reset.
   unit.moved=false;unit.acted=false;unit.waited=false;
@@ -66,7 +66,7 @@ test('original TacticalEngine legal movement is processed through actual BattleE
   const before={x:unit.x,y:unit.y};
   const outcome=resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:unit.id,x:result[0],y:result[1]},0);
   assert.equal(outcome.accepted,true);
-  assert.equal(game.units[0].moved,true);
+  assert.equal(game.units.find(u=>u.team!=='N').moved,true);
   assert.notDeepEqual([unit.x,unit.y],[before.x,before.y]);
   assert.doesNotThrow(()=>structuredClone(game));
   assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:unit.id,x:result[0],y:result[1]},0),{code:'UNIT_CANNOT_MOVE'});
@@ -94,8 +94,8 @@ test('opponent deployment, reset timing, and new-unit move prohibition follow of
   assert.equal(deployment.accepted,true);
   resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},1);
   assert.equal(game.phase,'ENEMY_TACTICAL_PHASE');
-  assert.equal(game.units[0].moved,true);assert.equal(game.units[0].acted,true);
-  assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:game.units[0].id,x:point.x+1,y:point.y},1),{code:'UNIT_CANNOT_MOVE'});
+  assert.equal(game.units.find(u=>u.team!=='N').moved,true);assert.equal(game.units.find(u=>u.team!=='N').acted,true);
+  assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:game.units.find(u=>u.team!=='N').id,x:point.x+1,y:point.y},1),{code:'UNIT_CANNOT_MOVE'});
   const before=game.round;
   resolveCanonicalPlayerCommand(game,{type:'END_TACTICAL_PHASE'},1);
   assert.equal(game.round,before+1);
@@ -106,7 +106,7 @@ test('opponent deployment, reset timing, and new-unit move prohibition follow of
 });
 test('official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0];soldier.moved=false;soldier.acted=false;soldier.waited=false;
+ const soldier=game.units.find(u=>u.team!=='N');soldier.moved=false;soldier.acted=false;soldier.waited=false;
  const neutral=game.battlefield.deploymentPoints.find(p=>p.owner==='NEUTRAL');
  soldier.x=neutral.captureTiles[0].x;soldier.y=neutral.captureTiles[0].y;
  const core=game.battlefield.cores.find(c=>c.owner==='ENEMY');
@@ -121,7 +121,7 @@ test('official Core capture engine transfers neutral point and damages enemy Cor
 });
 test('official ObjectiveEngine announces victory only when captured Core HP reaches zero',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0];soldier.moved=false;soldier.acted=false;soldier.waited=false;
+ const soldier=game.units.find(u=>u.team!=='N');soldier.moved=false;soldier.acted=false;soldier.waited=false;
  const neutral=game.battlefield.deploymentPoints.find(p=>p.owner==='NEUTRAL');
  soldier.x=neutral.captureTiles[0].x;soldier.y=neutral.captureTiles[0].y;
  const core=game.battlefield.cores.find(c=>c.owner==='ENEMY');
@@ -136,7 +136,7 @@ test('official ObjectiveEngine announces victory only when captured Core HP reac
 
 test('two-player full-round transition restores previous soldiers and persists original weather/hydrology',()=>{
  const game=make();deployment(game);
- const first=game.units[0];assert.equal(first.acted,true);
+ const first=game.units.find(u=>u.team!=='N');assert.equal(first.acted,true);
  resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
  resolveCanonicalPlayerCommand(game,{type:'END_TACTICAL_PHASE'},0);
  resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},1);
@@ -157,7 +157,7 @@ test('two-player full-round transition restores previous soldiers and persists o
 
 test('official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const attacker=game.units[0],core=game.battlefield.cores.find(c=>c.owner==='ENEMY');
+ const attacker=game.units.find(u=>u.team!=='N'),core=game.battlefield.cores.find(c=>c.owner==='ENEMY');
  const target={kind:'CORE',id:`CORE:${core.owner}`,x:core.x,y:core.y,team:'E',alive:true,core};
  const skill=globalThis.SkillDatabase.get('imperial_bow_shot');
  let legal=null;
@@ -185,7 +185,7 @@ test('official Core damage route uses TacticalActionController and ObjectiveEngi
 
 test('native item menu uses original ItemRuntimeEngine and only owns private seat inventory',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0];soldier.acted=false;soldier.waited=false;
+ const soldier=game.units.find(u=>u.team!=='N');soldier.acted=false;soldier.waited=false;
  soldier.hp-=50;
  const startingHp=soldier.hp;
  soldier.inventory=[{id:'server_item_1',itemId:'hp_potion_small',owned:false,source:'TEST'}];
@@ -205,7 +205,7 @@ test('native item menu uses original ItemRuntimeEngine and only owns private sea
 
 test('item authority rejects forged IDs, out-of-turn and unaudited owned local stash',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0];soldier.acted=false;soldier.waited=false;
+ const soldier=game.units.find(u=>u.team!=='N');soldier.acted=false;soldier.waited=false;
  soldier.inventory=[{id:'owned_item',itemId:'hp_potion_small',owned:true,source:'PREPARATION'}];
  soldier.hp-=35;
  assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'USE_BATTLE_ITEM',unitId:soldier.id,payloadId:'owned_item'},1),{code:'NOT_YOUR_TURN'});
@@ -216,7 +216,7 @@ test('item authority rejects forged IDs, out-of-turn and unaudited owned local s
 
 test('native capture command appears only when the official DeploymentEngine certifies the point',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0];
+ const soldier=game.units.find(u=>u.team!=='N');
  const before=tacticalDebugProjection(game,0).units.find(unit=>unit.id===soldier.id);
  assert.equal(before.capturePoint,null);
  const point=game.battlefield.deploymentPoints.find(p=>p.owner==='NEUTRAL');
@@ -229,12 +229,12 @@ test('native capture command appears only when the official DeploymentEngine cer
 
 test('native-facing turns are settled by official TacticalEngine with seat and input validation',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const soldier=game.units[0],original=soldier.facing;
+ const soldier=game.units.find(u=>u.team!=='N'),original=soldier.facing;
  const expected={facing:original};TacticalEngine.rotateFacing(expected,1);
  soldier.acted=false;soldier.waited=false;
  const result=resolveCanonicalPlayerCommand(game,{type:'ROTATE_UNIT',unitId:soldier.id,steps:1},0);
  assert.equal(result.accepted,true);assert.equal(soldier.facing,expected.facing);
- assert.equal(game.units[0].acted,false,'facing should not invent action consumption');
+ assert.equal(game.units.find(u=>u.team!=='N').acted,false,'facing should not invent action consumption');
  assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'ROTATE_UNIT',unitId:soldier.id,steps:1},1),{code:'NOT_YOUR_TURN'});
  for(const steps of [0,2,-2,1.25])
    assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'ROTATE_UNIT',unitId:soldier.id,steps},0),{code:'INVALID_UNIT_CONTROL_COMMAND'});
@@ -246,7 +246,7 @@ test('native-facing turns are settled by official TacticalEngine with seat and i
 
 test('flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const angel=game.units[0];angel.character=CharacterDatabase.get('angel_archer_hero');
+ const angel=game.units.find(u=>u.team!=='N');angel.character=CharacterDatabase.get('angel_archer_hero');
  angel.acted=false;angel.waited=false;
  const tile=TacticalEngine.tile(game.battlefield.map,angel.x,angel.y);
  const before=VerticalMobilityEngine.syncUnit(angel,tile);
@@ -262,7 +262,7 @@ test('flying altitude uses official VerticalMobilityEngine range, and stays priv
  assert.equal(up.accepted,true);assert.equal(up.flightAltitude,expected);
  const down=resolveCanonicalPlayerCommand(game,{type:'ADJUST_FLIGHT_ALTITUDE',unitId:angel.id,steps:-1},0);
  assert.equal(down.flightAltitude,current);
- const standard=game.units[0];standard.character=CharacterDatabase.get('imperial_archer');
+ const standard=game.units.find(u=>u.team!=='N');standard.character=CharacterDatabase.get('imperial_archer');
  assert.throws(()=>resolveCanonicalPlayerCommand(game,{type:'ADJUST_FLIGHT_ALTITUDE',unitId:standard.id,steps:1},0),{code:'FLIGHT_ALTITUDE_UNAVAILABLE'});
  assert.doesNotThrow(()=>structuredClone(game));
 });
@@ -286,7 +286,7 @@ test('the server projects canonical skill names, resource labels and certified C
 
 test('official move reachability is projected privately, and the original move can be cancelled once',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const unit=game.units[0];unit.moved=false;unit.acted=false;unit.waited=false;
+ const unit=game.units.find(u=>u.team!=='N');unit.moved=false;unit.acted=false;unit.waited=false;
  const legal=[...TacticalEngine.reachable(game.battlefield.map,game.units,unit).keys()];
  assert.ok(legal.length);
  const projected=tacticalDebugProjection(game,0);
@@ -312,7 +312,7 @@ test('official move reachability is projected privately, and the original move c
 
 test('facing changes do not discard the server-authoritative pending move cancellation',()=>{
  const game=make();deployment(game);resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);
- const unit=game.units[0];unit.moved=false;unit.acted=false;unit.waited=false;
+ const unit=game.units.find(u=>u.team!=='N');unit.moved=false;unit.acted=false;unit.waited=false;
  const legal=[...TacticalEngine.reachable(game.battlefield.map,game.units,unit).keys()];
  assert.ok(legal.length);
  const before={x:unit.x,y:unit.y};

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {ResourceEngine} from '../../js/resource-engine.js';
-import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
+import {createUnitRuntimeEngine,UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {CHARACTERS} from '../../js/character-database.js';
 import {SKILLS,SkillDatabase} from '../../js/skill-database.js';
 import {LOADOUTS} from '../../js/loadout-database.js';
@@ -72,4 +72,17 @@ test('all approved generators and removal of obsolete wrath skill',()=>{
   assert.equal(CHARACTERS.avreshi.forms.HUMAN.skillIds.includes('avreshi_moon_cycle'),false);
   assert.equal(LOADOUTS.avreshi_default.skillIds.includes('avreshi_wrath'),false);
   assert.equal(LOADOUTS.avreshi_default.skillIds.includes('avreshi_moon_cycle'),false);
+});
+
+test('room-injected environment drives astral gain without browser state or cross-room leakage',()=>{
+ const day=E.create({timeOfDay:'DAY',moonPhase:'FULL'});
+ const night=E.create({timeOfDay:'NIGHT',moonPhase:'FULL'});
+ const a=createUnitRuntimeEngine({getWorld:()=>({environmentState:day})});
+ const b=createUnitRuntimeEngine({getWorld:()=>({environmentState:night})});
+ const first=caster(),second=caster();
+ assert.equal(a.gainAstralPower(first,SKILLS.avreshi_moonfire),12);
+ assert.equal(b.gainAstralPower(second,SKILLS.avreshi_moonfire),18);
+ assert.equal(a.gainAstralPower(first,SKILLS.avreshi_moonfire),12);
+ assert.equal(ResourceEngine.value(first,'astralPower'),24);
+ assert.equal(ResourceEngine.value(second,'astralPower'),18);
 });

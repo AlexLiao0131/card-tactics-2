@@ -7,13 +7,13 @@ import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebugProjection} from '../src/pvp-headless-tactical.mjs';
 import {isCanonicalDirectAttackSkill} from '../src/pvp-headless-engagement.mjs';
 
-const expected=['nether_slash','smash','cassandra_fire_burst','cassandra_frost',
+const expected=['nether_slash','smash','cassandra_fire_burst',
  'cat_dual_slash','cat_backstab','cat_poison_knife','angel_holy_shot',
  'ophi_eagle_arc_shot','colin_armor_breaking_strike','seraphina_rending_claw',
  'water_tentacle','velsa_arcane_bolt','velsa_existence_breakdown','nereia_water_bullet','templar_verdict'];
-const exclusions=['lion_flash','aquatic_depth_control',
+const exclusions=['cassandra_frost','lion_flash','avreshi_dive',
  'cat_pickpocket','cat_hide','angel_drop_enemy','angel_release_ally',
- 'angel_wing_control','ophi_forest_entangle','colin_full_shield_defense',
+ 'angel_holy_wing_barrier','ophi_forest_entangle','colin_full_shield_defense',
  'templar_charge'];
 function game(){
  const deck=Array(20).fill('imperial_archer_card');

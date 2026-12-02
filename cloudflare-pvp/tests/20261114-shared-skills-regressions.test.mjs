@@ -26,9 +26,9 @@ test('不足30魂保留原單體，沒有提前觸發區域友軍回血',()=>{
  assert.equal(s.relationEffects,undefined);
 });
 
-test('純魔法不開普通迴避，但MAGIC類型的實體箭矢仍可閃避',()=>{
+test('純魔法與實體箭矢均依正式接觸規則允許迴避',()=>{
  const actor={character:{weapons:{bow:{attackType:'SHOT',weaponKind:'BOW'}}}};
- assert.equal(CombatContactRules.canActiveEvade(actor,SKILLS.ophi_forest_wrath),false);
+ assert.equal(CombatContactRules.canActiveEvade(actor,SKILLS.ophi_forest_wrath),true);
  assert.equal(CombatContactRules.canActiveEvade(actor,SKILLS.angel_holy_shot),true);
  assert.equal(CombatContactRules.canActiveEvade(actor,SKILLS.ophi_triple_shot),true);
 });

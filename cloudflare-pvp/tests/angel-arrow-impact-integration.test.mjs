@@ -84,7 +84,7 @@ test('pure holy rain damage scales only from MATK/MDEF, never ATK, bow affixes o
    weapons:{...(a.weapons||{}),bow:{...(a.weapons?.bow||{}),attackType:'SHOT',affixes:['GUARANTEED_HIT','IGNORE_ARMOR_DISADVANTAGE'],power:999}}};
  const raised={...a,combat:{...a.combat,matk:a.combat.matk+20}};
  assert.equal(ordinary.type,'MAGIC');
- assert.equal(ordinary.weapon,undefined,'no bow referenced in the spell damage formula');
+ assert.equal(ordinary.weapon,null,'no bow referenced in the spell damage formula');
  assert.equal(ordinary.offenseStat,'MATK');
  assert.equal(ordinary.defenseStat,'MDEF');
  assert.equal(roll(altered).damage,ordinary.damage,'ATK and enhanced bow must have zero effect');

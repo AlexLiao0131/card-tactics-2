@@ -31,8 +31,8 @@ assert.equal(ophi.resources.forestSoul.value,0,'counter-cast still consumes the 
 assert(backstep,'Backstep Shot must be available against an evadable physical attack');
 assert.equal(backstep.evasiveCounter,true);
 choices=BattleResolution.counterSkills({defender:ophi,attacker,attackSkill:magic,canUseSkill});
-assert.equal(choices.some(s=>s.id==='ophi_backstep_shot'),false,
-  'Backstep Shot must not be offered against a pure-magic attack that cannot be actively evaded');
+assert.equal(choices.some(s=>s.id==='ophi_backstep_shot'),true,
+  'Backstep Shot follows the approved pure-magic active evade rule');
 
 const livia={id:'livia',alive:true,team:'P',x:4,y:5,mana:100,maxMana:120,
   character:{id:'livia',skills:['nether_slash'],resourceRules:{mana:true,duality:{}},

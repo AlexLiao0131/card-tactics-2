@@ -38,7 +38,7 @@ test('canonical field skill metadata automatically recognizes smoke and sanctuar
  SKILLS[copy.id]=copy;SKILLS[unsupported.id]=unsupported;
  try{
   const g=make();
-  g.units[1].grantedSkills.push({skillId:copy.id,remaining:null});
+  g.units.find(u=>u.id==='cat').grantedSkills.push({skillId:copy.id,remaining:null});
   const options=tacticalDebugProjection(g,0).units.find(u=>u.id==='cat').areaFieldSkills;
   assert.ok(options.some(s=>s.id===copy.id));
   assert.equal(isCanonicalAreaFieldSkill(unsupported),false);
@@ -98,9 +98,9 @@ test('sanctuary HEALING has canonical MP-free full faith cast, heals immediately
 });
 
 test('sanctuary PUNISHMENT uses canonical faith-zero MP and real holy damage with friend exclusion',()=>{
- const g=make(),saint=g.units[0];
+ const g=make(),saint=g.units.find(u=>u.id==='saint');
  withCanonicalEngines(g,e=>e.unitRuntime.changeFaith(saint,-e.unitRuntime.faithValue(saint)));
- const enemy=structuredClone(g.units[1]);enemy.id='target_enemy';enemy.team='E';enemy.acted=false;
+ const enemy=structuredClone(g.units.find(u=>u.id==='cat'));enemy.id='target_enemy';enemy.team='E';enemy.acted=false;
  const tile=TacticalEngine.tile(g.battlefield.map,saint.x,saint.y);
  enemy.x=saint.x;enemy.y=saint.y;enemy.z=Number(tile.elevation||0);
  g.units.push(enemy);

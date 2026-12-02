@@ -121,8 +121,9 @@ test('direct magical attack is accepted as official combat, not misclassified as
 
 test('canonical status and space-rift hits are admitted; distinct cross-explosion stays gated',async()=>{
  const {isCanonicalDirectAttackSkill}=await import('../src/pvp-headless-engagement.mjs');
- for(const id of ['cassandra_fire_burst','cassandra_frost','seraphina_rending_claw','nether_slash'])
+ for(const id of ['cassandra_fire_burst','seraphina_rending_claw','nether_slash'])
    assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get(id)),true,id);
+ assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get('cassandra_frost')),false,'choice-based dispel is not a damage attack');
  assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get('templar_verdict')),true);
  assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get('cassandra_magic_bolt')),true);
  assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get('saint_judgement')),true);

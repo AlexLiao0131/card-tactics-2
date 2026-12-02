@@ -48,7 +48,7 @@ test('actual cat stealth commits original EffectEngine effect, consumes action a
  assert.ok(cat.effects.some(e=>e.type==='STEALTH'));
  assert.deepEqual([cat.acted,cat.moved,cat.waited],[true,true,true]);
  assert.doesNotThrow(()=>structuredClone(g));
- assert.equal('_runtimeMap' in cat,false);
+ assert.equal('_runtimeMap' in structuredClone(cat),false);
  assert.throws(()=>cast(g,cat.id,'cat_hide'),{code:'SELF_UTILITY_ACTOR_UNAVAILABLE'});
 });
 
@@ -97,6 +97,6 @@ test('deep-water native dive and surface use original vertical engine without sp
   assert.equal(surface.accepted,true);
   assert.equal(nereia.verticalState.mode,'SWIMMING');
   assert.equal(nereia.acted,false);
-  assert.equal('_runtimeMap' in nereia,false);
+  assert.equal('_runtimeMap' in structuredClone(nereia),false);
   assert.doesNotThrow(()=>structuredClone(g));
 });

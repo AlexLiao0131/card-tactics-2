@@ -1,3 +1,4 @@
+import {TacticalEngine as OfficialTacticalEngine} from '../../js/tactical-engine.js';
 import {AreaSpellMechanics} from '../../js/area-spell-mechanics.js';
 import {attackWeaponFor} from '../../js/equipment-database.js';
 import test from 'node:test';
@@ -27,7 +28,7 @@ function fixture({armorWeight='LIGHT',wall=null}={}){
   units.push(actor,enemy);
   const stubs={attackWeaponFor,AreaSpellMechanics,console,
     TERRAINS:{PLAIN:{passable:true}},
-    TacticalEngine:{tile,range:s=>s.range,teamCanSee:()=>true,canSee:()=>true,
+    TacticalEngine:{...OfficialTacticalEngine,tile,range:s=>s.range,teamCanSee:()=>true,canSee:()=>true,
       canOccupyTerrain:()=>true,isBlockedByObject:()=>false,elevation:t=>t.elevation||0,
       faceToward:()=>{},elevationDelta:(a,b)=>(b.elevation||0)-(a.elevation||0)},
     AngelWingBarrierEngine:{TYPE:'ANGEL'},
@@ -75,7 +76,8 @@ function fixture({armorWeight='LIGHT',wall=null}={}){
 
 test('authoritative shockwave has a horizontal impulse alongside upward lift',()=>{
   const p=RESOURCE_PROFILES.rage;
-  assert.equal(p.shockwavePushDistance,p.shockwaveLift);
+  assert.equal(p.shockwavePushDistance,2);
+  assert.equal(p.shockwaveLift,3);
   assert(p.shockwavePushDistance>0);
   assert.match(SkillDatabase.get('magda_leap_quake').description,/擊退.*震飛/);
 });

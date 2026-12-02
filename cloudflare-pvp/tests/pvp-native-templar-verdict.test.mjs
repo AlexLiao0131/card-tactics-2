@@ -21,7 +21,7 @@ function setup(){
    assert.ok(u);delete u._runtimeMap;game.units.push(u);
   }
  });
- const [actor,victim,cross,friend]=game.units,map=game.battlefield.map;
+ const [actor,victim,cross,friend]=['templar','victim','cross','friend'].map(id=>game.units.find(u=>u.id===id)), map=game.battlefield.map;
  let found=false;
  for(const tile of map.tiles.filter(t=>globalThis.TERRAINS?.[t.terrain]?.passable)){
   for(const t of map.tiles.filter(t=>globalThis.TERRAINS?.[t.terrain]?.passable&&

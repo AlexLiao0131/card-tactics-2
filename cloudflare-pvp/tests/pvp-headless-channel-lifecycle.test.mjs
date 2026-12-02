@@ -71,11 +71,11 @@ test('official channel costs MP once, persists as real effect and heals each all
 
 test('movement removes official channel effect; waiting does not remove it',()=>{
  const g=make();cast(g);
- let u=g.units[0];
+ let u=g.units.find(u=>u.id==='singer');
  assert.equal(u.acted,true,'casting already ends the action; ordinary waiting is not a second action');
  assert.equal(u.effects.some(e=>e.type==='HEALING_CHANNEL'),true);
  tick(g);
- u=g.units[0];
+ u=g.units.find(u=>u.id==='singer');
  const moves=Array.from(TacticalEngine.reachable(g.battlefield.map,g.units,u).keys())
   .map(k=>k.split(',').map(Number));
  assert.ok(moves.length);
@@ -94,14 +94,14 @@ test('future canonical channel rule needs no PvP skill-ID entry; unknown channel
  SKILLS[unknown]={...template,id:unknown,channel:{...template.channel,type:'TIME_REWIND_CHANNEL'}};
  try {
   const g=make();
-  g.units[0].grantedSkills.push({skillId,sourceUnitId:'test',remaining:null});
-  g.units[0].grantedSkills.push({skillId:unknown,sourceUnitId:'test',remaining:null});
+  g.units.find(u=>u.id==='singer').grantedSkills.push({skillId,sourceUnitId:'test',remaining:null});
+  g.units.find(u=>u.id==='singer').grantedSkills.push({skillId:unknown,sourceUnitId:'test',remaining:null});
   assert.equal(isCanonicalSelfChannelSkill(SKILLS[skillId]),true);
   assert.equal(isCanonicalSelfChannelSkill(SKILLS[unknown]),false);
   assert.equal(cast(g,skillId).accepted,true);
-  assert.equal(g.units[0].effects.some(e=>e.id==='QA_DYNAMIC_SONG'),true);
+  assert.equal(g.units.find(u=>u.id==='singer').effects.some(e=>e.id==='QA_DYNAMIC_SONG'),true);
   const other=make();
-  other.units[0].grantedSkills.push({skillId:unknown,remaining:null});
+  other.units.find(u=>u.id==='singer').grantedSkills.push({skillId:unknown,remaining:null});
   const before=structuredClone(other);
   assert.throws(()=>cast(other,unknown),{code:'FULL_SKILL_ORCHESTRATION_REQUIRED'});
   assert.deepEqual(other,before);
