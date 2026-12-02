@@ -1,0 +1,31 @@
+not ok 4 - 多重箭重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束
+not ok 6 - 多重箭正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血
+not ok 8 - character, card, pack and visual use the same selected identity
+not ok 186 - 滿月增幅月火、半月增幅憤怒，並不重複疊加
+not ok 315 - three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+not ok 316 - cancelled or invisible dance events are not materialized
+not ok 342 - dynamic overlays render after smoke without clearing opaque depth; deployment overlays stay in group zero
+not ok 344 - exactly 21 new hero skills are routed by reusable behavior recipes
+not ok 367 - every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+not ok 558 - humidity HUD has dedicated sea-blue color distinct from MP and cache-busted CSS entry
+not ok 683 - PVP stage script spawns the original character with a serializable authoritative ID
+not ok 684 - Stage spawns never overwrite an occupied tile or duplicate existing ID
+not ok 685 - Neutral stage spawn fails closed until native autonomous neutral turns are available
+not ok 742 - steal-hand card selects opposing hand occurrence with per-room random, never global Math.random
+not ok 743 - steal-hand card fails without an opposing hand and cannot be forged to choose specific card
+not ok 784 - flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+not ok 816 - terrain owns all four boundary wall meshes even for minimum-elevation lone tile
+not ok 818 - all exterior border edges are constructed in four official generated map sizes
+not ok 824 - attack action list uses the same native menu and sends a map command, not a fake unit-only attack
+not ok 841 - native app has one Babylon battle canvas, original deck and preparation screens, and no parallel 2D online game
+not ok 866 - server battle log never publishes an unfiltered global event stream
+not ok 875 - official autonomous mirror counter spends only simulated opponent mana, not unaffected real mana
+not ok 911 - native special skill menu uses official ally heal and map-target magic options
+not ok 913 - native special commands handle enchant, terrain, shadow, burst, area field, perception and transport
+not ok 152 - tests/sixdim-derived-combat.test.mjs
+not ok 156 - tests/star-iron-material.test.mjs
+not ok 171 - tests/weapon-defense-baselines.test.mjs
+not ok 1156 - existing environment Lightning / Meteor renderer is called once at the target, not duplicated
+not ok 1158 - fresh Babylon module graph loads the new Moonmark VFX, not cached legacy hero effects
+not ok 1160 - starfall and lightning dispatch from authentic unit-animation-shaped events exactly once
+not ok 1169 - Durable Object steal-hand command preserves opponent privacy and commits only once

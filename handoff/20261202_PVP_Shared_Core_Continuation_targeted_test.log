@@ -1,0 +1,444 @@
+TAP version 13
+# Subtest: eight seeded world phases and compatibility channel
+ok 1 - eight seeded world phases and compatibility channel
+  ---
+  duration_ms: 3.274371
+  type: 'test'
+  ...
+# Subtest: real lunar illumination applies only at night and falls under cloud cover
+ok 2 - real lunar illumination applies only at night and falls under cloud cover
+  ---
+  duration_ms: 0.36379
+  type: 'test'
+  ...
+# Subtest: only approved skills generate astral power, moonlight accelerates and starfall pays once
+ok 3 - only approved skills generate astral power, moonlight accelerates and starfall pays once
+  ---
+  duration_ms: 3.387642
+  type: 'test'
+  ...
+# Subtest: all approved generators and removal of obsolete wrath skill
+ok 4 - all approved generators and removal of obsolete wrath skill
+  ---
+  duration_ms: 0.214013
+  type: 'test'
+  ...
+# Subtest: room-injected environment drives astral gain without browser state or cross-room leakage
+ok 5 - room-injected environment drives astral gain without browser state or cross-room leakage
+  ---
+  duration_ms: 0.689583
+  type: 'test'
+  ...
+# Subtest: same 20-card rule as existing js/deck-engine.js; no shadow copy
+ok 6 - same 20-card rule as existing js/deck-engine.js; no shadow copy
+  ---
+  duration_ms: 2.180917
+  type: 'test'
+  ...
+# Subtest: every officially collectible card passes the same browser and Worker deck intake
+ok 7 - every officially collectible card passes the same browser and Worker deck intake
+  ---
+  duration_ms: 7.654042
+  type: 'test'
+  ...
+# Subtest: lobby room projection never exposes private cards
+ok 8 - lobby room projection never exposes private cards
+  ---
+  duration_ms: 1.521971
+  type: 'test'
+  ...
+# Subtest: two authenticated seats submit independent private decks and reconnect
+ok 9 - two authenticated seats submit independent private decks and reconnect
+  ---
+  duration_ms: 31.40417
+  type: 'test'
+  ...
+# Subtest: changing submitted deck clears prior ready state, but duplicate submit does not
+ok 10 - changing submitted deck clears prior ready state, but duplicate submit does not
+  ---
+  duration_ms: 33.617567
+  type: 'test'
+  ...
+# Subtest: cross-origin decks are denied; gameplay actions remain disabled
+ok 11 - cross-origin decks are denied; gameplay actions remain disabled
+  ---
+  duration_ms: 1.720231
+  type: 'test'
+  ...
+# Subtest: blood burst is a private metadata-driven, legal-target skill, not a PVP name whitelist
+ok 12 - blood burst is a private metadata-driven, legal-target skill, not a PVP name whitelist
+  ---
+  duration_ms: 2280.979711
+  type: 'test'
+  ...
+# Subtest: original bloodBurst detonates only enemy bleeding centers and leaves bleeding intact
+ok 13 - original bloodBurst detonates only enemy bleeding centers and leaves bleeding intact
+  ---
+  duration_ms: 1349.988398
+  type: 'test'
+  ...
+# Subtest: no bleeding, wrong seat, forged damage, fake character and insufficient blood all reject without damage
+ok 14 - no bleeding, wrong seat, forged damage, fake character and insufficient blood all reject without damage
+  ---
+  duration_ms: 1402.444535
+  type: 'test'
+  ...
+# Subtest: same seed and action use room RNG, never global Math.random, with identical full result
+ok 15 - same seed and action use room RNG, never global Math.random, with identical full result
+  ---
+  duration_ms: 658.184672
+  type: 'test'
+  ...
+# Subtest: duplicate replay through BattleAuthority commits one burst only; room reload keeps HP
+ok 16 - duplicate replay through BattleAuthority commits one burst only; room reload keeps HP
+  ---
+  duration_ms: 1058.860475
+  type: 'test'
+  ...
+# Subtest: future skill with bloodBurst metadata can use same center and command path
+ok 17 - future skill with bloodBurst metadata can use same center and command path
+  ---
+  duration_ms: 689.496724
+  type: 'test'
+  ...
+# Subtest: second seat is also allowed to cast on its tactical turn and enemies only
+ok 18 - second seat is also allowed to cast on its tactical turn and enemies only
+  ---
+  duration_ms: 581.342363
+  type: 'test'
+  ...
+# Subtest: serialized world passes map and climate to official line-of-sight, never reveals concealed bleeding targets
+ok 19 - serialized world passes map and climate to official line-of-sight, never reveals concealed bleeding targets
+  ---
+  duration_ms: 514.494894
+  type: 'test'
+  ...
+# Subtest: blood burst automatically resolves the lone bleeding center and its nearby victims even with unfavorable attack accuracy RNG
+ok 20 - blood burst automatically resolves the lone bleeding center and its nearby victims even with unfavorable attack accuracy RNG
+  ---
+  duration_ms: 531.282642
+  type: 'test'
+  ...
+# Subtest: blood burst automatically detects bleeding applied by another friendly unit, without targeting that unit
+ok 21 - blood burst automatically detects bleeding applied by another friendly unit, without targeting that unit
+  ---
+  duration_ms: 786.97357
+  type: 'test'
+  ...
+# Subtest: native offline self-cast uses the same auto-acquired bleeding centers and guaranteed detonation
+ok 22 - native offline self-cast uses the same auto-acquired bleeding centers and guaranteed detonation
+  ---
+  duration_ms: 669.005237
+  type: 'test'
+  ...
+# Subtest: original blood-shadow rear-cell transit and guaranteed HP drain are one server command
+ok 23 - original blood-shadow rear-cell transit and guaranteed HP drain are one server command
+  ---
+  duration_ms: 1672.92446
+  type: 'test'
+  ...
+# Subtest: memory choice is private, revalidates original candidate and persists only one grant
+ok 24 - memory choice is private, revalidates original candidate and persists only one grant
+  ---
+  duration_ms: 1943.627122
+  type: 'test'
+  ...
+# Subtest: skip memory finalizes action, and a target with no copyable skills has no pending choice
+ok 25 - skip memory finalizes action, and a target with no copyable skills has no pending choice
+  ---
+  duration_ms: 1386.151993
+  type: 'test'
+  ...
+# Subtest: both player seats use the human memory choice path, never auto-copy enemy skill
+ok 26 - both player seats use the human memory choice path, never auto-copy enemy skill
+  ---
+  duration_ms: 676.311407
+  type: 'test'
+  ...
+# Subtest: forged landing, damage and skill choice are rejected without changing authority state
+ok 27 - forged landing, damage and skill choice are rejected without changing authority state
+  ---
+  duration_ms: 782.26524
+  type: 'test'
+  ...
+# Subtest: authority replay after reconnect neither teleports again nor drains twice
+ok 28 - authority replay after reconnect neither teleports again nor drains twice
+  ---
+  duration_ms: 656.843435
+  type: 'test'
+  ...
+# Subtest: official rear-cell trap kills the infiltrator BEFORE draining or storing memory
+ok 29 - official rear-cell trap kills the infiltrator BEFORE draining or storing memory
+  ---
+  duration_ms: 688.837892
+  type: 'test'
+  ...
+# Subtest: future blood-shadow skill ID inherits official transit and drain without a PvP ID registry
+ok 30 - future blood-shadow skill ID inherits official transit and drain without a PvP ID registry
+  ---
+  duration_ms: 613.983312
+  type: 'test'
+  ...
+# Subtest: same room seed and same original blood-shadow commands produce identical battle and random state
+ok 31 - same room seed and same original blood-shadow commands produce identical battle and random state
+  ---
+  duration_ms: 1808.756288
+  type: 'test'
+  ...
+# Subtest: movement already consumed does not permit a second move, but retains canonical shadow strike eligibility
+ok 32 - movement already consumed does not permit a second move, but retains canonical shadow strike eligibility
+  ---
+  duration_ms: 510.424305
+  type: 'test'
+  ...
+# Subtest: copied skill uses original 5V unlock and blood-cost conversion, not a PvP resource formula
+ok 33 - copied skill uses original 5V unlock and blood-cost conversion, not a PvP resource formula
+  ---
+  duration_ms: 1048.652791
+  type: 'test'
+  ...
+# Subtest: isolated effects/RNG per room restore official global engine after each synchronous command
+ok 34 - isolated effects/RNG per room restore official global engine after each synchronous command
+  ---
+  duration_ms: 1.975897
+  type: 'test'
+  ...
+# Subtest: room scope restores original rules after failure
+ok 35 - room scope restores original rules after failure
+  ---
+  duration_ms: 0.866139
+  type: 'test'
+  ...
+# Subtest: invalid random state rejected; effect engine still unchanged
+ok 36 - invalid random state rejected; effect engine still unchanged
+  ---
+  duration_ms: 0.288015
+  type: 'test'
+  ...
+# Subtest: serialized roster rebinds only to its current room map
+ok 37 - serialized roster rebinds only to its current room map
+  ---
+  duration_ms: 0.902875
+  type: 'test'
+  ...
+# Subtest: headless canonical battle START uses original official CardPhaseEngine
+ok 38 - headless canonical battle START uses original official CardPhaseEngine
+  ---
+  duration_ms: 2050.393453
+  type: 'test'
+  ...
+# Subtest: player-only authoritative deploy persists unit and card/crystals using original engines
+ok 39 - player-only authoritative deploy persists unit and card/crystals using original engines
+  ---
+  duration_ms: 1157.321058
+  type: 'test'
+  ...
+# Subtest: deployment in opponent base and forged tactical commands fail
+ok 40 - deployment in opponent base and forged tactical commands fail
+  ---
+  duration_ms: 641.820006
+  type: 'test'
+  ...
+# Subtest: newly deployed units may not move in same turn, and illegal paths do not change unit location
+ok 41 - newly deployed units may not move in same turn, and illegal paths do not change unit location
+  ---
+  duration_ms: 625.961184
+  type: 'test'
+  ...
+# Subtest: original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+ok 42 - original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+  ---
+  duration_ms: 625.603742
+  type: 'test'
+  ...
+# Subtest: seat-filtered headless projection never exposes opponent hand contents
+ok 43 - seat-filtered headless projection never exposes opponent hand contents
+  ---
+  duration_ms: 716.449878
+  type: 'test'
+  ...
+# Subtest: player tactical end starts opponent original card draw/crystal phase and switches command seat
+ok 44 - player tactical end starts opponent original card draw/crystal phase and switches command seat
+  ---
+  duration_ms: 728.504464
+  type: 'test'
+  ...
+# Subtest: opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+ok 45 - opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+  ---
+  duration_ms: 664.032181
+  type: 'test'
+  ...
+# Subtest: official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+ok 46 - official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+  ---
+  duration_ms: 817.844355
+  type: 'test'
+  ...
+# Subtest: official ObjectiveEngine announces victory only when captured Core HP reaches zero
+ok 47 - official ObjectiveEngine announces victory only when captured Core HP reaches zero
+  ---
+  duration_ms: 591.357722
+  type: 'test'
+  ...
+# Subtest: two-player full-round transition restores previous soldiers and persists original weather/hydrology
+ok 48 - two-player full-round transition restores previous soldiers and persists original weather/hydrology
+  ---
+  duration_ms: 678.313905
+  type: 'test'
+  ...
+# Subtest: official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+ok 49 - official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+  ---
+  duration_ms: 724.510022
+  type: 'test'
+  ...
+# Subtest: native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+ok 50 - native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+  ---
+  duration_ms: 528.416831
+  type: 'test'
+  ...
+# Subtest: item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+ok 51 - item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+  ---
+  duration_ms: 510.385977
+  type: 'test'
+  ...
+# Subtest: native capture command appears only when the official DeploymentEngine certifies the point
+ok 52 - native capture command appears only when the official DeploymentEngine certifies the point
+  ---
+  duration_ms: 529.609992
+  type: 'test'
+  ...
+# Subtest: native-facing turns are settled by official TacticalEngine with seat and input validation
+ok 53 - native-facing turns are settled by official TacticalEngine with seat and input validation
+  ---
+  duration_ms: 643.314217
+  type: 'test'
+  ...
+# Subtest: flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+not ok 54 - flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+  ---
+  duration_ms: 515.849367
+  type: 'test'
+  location: '/mnt/data/ct2_candidate3/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/ct2_candidate3/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:262:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the server projects canonical skill names, resource labels and certified Core eligibility
+ok 55 - the server projects canonical skill names, resource labels and certified Core eligibility
+  ---
+  duration_ms: 490.897585
+  type: 'test'
+  ...
+# Subtest: official move reachability is projected privately, and the original move can be cancelled once
+ok 56 - official move reachability is projected privately, and the original move can be cancelled once
+  ---
+  duration_ms: 505.642061
+  type: 'test'
+  ...
+# Subtest: facing changes do not discard the server-authoritative pending move cancellation
+ok 57 - facing changes do not discard the server-authoritative pending move cancellation
+  ---
+  duration_ms: 573.415454
+  type: 'test'
+  ...
+# Subtest: tactical seat view projects only actually legal deployment locations and clears after phase
+ok 58 - tactical seat view projects only actually legal deployment locations and clears after phase
+  ---
+  duration_ms: 483.263528
+  type: 'test'
+  ...
+# Subtest: the two authored charge variants are recognized by official structural abilities, not hero ID guesses
+ok 59 - the two authored charge variants are recognized by official structural abilities, not hero ID guesses
+  ---
+  duration_ms: 2062.435764
+  type: 'test'
+  ...
+# Subtest: assault relocates through the canonical movement path then lets defender react before consuming MP and resolving knockback
+ok 60 - assault relocates through the canonical movement path then lets defender react before consuming MP and resolving knockback
+  ---
+  duration_ms: 1360.025357
+  type: 'test'
+  ...
+# Subtest: rescue moves to an ally then installs the same original 2-turn HP_LINK buff
+ok 61 - rescue moves to an ally then installs the same original 2-turn HP_LINK buff
+  ---
+  duration_ms: 722.200788
+  type: 'test'
+  ...
+# Subtest: forged variant and client-supplied displacement, damage or mana are rejected
+ok 62 - forged variant and client-supplied displacement, damage or mana are rejected
+  ---
+  duration_ms: 591.726855
+  type: 'test'
+  ...
+# Subtest: native map selection sends only the variant ID + unit target, never client-computed path or impact
+ok 63 - native map selection sends only the variant ID + unit target, never client-computed path or impact
+  ---
+  duration_ms: 1.228267
+  type: 'test'
+  ...
+# Subtest: original verdict is eligible only when its canonical two-phase cross shape is supported
+ok 64 - original verdict is eligible only when its canonical two-phase cross shape is supported
+  ---
+  duration_ms: 1314.764773
+  type: 'test'
+  ...
+# Subtest: single server-owned verdict uses human defender reaction and original holy cross second hit
+ok 65 - single server-owned verdict uses human defender reaction and original holy cross second hit
+  ---
+  duration_ms: 875.896072
+  type: 'test'
+  ...
+# Subtest: no verdict explosion if the canonical primary strike was not a hit
+ok 66 - no verdict explosion if the canonical primary strike was not a hit
+  ---
+  duration_ms: 646.30972
+  type: 'test'
+  ...
+# Subtest: a forged cross range/damage or missing holy resources never starts an attack
+ok 67 - a forged cross range/damage or missing holy resources never starts an attack
+  ---
+  duration_ms: 652.291676
+  type: 'test'
+  ...
+# Subtest: opening hand initializes ecology once; room reload preserves the encounter record
+ok 68 - opening hand initializes ecology once; room reload preserves the encounter record
+  ---
+  duration_ms: 1190.42687
+  type: 'test'
+  ...
+# Subtest: shared world event processes entry, shield state and forest collection in order
+ok 69 - shared world event processes entry, shield state and forest collection in order
+  ---
+  duration_ms: 0.546757
+  type: 'test'
+  ...
+1..69
+# tests 69
+# suites 0
+# pass 68
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 15444.252149
