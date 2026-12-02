@@ -84,8 +84,8 @@ test('round start immediately stops on a canonical victory condition',()=>{
 });
 test('server battle log never publishes an unfiltered global event stream',()=>{
   const src=read('cloudflare-pvp/src/pvp-headless-tactical.mjs');
-  assert.match(src,/seat:game\.activeSeat/);
+  assert.match(src,/BattleLog\.mayPublish\(world,team,scope,TacticalEngine\)/);assert.match(src,/logs\.push\(\{type,text:String\(message\),seat,visibilityAuthorized:true\}\)/);
   assert.match(src,/e\?\.seat===seat/);
-  assert.match(src,/hiddenNames\.some\(name=>e\.text\.includes\(name\)\)/);
+  assert.match(src,/e\.visibilityAuthorized===true/);
   assert.doesNotMatch(read('js/battle-ui.js'),/\?\{active:'BATTLE',entries:\[\]\}/);
 });

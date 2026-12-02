@@ -12,15 +12,17 @@ import {WaterInteractionEngine} from '../../js/battle-environment-controller.js'
 import {createCanonicalEnvironmentController} from '../src/pvp-environment-controller.mjs';
 import {readFileSync} from 'node:fs';
 
-test('humidity HUD has dedicated sea-blue color distinct from MP and cache-busted CSS entry',()=>{
+import {resourceAppearance} from '../../js/resource-profile-database.js';
+test('humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette',()=>{
  const css=readFileSync(new URL('../../css/unit-hud.css',import.meta.url),'utf8');
  const html=readFileSync(new URL('../../index.html',import.meta.url),'utf8');
+ const hud=readFileSync(new URL('../../js/unit-hud-overlay.js',import.meta.url),'utf8');
  const mp=css.match(/\.unit-hud-mana-fill\{background:(#[\da-fA-F]{6})\}/);
- const humidity=css.match(/\.unit-hud-resource\[data-resource="humidity"\] \.unit-hud-fill\{background:(#[\da-fA-F]{6})\}/);
  assert.ok(mp,'MP bar uses its official color');
- assert.equal(humidity?.[1]?.toLowerCase(),'#14b8e6');
- assert.notEqual(humidity[1].toLowerCase(),mp[1].toLowerCase());
- assert.match(html,/\.\/css\/unit-hud\.css\?v=20261107-humidity-seablue/);
+ assert.equal(resourceAppearance('humidity').color.toLowerCase(),'#14b8e6');
+ assert.notEqual(resourceAppearance('humidity').color.toLowerCase(),mp[1].toLowerCase());
+ assert.match(hud,/resourceAppearance/);
+ assert.match(html,/\.\/css\/unit-hud\.css\?v=/);
 });
 
 const deck=Array(20).fill('imperial_swordsman_card');

@@ -22,7 +22,7 @@ test('native app has one Babylon battle canvas, original deck and preparation sc
   const main=read('js/main.js');
   assert.match(main,/new ShellUI\(runtime,null\)/);
   assert.match(main,/new PvpLobbyController\(\{shell,createSharedRenderer:sharedBattleRenderer,cardUI,battleUI,unitControlUI\}\)/);
-  assert.match(main,/onTilePicked:\(x,y\)=>pvp\?\.isBattleActive\(\)/);
+  assert.match(main,/onTilePicked:\(x,y,options\)=>\{[\s\S]*?pvp\?\.isBattleActive\(\)/);
   // The PVP controller owns original deck-screen entry; ShellUI only forwards navigation.
   const shell=read('js/shell-ui.js'),pvpLobby=read('js/pvp-lobby.js');
   assert.match(shell,/attachPvp\(controller\)\{this\.pvp=controller/);

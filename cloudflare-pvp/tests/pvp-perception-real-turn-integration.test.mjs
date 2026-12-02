@@ -188,6 +188,8 @@ test('official autonomous mirror counter spends only simulated opponent mana, no
     }
   }
   assert.ok(eligible,'two official ranged skills must mutually target under real geometry');
+  TacticalEngine.faceToward(defender,affected);
+  assert.equal(TacticalEngine.relativeArc(defender,affected),'FRONT');
   assert.ok(defender.mirrorOfUnitId,'counter defender is part of the mirror, not the real player');
   const realBefore=session.state.perceptionState.session.real.units
     .find(u=>u.id==='autonomous-defender').mana;

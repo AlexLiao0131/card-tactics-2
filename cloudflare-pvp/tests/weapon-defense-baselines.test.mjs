@@ -310,8 +310,9 @@ for(const [id,profile] of Object.entries(expected)){
   assert.deepEqual(actual,profile,"Unexpected defense regression: "+id);
 }
 assert.equal(Object.keys(WEAPON_DEFENSE_BASELINES).length,6);
-assert.deepEqual(EquipmentDatabase.defenseProfiles({weapons:{sword:EQUIPMENT.black_sword}}),[]);
-assert.equal(EquipmentDatabase.weaponDefenseMatchup(EQUIPMENT.black_sword,"STRIKE"),null);
+const black=EquipmentDatabase.defenseProfiles({weapons:{sword:EQUIPMENT.black_sword}});
+assert.equal(black.length,1);assert.equal(black[0].counterOnly,true);assert.equal(black[0].id,"livia_black_sword_parry");
+assert.equal(EquipmentDatabase.weaponDefenseMatchup(EQUIPMENT.black_sword,"STRIKE").chance,45);
 assert.equal(EquipmentDatabase.weaponDefenseMatchup(EQUIPMENT.imperial_sword,"STRIKE").chance,0);
 assert.equal(EquipmentDatabase.weaponDefenseMatchup(EQUIPMENT.star_iron_sword,"STRIKE").chance,5);
 assert.equal(EquipmentDatabase.weaponDefenseMatchup(EQUIPMENT.church_greatsword,"STRIKE").chance,10);

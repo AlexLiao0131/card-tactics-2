@@ -19,8 +19,8 @@ function make(id='avreshi',options={}){
  return unit;
 }
 const simple=['hp','atk','matk','def','mdef'];
-check('40 character entries + 37 independent baselines exactly preserved',()=>{
- assert.equal(Object.keys(CHARACTERS).length,40);assert.equal(Object.keys(historic).length,37);
+check('44 character entries including 4 new characters + 37 independent baselines exactly preserved',()=>{
+ assert.equal(Object.keys(CHARACTERS).length,44);assert.equal(Object.keys(historic).length,37);
  for(const [id,stats] of Object.entries(historic)){for(const [key,n] of Object.entries(stats))assert.equal(CHARACTERS[id].combat[key],n,`${id}.${key}`);}
  assert.equal(CHARACTERS.imperial_spearman_test,CHARACTERS.imperial_spearman);
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);

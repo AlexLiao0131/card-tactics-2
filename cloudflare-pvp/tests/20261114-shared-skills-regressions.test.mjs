@@ -5,6 +5,11 @@ import {CombatContactRules} from '../../js/combat-contact-rules.js';
 import {SKILLS} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import '../../js/tactical-action-controller.js';
+// 2026-11-14 user decision retired Ophi Multi-shot. Keep the historical
+// PHYSICAL_VOLLEY contract as a test-only input for the shared controller;
+// it must never be registered or restored to the actual loadout.
+const retiredVolley=Object.freeze({id:"qa_retired_physical_volley",name:"測試齊射",category:"SPECIAL",weapon:"elven_bow",power:.85,manaCost:18,range:{min:1,max:4},target:"TILE",targetType:"AOE",radius:0,attackType:"SHOT",attackClass:"RANGED",element:"INHERIT",speed:0,fanShot:{length:4},areaDamage:{mode:"PHYSICAL_VOLLEY",relation:"ENEMY"},support:false});
+
 
 test('滿30魂森靈之怒變半徑2自然範圍攻擊＋友軍治療，消耗一次後恢復單體',()=>{
   const u={alive:true,character:{id:'ophi',attributes:{int:20,wil:20},resourceRules:{forestSoul:{max:30,initial:0,naturalRecovery:0}}},resources:{forestSoul:{value:30,max:30}},mana:120};
@@ -33,7 +38,7 @@ test('純魔法與實體箭矢均依正式接觸規則允許迴避',()=>{
  assert.equal(CombatContactRules.canActiveEvade(actor,SKILLS.ophi_triple_shot),true);
 });
 
-test('多重箭重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束',()=>{
+test('已退役多重箭的共用齊射合約：重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束',()=>{
  const names=['UnitRuntimeEngine','TacticalEngine','BattleEngine','EffectEngine','EnvironmentEngine','UnitAnimationEngine','AngelWingBarrierEngine','BattleResolution'];
  const prev=Object.fromEntries(names.map(n=>[n,globalThis[n]]));
  const target={id:'e1',team:'E',alive:true,x:2,y:1,hp:150,character:{name:'敵軍',combat:{hp:150}}};
@@ -44,7 +49,7 @@ test('多重箭重複確認指令僅有一次技能提交、一次AOE傷害與�
  let commits=0,anim=0,hits=0;
  try{
    globalThis.UnitRuntimeEngine={rollSanityMisfire:()=>false,beginBloodTransaction:()=>{},endBloodTransaction:()=>{},attackEnhancement:()=>1,forestSoulMagicPower:()=>0};
-   globalThis.TacticalEngine={faceToward:()=>{},fanTiles:()=>[tile],hasLineOfSight:()=>true};
+   globalThis.TacticalEngine={...TacticalEngine,faceToward:()=>{},fanTiles:()=>[tile],hasLineOfSight:()=>true};
    globalThis.BattleEngine={calculate:()=>({hit:true,damage:30,crit:false,type:'SHOT',el:'NONE',hc:95}),critChance:()=>0};
    globalThis.EffectEngine={breakStealth:()=>{},interruptChannel:()=>{},consumeWeaponEnchantment:()=>null,
      applyDamage:(u,amount)=>{if(amount>0)hits++;let hpLoss=Math.min(u.hp,amount);u.hp-=hpLoss;return{hpLoss,absorbed:0}}};
@@ -59,8 +64,8 @@ test('多重箭重複確認指令僅有一次技能提交、一次AOE傷害與�
      setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},setMode:()=>{},
      resolveEnvironmentEvents:()=>{}};
    const c=globalThis.TacticalActionController.create(ctx);
-   assert.equal(c.executeMapSkill(attacker,tile,SKILLS.ophi_multishot),true);
-   assert.equal(c.executeMapSkill(attacker,tile,SKILLS.ophi_multishot),false);
+   assert.equal(c.executeMapSkill(attacker,tile,retiredVolley),true);
+   assert.equal(c.executeMapSkill(attacker,tile,retiredVolley),false);
    assert.equal(commits,1);assert.equal(anim,1);assert.equal(hits,1);
    assert.equal(attacker.acted,true);assert.equal(attacker.waited,true);
    assert.equal(target.hp,120);
@@ -76,7 +81,7 @@ test('主程式官方fanTiles扇形幾何未被更新包遺失',()=>{
  assert.equal(new Set(cells.map(t=>`${t.x},${t.y}`)).size,cells.length);
 });
 
-test('多重箭正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血',()=>{
+test('已退役多重箭的共用齊射合約：正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血',()=>{
   // Do not fake the wedge/visibility calculation: the original TacticalEngine
   // owns which map cells get shot. Stub ONLY out-of-scope global rendering,
   // resource, damage engines so we can assert committed HP mutation.
@@ -125,12 +130,12 @@ test('多重箭正式扇形範圍內兩名敵軍實際扣血，友軍不受傷�
     const wedge=TacticalEngine.fanTiles(map,shooter,aim,{length:4});
     assert.ok(wedge.some(t=>t.x===front.x&&t.y===front.y));
     assert.ok(wedge.some(t=>t.x===right.x&&t.y===right.y));
-    assert.equal(TacticalEngine.hasLineOfSight(map,shooter,front,{...SKILLS.ophi_multishot,target:'ENEMY',targetType:'SINGLE'}),true);
-    assert.equal(controller.executeMapSkill(shooter,aim,SKILLS.ophi_multishot),true);
+    assert.equal(TacticalEngine.hasLineOfSight(map,shooter,front,{...retiredVolley,target:'ENEMY',targetType:'SINGLE'}),true);
+    assert.equal(controller.executeMapSkill(shooter,aim,retiredVolley),true);
     assert.equal(front.hp,135);assert.equal(right.hp,135);assert.equal(ally.hp,200);
     assert.equal(physicalHits,2);assert.equal(animation,1);assert.equal(cast,1);
     assert.equal(shooter.acted,true);assert.equal(shooter.waited,true);
-    assert.equal(controller.executeMapSkill(shooter,aim,SKILLS.ophi_multishot),false);
+    assert.equal(controller.executeMapSkill(shooter,aim,retiredVolley),false);
     assert.equal(front.hp,135);assert.equal(right.hp,135);
     assert.ok(logs.some(line=>line.includes('命中 2')));
   }finally{

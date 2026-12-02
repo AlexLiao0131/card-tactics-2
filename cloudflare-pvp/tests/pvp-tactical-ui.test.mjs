@@ -175,13 +175,14 @@ test('offensive skill choice survives display refresh, attacks enemy, or targets
 });
 test('native special skill menu uses official ally heal and map-target magic options',()=>{
   const f=fixture();try{
-    const caster={...soldier,effectSkills:[{id:'heal',name:'治療',target:'ALLY'}],mapSkills:[{id:'wave',name:'海嘯'}]};
+    const caster={...soldier,effectSkills:[{id:'saint_hero_heal',name:'治療',target:'ALLY'}],mapSkills:[{id:'nereia_tsunami',name:'海嘯'}],aimOptions:[{type:'CAST_MAP_SKILL',skillId:'nereia_tsunami',actionableTiles:[{x:5,y:4}],areaFootprints:{'5,4':[{x:5,y:4}]}}]};
     const ally={...soldier,id:'ally',x:3,y:3};
     f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',10,[caster,ally]));clickActor(f);
     f.click('魔法／特殊技能');f.click('治療');f.ui.tilePicked({seat:0,x:3,y:3});
-    assert.deepEqual(f.commands.at(-1),{type:'CAST_EFFECT_SKILL',unitId:'unit1',skillId:'heal',targetId:'ally'});
+    assert.deepEqual(f.commands.at(-1),{type:'CAST_EFFECT_SKILL',unitId:'unit1',skillId:'saint_hero_heal',targetId:'ally'});
     f.click('魔法／特殊技能');f.click('海嘯');f.ui.tilePicked({seat:0,x:5,y:4});
-    assert.deepEqual(f.commands.at(-1),{type:'CAST_MAP_SKILL',unitId:'unit1',skillId:'wave',x:5,y:4});
+    assert.equal(f.commands.length,1,'aim does not submit');f.click('確認海嘯｜影響 1 格');
+    assert.deepEqual(f.commands.at(-1),{type:'CAST_MAP_SKILL',unitId:'unit1',skillId:'nereia_tsunami',x:5,y:4});
   }finally{f.restore()}
 });
 test('enemy-target status spell can be selected only on enemy and sent without forged targeting data',()=>{
@@ -201,17 +202,17 @@ test('native special commands handle enchant, terrain, shadow, burst, area field
     const caster={...soldier,enchantmentOptions:[{skillId:'elemental_enchant',skillName:'火元素',variantId:'ENCHANT_FIRE',
       targetId:'unit1',targetName:'自己',weaponSlot:'sword',weaponName:'劍'}],
       enchantedTerrainSkills:[{id:'slash',name:'斬擊'}],
-      bloodShadowOptions:[{skillId:'shadow',skillName:'血影瞬襲',targetId:'enemy',targetName:'敵軍'}],
-      bloodBurstSkills:[{id:'burst',name:'血爆'}],areaFieldSkills:[{id:'field',name:'聖域'}],
-      perceptionSkills:[{id:'perception',name:'認知污染'}],
-      transportOptions:[{skillId:'carry',skillName:'空運',targetId:'ally',targetName:'友軍'}]};
+      bloodShadowOptions:[{skillId:'seraphina_blood_drain',skillName:'血影瞬襲',targetId:'enemy',targetName:'敵軍'}],
+      bloodBurstSkills:[{id:'seraphina_blood_burst',name:'血爆'}],areaFieldSkills:[{id:'saint_sanctuary',name:'聖域'}],
+      perceptionSkills:[{id:'velsa_cognitive_corruption',name:'認知污染'}],
+      transportOptions:[{skillId:'angel_carry_ally',skillName:'空運',targetId:'ally',targetName:'友軍'}],aimOptions:[{type:'CAST_AREA_FIELD',skillId:'saint_sanctuary',fixedArea:[{x:2,y:3}]}]};
     const enemy={...soldier,id:'enemy',team:'E',x:5,y:3};
     f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',11,[caster,enemy]));clickActor(f);
     f.click('魔法／特殊技能');f.click('元素附魔');f.click('火元素');
     assert.ok(f.root.children.some(x=>x.textContent==='自己'));f.click('　⚔ 劍｜確認附魔');
     f.click('魔法／特殊技能');f.click('血影瞬襲 → 敵軍');
     f.click('魔法／特殊技能');f.click('血爆');
-    f.click('魔法／特殊技能');f.click('聖域');
+    f.click('魔法／特殊技能');f.click('聖域');f.click('確認聖域｜影響 1 格');
     f.click('魔法／特殊技能');f.click('地形｜斬擊');f.ui.tilePicked({seat:0,x:4,y:3});
     f.click('魔法／特殊技能');f.click('認知污染');f.ui.tilePicked({seat:0,x:5,y:3});
     f.click('魔法／特殊技能');f.click('空運 → 友軍');f.ui.tilePicked({seat:0,x:6,y:3});
@@ -219,7 +220,7 @@ test('native special commands handle enchant, terrain, shadow, burst, area field
       'CAST_BLOOD_BURST','CAST_AREA_FIELD','ATTACK_ENCHANTED_TERRAIN','CAST_PERCEPTION','CAST_TRANSPORT']);
     assert.deepEqual(f.commands[0],{type:'CAST_ENCHANTMENT',unitId:'unit1',skillId:'elemental_enchant',
       variantId:'ENCHANT_FIRE',targetId:'unit1',weaponSlot:'sword'});
-    assert.deepEqual(f.commands.at(-1),{type:'CAST_TRANSPORT',unitId:'unit1',skillId:'carry',targetId:'ally',x:6,y:3});
+    assert.deepEqual(f.commands.at(-1),{type:'CAST_TRANSPORT',unitId:'unit1',skillId:'angel_carry_ally',targetId:'ally',x:6,y:3});
   }finally{f.restore()}
 });
 test('pending enchantment only offers original weapon followup and finish',()=>{

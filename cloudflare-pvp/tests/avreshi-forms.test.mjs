@@ -43,16 +43,16 @@ test('四形態直接切換技能、行動與 HP 不重置',()=>{
   assert.equal(u.currentForm,'HUMAN');
   assert.equal(u.verticalState?.mode,'GROUND');
 });
-test('滿月增幅月火、半月增幅憤怒，並不重複疊加',()=>{
+test('月相只加速星能累積，不重複提高月火威力；舊憤怒已移除',()=>{
   const {u}=create();
   const moon=globalThis.SkillDatabase.get('avreshi_moonfire');
-  const wrath=globalThis.SkillDatabase.get('avreshi_wrath');
   const full=UnitRuntimeEngine.applyResourceScaling(u,moon,{timeOfDay:'NIGHT',moonlight:'FULL'});
-  assert(full.power>moon.power);
+  assert.equal(full.power,moon.power);
   assert.equal(UnitRuntimeEngine.applyResourceScaling(u,full,{timeOfDay:'NIGHT',moonlight:'FULL'}).power,full.power);
   assert.equal(UnitRuntimeEngine.applyResourceScaling(u,moon,{timeOfDay:'DAY',moonlight:'FULL'}).power,moon.power);
-  assert(UnitRuntimeEngine.applyResourceScaling(u,wrath,{timeOfDay:'NIGHT',moonlight:'PARTIAL'}).power>wrath.power);
+  assert.throws(()=>globalThis.SkillDatabase.get('avreshi_wrath'),/Unknown skill/);
   assert.equal(u.resources?.moonBlessing,undefined);
+  assert.ok(u.resources?.astralPower);
 });
 test('獵豹感染只經正式狀態效果定義，回春是真正的 HOT',()=>{
   for(const id of ['avreshi_pounce','avreshi_bite','avreshi_claw','avreshi_shred']){

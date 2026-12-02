@@ -35,9 +35,9 @@ function makeDanceHarness(){
     Mesh:{BILLBOARDMODE_ALL:1},MeshBuilder:{
       CreateTorus:()=>new Node('torus'),CreateTube:()=>new Node('tube'),CreatePlane:()=>new Node('plane')
     }};
-  const code=source('js/vfx-manager.js').match(/class DanceSongVfx\{[\s\S]*?\n\}\n\n\/\*\*\n \* Water-lurker/)?.[0];
+  const code=source('js/vfx-manager.js').match(/class DanceSongVfx\{[\s\S]*?\n\}(?=\n\nconst factories=)/)?.[0];
   assert.ok(code);
-  const clazz=runInNewContext(`${code.slice(0,code.lastIndexOf('\n\n/**'))}\nDanceSongVfx`,{
+  const clazz=runInNewContext(`${code}\nDanceSongVfx`,{
     BABYLON,performance:{now:()=>currentTime},VfxDatabase:{roleFor:(_module,id)=>id==='safiya_sword_dance'?'SWORD':id==='safiya_dance_of_death'?'DEATH':null},
     TILE_SIZE:1,ELEVATION_HEIGHT:1,
   });

@@ -145,12 +145,15 @@ function stageSpawnFixture({smoke=false}={}){
    fieldState:smoke?{smokeFields:[{id:'smoke'}]}:{smokeFields:[]}};
  const engine={random:()=>0.5,unitRuntime:{
    create:payload=>{spawned.push(payload);return {...payload,alive:true,character:{id:payload.characterId,name:'角色'},_runtimeMap:{unserializable:true}}},
-   syncLiveRoster:()=>{}
+   syncLiveRoster:()=>{},syncForestSouls:()=>{}
  },effect:{syncConditionalPassives:units=>passiveSync.push(units.map(u=>u.id)),applyDamage:()=>({hpLoss:0})}};
  const sandbox={
    eventTypes:new Set(['ENTER_TILE','ROUND_START','UNIT_DEFEATED','DEPLOYMENT_POINT_CAPTURED']),
    fail:code=>{throw Error(code)},
-   StageEngine:{run:(state,event,callbacks)=>{
+   UNIT_TEAM:["P","E"],StageDatabase:{get:()=>({})},BattleLog:{mayPublish:()=>true},
+   BattlefieldFieldEngine:{},ColinShieldMobilityEngine:{},MonsterDatabase:{forCharacter:()=>null},
+   TacticalEngine:{occupantAt:(units,x,y)=>units.find(u=>u.x===x&&u.y===y)},
+   StageEngine:{runBattleEvent:(state,event,callbacks)=>{
      if(event.type==='ROUND_START')return callbacks.spawn({type:'SPAWN',team:event.team,characterId:'npc',x:event.x,y:event.y});
      return null;
    }},

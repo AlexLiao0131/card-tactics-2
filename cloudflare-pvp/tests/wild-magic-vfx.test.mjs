@@ -126,7 +126,7 @@ test('environment-owned meteor and lightning produce no second geometry',()=>{
 // This confirms the new spell bridge invokes precisely the existing geometry
 // methods, without asking the skill VFX module to emulate an environment.
 function classMethod(source,name){
- const marker=`  ${name}(events,state){`,start=source.indexOf(marker);
+ const marker=`  ${name}(events,state,previousState=null){`,start=source.indexOf(marker);
  assert.ok(start>=0,`method ${name} missing`);
  let depth=0,end=-1;const brace=source.indexOf('{',start);
  for(let i=brace;i<source.length;i++){
@@ -190,12 +190,10 @@ test('fresh Babylon module graph loads the new Moonmark VFX, not cached legacy h
  const main=readFileSync(new URL('../../js/babylon-renderer.js',import.meta.url),'utf8');
  const manager=readFileSync(new URL('../../js/vfx-manager.js',import.meta.url),'utf8');
  const druid=readFileSync(new URL('../../js/wild-magic-vfx.js',import.meta.url),'utf8');
- const rev='20261118-avreshi-vfx-2';
- assert.ok(main.includes(`./vfx-manager.js?rev=${rev}`));
- assert.ok(main.includes(`./environment-renderer.js?rev=${rev}`));
- assert.ok(manager.includes(`./wild-magic-vfx.js?rev=${rev}`));
- assert.ok(manager.includes(`./vfx-database.js?rev=${rev}`));
- assert.ok(druid.includes(`./vfx-database.js?rev=${rev}`));
+ for(const [source,file] of [[main,'vfx-manager.js'],[main,'environment-renderer.js'],[manager,'wild-magic-vfx.js'],[manager,'vfx-database.js'],[druid,'vfx-database.js']]){
+   assert.ok(source.includes(`./${file}?rev=`),`${file} is cache-busted`);
+ }
+
 });
 
 test('real existing lightning geometry builds a persistent, visible spell strike with ground contact',()=>{

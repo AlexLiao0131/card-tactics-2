@@ -42,9 +42,10 @@ const snapshot=(round=5,others=[])=>({map:{id:'arena',tiles:Array.from({length:2
 const event=(skillId,sequence=1,extra={})=>({type:'UNIT_ANIMATION',skillId,sequence,unitId:'caster',targetId:'target',targetKind:'UNIT',x:2,y:2,targetX:4,targetY:2,...extra});
 const behaviors=[['holy-ritual',HolyRitualVfx],['aquatic-magic',AquaticMagicVfx],['blade-stealth',BladeStealthVfx]];
 
-test('exactly 21 new hero skills are routed by reusable behavior recipes',()=>{
+test('all 23 hero and shared aquatic skills are routed by reusable behavior recipes',()=>{
  const ids=behaviors.flatMap(([name])=>VfxDatabase.skillIds(name));
- assert.equal(ids.length,21);assert.equal(new Set(ids).size,21);
+ assert.equal(ids.length,23);assert.equal(new Set(ids).size,23);
+ assert.ok(ids.includes("avreshi_whirlpool"));assert.ok(ids.includes("avreshi_press"));
  for(const id of ids){assert.ok(SkillDatabase.get(id),`canonical skill exists ${id}`);assert.equal(vfxRoutesForEvent(event(id))[0],behaviors.find(([module])=>VfxDatabase.skillIds(module).includes(id))[0]);}
 });
 test('existing Verdict, holy rain, fire burst, smoke, waves and whirlpool keep their original render owners',()=>{
@@ -182,5 +183,5 @@ test('every entry in the four hero skill loadouts is covered exactly once includ
    assert.ok(roleIds.has(skill),`${name} ${skill} is covered`);
    assert.ok(SkillDatabase.get(skill));
  }
- assert.equal(roleIds.size,22);
+ assert.equal(roleIds.size,24);
 });

@@ -76,7 +76,7 @@ test('Worker tsunami accepts smoke-obscured direction and sweeps real water; pre
 });
 test('dynamic overlays render after smoke without clearing opaque depth; deployment overlays stay in group zero',()=>{
  const r=Object.create(HighlightRenderer.prototype);r.scene={};r.terrain={};r.environment={publishedCoverGeometry:()=>[]};
- r.dynamic=new Map();r.areas=new Map();r.materials={PLAYER:{},attackable:{}};r.signature=()=>1;r.indicatorGeometry=()=>({});r.syncMesh=()=>({});
+ r.dynamic=new Map();r.areas=new Map();r.fields=new Map();r.materials={PLAYER:{},attackable:{}};r.signature=()=>1;r.indicatorGeometry=()=>({});r.syncMesh=()=>({});
  r.sync({map:{tiles:[{x:1,y:1,attackable:true,deploymentAreaOwner:'PLAYER'}]}});
  assert.equal(r.dynamic.get('attackable').renderingGroupId,1);assert.equal(r.areas.get('PLAYER').renderingGroupId,undefined);
 });

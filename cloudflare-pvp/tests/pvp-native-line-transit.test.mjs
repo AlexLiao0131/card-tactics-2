@@ -73,9 +73,13 @@ test('illegal diagonal, forged costs, out-of-turn command and unsafe targets fai
 test('attack action list uses the same native menu and sends a map command, not a fake unit-only attack',()=>{
  const ui=Object.create(PvpTacticalUI.prototype),calls=[];
  ui.match={view:{seat:0,phase:'PLAYER_TACTICAL_PHASE',activeSeat:0,
-   units:[{id:'hero',team:'P',alive:true,x:0,y:5,mapSkills:[{id:'lion_flash',category:'ATTACK',name:skill.name}]}],battlefield:{cores:[]}}};
- ui.seat=0;ui.mode='CAST_MAP_SKILL';ui.target={unitId:'hero',skillId:'lion_flash'};
- ui.isConnected=()=>true;ui.request=action=>{calls.push(action);return true};ui.update=()=>{};
+   units:[{id:'hero',team:'P',alive:true,x:0,y:5,mapSkills:[{id:'lion_flash',category:'ATTACK',name:skill.name}],aimOptions:[{type:'CAST_MAP_SKILL',skillId:'lion_flash',actionableTiles:[{x:2,y:5}],areaFootprints:{'2,5':[{x:1,y:5},{x:2,y:5}]}}]}],battlefield:{cores:[]}}};
+ ui.seat=0;ui.selectedUnitId='hero';ui.mode='CAST_MAP_SKILL';ui.target={unitId:'hero',skillId:'lion_flash'};
+ ui.isConnected=()=>true;ui.request=action=>{calls.push(action);return true};ui.update=()=>{};ui.refreshNativePresentation=()=>{};
+ ui.menuUI={heading:()=>{}};let confirm;ui.add=(label,callback)=>{if(label.startsWith('確認'))confirm=callback;return {textContent:label}};
+ ui.renderTargetPrompt();
  assert.equal(ui.tilePicked({seat:0,x:2,y:5}),true);
+ assert.deepEqual(calls,[],'aim does not submit');
+ assert.equal(typeof confirm,'function');confirm();confirm();
  assert.deepEqual(calls,[{type:'CAST_MAP_SKILL',unitId:'hero',skillId:'lion_flash',x:2,y:5}]);
 });

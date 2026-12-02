@@ -104,7 +104,7 @@ test('terrain owns all four boundary wall meshes even for minimum-elevation lone
     VertexData:class{applyToMesh(mesh){mesh.positions=this.positions;mesh.indices=this.indices}}};
   try{
     const terrain=Object.create(TerrainRenderer.prototype);
-    terrain.surfaceResolver=new VisualSurfaceResolver();
+    terrain.surfaceResolver=new VisualSurfaceResolver();terrain.landformFragments={surface:new Map(),cliffs:new Map()};terrain.landformWork={surfaceRebuilt:0,surfaceReused:0,cliffRebuilt:0,cliffReused:0,topologyReused:0,topologyUploads:0};
     terrain.updateCounts={cliffBuilds:0};terrain.cliffColorBindings=[];terrain.cliffMaterial={};terrain.scene={};
     const tile={x:0,y:0,elevation:0,terrain:'PLAIN'};
     const cliff=terrain.buildCliffs([tile],new Map([['0,0',tile]]));
@@ -135,7 +135,7 @@ test('all exterior border edges are constructed in four official generated map s
     for(const size of ['SMALL','MEDIUM','LARGE','XLARGE']){
       const map=createOfficialBattlefield({serverSeed:31415,mapSize:size}).map;
       const terrain=Object.create(TerrainRenderer.prototype);
-      terrain.surfaceResolver=new VisualSurfaceResolver();terrain.updateCounts={cliffBuilds:0};
+      terrain.surfaceResolver=new VisualSurfaceResolver();terrain.landformFragments={surface:new Map(),cliffs:new Map()};terrain.landformWork={surfaceRebuilt:0,surfaceReused:0,cliffRebuilt:0,cliffReused:0,topologyReused:0,topologyUploads:0};terrain.updateCounts={cliffBuilds:0};
       terrain.cliffColorBindings=[];terrain.cliffMaterial={};terrain.scene={};
       terrain.buildCliffs(map.tiles,new Map(map.tiles.map(t=>[`${t.x},${t.y}`,t])));
       const registered=terrain.surfaceResolver.renderedCliffGeometry;

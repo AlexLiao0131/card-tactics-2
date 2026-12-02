@@ -249,7 +249,8 @@ test('flying altitude uses official VerticalMobilityEngine range, and stays priv
  const angel=game.units.find(u=>u.team!=='N');angel.character=CharacterDatabase.get('angel_archer_hero');
  angel.acted=false;angel.waited=false;
  const tile=TacticalEngine.tile(game.battlefield.map,angel.x,angel.y);
- const before=VerticalMobilityEngine.syncUnit(angel,tile);
+ // Transform the existing test actor into a real airborne hero, not an archer with a stale grounded verticalState.
+ assert.equal(VerticalMobilityEngine.setMode(angel,tile,"FLYING",{altitude:angel.character.verticalMobility.flightAltitude}).ok,true);
  const range=VerticalMobilityEngine.flightAltitudeRange(angel);
  assert.ok(range&&range.max>range.min,'actual official flying hero');
  const current=VerticalMobilityEngine.describe(angel,tile).flightAltitude;

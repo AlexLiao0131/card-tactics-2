@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,copyFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,cpSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
 
-const here=fileURLToPath(new URL('../js/',import.meta.url));
+const here=fileURLToPath(new URL('../../js/',import.meta.url));
 const root=mkdtempSync(join(tmpdir(),'card-tactics-star-iron-'));
 const sources=['equipment-database.js','weapon-material-engine.js','battle-resolution.js',
   'battle-engagement-forecast.js','battle-reaction-decision-engine.js'];
 try{
   writeFileSync(join(root,'package.json'),JSON.stringify({type:'module'}));
-  for(const f of sources)copyFileSync(join(here,f),join(root,f));
+  cpSync(here,root,{recursive:true});
   writeFileSync(join(root,'colin-shield-mobility-engine.js'),
     'export const ColinShieldMobilityEngine={shieldOccupied:()=>false};\n');
   writeFileSync(join(root,'tactical-engine.js'),`export const TacticalEngine={
@@ -118,8 +118,9 @@ try{
     resolution:decider,canUseSkill:()=>true});
   assert.equal(decision.reaction.methodId,'star_iron_strike_deflect',
     'AI prefers reliable partial mitigation over 5% all-or-nothing parry');
-  assert.equal(EquipmentDatabase.defenseProfiles({weapons:{weapon:EQUIPMENT.black_sword}}).length,0,
-    'Black sword was not granted unapproved defense');
+  assert.equal(EquipmentDatabase.defenseProfiles({weapons:{weapon:EQUIPMENT.black_sword}})[0].counterOnly,true,
+    'Black sword parry is reserved for the authored counter');
+  assert.deepEqual(createBattleResolution().defenseMethods(actor("black",0,EQUIPMENT.black_sword)),[]);
   assert.equal(EQUIPMENT.church_saint_greatsword.inherentMagic.unblockable,true,
     'Holy sword magical strike untouched');
   console.log('PASS: star-iron material contest, real defense, magic isolation, forecast, AI, artifact and black sword');
