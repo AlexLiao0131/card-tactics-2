@@ -2,7 +2,9 @@ import {resourceAppearance} from "./resource-profile-database.js";
 import {ResourceEngine} from "./resource-engine.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 import {UnitTraitEngine} from "./unit-trait-engine.js";
-export function createUnitRuntimeEngine(){
+export function createUnitRuntimeEngine({getWorld=null}={}){
+  // Runtime context is supplied by the owning battle, never serialized into a unit.
+  const currentWorld=()=>getWorld?.()??null;
   const {base:MANA_BASE,intFactor:MANA_INT_FACTOR,wilFactor:MANA_WIL_FACTOR}=ResourceEngine.RESOURCE_MANA;
   const liveUnits=new Map();
   const clone=value=>JSON.parse(JSON.stringify(value));
@@ -307,8 +309,8 @@ export function createUnitRuntimeEngine(){
   function astralPowerValue(unit){return astralPowerUser(unit)?ResourceEngine.value(unit,"astralPower"):null;}
   function gainAstralPower(unit,skill,environmentState=null){
     if(!astralPowerUser(unit)||!unit?.alive||Number(skill?.astralGain||0)<=0)return 0;
-    const environment=environmentState||unit?._runtimeEnvironmentState||
-      globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
+    const environment=environmentState??currentWorld()?.environmentState??unit?._runtimeEnvironmentState??
+      globalThis.CardTacticsRuntime?.getEnvironmentState?.()??null;
     const exposure=Number(globalThis.EnvironmentEngine?.moonExposure?.(environment)||0);
     const ratio=Number(ResourceEngine.RESOURCE_PROFILES?.astralPower?.moonlightResonanceMaxRatio||0);
     const raw=Math.max(0,Number(skill.astralGain||0));
@@ -584,7 +586,7 @@ export function createUnitRuntimeEngine(){
     return{type:Object.keys(extras).length||recipe?.material?'MULTI':'MANA',cost:skillManaCost(unit,skill),remaining:Math.max(0,Number(unit?.mana||0)),max:Number(unit?.maxMana||0),resources:Object.fromEntries(Object.entries(extras).map(([key,cost])=>[key,{cost,remaining:Number(unit.resources?.[key]?.value||0),max:Number(unit.resources?.[key]?.max||0)}])),
       ...(recipe?.material?{material:{...recipe.material,remaining:ResourceEngine.materialCount(unit,recipe.material.kind,recipe.material.quality,recipe.material.affinity)}}:{})};
   }
-  function canUseSkill(unit,skill,world=null){
+  function canUseSkill(unit,skill,world=currentWorld()){
     // The parent menu item is available when ANY explicitly selected material
     // variant is payable. The parent itself is not a free, castable variant.
     if(skill?.alchemyCast?.mode==='BASIC'&&Array.isArray(skill.variants)&&
@@ -622,7 +624,7 @@ export function createUnitRuntimeEngine(){
     if(req.notMoved===true&&!!unit?.moved)return false;
     if(req.diving===true&&String(unit?.verticalState?.mode||"")!=="DIVING")return false;
     if(req.flying===true&&String(unit?.verticalState?.mode||"")!=="FLYING")return false;
-    if(req.water===true){const runtimeMap=unit?._runtimeMap||globalThis.CardTacticsRuntime?.getBattleMap?.(),tile=runtimeMap?.tiles?.find(t=>t.x===unit?.x&&t.y===unit?.y);if(!tile||Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0)<=0)return false;}
+    if(req.water===true){const runtimeMap=world?.map||unit?._runtimeMap||globalThis.CardTacticsRuntime?.getBattleMap?.(),tile=runtimeMap?.tiles?.find(t=>t.x===unit?.x&&t.y===unit?.y);if(!tile||Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0)<=0)return false;}
     syncMana(unit);syncResources(unit);
     if(skill?.forestSoulCast&&forestSoulUser(unit)&&!forestSoulCastChoice(unit,skill))return false;
     if(!alchemyAffordable(unit,skill))return false;
@@ -630,7 +632,7 @@ export function createUnitRuntimeEngine(){
     for(const[key,cost]of Object.entries(resourceCosts(skill))){const rule=extraResourceRules(unit)[key];if(!rule)return false;if(rule.allowOverdraft!==true&&Number(unit.resources?.[key]?.value||0)<cost)return false;}
     return true;
   }
-  function consumeSkill(unit,skill,world=null){
+  function consumeSkill(unit,skill,world=currentWorld()){
     // Never auto-select the ordinary variant or silently use a rare material.
     if(skill?.alchemyCast?.mode==='BASIC'&&Array.isArray(skill.variants)&&!skill.variantId)return null;
     if(!canUseSkill(unit,skill,world))return null;
@@ -698,8 +700,8 @@ export function createUnitRuntimeEngine(){
     // Preserve all existing resource-scaling logic below this phase multiplier.
     skill=skillForUnit(unit,skill);
     if(!skill||skill._resourceScaled)return skill;
-    const moon=environmentState||unit?._runtimeEnvironmentState||
-      globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
+    const moon=environmentState??currentWorld()?.environmentState??unit?._runtimeEnvironmentState??
+      globalThis.CardTacticsRuntime?.getEnvironmentState?.()??null;
     if(skill.moonPhaseBonus&&moon?.timeOfDay==='NIGHT'&&moon?.moonlight===skill.moonPhaseBonus){
       const bonus=Number(skill.moonPhaseMultiplier||1.25);
       skill={...skill,power:Number(skill.power||0)*bonus};

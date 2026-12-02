@@ -167,7 +167,7 @@ export const PostEngagementEngine=(()=>{
       globalThis.UnitAnimationEngine?.emitResolvedHit?.(target,{damage:result.hpLoss,
         components:{physical:0,magic:result.hpLoss},criticalComponents:{physical:false,magic:roll.crit===true},
         element:'HOLY',skillId:skill.id});
-      onLog?.(`${attacker.character.name}｜裁決十字聖光 → ${target.character.name}｜${result.hpLoss} 神聖傷害${roll.crit?'｜爆擊':''}。`,'BATTLE');
+      onLog?.(`${attacker.character.name}｜裁決十字聖光 → ${target.character.name}｜${result.hpLoss} 神聖傷害${roll.crit?'｜爆擊':''}。`,'BATTLE',{units:[attacker,target],combat:true});
       resolved.push({targetId:target.id,damage:result.hpLoss,crit:roll.crit===true});
       if(target.hp<=0){target.alive=false;onDefeated?.(target,attacker,skill);}
     }

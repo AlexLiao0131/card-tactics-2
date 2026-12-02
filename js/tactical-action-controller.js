@@ -435,7 +435,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const enchantment=globalThis.EffectEngine?.consumeWeaponEnchantment?.(unit,skill.weapon)||null;
       const damage=coreAttackDamage(unit,target,skill,enchantment);
       const coreHpBefore=Math.max(0,Number(target.core?.hp||0));
-      ctx.damageCore(target.core.owner,Math.round(damage*bloodMult),`${unit.character.name}【${skill.name}】`);
+      ctx.damageCore(target.core.owner,Math.round(damage*bloodMult),`${unit.character.name}【${skill.name}】`,{units:[unit],combat:true});
       const coreDamage=Math.max(0,coreHpBefore-Number(target.core?.hp||0));
       if(coreDamage>0&&Number(skill.holyPowerOnHit||0)>0)UnitRuntimeEngine.changeHolyPower(unit,skill.holyPowerOnHit);
       // Core damage uses the canonical Core reducer, not BattleResolution's
@@ -2007,6 +2007,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const mult=UnitRuntimeEngine.attackEnhancement(attacker,skill);
         const {units}=state(),radius=Number(skill.range?.max||0);
         let hits=0,total=0;
+        const affected=new Set(centers);
         for(const center of centers){
           for(const victim of units){
             if(!victim.alive||victim.team===attacker.team||Math.abs(victim.x-center.x)+Math.abs(victim.y-center.y)>radius)continue;
@@ -2017,7 +2018,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
             // detonation into a MISS because of ordinary attack accuracy.
             const roll=BattleEngine.calculate(attacker.character,victim.character,skill,{distance:Math.abs(attacker.x-victim.x)+Math.abs(attacker.y-victim.y),random:ctx.random,forceHit:true});
             const outcome=EffectEngine.applyDamage(victim,Math.round(roll.damage*mult),{source:attacker,damageType:"MAGIC"});
-            total+=outcome.hpLoss;hits++;
+            total+=outcome.hpLoss;hits++;affected.add(victim);
             if(outcome.hpLoss)globalThis.UnitAnimationEngine?.emitResolvedHit?.(victim,{damage:outcome.hpLoss,critical:roll.crit===true,components:{physical:0,magic:outcome.hpLoss},criticalComponents:{physical:false,magic:roll.crit===true},element:skill.element,skillId:skill.id});
             if(victim.hp<=0){victim.alive=false;ctx.handleDefeated(victim,attacker,skill);}
           }
@@ -2025,7 +2026,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         UnitRuntimeEngine.endBloodTransaction(attacker);
         globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"AOE",
           burstCenters:centers.map(center=>({unitId:center.id,x:center.x,y:center.y}))});
-        ctx.pushLog(`${attacker.character.name} 血爆・暗屬性魔法｜${centers.length} 個流血爆點｜命中 ${hits} 次｜實際HP傷害 ${total}。`,"BATTLE");
+        ctx.pushLog(`${attacker.character.name} 血爆・暗屬性魔法｜${centers.length} 個流血爆點｜命中 ${hits} 次｜實際HP傷害 ${total}。`,"BATTLE",{units:[attacker,...affected],combat:true});
         return finishActiveSkill(attacker);
       }
       UnitRuntimeEngine.beginBloodTransaction(attacker);

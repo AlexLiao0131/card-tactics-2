@@ -10,7 +10,7 @@ function create(ctx){
  function capturePointForUnit(unit){return DeploymentEngine.pointAt(state().stage,unit.x,unit.y)}
  function canUnitCapture(unit){const s=state(),point=capturePointForUnit(unit);return !!point&&DeploymentEngine.canCapture({stage:s.stage,units:s.units,unit,point})}
 
- function damageCore(owner,damage,source){
+ function damageCore(owner,damage,source,scope=null){
    const core=coreForOwner(owner);if(!core||core.hp<=0)return 0;
    let remaining=Math.max(0,Math.round(Number(damage||0))),dealt=0;
    const shieldBefore=Math.max(0,Number(core.shield||0));
@@ -20,7 +20,7 @@ function create(ctx){
    let hpDamage=0;
    if(remaining>0){hpDamage=Math.min(core.hp,remaining);core.hp=Math.max(0,core.hp-hpDamage);dealt+=hpDamage;}
    const shieldText=Number(core.maxShield||0)>0?`｜SHIELD ${core.shield}/${core.maxShield}`:"";
-   ctx.pushLog(`${source} → ${core.name}｜${dealt} 傷害${shieldBefore>0?`（護盾吸收 ${Math.min(shieldBefore,Math.max(0,Math.round(Number(damage||0))))}）`:""}｜CORE HP ${core.hp}/${core.maxHp}${shieldText}。`,"BATTLE");
+   ctx.pushLog(`${source} → ${core.name}｜${dealt} 傷害${shieldBefore>0?`（護盾吸收 ${Math.min(shieldBefore,Math.max(0,Math.round(Number(damage||0))))}）`:""}｜CORE HP ${core.hp}/${core.maxHp}${shieldText}。`,"BATTLE",scope);
    ctx.checkMatchEnd();return dealt;
  }
 
@@ -31,7 +31,7 @@ function create(ctx){
    const previousOwner=point.owner;if(!DeploymentEngine.capture(s.stage,point.id,owner))return false;
    ctx.pushLog(`${unit.character.name} 佔領「${point.name}」｜${previousOwner} → ${owner}。`,"SYSTEM",{units:[unit]});
    const damage=Number(s.stage.captureDamage||0),targetOwner=enemyOwner(owner);
-   if(damage>0&&targetOwner)damageCore(targetOwner,damage,`${point.name} Core 砲擊`);
+   if(damage>0&&targetOwner)damageCore(targetOwner,damage,`${point.name} Core 砲擊`,{units:[unit],combat:true});
    ctx.stageEvent?.({type:"DEPLOYMENT_POINT_CAPTURED",pointId:point.id,owner,previousOwner,unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y});
    unit.moved=true;unit.acted=true;unit.waited=true;ctx.onCaptureComplete?.(unit,point);return true;
  }
