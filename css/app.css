@@ -174,3 +174,20 @@ body[data-battle-mode="PVP"][data-pvp-phase] #cardPhasePanel{display:block!impor
 body[data-battle-mode="PVP"] #skillBar[hidden]{display:none!important}
 body[data-battle-mode="PVP"] #endTurn[hidden],
 body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
+
+/* Battle options share the existing settings panel and navigation. */
+.battle-options{position:relative;display:flex;align-items:center}
+.battle-options summary{list-style:none;cursor:pointer;display:grid;place-items:center;min-width:42px;min-height:34px;border:1px solid #5b6878;border-radius:6px;background:#0f1b28;color:#eee;font-size:18px;line-height:1}
+.battle-options summary::-webkit-details-marker{display:none}
+.battle-options-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:1;display:grid;gap:5px;min-width:128px;padding:6px;border:1px solid #5b6878;border-radius:8px;background:#081018f5;box-shadow:0 8px 20px #0008}
+.battle-options:not([open]) .battle-options-menu{display:none}
+.battle-options-menu button,.battle-view-controls .battle-options-menu #battleBack{width:100%;white-space:nowrap}
+.battle-settings-dialog{box-sizing:border-box;width:min(640px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:16px;background:transparent;color:inherit;overflow:auto;overscroll-behavior:contain}
+.battle-settings-dialog::backdrop{background:#050a12b8}
+.battle-settings-dialog .settings-panel{margin:0;max-width:none;padding:18px}
+.audio-diagnostics{margin-top:18px;padding-top:12px;border-top:1px solid #5b6878;overflow-wrap:anywhere}
+.audio-diagnostics h3{margin:0 0 8px}.audio-diagnostics p{font-size:13px;margin:8px 0}
+.audio-diagnostics button{width:auto;margin-right:6px}
+.audio-diagnostics textarea{box-sizing:border-box;width:100%;max-width:100%;margin-top:8px;background:#081018;color:#e5e9ed;font:12px monospace;resize:vertical}
+.audio-diagnostics textarea[hidden]{display:none}
+@media(max-width:700px),(max-height:500px){.battle-options summary{min-width:34px;min-height:30px;font-size:16px}.battle-settings-dialog .settings-panel{padding:12px}.battle-settings-dialog .settings-panel label{margin:10px 0;grid-template-columns:minmax(82px,120px) 1fr}}
