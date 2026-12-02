@@ -14,7 +14,7 @@ const makeHarness=()=>{
       stages.push('reset');sequence.resetActions();
       stages.push('card');sequence.beginCardPhase();
     },
-    CardPhaseEngine:{resolveTurnEndEffects(){},begin(){}},
+    CardPhaseEngine:{resolveTurnEndEffects(){},beginRound(){}},
     StageDatabase:{get:()=>({cardRules:{handSize:5}})},
     EnvironmentEngine:{tick(){}},
     PvpCommandError:class extends Error{},

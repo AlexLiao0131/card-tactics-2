@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
 import '../src/pvp-canonical-setup.mjs';
 import {ItemInventoryEngine} from '../../js/item-inventory-engine.js';
@@ -60,7 +61,11 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  const base=state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y},{seat:0}).state;
  const soldier=state.units[0];const torch=soldier.inventory.find(p=>p.itemId==='torch');
- state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_CARD_PHASE'},{seat:0}).state;
+ assert.equal(state.activeSeat,1);
+ state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_CARD_PHASE'},{seat:1}).state;
+ state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_TACTICAL_PHASE'},{seat:1}).state;
+ addReserve(state,'P');
+ if(state.phase==='PLAYER_CARD_PHASE')state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_CARD_PHASE'},{seat:0}).state;
  assert.equal(state.battleGroundItems.length,0);
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'DROP_BATTLE_ITEM',unitId:soldier.id,payloadId:torch.id},{seat:0}).state;
  assert.equal(state.units[0].inventory.length,1);

@@ -111,7 +111,12 @@ test('two authenticated seats submit independent private decks and reconnect',as
   assert.equal(await room.ctx.storage.get('deck:0'),undefined);
   const noAuth=await post(env,`/v1/rooms/${a.code}/deck`,{cards:validDeck},'0'.repeat(64));
   assert.equal(noAuth.status,401);
-  const response=await post(env,`/v1/rooms/${a.code}/deck`,{cards:validDeck},a.token);
+  const mismatch=await post(env,`/v1/rooms/${a.code}/deck`,{cards:validDeck,cardCatalogVersion:'old-catalog'},a.token);
+  assert.equal(mismatch.status,409);assert.equal((await mismatch.json()).error,'CARD_CATALOG_VERSION_MISMATCH');
+  assert.equal(await room.ctx.storage.get('deck:0'),undefined);
+  const unknown=await post(env,`/v1/rooms/${a.code}/deck`,{cards:['future_card',...validDeck.slice(1)]},a.token);
+  assert.equal(unknown.status,400);assert.equal((await unknown.json()).cardId,'future_card');
+  const response=await post(env,`/v1/rooms/${a.code}/deck`,{cards:validDeck,cardCatalogVersion:CardDatabase.catalogVersion()},a.token);
   assert.equal(response.status,200);
   const viewA=await (await post(env,`/v1/rooms/${a.code}/session`,{},a.token)).json();
   assert.equal(viewA.room.seats[0].deckSubmitted,true);

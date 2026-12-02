@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -106,9 +107,7 @@ test('explicit test mode advances across opening -> start -> deploy -> next seat
  assert.equal(duplicate.state.revision,deployed.state.revision);
  assert.equal(duplicate.state.state.units.filter(u=>u.team!=='N').length,1);
  assert.equal(room.ws[0].sent.at(-1).duplicate,true);
- const ended=await send(room.room,room.ws[0],{type:'END_CARD_PHASE'});
- assert.equal(ended.state.state.phase,'PLAYER_TACTICAL_PHASE');
- const turn=await send(room.room,room.ws[0],{type:'END_TACTICAL_PHASE'});
+ const turn=deployed;
  assert.equal(turn.state.state.activeSeat,1);
  assert.equal(turn.state.state.phase,'ENEMY_CARD_PHASE');
  const wrong=await send(room.room,room.ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y});
@@ -143,9 +142,9 @@ test('WebSocket round-trip attack -> opponent reaction -> official damage, no du
  const place0=draft.state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
  const place1=draft.state.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
  await send(room.room,room.ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:place0.x,y:place0.y});
+ await send(room.room,room.ws[1],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:place1.x,y:place1.y});
  await send(room.room,room.ws[0],{type:'END_CARD_PHASE'});
  await send(room.room,room.ws[0],{type:'END_TACTICAL_PHASE'});
- await send(room.room,room.ws[1],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:place1.x,y:place1.y});
  await send(room.room,room.ws[1],{type:'END_CARD_PHASE'});
  const setup=await room.room.ctx.storage.get('authoritative-battle-session');
  const defender=setup.state.units.find(u=>u.team==='P'),attacker=setup.state.units.find(u=>u.team==='E');
@@ -163,6 +162,7 @@ test('WebSocket round-trip attack -> opponent reaction -> official damage, no du
  }
  assert.ok(legal,'test fixture arranges official targetable positions');
  attacker.acted=false;attacker.waited=false;attacker.moved=false;
+ addReserve(setup.state,'E');
  await room.room.ctx.storage.put('authoritative-battle-session',setup);
  const declare=await send(room.room,room.ws[1],{type:'DECLARE_ATTACK',
    attackerId:attacker.id,targetId:defender.id,skillId:'slash'});
@@ -281,10 +281,11 @@ test('Durable Object meteor uses official synchronous impact, charges once, and 
  const pair=await createReadyRoom(true);await prepare(pair);
  await send(pair.room,pair.ws[0],{type:'BEGIN_BATTLE'});
  const base=(await pair.room.ctx.storage.get('authoritative-battle-session')).state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ const draft=await pair.room.ctx.storage.get('authoritative-battle-session');
+ draft.state.cards[0].zones.hand.push('starfall_card');draft.state.cards[0].crystals=13;
+ await pair.room.ctx.storage.put('authoritative-battle-session',draft);
  await send(pair.room,pair.ws[0],{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y});
  const before=await pair.room.ctx.storage.get('authoritative-battle-session');
- before.state.cards[0].zones.hand.push('starfall_card');
- before.state.cards[0].crystals=10;
  const unitBefore=before.state.units.find(u=>u.team==='P').hp;
  await pair.room.ctx.storage.put('authoritative-battle-session',before);
  const cmd={type:'PLAY_TARGET_CARD',cardId:'starfall_card',x:base.x,y:base.y};
@@ -455,7 +456,7 @@ test('Durable Object blood-shadow attack and private memory selection survive re
  assert.equal(accepted.state.state.units.find(u=>u.id==='vampire').acted,true);
  const another=await send(room.room,room.ws[0],{type:'CHOOSE_BLOOD_MEMORY',unitId:'vampire',skillId:choiceId});
  assert.equal(another.state.revision,accepted.state.revision);
- assert.equal(room.ws[0].sent.at(-1).error,'NO_BLOOD_MEMORY_CHOICE');
+ assert.equal(room.ws[0].sent.at(-1).error,'NOT_YOUR_TURN');
 });
 
 test('Durable Object blood burst is server calculated, seat-private, idempotent and restart-safe',async()=>{
@@ -720,6 +721,8 @@ test('canonical PVP inventory: two private player loadouts persist, equip the co
  assert.equal(deployed.state.state.preparedItems[0].imperial_swordsman_card.length,19);
  assert.equal(deployed.state.state.preparedItems[1].imperial_swordsman_card.length,20);
  assert.equal(ws[1].sent.findLast(x=>x.type==='MATCH_STATE').match.view.opponent.itemConsumptions,undefined);
+ await send(room,ws[1],{type:'END_CARD_PHASE'});
+ await send(room,ws[1],{type:'END_TACTICAL_PHASE'});
  await send(room,ws[0],{type:'END_CARD_PHASE'});
  // Injure fixture only; actual item use goes through official ItemRuntimeEngine.
  authority=await room.ctx.storage.get('authoritative-battle-session');

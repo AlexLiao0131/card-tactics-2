@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebugProjection,experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
@@ -47,6 +48,8 @@ function setup({casterSeat=0,seed=99348,targetCharacterId='imperial_swordsman',a
     if(found)break;
   }
   assert.ok(found,'original TacticalEngine found legal visible 2-4 range target');
+  // Keep both intermediate turns observable even after the tested actor finishes.
+  addReserve(game,'P');addReserve(game,'E');
   return {game,actor,target,skill};
 }
 function commit(s,seat,action,id){return commitAuthorityCommand({session:s,seat,core:experimentalTacticalCore,envelope:{protocol:PVP_COMMAND_PROTOCOL,commandId:id,baseRevision:s.revision,action}});}

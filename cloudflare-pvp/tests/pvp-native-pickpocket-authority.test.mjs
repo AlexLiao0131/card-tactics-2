@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
@@ -126,7 +127,7 @@ test('seat-private target options never reveal enemy inventory, gold balances or
   assert.equal('matchRewards' in private1,false);
 });
 test('command IDs and revised authoritative state block duplicate theft, opposite-seat forgery and fake loot values',()=>{
-  const {game,actor,target}=makeGame();addPreparedItem(target);
+  const {game,actor,target}=makeGame();addPreparedItem(target);addReserve(game,'P');
   let session=createAuthoritySession({initialState:game,core:pvpAuthoritativeMatchCore});
   const snapshot=structuredClone(session),action=command(actor,target);
   for(const forged of [{...action,gold:999},{...action,itemId:'hp_potion_small'},

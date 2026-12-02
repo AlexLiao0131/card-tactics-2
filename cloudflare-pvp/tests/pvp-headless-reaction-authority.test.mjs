@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
-import {experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
+import {addReserve} from './fixtures/reserve-actor.mjs';
+import {experimentalTacticalCore,beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand} from '../src/pvp-headless-tactical.mjs';
 import {createAuthoritySession,commitAuthorityCommand,projectAuthoritySession}
  from '../src/battle-authority.mjs';
 import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
@@ -16,15 +17,16 @@ function fixture(seed=20261103){
  let game=createOpeningGame({decks:[deck,deck],serverSeed:seed});
  game=openingGameCore.reduce(game,{type:'KEEP_OPENING_HAND'},{seat:0}).state;
  game=openingGameCore.reduce(game,{type:'KEEP_OPENING_HAND'},{seat:1}).state;
+ // Set up an intermediate tactical fixture using the official explicit reducers.
+ beginCanonicalPlayerCardPhase(game);
+ const p=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:p.x,y:p.y},0);
+ resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0);resolveCanonicalPlayerCommand(game,{type:'END_TACTICAL_PHASE'},0);
+ const e=game.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:e.x,y:e.y},1);
+ resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},1);
+ addReserve(game,'E');
  let s=createAuthoritySession({initialState:game,core:experimentalTacticalCore});let n=0;
- const accept=(seat,action)=>{s=commit(s,seat,action,++n).nextSession;};
- accept(0,{type:'BEGIN_BATTLE'});
- const p=s.state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
- accept(0,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:p.x,y:p.y});
- accept(0,{type:'END_CARD_PHASE'});accept(0,{type:'END_TACTICAL_PHASE'});
- const e=s.state.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
- accept(1,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:e.x,y:e.y});
- accept(1,{type:'END_CARD_PHASE'});
  const defender=s.state.units.find(u=>u.team==='P'),attacker=s.state.units.find(u=>u.team==='E');
  let found=false;
  for(const tile of s.state.battlefield.map.tiles){

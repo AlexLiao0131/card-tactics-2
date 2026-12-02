@@ -42,20 +42,19 @@ test('two real seats: 20-card opening, formal deployment, multi-round path/attac
     assert.equal(privateView.opponent.handCount,s.state.cards[1-seat].zones.hand.length);
     assert.equal('hand' in privateView.opponent,false);
     const point=s.state.battlefield.deploymentPoints.find(p=>p.owner===(seat===0?'PLAYER':'ENEMY'));
-    if(seat===1){s=action(s,0,{type:'END_CARD_PHASE'});s=action(s,0,{type:'END_TACTICAL_PHASE'});}
+    assert.equal(s.state.activeSeat,seat,'automatic switch to the next seat');
     s=action(s,seat,{type:'DEPLOY_CARD',cardId:'imperial_archer_card',...point.area[0]});
   }
   const shooterId=s.state.units.find(u=>u.team==='P').id;
   assert.equal(s.state.units.filter(u=>u.team==='P').length,1);
   assert.equal(s.state.units.filter(u=>u.team==='E').length,1);
-  s=action(s,1,{type:'END_CARD_PHASE'});
-  s=action(s,1,{type:'END_TACTICAL_PHASE'});
+  assert.equal(s.state.round,2);
   const skill=SkillDatabase.get('imperial_bow_shot');
   let shots=0,moves=0;
   const rounds=70;
   for(let i=0;i<rounds&&s.state.phase!=='MATCH_ENDED';i++){
-    assert.equal(s.state.phase,'PLAYER_CARD_PHASE');
-    s=action(s,0,{type:'END_CARD_PHASE'});
+    if(s.state.phase==='PLAYER_CARD_PHASE')s=action(s,0,{type:'END_CARD_PHASE'});
+    assert.equal(s.state.phase,'PLAYER_TACTICAL_PHASE');
     const shooter=s.state.units.find(u=>u.id===shooterId),core=s.state.battlefield.cores.find(c=>c.owner==='ENEMY');
     assert.ok(shooter?.alive,'test-side archer must survive real environment effects');
     if(!canShoot(s.state,shooter,core,skill)){
@@ -68,9 +67,9 @@ test('two real seats: 20-card opening, formal deployment, multi-round path/attac
       s=action(s,0,{type:'ATTACK_CORE',unitId:shooterId,skillId:skill.id,coreOwner:'ENEMY'});shots++;
     }
     if(s.state.phase==='MATCH_ENDED')break;
-    s=action(s,0,{type:'END_TACTICAL_PHASE'});
-    s=action(s,1,{type:'END_CARD_PHASE'});
-    s=action(s,1,{type:'END_TACTICAL_PHASE'});
+    if(s.state.phase==='PLAYER_TACTICAL_PHASE')s=action(s,0,{type:'END_TACTICAL_PHASE'});
+    if(s.state.phase==='ENEMY_CARD_PHASE')s=action(s,1,{type:'END_CARD_PHASE'});
+    if(s.state.phase==='ENEMY_TACTICAL_PHASE')s=action(s,1,{type:'END_TACTICAL_PHASE'});
     assert.doesNotThrow(()=>structuredClone(s));
   }
   assert.equal(s.state.phase,'MATCH_ENDED',`after ${s.state.round} rounds, ${shots} shots, ${moves} moves`);
