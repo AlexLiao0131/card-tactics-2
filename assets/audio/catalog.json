@@ -4,12 +4,6 @@
     "bgm_battle": [
       "bgm/bgm_battle_01.mp3"
     ],
-    "bgm_menu": [
-      "bgm/bgm_menu_01.mp3"
-    ],
-    "bgm_preparation": [
-      "bgm/bgm_preparation_01.mp3"
-    ],
     "evade": [
       "combat/defense/evade_01.mp3"
     ],
