@@ -1,3 +1,4 @@
+import {AudioManager} from "./audio-manager.js";
 const BOOT_REVISION=Date.now().toString(36);
 const versioned=path=>`${path}${path.includes("?")?"&":"?"}boot=${BOOT_REVISION}`;
 const load=path=>import(versioned(path));
@@ -224,7 +225,13 @@ try{
   // Wire screen events before exposing the title screen to clicks. The first
   // battle creates WebGL only when the already-registered event fires.
   loadingStep="shell-ui";
+  AudioManager.bind(document);
   shell.bind();
+  AudioManager.setScreen(document.querySelector(".game-screen.active")?.id);
+  // The existing ShellUI/PVP navigation owns screen visibility. Observe only
+  // its active screen, including PVP transitions and Battletest.
+  const audioScreens=new MutationObserver(()=>AudioManager.setScreen(document.querySelector(".game-screen.active")?.id));
+  document.querySelectorAll(".game-screen").forEach(screen=>audioScreens.observe(screen,{attributes:true,attributeFilter:["class"]}));
   loadingStep="原生 PVP 房間協調器";
   const {PvpLobbyController}=await load('./pvp-lobby.js');
   pvp=new PvpLobbyController({shell,createSharedRenderer:sharedBattleRenderer,cardUI,battleUI,unitControlUI});

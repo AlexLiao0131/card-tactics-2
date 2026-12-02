@@ -1,3 +1,4 @@
+import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js";
 import { TerrainRenderer } from "./terrain-renderer.js";
 import { WaterRenderer } from "./water-renderer.js";
@@ -223,6 +224,7 @@ export class BabylonRenderer{
       this.updateDayNightTransition(dt);
       this.units.updateFrame();
       this.vfxManager.updateFrame();
+      try{AudioManager.frame(this.units,this.vfxManager);}catch(_){}
       const renderStart=performance.now();
       this.shadowPassCpuMs=0;
       this.prepareShadowRefresh(renderStart);
@@ -817,7 +819,11 @@ export class BabylonRenderer{
     }
     const changes=Object.keys(after).filter(key=>before[key]!==after[key]);
     const complete=failedStages.length===0;
-    if(complete)this.lastCompletedPresentationRevision=state?.revision??null;
+    if(complete){this.lastCompletedPresentationRevision=state?.revision??null;
+      // Audio is optional presentation. A missing browser audio facility or
+      // asset must never fail a render commit or authoritative PVP packet.
+      try{if(this.canvas?.parentElement?.classList?.contains("active"))AudioManager.setScreen("battleScreen");AudioManager.sync(state,presentationEvents);}catch(_){}
+    }
     const commit={revision:state?.revision??null,round:state?.round??null,
       elapsedMs:Math.round((performance.now()-commitStarted)*100)/100,
       complete,failedStages,
@@ -862,6 +868,7 @@ export class BabylonRenderer{
   // Explicit lifecycle for an online match that may close without navigating.
   // Single-player keeps its original long-lived renderer lifecycle.
   dispose(){
+    AudioManager.clearBattle();
     if(this.pvpSafeResizeHandler){
       window.removeEventListener("resize",this.pvpSafeResizeHandler);
       this.pvpSafeResizeHandler=null;

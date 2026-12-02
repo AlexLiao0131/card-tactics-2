@@ -1,3 +1,4 @@
+import {attackWeaponFor} from './equipment-database.js';
 export const UnitAnimationEngine=(()=>{
   "use strict";
 
@@ -150,7 +151,11 @@ export const UnitAnimationEngine=(()=>{
 
   function emitAction(actor,target,skill,detail={}){
     if(!actor)return null;
+    const weapon=attackWeaponFor(actor,skill);
+    const attackType=skill?.attackType==="INHERIT"?weapon?.attackType:skill?.attackType;
+    const element=skill?.element==="INHERIT"?weapon?.element:skill?.element;
     return emit(actor,skillState(skill),{
+      audio:{attackType:attackType||null,element:element||null,weaponKind:weapon?.weaponKind||null,heavy:skill?.areaDamage?.mode==="PHYSICAL_IMPACT",special:skill?.environmentSpell||(skill?.tsunamiWave?"TSUNAMI":skill?.jumpShockwave?"STARFALL":null)},
       skillId:skill?.id||null,
       targetId:target?.id||null,
       targetX:Number(target?.x??actor.x??0),

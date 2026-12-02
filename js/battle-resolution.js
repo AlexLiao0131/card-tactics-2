@@ -828,7 +828,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           const swordCounterParry=resolved.defense.method?.method==="PARRY"&&
             SkillDatabase.passiveList(action.target.character?.passives||[])
               .some(p=>p.counterOnDefense?.methods?.includes("PARRY"));
-          stampContact(globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,swordCounterParry?"PARRY":"BLOCK"),contactVisualEvent,hitIndex,hitCount);
+          const outcomeEvent=globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,swordCounterParry?"PARRY":"BLOCK");
+          if(outcomeEvent?.type==="UNIT_FLOAT_TEXT")outcomeEvent.audioDefense=resolved.defense.method?.method==="PARRY"?"PARRY":"BLOCK";
+          stampContact(outcomeEvent,contactVisualEvent,hitIndex,hitCount);
         }
         else if(result.graze)stampContact(globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,"GRAZE"),contactVisualEvent,hitIndex,hitCount);
         const markTarget=(c.interception&&!action.misfire&&a.role==="INITIATOR"?c.originalTarget:action.target);
