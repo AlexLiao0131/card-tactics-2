@@ -1,0 +1,57 @@
+{
+  "base": "0400ca6f42eeb28ce2ffbe484cbd4ddc4293dad7",
+  "files": [
+    {
+      "path": "js/skill-database.js",
+      "before": "9c21b803ccbc52b3e4a0766a177a7895fd5175c7",
+      "after": "b1efd2897a15cc53f4cf97c568fd569d7ea3ea88"
+    },
+    {
+      "path": "js/tactical-engine.js",
+      "before": "be0db8abd20a6b93c62b8e10fab123982dd90977",
+      "after": "97c536acfec2725732eddcebe82987082025ef7d"
+    },
+    {
+      "path": "js/battle-resolution.js",
+      "before": "89ba3ed393d63356836a010ad0b5abe6b74bb895",
+      "after": "d619e1884bce53e2ef3a425bb809e74f13c4c927"
+    },
+    {
+      "path": "js/battle-reaction-decision-engine.js",
+      "before": "c24a0eb8000d18a8033cf68a31ca16d972843df0",
+      "after": "4f0e71a835f4a9b14928988835d9d702b6280d42"
+    },
+    {
+      "path": "js/tactical-action-controller.js",
+      "before": "df9b2d91d55c606049f741cfa4f889d165139ee9",
+      "after": "ed910d90e692be63e8201c09510aa5745fa885ea"
+    },
+    {
+      "path": "js/battle-engagement-forecast.js",
+      "before": "97a0c28f8871751616e34b1bbb29e689a0edf5fb",
+      "after": "f17446358badf57b8a59f7505441f24f2e55b3b0"
+    },
+    {
+      "path": "js/tactical-game.js",
+      "before": "09d7d30f3c43e8b92572944249299664fa167749",
+      "after": "dae7040f33df33b9a3739b717fc344c5efb80d8e"
+    },
+    {
+      "path": "js/tactical-enemy-controller.js",
+      "before": "24d718a7386c17c9b741500acbb0334c1dd3bf3f",
+      "after": "e2b648f7db827634c42d53e2c5190ee94272898c"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-engagement.mjs",
+      "before": "404c6276fe5566e5c4fd0ac85c268f823d77d41b",
+      "after": "a16098bd71b154420ded5d88c2dcb759d45f330d"
+    },
+    {
+      "path": "cloudflare-pvp/tests/imperial-spear-phalanx.test.mjs",
+      "before": null,
+      "after": "e3846ec249e4d18c95276b724b9eafc6faa93d30"
+    }
+  ],
+  "targeted": "67/67 including 7 new tests",
+  "full_regression": "timeout; incomplete"
+}

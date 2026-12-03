@@ -1,0 +1,428 @@
+TAP version 13
+# Subtest: regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+ok 1 - regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+  ---
+  duration_ms: 10.020634
+  type: 'test'
+  ...
+# Subtest: Moonfire used as counterattack ALSO gains astral after paying MP
+ok 2 - Moonfire used as counterattack ALSO gains astral after paying MP
+  ---
+  duration_ms: 4.955608
+  type: 'test'
+  ...
+# Subtest: multi-contact Moonfire credited only once for its single committed cast
+ok 3 - multi-contact Moonfire credited only once for its single committed cast
+  ---
+  duration_ms: 3.751848
+  type: 'test'
+  ...
+# Subtest: miss spends Moonfire MP but grants zero astral
+ok 4 - miss spends Moonfire MP but grants zero astral
+  ---
+  duration_ms: 1.651185
+  type: 'test'
+  ...
+# Subtest: Moonfire against enemy Core gains astral using actual core HP loss
+ok 5 - Moonfire against enemy Core gains astral using actual core HP loss
+  ---
+  duration_ms: 1.902771
+  type: 'test'
+  ...
+# Subtest: two separate Moonfire casts in one engagement each earn their own single credit
+ok 6 - two separate Moonfire casts in one engagement each earn their own single credit
+  ---
+  duration_ms: 1.212066
+  type: 'test'
+  ...
+# Subtest: zero actual Core HP loss never yields free astral charge
+ok 7 - zero actual Core HP loss never yields free astral charge
+  ---
+  duration_ms: 2.625436
+  type: 'test'
+  ...
+# Subtest: control: ordinary enemy movement still completes the turn
+ok 8 - control: ordinary enemy movement still completes the turn
+  ---
+  duration_ms: 11.446338
+  type: 'test'
+  ...
+# Subtest: enemy killed by terrain while moving skips only that actor
+ok 9 - enemy killed by terrain while moving skips only that actor
+  ---
+  duration_ms: 3.401485
+  type: 'test'
+  ...
+# Subtest: death of a different participant does not skip the active enemy
+ok 10 - death of a different participant does not skip the active enemy
+  ---
+  duration_ms: 1.909952
+  type: 'test'
+  ...
+# Subtest: enemy defeated while the THINK callback is pending cannot strand turn
+ok 11 - enemy defeated while the THINK callback is pending cannot strand turn
+  ---
+  duration_ms: 1.340523
+  type: 'test'
+  ...
+# Subtest: neutral actor defeated by terrain also cannot strand enemy turn
+ok 12 - neutral actor defeated by terrain also cannot strand enemy turn
+  ---
+  duration_ms: 1.664147
+  type: 'test'
+  ...
+# Subtest: an autonomous attack may defeat its target and the next enemy still acts
+ok 13 - an autonomous attack may defeat its target and the next enemy still acts
+  ---
+  duration_ms: 1.593146
+  type: 'test'
+  ...
+# Subtest: autonomous attacker defeated while its attack is queued cannot strand turn
+ok 14 - autonomous attacker defeated while its attack is queued cannot strand turn
+  ---
+  duration_ms: 3.252738
+  type: 'test'
+  ...
+# Subtest: autonomous target defeated during attack delay gets skipped cleanly
+ok 15 - autonomous target defeated during attack delay gets skipped cleanly
+  ---
+  duration_ms: 1.54089
+  type: 'test'
+  ...
+# Subtest: Gemini decision returning after actor death skips actor and continues
+ok 16 - Gemini decision returning after actor death skips actor and continues
+  ---
+  duration_ms: 2.790931
+  type: 'test'
+  ...
+# Subtest: reset invalidates pending callbacks rather than resuming a dead battle
+ok 17 - reset invalidates pending callbacks rather than resuming a dead battle
+  ---
+  duration_ms: 1.480585
+  type: 'test'
+  ...
+# Subtest: Gemini post-movement response after a death still advances to next actor
+ok 18 - Gemini post-movement response after a death still advances to next actor
+  ---
+  duration_ms: 1.747477
+  type: 'test'
+  ...
+# Subtest: already-defeated unit in the turn queue is skipped without stalling
+ok 19 - already-defeated unit in the turn queue is skipped without stalling
+  ---
+  duration_ms: 1.386714
+  type: 'test'
+  ...
+# Subtest: formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+ok 20 - formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+  ---
+  duration_ms: 5.899201
+  type: 'test'
+  ...
+# Subtest: spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+ok 21 - spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+  ---
+  duration_ms: 1.622609
+  type: 'test'
+  ...
+# Subtest: canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+ok 22 - canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+  ---
+  duration_ms: 12.858626
+  type: 'test'
+  ...
+# Subtest: frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+ok 23 - frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+  ---
+  duration_ms: 4.49526
+  type: 'test'
+  ...
+# Subtest: two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+ok 24 - two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+  ---
+  duration_ms: 1544.453083
+  type: 'test'
+  ...
+# Subtest: actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+ok 25 - actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+  ---
+  duration_ms: 32.733398
+  type: 'test'
+  ...
+# Subtest: official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+ok 26 - official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+  ---
+  duration_ms: 1.709965
+  type: 'test'
+  ...
+# Subtest: 黑劍授權雁反，技能選單走正式裝備結構
+ok 27 - 黑劍授權雁反，技能選單走正式裝備結構
+  ---
+  duration_ms: 1.952271
+  type: 'test'
+  ...
+# Subtest: 黑劍招架共用武器防禦基準、支援戰錘攻擊
+ok 28 - 黑劍招架共用武器防禦基準、支援戰錘攻擊
+  ---
+  duration_ms: 0.345909
+  type: 'test'
+  ...
+# Subtest: 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+ok 29 - 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+  ---
+  duration_ms: 7.149785
+  type: 'test'
+  ...
+# Subtest: 招架失敗，正常承受近戰反擊且沒有返斬
+ok 30 - 招架失敗，正常承受近戰反擊且沒有返斬
+  ---
+  duration_ms: 0.965683
+  type: 'test'
+  ...
+# Subtest: 不選反擊只能正常打一次
+ok 31 - 不選反擊只能正常打一次
+  ---
+  duration_ms: 0.648071
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬擊對手反擊不觸發雁反
+ok 32 - 普通黑劍斬擊對手反擊不觸發雁反
+  ---
+  duration_ms: 1.493553
+  type: 'test'
+  ...
+# Subtest: 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+ok 33 - 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+  ---
+  duration_ms: 1.165913
+  type: 'test'
+  ...
+# Subtest: 遠程反擊不能被雁反招架
+ok 34 - 遠程反擊不能被雁反招架
+  ---
+  duration_ms: 1.243158
+  type: 'test'
+  ...
+# Subtest: 非相鄰的空間反擊不受雁反處理
+ok 35 - 非相鄰的空間反擊不受雁反處理
+  ---
+  duration_ms: 1.269686
+  type: 'test'
+  ...
+# Subtest: 成功招架時不會套用原反擊技能的擊退等後續效果
+ok 36 - 成功招架時不會套用原反擊技能的擊退等後續效果
+  ---
+  duration_ms: 1.544743
+  type: 'test'
+  ...
+# Subtest: 雁反不能當一般反擊技能再引出反擊連鎖
+ok 37 - 雁反不能當一般反擊技能再引出反擊連鎖
+  ---
+  duration_ms: 1.215725
+  type: 'test'
+  ...
+# Subtest: 正式 Babylon VFX 登錄技能與成功招架事件
+ok 38 - 正式 Babylon VFX 登錄技能與成功招架事件
+  ---
+  duration_ms: 0.373161
+  type: 'test'
+  ...
+# Subtest: 普通防禦沒有自動取得雁反專屬黑劍招架選項
+ok 39 - 普通防禦沒有自動取得雁反專屬黑劍招架選項
+  ---
+  duration_ms: 0.497397
+  type: 'test'
+  ...
+# Subtest: 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+ok 40 - 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+  ---
+  duration_ms: 3.306832
+  type: 'test'
+  ...
+# Subtest: PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+ok 41 - PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+  ---
+  duration_ms: 0.505648
+  type: 'test'
+  ...
+# Subtest: 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+ok 42 - 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+  ---
+  duration_ms: 1.29343
+  type: 'test'
+  ...
+# Subtest: 雁反首次落空或防禦失敗，不會無條件追擊
+ok 43 - 雁反首次落空或防禦失敗，不會無條件追擊
+  ---
+  duration_ms: 0.625221
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+ok 44 - 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+  ---
+  duration_ms: 1.837999
+  type: 'test'
+  ...
+# Subtest: 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+ok 45 - 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+  ---
+  duration_ms: 0.443891
+  type: 'test'
+  ...
+# Subtest: 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+ok 46 - 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+  ---
+  duration_ms: 0.396314
+  type: 'test'
+  ...
+# Subtest: 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+ok 47 - 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+  ---
+  duration_ms: 0.354256
+  type: 'test'
+  ...
+# Subtest: 雁反成功格擋追斬有正式 Babylon 事件路由
+ok 48 - 雁反成功格擋追斬有正式 Babylon 事件路由
+  ---
+  duration_ms: 0.131937
+  type: 'test'
+  ...
+# Subtest: 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+ok 49 - 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+  ---
+  duration_ms: 0.08285
+  type: 'test'
+  ...
+# Subtest: same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+ok 50 - same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+  ---
+  duration_ms: 9.244298
+  type: 'test'
+  ...
+# Subtest: fast original attacker makes slower swordsman choose official sword parry without new block math
+ok 51 - fast original attacker makes slower swordsman choose official sword parry without new block math
+  ---
+  duration_ms: 5.183126
+  type: 'test'
+  ...
+# Subtest: original archer at melee distance has no usable bow counter or defense and chooses official active evade
+ok 52 - original archer at melee distance has no usable bow counter or defense and chooses official active evade
+  ---
+  duration_ms: 2.307734
+  type: 'test'
+  ...
+# Subtest: an empty mana pool cannot create a counter even though the unit owns a weapon
+ok 53 - an empty mana pool cannot create a counter even though the unit owns a weapon
+  ---
+  duration_ms: 4.929922
+  type: 'test'
+  ...
+# Subtest: an injected hallucination with fake HP cannot counter, guard or spend its template mana
+ok 54 - an injected hallucination with fake HP cannot counter, guard or spend its template mana
+  ---
+  duration_ms: 2.069053
+  type: 'test'
+  ...
+# Subtest: missing official dependencies reject rather than choose a fake client reaction
+ok 55 - missing official dependencies reject rather than choose a fake client reaction
+  ---
+  duration_ms: 0.419365
+  type: 'test'
+  ...
+# Subtest: official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+ok 56 - official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+  ---
+  duration_ms: 2.937189
+  type: 'test'
+  ...
+# Subtest: official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+ok 57 - official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+  ---
+  duration_ms: 8.741834
+  type: 'test'
+  ...
+# Subtest: official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+ok 58 - official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+  ---
+  duration_ms: 4.195722
+  type: 'test'
+  ...
+# Subtest: official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+ok 59 - official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+  ---
+  duration_ms: 3.060498
+  type: 'test'
+  ...
+# Subtest: official BattleResolution redirects guard interception to adjacent living ally
+ok 60 - official BattleResolution redirects guard interception to adjacent living ally
+  ---
+  duration_ms: 3.197384
+  type: 'test'
+  ...
+# Subtest: full canonical BattleResolution runs in Cloudflare-compatible context without DOM
+ok 61 - full canonical BattleResolution runs in Cloudflare-compatible context without DOM
+  ---
+  duration_ms: 8.246235
+  type: 'test'
+  ...
+# Subtest: injected per-battle RNG reproduces canonical hit/crit/HP outcome
+ok 62 - injected per-battle RNG reproduces canonical hit/crit/HP outcome
+  ---
+  duration_ms: 9.284585
+  type: 'test'
+  ...
+# Subtest: no Math.random needed when resolve supplies match RNG
+ok 63 - no Math.random needed when resolve supplies match RNG
+  ---
+  duration_ms: 0.945475
+  type: 'test'
+  ...
+# Subtest: all new direct-target capabilities come only from canonical skill database shape
+ok 64 - all new direct-target capabilities come only from canonical skill database shape
+  ---
+  duration_ms: 2.032821
+  type: 'test'
+  ...
+# Subtest: rending attack projects as an executable option and applies canonical bleeding through two seats
+ok 65 - rending attack projects as an executable option and applies canonical bleeding through two seats
+  ---
+  duration_ms: 1704.659558
+  type: 'test'
+  ...
+# Subtest: two-seat hammer strike resolves original post-engagement displacement without a separate PVP push formula
+ok 66 - two-seat hammer strike resolves original post-engagement displacement without a separate PVP push formula
+  ---
+  duration_ms: 730.991278
+  type: 'test'
+  ...
+# PASS 44 character entries including 4 new characters + 37 independent baselines exactly preserved
+# PASS no manually authored HP/ATK/MATK/DEF/MDEF source values remain
+# PASS six-attribute source is deterministic, pure, monotonic, finite for every role
+# PASS new character needs only archetype + sixdims + MOVE, no base-combat authoring
+# PASS unknown archetype fails fast instead of silently guessed role
+# PASS MP, AGI HIT/EVA ratings, LUK CRIT and action speed retain official formulas
+# PASS sixdim Buff is real combat delta, does not scale existing custom role bonus twice
+# PASS flat combat Buff once, derived + flat additive order retained
+# PASS VIT loss clamps current HP; expiration does not heal
+# PASS original Druid permanent Barkskin DEF +20% survives attribute refresh
+# PASS Seraphina 5V awakening changes combat with canonical slope and restores baseline exactly
+# PASS Druid all 4 forms keep exact movement + status adjustment without stacking
+# PASS Magda rage character remains mana disabled with unchanged base stats
+# PASS battle resolution expected damage/hit equality for baseline source values across all pairings
+# PASS PvP factory/singleplayer return exact same resulting derived combat
+# PASSED 15 cases; 37 baseline rows; 1369 pairwise damage checks
+# Subtest: tests/sixdim-derived-combat.test.mjs
+ok 8 - tests/sixdim-derived-combat.test.mjs
+  ---
+  duration_ms: 241.628052
+  type: 'test'
+  ...
+1..67
+# tests 67
+# suites 0
+# pass 67
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2920.325791

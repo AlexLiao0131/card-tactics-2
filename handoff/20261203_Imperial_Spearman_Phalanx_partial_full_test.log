@@ -1,0 +1,4501 @@
+
+> card-tactics-pvp@0.1.0 test
+> node --test --test-concurrency=4 tests/*.test.mjs
+
+TAP version 13
+# Subtest: 滿30魂森靈之怒變半徑2自然範圍攻擊＋友軍治療，消耗一次後恢復單體
+ok 1 - 滿30魂森靈之怒變半徑2自然範圍攻擊＋友軍治療，消耗一次後恢復單體
+  ---
+  duration_ms: 5.926555
+  type: 'test'
+  ...
+# Subtest: 不足30魂保留原單體，沒有提前觸發區域友軍回血
+ok 2 - 不足30魂保留原單體，沒有提前觸發區域友軍回血
+  ---
+  duration_ms: 0.715111
+  type: 'test'
+  ...
+# Subtest: 純魔法與實體箭矢均依正式接觸規則允許迴避
+ok 3 - 純魔法與實體箭矢均依正式接觸規則允許迴避
+  ---
+  duration_ms: 0.215416
+  type: 'test'
+  ...
+# Subtest: 已退役多重箭的共用齊射合約：重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束
+ok 4 - 已退役多重箭的共用齊射合約：重複確認指令僅有一次技能提交、一次AOE傷害與一次行動結束
+  ---
+  duration_ms: 4.835054
+  type: 'test'
+  ...
+# Subtest: 主程式官方fanTiles扇形幾何未被更新包遺失
+ok 5 - 主程式官方fanTiles扇形幾何未被更新包遺失
+  ---
+  duration_ms: 1.054824
+  type: 'test'
+  ...
+# Subtest: 已退役多重箭的共用齊射合約：正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血
+ok 6 - 已退役多重箭的共用齊射合約：正式扇形範圍內兩名敵軍實際扣血，友軍不受傷，重複施放不再扣血
+  ---
+  duration_ms: 4.335501
+  type: 'test'
+  ...
+# Subtest: single 3V character uses canonical six-dimensional combat derivation
+ok 7 - single 3V character uses canonical six-dimensional combat derivation
+  ---
+  duration_ms: 2.247839
+  type: 'test'
+  ...
+# Subtest: character, card, pack and visual use the same selected identity
+not ok 8 - character, card, pack and visual use the same selected identity
+  ---
+  duration_ms: 19.543419
+  type: 'test'
+  location: '/mnt/data/phalanx_test/cloudflare-pvp/tests/alchemist-3v-character.test.mjs:23:1'
+  failureType: 'testCodeFailure'
+  error: 'false == true'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/phalanx_test/cloudflare-pvp/tests/alchemist-3v-character.test.mjs:30:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: five canonical spells provide one normal and eight infused high-quality variants each
+ok 9 - five canonical spells provide one normal and eight infused high-quality variants each
+  ---
+  duration_ms: 1.055037
+  type: 'test'
+  ...
+# Subtest: ultimate uses no material and exposes seven real terrain transformations
+ok 10 - ultimate uses no material and exposes seven real terrain transformations
+  ---
+  duration_ms: 0.201481
+  type: 'test'
+  ...
+# Subtest: armor recipe is replaced by hard-shell potion across formal loadout and VFX routing
+ok 11 - armor recipe is replaced by hard-shell potion across formal loadout and VFX routing
+  ---
+  duration_ms: 0.573
+  type: 'test'
+  ...
+# Subtest: a normal mineral can be used for either explosion or hard-shell, with one shared debit
+ok 12 - a normal mineral can be used for either explosion or hard-shell, with one shared debit
+  ---
+  duration_ms: 0.436159
+  type: 'test'
+  ...
+# Subtest: one high-fire mineral can make either high-fire explosion or high-fire hard-shell
+ok 13 - one high-fire mineral can make either high-fire explosion or high-fire hard-shell
+  ---
+  duration_ms: 0.735169
+  type: 'test'
+  ...
+# Subtest: all three canonical potions have 9 real recipes and retain one authentic ingredient each
+ok 14 - all three canonical potions have 9 real recipes and retain one authentic ingredient each
+  ---
+  duration_ms: 1.606631
+  type: 'test'
+  ...
+# Subtest: water hard-shell quenches only burn, then gives real water walk and unchanged water-film shield
+ok 15 - water hard-shell quenches only burn, then gives real water walk and unchanged water-film shield
+  ---
+  duration_ms: 1.753275
+  type: 'test'
+  ...
+# Subtest: healing water removes burning without deleting poison or bleeding
+ok 16 - healing water removes burning without deleting poison or bleeding
+  ---
+  duration_ms: 0.362036
+  type: 'test'
+  ...
+# Subtest: healing thunder removes an existing stun, not unrelated negative DOT
+ok 17 - healing thunder removes an existing stun, not unrelated negative DOT
+  ---
+  duration_ms: 0.356848
+  type: 'test'
+  ...
+# Subtest: healing holy retains full canonical cleanse plus original 2-turn regen
+ok 18 - healing holy retains full canonical cleanse plus original 2-turn regen
+  ---
+  duration_ms: 0.680954
+  type: 'test'
+  ...
+# Subtest: ice hard-shell wards only ICE-typed external damage and declared ice slow
+ok 19 - ice hard-shell wards only ICE-typed external damage and declared ice slow
+  ---
+  duration_ms: 0.521361
+  type: 'test'
+  ...
+# Subtest: thunder hard-shell blocks THUNDER-typed external lightning and new stun
+ok 20 - thunder hard-shell blocks THUNDER-typed external lightning and new stun
+  ---
+  duration_ms: 0.312356
+  type: 'test'
+  ...
+# Subtest: fire hard-shell keeps real BURN ward without granting universal immunity
+ok 21 - fire hard-shell keeps real BURN ward without granting universal immunity
+  ---
+  duration_ms: 0.43389
+  type: 'test'
+  ...
+# Subtest: holy hard-shell purifies poison and retains original shield amount
+ok 22 - holy hard-shell purifies poison and retains original shield amount
+  ---
+  duration_ms: 0.478705
+  type: 'test'
+  ...
+# Subtest: dark hard-shell blocks exactly one negative effect without wasting a Saint Grace charge
+ok 23 - dark hard-shell blocks exactly one negative effect without wasting a Saint Grace charge
+  ---
+  duration_ms: 0.851682
+  type: 'test'
+  ...
+# Subtest: water power potion reads official WaterInteractionEngine rules for two turns
+ok 24 - water power potion reads official WaterInteractionEngine rules for two turns
+  ---
+  duration_ms: 0.269403
+  type: 'test'
+  ...
+# Subtest: thunder power potion really blocks THUNDER damage and keeps original accuracy bonus
+ok 25 - thunder power potion really blocks THUNDER damage and keeps original accuracy bonus
+  ---
+  duration_ms: 0.178163
+  type: 'test'
+  ...
+# Subtest: poison, internal bleed, and non-explicit magic damage are NOT globally nullified
+ok 26 - poison, internal bleed, and non-explicit magic damage are NOT globally nullified
+  ---
+  duration_ms: 0.442453
+  type: 'test'
+  ...
+# Subtest: elemental effect previews report their real mechanic, not just a material recipe
+ok 27 - elemental effect previews report their real mechanic, not just a material recipe
+  ---
+  duration_ms: 1.604155
+  type: 'test'
+  ...
+# Subtest: both actual browser lightning paths carry THUNDER tag; boiling is unchanged
+ok 28 - both actual browser lightning paths carry THUNDER tag; boiling is unchanged
+  ---
+  duration_ms: 1.005844
+  type: 'test'
+  ...
+# Subtest: one natural mineral serves either explosion or hard-shell, single debit still authoritative
+ok 29 - one natural mineral serves either explosion or hard-shell, single debit still authoritative
+  ---
+  duration_ms: 1.544566
+  type: 'test'
+  ...
+# Subtest: all 9 canonical explosion recipes reuse EXPLOSION environment force, and FIRE combines its inherited ignition
+ok 30 - all 9 canonical explosion recipes reuse EXPLOSION environment force, and FIRE combines its inherited ignition
+  ---
+  duration_ms: 1.954457
+  type: 'test'
+  ...
+# Subtest: NORMAL: committed alchemy blast invokes official environment force on all five AOEs once
+ok 31 - NORMAL: committed alchemy blast invokes official environment force on all five AOEs once
+  ---
+  duration_ms: 8.771678
+  type: 'test'
+  ...
+# Subtest: HIGH_FIRE: committed alchemy blast invokes official environment force on all five AOEs once
+ok 32 - HIGH_FIRE: committed alchemy blast invokes official environment force on all five AOEs once
+  ---
+  duration_ms: 1.677518
+  type: 'test'
+  ...
+# Subtest: HIGH_ICE: committed alchemy blast invokes official environment force on all five AOEs once
+ok 33 - HIGH_ICE: committed alchemy blast invokes official environment force on all five AOEs once
+  ---
+  duration_ms: 3.423287
+  type: 'test'
+  ...
+# Subtest: HIGH_WATER: committed alchemy blast invokes official environment force on all five AOEs once
+ok 34 - HIGH_WATER: committed alchemy blast invokes official environment force on all five AOEs once
+  ---
+  duration_ms: 1.347754
+  type: 'test'
+  ...
+# Subtest: HIGH_STONE: committed alchemy blast invokes official environment force on all five AOEs once
+ok 35 - HIGH_STONE: committed alchemy blast invokes official environment force on all five AOEs once
+  ---
+  duration_ms: 4.047861
+  type: 'test'
+  ...
+# Subtest: high-fire hard-shell is a real fire potion and keeps one high FIRE mineral as ingredient
+ok 36 - high-fire hard-shell is a real fire potion and keeps one high FIRE mineral as ingredient
+  ---
+  duration_ms: 1.40556
+  type: 'test'
+  ...
+# Subtest: fire potion extinguishes active BURN and does not remove POISON
+ok 37 - fire potion extinguishes active BURN and does not remove POISON
+  ---
+  duration_ms: 7.186099
+  type: 'test'
+  ...
+# Subtest: ward stops burning status and alchemical fire DOT before consuming another effect guard
+ok 38 - ward stops burning status and alchemical fire DOT before consuming another effect guard
+  ---
+  duration_ms: 0.298546
+  type: 'test'
+  ...
+# Subtest: fire terrain damage is blocked only while potion is active; normal and other damage is not
+ok 39 - fire terrain damage is blocked only while potion is active; normal and other damage is not
+  ---
+  duration_ms: 0.681444
+  type: 'test'
+  ...
+# Subtest: expired or dispelled potion no longer blocks ignition
+ok 40 - expired or dispelled potion no longer blocks ignition
+  ---
+  duration_ms: 0.439769
+  type: 'test'
+  ...
+# Subtest: naturally generated HIGH_GROUND stone is a MINERAL source without a BOULDER
+ok 41 - naturally generated HIGH_GROUND stone is a MINERAL source without a BOULDER
+  ---
+  duration_ms: 7.780765
+  type: 'test'
+  ...
+# Subtest: cliff face can be sampled from below but not solid objects behind the cliff
+ok 42 - cliff face can be sampled from below but not solid objects behind the cliff
+  ---
+  duration_ms: 0.582034
+  type: 'test'
+  ...
+# Subtest: one native bedrock is shared across the cliff foot and plateau; second alchemist gets nothing
+ok 43 - one native bedrock is shared across the cliff foot and plateau; second alchemist gets nothing
+  ---
+  duration_ms: 0.234421
+  type: 'test'
+  ...
+# Subtest: magically created highlands and walls are not natural mineral mines
+ok 44 - magically created highlands and walls are not natural mineral mines
+  ---
+  duration_ms: 0.375851
+  type: 'test'
+  ...
+# Subtest: plain rockless low ground, water and ordinary riverbed cannot be mistaken for ore
+ok 45 - plain rockless low ground, water and ordinary riverbed cannot be mistaken for ore
+  ---
+  duration_ms: 0.358398
+  type: 'test'
+  ...
+# Subtest: failed storage must not consume a rock source, no item or one-time quality roll
+ok 46 - failed storage must not consume a rock source, no item or one-time quality roll
+  ---
+  duration_ms: 0.232202
+  type: 'test'
+  ...
+# Subtest: mined natural ore satisfies both canonical explosion and hard-shell potion recipes, with real debit
+ok 47 - mined natural ore satisfies both canonical explosion and hard-shell potion recipes, with real debit
+  ---
+  duration_ms: 1.116845
+  type: 'test'
+  ...
+# Subtest: old armor skill is removed and hero loadout references the hard-shell potion
+ok 48 - old armor skill is removed and hero loadout references the hard-shell potion
+  ---
+  duration_ms: 1.51337
+  type: 'test'
+  ...
+# Subtest: normal mineral enables either explosion or potion and is debited once by official inventory
+ok 49 - normal mineral enables either explosion or potion and is debited once by official inventory
+  ---
+  duration_ms: 1.240357
+  type: 'test'
+  ...
+# Subtest: all nine hard-shell potions retain authored costs and buff durations, not equipment mutation
+ok 50 - all nine hard-shell potions retain authored costs and buff durations, not equipment mutation
+  ---
+  duration_ms: 0.318639
+  type: 'test'
+  ...
+# Subtest: VFX route uses shared arcane shell role and old skill cannot route
+ok 51 - VFX route uses shared arcane shell role and old skill cannot route
+  ---
+  duration_ms: 0.156776
+  type: 'test'
+  ...
+# Subtest: one rare fire mineral supports either fire explosion or fire hard-shell, never both after one spend
+ok 52 - one rare fire mineral supports either fire explosion or fire hard-shell, never both after one spend
+  ---
+  duration_ms: 0.347156
+  type: 'test'
+  ...
+# Subtest: alchemy is denied before any matching material; ordinary MP is zero
+ok 53 - alchemy is denied before any matching material; ordinary MP is zero
+  ---
+  duration_ms: 2.594173
+  type: 'test'
+  ...
+# Subtest: one selected high quality fire mineral alone pays and charges one rune
+ok 54 - one selected high quality fire mineral alone pays and charges one rune
+  ---
+  duration_ms: 1.357206
+  type: 'test'
+  ...
+# Subtest: ordinary material cannot pay a high-quality variant (and vice versa)
+ok 55 - ordinary material cannot pay a high-quality variant (and vice versa)
+  ---
+  duration_ms: 0.484028
+  type: 'test'
+  ...
+# Subtest: three basic casts fill one rune, terrain consumes 3/3 and no material
+ok 56 - three basic casts fill one rune, terrain consumes 3/3 and no material
+  ---
+  duration_ms: 1.160473
+  type: 'test'
+  ...
+# Subtest: a full rune does not overflow when casting a fourth ordinary spell
+ok 57 - a full rune does not overflow when casting a fourth ordinary spell
+  ---
+  duration_ms: 0.792346
+  type: 'test'
+  ...
+# Subtest: non-alchemist cannot use alchemy by forging a material inventory
+ok 58 - non-alchemist cannot use alchemy by forging a material inventory
+  ---
+  duration_ms: 0.335442
+  type: 'test'
+  ...
+# Subtest: invalid amount / missing declared material prevents spending and rune gain
+ok 59 - invalid amount / missing declared material prevents spending and rune gain
+  ---
+  duration_ms: 1.093366
+  type: 'test'
+  ...
+# Subtest: parent menu checks all material choices but cannot cast without explicit selection
+ok 60 - parent menu checks all material choices but cannot cast without explicit selection
+  ---
+  duration_ms: 0.413428
+  type: 'test'
+  ...
+# Subtest: authored material amount is checked, not silently hardcoded to one
+ok 61 - authored material amount is checked, not silently hardcoded to one
+  ---
+  duration_ms: 0.585691
+  type: 'test'
+  ...
+# Subtest: ultimate refuses additional MP, materials or duplicate scalar-resource costs
+ok 62 - ultimate refuses additional MP, materials or duplicate scalar-resource costs
+  ---
+  duration_ms: 0.840013
+  type: 'test'
+  ...
+# Subtest: live roster exposes only alchemy variants payable from current inventory
+ok 63 - live roster exposes only alchemy variants payable from current inventory
+  ---
+  duration_ms: 1.475127
+  type: 'test'
+  ...
+# Subtest: both real potions are in the canonical hero loadout (not hidden variants)
+ok 64 - both real potions are in the canonical hero loadout (not hidden variants)
+  ---
+  duration_ms: 0.729729
+  type: 'test'
+  ...
+# Subtest: same wood can make strength potion or swiftness, but not both
+ok 65 - same wood can make strength potion or swiftness, but not both
+  ---
+  duration_ms: 0.875811
+  type: 'test'
+  ...
+# Subtest: same herb makes healing or underwater breathing; no additional water crystal
+ok 66 - same herb makes healing or underwater breathing; no additional water crystal
+  ---
+  duration_ms: 0.276854
+  type: 'test'
+  ...
+# Subtest: godspeed is a real movement buff: +2 MOVE, no free reset, expiry restores base without stacking
+ok 67 - godspeed is a real movement buff: +2 MOVE, no free reset, expiry restores base without stacking
+  ---
+  duration_ms: 1.454483
+  type: 'test'
+  ...
+# Subtest: underwater potion grants breathing, not water walking or absolute immunity
+ok 68 - underwater potion grants breathing, not water walking or absolute immunity
+  ---
+  duration_ms: 0.959709
+  type: 'test'
+  ...
+# Subtest: underwater expiration and dispel remove breathing; preview shows real rules
+ok 69 - underwater expiration and dispel remove breathing; preview shows real rules
+  ---
+  duration_ms: 1.246166
+  type: 'test'
+  ...
+# Subtest: existing shared Babylon dispatcher has distinct visible roles, no new engine
+ok 70 - existing shared Babylon dispatcher has distinct visible roles, no new engine
+  ---
+  duration_ms: 0.478131
+  type: 'test'
+  ...
+# Subtest: no alchemist means no harvesting or world inventory mutations
+ok 71 - no alchemist means no harvesting or world inventory mutations
+  ---
+  duration_ms: 2.037695
+  type: 'test'
+  ...
+# Subtest: non-destructive plant gathering: one source in entire battle, no world damage
+ok 72 - non-destructive plant gathering: one source in entire battle, no world damage
+  ---
+  duration_ms: 1.088158
+  type: 'test'
+  ...
+# Subtest: legal adjacent boulder, exposed cliff strata but not cliff-top boulder or wall
+ok 73 - legal adjacent boulder, exposed cliff strata but not cliff-top boulder or wall
+  ---
+  duration_ms: 0.592133
+  type: 'test'
+  ...
+# Subtest: authored riverbed can provide crystal sand without changing hydrology
+ok 74 - authored riverbed can provide crystal sand without changing hydrology
+  ---
+  duration_ms: 0.179101
+  type: 'test'
+  ...
+# Subtest: high quality has inherent affinity and never requires a second element ingredient
+ok 75 - high quality has inherent affinity and never requires a second element ingredient
+  ---
+  duration_ms: 0.397726
+  type: 'test'
+  ...
+# Subtest: active fire and electric conditions override source affinity, ice is not a fake damage element
+ok 76 - active fire and electric conditions override source affinity, ice is not a fake damage element
+  ---
+  duration_ms: 0.238777
+  type: 'test'
+  ...
+# Subtest: cancel move refunds exactly those sources and permits same deterministic first draw again
+ok 77 - cancel move refunds exactly those sources and permits same deterministic first draw again
+  ---
+  duration_ms: 0.315143
+  type: 'test'
+  ...
+# Subtest: committing an undoable move makes its gains irreversible by rollback
+ok 78 - committing an undoable move makes its gains irreversible by rollback
+  ---
+  duration_ms: 0.143583
+  type: 'test'
+  ...
+# Subtest: PvP step-by-step moves share one round transaction; new round clears old undo journal
+ok 79 - PvP step-by-step moves share one round transaction; new round clears old undo journal
+  ---
+  duration_ms: 1.110549
+  type: 'test'
+  ...
+# Subtest: quality roll is reproducible, without 30% re-roll exploit
+ok 80 - quality roll is reproducible, without 30% re-roll exploit
+  ---
+  duration_ms: 63.640785
+  type: 'test'
+  ...
+# Subtest: latest real elemental event wins while still active; expired marks cannot fake affinity
+ok 81 - latest real elemental event wins while still active; expired marks cannot fake affinity
+  ---
+  duration_ms: 5.305385
+  type: 'test'
+  ...
+# Subtest: legal riverbank collects real adjacent riverbed crystal sand without wading or touching river water
+ok 82 - legal riverbank collects real adjacent riverbed crystal sand without wading or touching river water
+  ---
+  duration_ms: 0.436705
+  type: 'test'
+  ...
+# Subtest: authored natural channel pocket supplies a real one-time crystal sand source
+ok 83 - authored natural channel pocket supplies a real one-time crystal sand source
+  ---
+  duration_ms: 0.212592
+  type: 'test'
+  ...
+# Subtest: a real connected river bank is its own once-per-battle sediment source
+ok 84 - a real connected river bank is its own once-per-battle sediment source
+  ---
+  duration_ms: 0.384647
+  type: 'test'
+  ...
+# Subtest: rainwater, disconnected bank and cliffs cannot fabricate river sediment
+ok 85 - rainwater, disconnected bank and cliffs cannot fabricate river sediment
+  ---
+  duration_ms: 0.266943
+  type: 'test'
+  ...
+# Subtest: active holy shield in actual source contact grants HOLY high quality, without altering quality roll
+ok 86 - active holy shield in actual source contact grants HOLY high quality, without altering quality roll
+  ---
+  duration_ms: 0.69116
+  type: 'test'
+  ...
+# Subtest: expired or ordinary/water shields cannot create HOLY; live saint overflow shield can
+ok 87 - expired or ordinary/water shields cannot create HOLY; live saint overflow shield can
+  ---
+  duration_ms: 0.286067
+  type: 'test'
+  ...
+# Subtest: active fire/electric contact still wins over nearby holy shield; no global holy aura
+ok 88 - active fire/electric contact still wins over nearby holy shield; no global holy aura
+  ---
+  duration_ms: 0.124039
+  type: 'test'
+  ...
+# Subtest: riverbank and channel sample both roll 30% independently and are both undone atomically
+ok 89 - riverbank and channel sample both roll 30% independently and are both undone atomically
+  ---
+  duration_ms: 0.278669
+  type: 'test'
+  ...
+# Subtest: shield changes only quality affinity; normal drop and 30% frequency remain identical
+ok 90 - shield changes only quality affinity; normal drop and 30% frequency remain identical
+  ---
+  duration_ms: 78.771366
+  type: 'test'
+  ...
+# Subtest: alchemy details are sourced from the currently selected canonical variant
+ok 91 - alchemy details are sourced from the currently selected canonical variant
+  ---
+  duration_ms: 2.177959
+  type: 'test'
+  ...
+# Subtest: alchemy explosion previews actual area and status magnitude
+ok 92 - alchemy explosion previews actual area and status magnitude
+  ---
+  duration_ms: 0.381586
+  type: 'test'
+  ...
+# Subtest: three-cell underwater cliff shows hydrology protection and rune spend in preview
+ok 93 - three-cell underwater cliff shows hydrology protection and rune spend in preview
+  ---
+  duration_ms: 0.320256
+  type: 'test'
+  ...
+# Subtest: material-free basic damage skill uses MATK and does not grant a rune
+ok 94 - material-free basic damage skill uses MATK and does not grant a rune
+  ---
+  duration_ms: 0.871942
+  type: 'test'
+  ...
+# Subtest: the shared skill description shows one ordinary material cost
+ok 95 - the shared skill description shows one ordinary material cost
+  ---
+  duration_ms: 1.673133
+  type: 'test'
+  ...
+# Subtest: quality includes the inherent element and does not list a second material
+ok 96 - quality includes the inherent element and does not list a second material
+  ---
+  duration_ms: 0.36505
+  type: 'test'
+  ...
+# Subtest: terrain transmutation describes only the 3/3 rune
+ok 97 - terrain transmutation describes only the 3/3 rune
+  ---
+  duration_ms: 0.310605
+  type: 'test'
+  ...
+# Subtest: mud changes actual Game State and costs exactly one full rune
+ok 98 - mud changes actual Game State and costs exactly one full rune
+  ---
+  duration_ms: 10.400225
+  type: 'test'
+  ...
+# Subtest: blocked construction never consumes rune
+ok 99 - blocked construction never consumes rune
+  ---
+  duration_ms: 1.282963
+  type: 'test'
+  ...
+# Subtest: wall and cliff change real collision terrain and elevations
+ok 100 - wall and cliff change real collision terrain and elevations
+  ---
+  duration_ms: 7.842873
+  type: 'test'
+  ...
+# Subtest: ice uses real water column; flood adds water; shatter destroys a real rock
+ok 101 - ice uses real water column; flood adds water; shatter destroys a real rock
+  ---
+  duration_ms: 6.84069
+  type: 'test'
+  ...
+# Subtest: water converted to land displaces rather than erases its volume
+ok 102 - water converted to land displaces rather than erases its volume
+  ---
+  duration_ms: 1.558614
+  type: 'test'
+  ...
+# Subtest: wet non-source water beneath a 3-cell row can raise an actual visible cliff with water conservation
+ok 103 - wet non-source water beneath a 3-cell row can raise an actual visible cliff with water conservation
+  ---
+  duration_ms: 4.962652
+  type: 'test'
+  ...
+# Subtest: real river water can be reshaped only away from protected hydrology endpoints
+ok 104 - real river water can be reshaped only away from protected hydrology endpoints
+  ---
+  duration_ms: 9.711024
+  type: 'test'
+  ...
+# Subtest: a 3-cell cliff never replaces a Core, capture zone, spring, or occupied square
+ok 105 - a 3-cell cliff never replaces a Core, capture zone, spring, or occupied square
+  ---
+  duration_ms: 3.778074
+  type: 'test'
+  ...
+# Subtest: all eight alchemy skills route into the EXISTING shared arcane VFX handler
+ok 106 - all eight alchemy skills route into the EXISTING shared arcane VFX handler
+  ---
+  duration_ms: 1.555641
+  type: 'test'
+  ...
+# Subtest: all seven basic spells and nine possible visual affinities create actual Babylon meshes, progress and clean up
+ok 107 - all seven basic spells and nine possible visual affinities create actual Babylon meshes, progress and clean up
+  ---
+  duration_ms: 34.004755
+  type: 'test'
+  ...
+# Subtest: seven world transmutations animate only the committed target footprint
+ok 108 - seven world transmutations animate only the committed target footprint
+  ---
+  duration_ms: 4.104092
+  type: 'test'
+  ...
+# Subtest: visual events deduplicate by official sequence, reject unknown IDs and reset on rewind
+ok 109 - visual events deduplicate by official sequence, reject unknown IDs and reset on rewind
+  ---
+  duration_ms: 0.424838
+  type: 'test'
+  ...
+# Subtest: target allegiance and terrain are never inferred from fake effects
+ok 110 - target allegiance and terrain are never inferred from fake effects
+  ---
+  duration_ms: 0.514154
+  type: 'test'
+  ...
+# Subtest: original Cassandra four-skill Babylon pipeline remains functional
+ok 111 - original Cassandra four-skill Babylon pipeline remains functional
+  ---
+  duration_ms: 1.899215
+  type: 'test'
+  ...
+# Subtest: all seven basic alchemy recipes and rune-only ultimate are visually distinct
+ok 112 - all seven basic alchemy recipes and rune-only ultimate are visually distinct
+  ---
+  duration_ms: 1.775703
+  type: 'test'
+  ...
+# Subtest: flood/ice VFX follows authoritative water surface, not submerged bed
+ok 113 - flood/ice VFX follows authoritative water surface, not submerged bed
+  ---
+  duration_ms: 0.378687
+  type: 'test'
+  ...
+# Subtest: committed basic variants and authoritative terrain footprint feed only visual metadata
+ok 114 - committed basic variants and authoritative terrain footprint feed only visual metadata
+  ---
+  duration_ms: 1.99753
+  type: 'test'
+  ...
+# Subtest: 0.88 downhill release reaches level terrain and deposits across a real fan; source and final geometry differ
+ok 115 - 0.88 downhill release reaches level terrain and deposits across a real fan; source and final geometry differ
+  ---
+  duration_ms: 6.88518
+  type: 'test'
+  ...
+# Subtest: no new route can cross a wall or climb an uphill rim
+ok 116 - no new route can cross a wall or climb an uphill rim
+  ---
+  duration_ms: 0.729413
+  type: 'test'
+  ...
+# Subtest: ground source, wet fan, suspended solids and actual bed settling close volume balance
+ok 117 - ground source, wet fan, suspended solids and actual bed settling close volume balance
+  ---
+  duration_ms: 2.139202
+  type: 'test'
+  ...
+# Subtest: adding clear water dilutes without manufacturing sediment; evaporation preserves solids
+ok 118 - adding clear water dilutes without manufacturing sediment; evaporation preserves solids
+  ---
+  duration_ms: 0.467934
+  type: 'test'
+  ...
+# Subtest: actual hydrology flux exports suspended sediment only through a reported outlet, otherwise transports or retains it
+ok 119 - actual hydrology flux exports suspended sediment only through a reported outlet, otherwise transports or retains it
+  ---
+  duration_ms: 9.162306
+  type: 'test'
+  ...
+# Subtest: only measured flow remobilizes deposited fines, bounded by stock and water capacity
+ok 120 - only measured flow remobilizes deposited fines, bounded by stock and water capacity
+  ---
+  duration_ms: 1.966656
+  type: 'test'
+  ...
+# Subtest: snow spreads without changing mineral ground or losing water equivalent
+ok 121 - snow spreads without changing mineral ground or losing water equivalent
+  ---
+  duration_ms: 1.063425
+  type: 'test'
+  ...
+# Subtest: rock shoulder can fail only when loss of support crosses existing cliff threshold; no rock duplication
+ok 122 - rock shoulder can fail only when loss of support crosses existing cliff threshold; no rock duplication
+  ---
+  duration_ms: 0.618107
+  type: 'test'
+  ...
+# Subtest: lateral fan deposition participates in the original burial and filtered PVP event
+ok 123 - lateral fan deposition participates in the original burial and filtered PVP event
+  ---
+  duration_ms: 3.076223
+  type: 'test'
+  ...
+# Subtest: real canonical map attack damages only enemies, spends MP once, ends action
+ok 124 - real canonical map attack damages only enemies, spends MP once, ends action
+  ---
+  duration_ms: 8.742298
+  type: 'test'
+  ...
+# Subtest: canonical area magic is stopped by friendly-facing Holy Wing Wall, unlike friendly outgoing attacks
+ok 125 - canonical area magic is stopped by friendly-facing Holy Wing Wall, unlike friendly outgoing attacks
+  ---
+  duration_ms: 1.65473
+  type: 'test'
+  ...
+# Subtest: pure holy rain damage scales only from MATK/MDEF, never ATK, bow affixes or weapon enchant
+ok 126 - pure holy rain damage scales only from MATK/MDEF, never ATK, bow affixes or weapon enchant
+  ---
+  duration_ms: 1.658524
+  type: 'test'
+  ...
+# Subtest: balanced holy rain consumes 32 MP and still resolves as one enemy-only cast
+ok 127 - balanced holy rain consumes 32 MP and still resolves as one enemy-only cast
+  ---
+  duration_ms: 1.558562
+  type: 'test'
+  ...
+# Subtest: Holy Arrow Rain is a real magic skill, not a decorative or direct attack
+ok 128 - Holy Arrow Rain is a real magic skill, not a decorative or direct attack
+  ---
+  duration_ms: 3.52678
+  type: 'test'
+  ...
+# Subtest: Holy Arrow Rain has independently balanced pure-MATK spell numbers
+ok 129 - Holy Arrow Rain has independently balanced pure-MATK spell numbers
+  ---
+  duration_ms: 1.265773
+  type: 'test'
+  ...
+# Subtest: only airborne hero can cast; grounded hero is rejected by official runtime
+ok 130 - only airborne hero can cast; grounded hero is rejected by official runtime
+  ---
+  duration_ms: 1.641131
+  type: 'test'
+  ...
+# Subtest: exactly 13 tiles in the official Manhattan radius-2 diamond
+ok 131 - exactly 13 tiles in the official Manhattan radius-2 diamond
+  ---
+  duration_ms: 0.936017
+  type: 'test'
+  ...
+# Subtest: one complete angel carry skill exposes no standalone drop in default loadout
+ok 132 - one complete angel carry skill exposes no standalone drop in default loadout
+  ---
+  duration_ms: 1.936202
+  type: 'test'
+  ...
+# Subtest: four shields are contiguous one row ahead; 28 MP defensive action
+ok 133 - four shields are contiguous one row ahead; 28 MP defensive action
+  ---
+  duration_ms: 1.054314
+  type: 'test'
+  ...
+# Subtest: grounded angel wall blocks enemy route & incoming arrows/magic, never friendly movement or counters
+ok 134 - grounded angel wall blocks enemy route & incoming arrows/magic, never friendly movement or counters
+  ---
+  duration_ms: 3.121333
+  type: 'test'
+  ...
+# Subtest: already grounded angel casts four-tile wing wall immediately without a flight transition
+ok 135 - already grounded angel casts four-tile wing wall immediately without a flight transition
+  ---
+  duration_ms: 144.632025
+  type: 'test'
+  ...
+# Subtest: grounded actor who already moved may cast from current square but not relocate again
+ok 136 - grounded actor who already moved may cast from current square but not relocate again
+  ---
+  duration_ms: 0.717997
+  type: 'test'
+  ...
+# Subtest: grounded cast preserves the one-way line-of-fire and allied movement rules
+ok 137 - grounded cast preserves the one-way line-of-fire and allied movement rules
+  ---
+  duration_ms: 0.539539
+  type: 'test'
+  ...
+# Subtest: real flight engine still allows rising, landing and taking off with altitude controls
+ok 138 - real flight engine still allows rising, landing and taking off with altitude controls
+  ---
+  duration_ms: 0.70394
+  type: 'test'
+  ...
+# Subtest: invalid front-row positions cannot create partial shield rows
+ok 139 - invalid front-row positions cannot create partial shield rows
+  ---
+  duration_ms: 0.285448
+  type: 'test'
+  ...
+# Subtest: actual Hellfire combat applies status immediately and ticks exactly three future rounds with logs
+ok 140 - actual Hellfire combat applies status immediately and ticks exactly three future rounds with logs
+  ---
+  duration_ms: 84.900127
+  type: 'test'
+  ...
+# Subtest: persistent firestorm projection uses actual stored cells and expires on final pulse
+ok 141 - persistent firestorm projection uses actual stored cells and expires on final pulse
+  ---
+  duration_ms: 23.317422
+  type: 'test'
+  ...
+# Subtest: healing song projection follows actual effect radius, visibility and interruption
+ok 142 - healing song projection follows actual effect radius, visibility and interruption
+  ---
+  duration_ms: 14.303989
+  type: 'test'
+  ...
+# Subtest: shared area geometry matches existing actual fan, tsunami and circle calculations
+ok 143 - shared area geometry matches existing actual fan, tsunami and circle calculations
+  ---
+  duration_ms: 10.062141
+  type: 'test'
+  ...
+# Subtest: aim drag only owns gestures started inside footprint, retains offset, outside pans, taps are read-only
+ok 144 - aim drag only owns gestures started inside footprint, retains offset, outside pans, taps are read-only
+  ---
+  duration_ms: 1.598648
+  type: 'test'
+  ...
+# Subtest: initial aim is deterministic, forward-nearest, read only, falls back to legal nonempty footprint
+ok 145 - initial aim is deterministic, forward-nearest, read only, falls back to legal nonempty footprint
+  ---
+  duration_ms: 0.330629
+  type: 'test'
+  ...
+# Subtest: persistent hellfire meshes follow visible effect and dispose on cleanse, expiry or concealment
+ok 146 - persistent hellfire meshes follow visible effect and dispose on cleanse, expiry or concealment
+  ---
+  duration_ms: 1.694325
+  type: 'test'
+  ...
+# Subtest: Worker aim projection sends firestorm footprint without spending a soul stone
+ok 147 - Worker aim projection sends firestorm footprint without spending a soul stone
+  ---
+  duration_ms: 77.505014
+  type: 'test'
+  ...
+# Subtest: center crosshair and legal blue tiles are separate existing highlights and clear when aim ends
+ok 148 - center crosshair and legal blue tiles are separate existing highlights and clear when aim ends
+  ---
+  duration_ms: 11.339815
+  type: 'test'
+  ...
+# Subtest: moving aim never rebuilds blue range, deployment or persistent field meshes; surface geometry memoizes revisits
+ok 149 - moving aim never rebuilds blue range, deployment or persistent field meshes; surface geometry memoizes revisits
+  ---
+  duration_ms: 25.957655
+  type: 'test'
+  ...
+# Subtest: render frame consumes only the newest aim and never republishes world or HUD
+ok 150 - render frame consumes only the newest aim and never republishes world or HUD
+  ---
+  duration_ms: 44.849858
+  type: 'test'
+  ...
+# Subtest: pointer burst defers ray picking until render frame and releases the actual final coordinate
+ok 151 - pointer burst defers ray picking until render frame and releases the actual final coordinate
+  ---
+  duration_ms: 0.638734
+  type: 'test'
+  ...
+# Subtest: Arena collection category is discoverable by the existing preparation tabs
+ok 152 - Arena collection category is discoverable by the existing preparation tabs
+  ---
+  duration_ms: 1.815893
+  type: 'test'
+  ...
+# Subtest: Arena category displays the canonical Magda HERO card and permits deck inclusion
+ok 153 - Arena category displays the canonical Magda HERO card and permits deck inclusion
+  ---
+  duration_ms: 0.319842
+  type: 'test'
+  ...
+# Subtest: Existing preparation categories remain intact and Arena has one resolvable card
+ok 154 - Existing preparation categories remain intact and Arena has one resolvable card
+  ---
+  duration_ms: 0.295159
+  type: 'test'
+  ...
+# Subtest: Adding Arena to collection does not create a fake shop product or change existing product pools
+ok 155 - Adding Arena to collection does not create a fake shop product or change existing product pools
+  ---
+  duration_ms: 0.17217
+  type: 'test'
+  ...
+# node:fs:442
+#     return binding.readFileUtf8(path, stringToFlags(options.flag));
+#                    ^
+# Error: ENOENT: no such file or directory, open '/mnt/data/phalanx_test/assets/audio/catalog.json'
+#     at readFileSync (node:fs:442:20)
+#     at file:///mnt/data/phalanx_test/cloudflare-pvp/tests/audio-presentation-contract.test.mjs:7:26
+#     at ModuleJob.run (node:internal/modules/esm/module_job:274:25)
+#     at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:644:26)
+#     at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5) {
+#   errno: -2,
+#   code: 'ENOENT',
+#   syscall: 'open',
+#   path: '/mnt/data/phalanx_test/assets/audio/catalog.json'
+# }
+# Node.js v22.16.0
+# Subtest: tests/audio-presentation-contract.test.mjs
+not ok 21 - tests/audio-presentation-contract.test.mjs
+  ---
+  duration_ms: 183.989358
+  type: 'test'
+  location: '/mnt/data/phalanx_test/cloudflare-pvp/tests/audio-presentation-contract.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+# Subtest: regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+ok 157 - regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+  ---
+  duration_ms: 22.01414
+  type: 'test'
+  ...
+# Subtest: Moonfire used as counterattack ALSO gains astral after paying MP
+ok 158 - Moonfire used as counterattack ALSO gains astral after paying MP
+  ---
+  duration_ms: 14.820483
+  type: 'test'
+  ...
+# Subtest: multi-contact Moonfire credited only once for its single committed cast
+ok 159 - multi-contact Moonfire credited only once for its single committed cast
+  ---
+  duration_ms: 3.470253
+  type: 'test'
+  ...
+# Subtest: miss spends Moonfire MP but grants zero astral
+ok 160 - miss spends Moonfire MP but grants zero astral
+  ---
+  duration_ms: 8.092226
+  type: 'test'
+  ...
+# Subtest: Moonfire against enemy Core gains astral using actual core HP loss
+ok 161 - Moonfire against enemy Core gains astral using actual core HP loss
+  ---
+  duration_ms: 8.301067
+  type: 'test'
+  ...
+# Subtest: two separate Moonfire casts in one engagement each earn their own single credit
+ok 162 - two separate Moonfire casts in one engagement each earn their own single credit
+  ---
+  duration_ms: 7.68657
+  type: 'test'
+  ...
+# Subtest: zero actual Core HP loss never yields free astral charge
+ok 163 - zero actual Core HP loss never yields free astral charge
+  ---
+  duration_ms: 10.210552
+  type: 'test'
+  ...
+# Subtest: 人形 Babylon 實際建立長矛／月冠／羽飾，不會偷偷生成弓、箭袋或側劍
+ok 164 - 人形 Babylon 實際建立長矛／月冠／羽飾，不會偷偷生成弓、箭袋或側劍
+  ---
+  duration_ms: 12.1859
+  type: 'test'
+  ...
+# Subtest: 實際建立獵豹、海豹、烏鴉不同 Babylon mesh，且換形態會切換視覺簽章
+ok 165 - 實際建立獵豹、海豹、烏鴉不同 Babylon mesh，且換形態會切換視覺簽章
+  ---
+  duration_ms: 5.077457
+  type: 'test'
+  ...
+# Subtest: 正式 UnitRenderer.sync 依變身快照移除舊模型、生成新模型與銀白變身特效
+ok 166 - 正式 UnitRenderer.sync 依變身快照移除舊模型、生成新模型與銀白變身特效
+  ---
+  duration_ms: 25.005011
+  type: 'test'
+  ...
+# Subtest: all FIGURE weapons are opt-in; authored bow variants and side arms are preserved
+ok 167 - all FIGURE weapons are opt-in; authored bow variants and side arms are preserved
+  ---
+  duration_ms: 18.645672
+  type: 'test'
+  ...
+# Subtest: Cassandra keeps her actual staff and CAST animation, without invented secondary weapons
+ok 168 - Cassandra keeps her actual staff and CAST animation, without invented secondary weapons
+  ---
+  duration_ms: 0.932706
+  type: 'test'
+  ...
+# Subtest: unspecified optional weapons are absent; specialized holy bow never duplicates the ordinary bow
+ok 169 - unspecified optional weapons are absent; specialized holy bow never duplicates the ordinary bow
+  ---
+  duration_ms: 1.145239
+  type: 'test'
+  ...
+# Subtest: 樹皮術為被動、DEF+20%，不增加MDEF或減傷率
+ok 170 - 樹皮術為被動、DEF+20%，不增加MDEF或減傷率
+  ---
+  duration_ms: 1.094321
+  type: 'test'
+  ...
+# Subtest: 四形態全都持有被動，並且沒有重複註冊
+ok 171 - 四形態全都持有被動，並且沒有重複註冊
+  ---
+  duration_ms: 0.357794
+  type: 'test'
+  ...
+# Subtest: 每次建立角色，DEF乘算僅一次；後續Buff同步保留初始DEF
+ok 172 - 每次建立角色，DEF乘算僅一次；後續Buff同步保留初始DEF
+  ---
+  duration_ms: 6.713482
+  type: 'test'
+  ...
+# Subtest: Official card spell remains radius 1 tornado and radius 2 starfall
+ok 173 - Official card spell remains radius 1 tornado and radius 2 starfall
+  ---
+  duration_ms: 1.854023
+  type: 'test'
+  ...
+# Subtest: Druid tornado creates same five connected cells and identical parameters as card
+ok 174 - Druid tornado creates same five connected cells and identical parameters as card
+  ---
+  duration_ms: 1.814721
+  type: 'test'
+  ...
+# Subtest: Tornado instantly damages and throws all five occupied cells through canonical displacement
+ok 175 - Tornado instantly damages and throws all five occupied cells through canonical displacement
+  ---
+  duration_ms: 1.027451
+  type: 'test'
+  ...
+# Subtest: Tornado retains card fire-tornado contact damage instead of substituting generic wind damage
+ok 176 - Tornado retains card fire-tornado contact damage instead of substituting generic wind damage
+  ---
+  duration_ms: 0.571238
+  type: 'test'
+  ...
+# Subtest: Card and druid share exactly one AREA_PUSH reducer and the original EnvironmentRenderer geometry
+ok 177 - Card and druid share exactly one AREA_PUSH reducer and the original EnvironmentRenderer geometry
+  ---
+  duration_ms: 2.160358
+  type: 'test'
+  ...
+# Subtest: Existing environmental round clock is untouched: no extra tornado advancement
+ok 178 - Existing environmental round clock is untouched: no extra tornado advancement
+  ---
+  duration_ms: 0.93315
+  type: 'test'
+  ...
+# Subtest: Druid starfall uses five inner cells versus original card thirteen
+ok 179 - Druid starfall uses five inner cells versus original card thirteen
+  ---
+  duration_ms: 0.115129
+  type: 'test'
+  ...
+# Subtest: Druid starfall gets identical card HEAVY_FIRE, EXPLOSION and IMPACT on reduced inner footprint
+ok 180 - Druid starfall gets identical card HEAVY_FIRE, EXPLOSION and IMPACT on reduced inner footprint
+  ---
+  duration_ms: 0.286213
+  type: 'test'
+  ...
+# Subtest: Druid starfall preserves card outer wave damage, horizontal throw and vertical lift on eight outer cells
+ok 181 - Druid starfall preserves card outer wave damage, horizontal throw and vertical lift on eight outer cells
+  ---
+  duration_ms: 0.870127
+  type: 'test'
+  ...
+# Subtest: Druid starfall core does not double-apply card flat damage
+ok 182 - Druid starfall core does not double-apply card flat damage
+  ---
+  duration_ms: 2.302068
+  type: 'test'
+  ...
+# Subtest: Lunar meteor geometry inherits card timing and visibly spans inner radius plus outer wave
+ok 183 - Lunar meteor geometry inherits card timing and visibly spans inner radius plus outer wave
+  ---
+  duration_ms: 0.650207
+  type: 'test'
+  ...
+# Subtest: Incomplete area-push world is rejected rather than producing harmless decorative tornado
+ok 184 - Incomplete area-push world is rejected rather than producing harmless decorative tornado
+  ---
+  duration_ms: 0.428671
+  type: 'test'
+  ...
+# Subtest: 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+ok 185 - 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+  ---
+  duration_ms: 2.861089
+  type: 'test'
+  ...
+# Subtest: 四形態直接切換技能、行動與 HP 不重置
+ok 186 - 四形態直接切換技能、行動與 HP 不重置
+  ---
+  duration_ms: 4.6737
+  type: 'test'
+  ...
+# Subtest: 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+ok 187 - 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+  ---
+  duration_ms: 1.707956
+  type: 'test'
+  ...
+# Subtest: 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+ok 188 - 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+  ---
+  duration_ms: 0.222692
+  type: 'test'
+  ...
+# Subtest: Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+ok 189 - Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+  ---
+  duration_ms: 0.209423
+  type: 'test'
+  ...
+# Subtest: 獵豹真正建立前後四腳的獨立膝掌關節與下顎
+ok 190 - 獵豹真正建立前後四腳的獨立膝掌關節與下顎
+  ---
+  duration_ms: 2.908315
+  type: 'test'
+  ...
+# Subtest: 正式 WALK 事件在 1 個地格期間四隻腿都會動，不是只有模型中心位移
+ok 191 - 正式 WALK 事件在 1 個地格期間四隻腿都會動，不是只有模型中心位移
+  ---
+  duration_ms: 3.275035
+  type: 'test'
+  ...
+# Subtest: 撲咬：躍起伸前肢、收後肢、張口，身體實際前衝
+ok 192 - 撲咬：躍起伸前肢、收後肢、張口，身體實際前衝
+  ---
+  duration_ms: 0.959681
+  type: 'test'
+  ...
+# Subtest: 撕咬：嘴巴張合且咬中時向前，與爪擊姿態不同
+ok 193 - 撕咬：嘴巴張合且咬中時向前，與爪擊姿態不同
+  ---
+  duration_ms: 0.421616
+  type: 'test'
+  ...
+# Subtest: 撕碎：多段交替揮爪，不是反覆播放同一個頭部點頭
+ok 194 - 撕碎：多段交替揮爪，不是反覆播放同一個頭部點頭
+  ---
+  duration_ms: 0.658917
+  type: 'test'
+  ...
+# Subtest: 姿勢每幀重置，不能永久彎腿或穿模
+ok 195 - 姿勢每幀重置，不能永久彎腿或穿模
+  ---
+  duration_ms: 1.232414
+  type: 'test'
+  ...
+# Subtest: 海豹使用擺尾與前鰭滑行，不會生成獵豹腳掌或揮爪
+ok 196 - 海豹使用擺尾與前鰭滑行，不會生成獵豹腳掌或揮爪
+  ---
+  duration_ms: 0.422075
+  type: 'test'
+  ...
+# Subtest: 獵豹 ATTACK 的正式佇列進入不同動作，動畫時間取自正式 VISUALS
+ok 197 - 獵豹 ATTACK 的正式佇列進入不同動作，動畫時間取自正式 VISUALS
+  ---
+  duration_ms: 0.678471
+  type: 'test'
+  ...
+# Subtest: 樹皮術全形態常駐 +20% 物防、不增加魔防
+ok 198 - 樹皮術全形態常駐 +20% 物防、不增加魔防
+  ---
+  duration_ms: 0.637911
+  type: 'test'
+  ...
+# Subtest: 星隕改為 40 星能 / 0 MP，蓄能技能與月光增幅維持原設定
+ok 199 - 星隕改為 40 星能 / 0 MP，蓄能技能與月光增幅維持原設定
+  ---
+  duration_ms: 0.630636
+  type: 'test'
+  ...
+# Subtest: 血能直接傷害 30%，流血 DOT 15%，含整數換算
+ok 200 - 血能直接傷害 30%，流血 DOT 15%，含整數換算
+  ---
+  duration_ms: 1.807983
+  type: 'test'
+  ...
+# Subtest: 吸血單招 120 HP：充 35，不能一刀滿 100
+ok 201 - 吸血單招 120 HP：充 35，不能一刀滿 100
+  ---
+  duration_ms: 1.793409
+  type: 'test'
+  ...
+# Subtest: 範圍血爆多敵、多爆點共用一次 35 血能上限，內外交易不重置
+ok 202 - 範圍血爆多敵、多爆點共用一次 35 血能上限，內外交易不重置
+  ---
+  duration_ms: 0.986394
+  type: 'test'
+  ...
+# Subtest: 覺醒仍在 100 觸發，扣血能的血爆與血盾不受到收益倍率影響
+ok 203 - 覺醒仍在 100 觸發，扣血能的血爆與血盾不受到收益倍率影響
+  ---
+  duration_ms: 0.979699
+  type: 'test'
+  ...
+# Subtest: 未命中或被護盾全額吸收的 0 HP 傷害不增加血能
+ok 204 - 未命中或被護盾全額吸收的 0 HP 傷害不增加血能
+  ---
+  duration_ms: 0.782116
+  type: 'test'
+  ...
+# Subtest: 豹揮擊按一次：中心周圍八格各自扣血，友軍不受傷，流血僅在 HP 損失後，動作收尾
+ok 205 - 豹揮擊按一次：中心周圍八格各自扣血，友軍不受傷，流血僅在 HP 損失後，動作收尾
+  ---
+  duration_ms: 9.167037
+  type: 'test'
+  ...
+# Subtest: 血爆：消耗血能不消耗 MP，實際傷害走暗屬性 MAGIC，流血保留且結束行動
+ok 206 - 血爆：消耗血能不消耗 MP，實際傷害走暗屬性 MAGIC，流血保留且結束行動
+  ---
+  duration_ms: 2.293299
+  type: 'test'
+  ...
+# Subtest: 揮擊擊倒敵人也會正確完成動作，下一名友軍仍可行動，不殘留瞄準／取消施放
+ok 207 - 揮擊擊倒敵人也會正確完成動作，下一名友軍仍可行動，不殘留瞄準／取消施放
+  ---
+  duration_ms: 2.126262
+  type: 'test'
+  ...
+# Subtest: 豹形態可用揮擊；人、海豹、烏鴉不可用；整備登錄一致
+ok 208 - 豹形態可用揮擊；人、海豹、烏鴉不可用；整備登錄一致
+  ---
+  duration_ms: 1.074056
+  type: 'test'
+  ...
+# Subtest: 揮擊按原有爪擊威力、撕碎 MP、撕咬流血結算
+ok 209 - 揮擊按原有爪擊威力、撕碎 MP、撕咬流血結算
+  ---
+  duration_ms: 0.859568
+  type: 'test'
+  ...
+# Subtest: 八方向範圍固定為自身周圍八格，不包含兩格外
+ok 210 - 八方向範圍固定為自身周圍八格，不包含兩格外
+  ---
+  duration_ms: 0.564357
+  type: 'test'
+  ...
+# Subtest: PVP 正式地格施法驗證接受揮擊並拒絕非法版本
+ok 211 - PVP 正式地格施法驗證接受揮擊並拒絕非法版本
+  ---
+  duration_ms: 2.08271
+  type: 'test'
+  ...
+# Subtest: 共享爪擊 Babylon VFX 已登錄，不新增獨立 VFX 引擎
+ok 212 - 共享爪擊 Babylon VFX 已登錄，不新增獨立 VFX 引擎
+  ---
+  duration_ms: 0.191522
+  type: 'test'
+  ...
+# Subtest: 正式範圍傷害在有效扣血後才施加流血，且不波及隊友或自身
+ok 213 - 正式範圍傷害在有效扣血後才施加流血，且不波及隊友或自身
+  ---
+  duration_ms: 1.490849
+  type: 'test'
+  ...
+# Subtest: PVP 地圖技能能力檢查不引用未定義的揮擊區域變數，避免中斷整個戰棋選單
+ok 214 - PVP 地圖技能能力檢查不引用未定義的揮擊區域變數，避免中斷整個戰棋選單
+  ---
+  duration_ms: 1.205787
+  type: 'test'
+  ...
+# Subtest: eight seeded world phases and compatibility channel
+ok 215 - eight seeded world phases and compatibility channel
+  ---
+  duration_ms: 3.783042
+  type: 'test'
+  ...
+# Subtest: real lunar illumination applies only at night and falls under cloud cover
+ok 216 - real lunar illumination applies only at night and falls under cloud cover
+  ---
+  duration_ms: 0.614236
+  type: 'test'
+  ...
+# Subtest: only approved skills generate astral power, moonlight accelerates and starfall pays once
+ok 217 - only approved skills generate astral power, moonlight accelerates and starfall pays once
+  ---
+  duration_ms: 3.026824
+  type: 'test'
+  ...
+# Subtest: all approved generators and removal of obsolete wrath skill
+ok 218 - all approved generators and removal of obsolete wrath skill
+  ---
+  duration_ms: 0.260114
+  type: 'test'
+  ...
+# Subtest: room-injected environment drives astral gain without browser state or cross-room leakage
+ok 219 - room-injected environment drives astral gain without browser state or cross-room leakage
+  ---
+  duration_ms: 0.67135
+  type: 'test'
+  ...
+# Subtest: requires the actual canonical GameCore adapter before opening a match
+ok 220 - requires the actual canonical GameCore adapter before opening a match
+  ---
+  duration_ms: 1.964963
+  type: 'test'
+  ...
+# Subtest: the server only projects each seat own hidden hand
+ok 221 - the server only projects each seat own hidden hand
+  ---
+  duration_ms: 0.898918
+  type: 'test'
+  ...
+# Subtest: valid command advances once, duplicate is idempotent even after turn rotates
+ok 222 - valid command advances once, duplicate is idempotent even after turn rotates
+  ---
+  duration_ms: 0.806474
+  type: 'test'
+  ...
+# Subtest: opponent cannot act out of turn, but can act after ownership changes
+ok 223 - opponent cannot act out of turn, but can act after ownership changes
+  ---
+  duration_ms: 0.306753
+  type: 'test'
+  ...
+# Subtest: rejects stale revision and command-id collision without mutation
+ok 224 - rejects stale revision and command-id collision without mutation
+  ---
+  duration_ms: 0.332035
+  type: 'test'
+  ...
+# Subtest: gameplay rejection or reducer mutation followed by rejection leaves state unchanged
+ok 225 - gameplay rejection or reducer mutation followed by rejection leaves state unchanged
+  ---
+  duration_ms: 0.306049
+  type: 'test'
+  ...
+# Subtest: clients cannot submit state, results, randomness, damage or a forged seat
+ok 226 - clients cannot submit state, results, randomness, damage or a forged seat
+  ---
+  duration_ms: 0.380974
+  type: 'test'
+  ...
+# Subtest: objects with reordered properties are still the same command for replay safety
+ok 227 - objects with reordered properties are still the same command for replay safety
+  ---
+  duration_ms: 0.202852
+  type: 'test'
+  ...
+# Subtest: closes support overlay before gameplay movement/damage/resources
+ok 228 - closes support overlay before gameplay movement/damage/resources
+  ---
+  duration_ms: 2.589228
+  type: 'test'
+  ...
+# Subtest: rendered postcommit animations gate turn advance, not arbitrary time
+ok 229 - rendered postcommit animations gate turn advance, not arbitrary time
+  ---
+  duration_ms: 0.30672
+  type: 'test'
+  ...
+# Subtest: double clicking confirmation commits exactly once
+ok 230 - double clicking confirmation commits exactly once
+  ---
+  duration_ms: 0.16406
+  type: 'test'
+  ...
+# Subtest: reset cancels pending confirmation without any delayed gameplay
+ok 231 - reset cancels pending confirmation without any delayed gameplay
+  ---
+  duration_ms: 0.12281
+  type: 'test'
+  ...
+# Subtest: reset cancels a committed pending animation without advancing a stale turn
+ok 232 - reset cancels a committed pending animation without advancing a stale turn
+  ---
+  duration_ms: 0.16768
+  type: 'test'
+  ...
+# Subtest: no visual events: completion is released after one postcommit render
+ok 233 - no visual events: completion is released after one postcommit render
+  ---
+  duration_ms: 0.14448
+  type: 'test'
+  ...
+# Subtest: failed resolution is not treated as successful combat or auto-end
+ok 234 - failed resolution is not treated as successful combat or auto-end
+  ---
+  duration_ms: 0.243984
+  type: 'test'
+  ...
+# Subtest: throw during commit releases playback lock for recovery
+ok 235 - throw during commit releases playback lock for recovery
+  ---
+  duration_ms: 0.155499
+  type: 'test'
+  ...
+# Subtest: production UI delegates confirm to the frame playback gate, not immediate resolve
+ok 236 - production UI delegates confirm to the frame playback gate, not immediate resolve
+  ---
+  duration_ms: 1.470753
+  type: 'test'
+  ...
+# Subtest: PvP engagement route remains authoritative and untouched
+ok 237 - PvP engagement route remains authoritative and untouched
+  ---
+  duration_ms: 1.330993
+  type: 'test'
+  ...
+# Subtest: real night visibility hides deployment names, including two identical heroes on opposing teams
+ok 238 - real night visibility hides deployment names, including two identical heroes on opposing teams
+  ---
+  duration_ms: 5.94739
+  type: 'test'
+  ...
+# Subtest: an unauthorized historical event is never appended or revealed when the enemy becomes visible or dies
+ok 239 - an unauthorized historical event is never appended or revealed when the enemy becomes visible or dies
+  ---
+  duration_ms: 2.608593
+  type: 'test'
+  ...
+# Subtest: real lock trace has identical legal result, and explains range, night vision, terrain and diver restrictions
+ok 240 - real lock trace has identical legal result, and explains range, night vision, terrain and diver restrictions
+  ---
+  duration_ms: 3.142482
+  type: 'test'
+  ...
+# Subtest: settings retains battle, targeting and perception evidence independently of climate event churn
+ok 241 - settings retains battle, targeting and perception evidence independently of climate event churn
+  ---
+  duration_ms: 8.92878
+  type: 'test'
+  ...
+# Subtest: disabled diagnostics collect none of the new records; online log only collects authorized entries once
+ok 242 - disabled diagnostics collect none of the new records; online log only collects authorized entries once
+  ---
+  duration_ms: 1.736206
+  type: 'test'
+  ...
+# Subtest: battle store persists the server state and isolates seat projections
+ok 243 - battle store persists the server state and isolates seat projections
+  ---
+  duration_ms: 2.831753
+  type: 'test'
+  ...
+# Subtest: concurrent submits are serialized and only the current seat may commit
+ok 244 - concurrent submits are serialized and only the current seat may commit
+  ---
+  duration_ms: 2.025636
+  type: 'test'
+  ...
+# Subtest: duplicate same command across disconnect keeps one authoritative commit
+ok 245 - duplicate same command across disconnect keeps one authoritative commit
+  ---
+  duration_ms: 0.675234
+  type: 'test'
+  ...
+# Subtest: no canonical core means no battle state can initialize
+ok 246 - no canonical core means no battle state can initialize
+  ---
+  duration_ms: 0.338901
+  type: 'test'
+  ...
+# Subtest: arena covers every one of 280 cells with a single rectangular region
+ok 247 - arena covers every one of 280 cells with a single rectangular region
+  ---
+  duration_ms: 2.055026
+  type: 'test'
+  ...
+# Subtest: official water tiles have genuine hydrology depth and a consistent top surface
+ok 248 - official water tiles have genuine hydrology depth and a consistent top surface
+  ---
+  duration_ms: 0.564939
+  type: 'test'
+  ...
+# Subtest: fixture inserts one new map and stage without mutating production data
+ok 249 - fixture inserts one new map and stage without mutating production data
+  ---
+  duration_ms: 2.138005
+  type: 'test'
+  ...
+# Subtest: lab page loads the official main and dedicated test UI, not another renderer
+ok 250 - lab page loads the official main and dedicated test UI, not another renderer
+  ---
+  duration_ms: 1.022373
+  type: 'test'
+  ...
+# Subtest: original MapDatabase.createMap consumes the new rectangular fixture unchanged
+ok 251 - original MapDatabase.createMap consumes the new rectangular fixture unchanged
+  ---
+  duration_ms: 2.715239
+  type: 'test'
+  ...
+# Subtest: bleeding lethal DOT calls one canonical defeat cleanup after effect expires
+ok 252 - bleeding lethal DOT calls one canonical defeat cleanup after effect expires
+  ---
+  duration_ms: 1.910402
+  type: 'test'
+  ...
+# Subtest: nonlethal bleeding does not create defeat or change HP twice
+ok 253 - nonlethal bleeding does not create defeat or change HP twice
+  ---
+  duration_ms: 0.214654
+  type: 'test'
+  ...
+# Subtest: round sequencing continues after fatal bleed in manual-objective BattleTest
+ok 254 - round sequencing continues after fatal bleed in manual-objective BattleTest
+  ---
+  duration_ms: 0.626361
+  type: 'test'
+  ...
+# Subtest: multiple different DOT sources finalize each defeated unit once
+ok 255 - multiple different DOT sources finalize each defeated unit once
+  ---
+  duration_ms: 0.265066
+  type: 'test'
+  ...
+# Subtest: reported blessed_slash memory: read, forecast against vampire, and committed copied attack never add fake equipment
+ok 256 - reported blessed_slash memory: read, forecast against vampire, and committed copied attack never add fake equipment
+  ---
+  duration_ms: 21.795888
+  type: 'test'
+  ...
+# Subtest: all copyable source loadouts preserve real attack delivery and never grant defense or mutate weapons
+ok 257 - all copyable source loadouts preserve real attack delivery and never grant defense or mutate weapons
+  ---
+  duration_ms: 20.747842
+  type: 'test'
+  ...
+# Subtest: memory grant survives serializable Worker state after source removal
+ok 258 - memory grant survives serializable Worker state after source removal
+  ---
+  duration_ms: 0.95999
+  type: 'test'
+  ...
+# Subtest: a rejected read-only forecast never attacks with an invented score, and next actor and round proceed
+ok 259 - a rejected read-only forecast never attacks with an invented score, and next actor and round proceed
+  ---
+  duration_ms: 9.397038
+  type: 'test'
+  ...
+# Subtest: a throwing tactical step retires only that actor, reports the error, and never repeats the committed chain
+ok 260 - a throwing tactical step retires only that actor, reports the error, and never repeats the committed chain
+  ---
+  duration_ms: 2.234294
+  type: 'test'
+  ...
+# Subtest: profile and loadout: only Catkin owns the new 0-100 amber resource and ultimate
+ok 261 - profile and loadout: only Catkin owns the new 0-100 amber resource and ultimate
+  ---
+  duration_ms: 5.847567
+  type: 'test'
+  ...
+# Subtest: real hit-based beast credits: two contacts, backstab, evade, kill, no DOT, no miss
+ok 262 - real hit-based beast credits: two contacts, backstab, evade, kill, no DOT, no miss
+  ---
+  duration_ms: 2.372559
+  type: 'test'
+  ...
+# Subtest: balanced melee scaling updates at 50 / 80 / 100 and never buffs throwing knives
+ok 263 - balanced melee scaling updates at 50 / 80 / 100 and never buffs throwing knives
+  ---
+  duration_ms: 2.793128
+  type: 'test'
+  ...
+# Subtest: ultimate locked until full; pays 100 exactly once; feral control is committed only after battle
+ok 264 - ultimate locked until full; pays 100 exactly once; feral control is committed only after battle
+  ---
+  duration_ms: 2.819621
+  type: 'test'
+  ...
+# Subtest: cat remains uncontrolled until the actual neutral action finishes; restores exactly next round
+ok 265 - cat remains uncontrolled until the actual neutral action finishes; restores exactly next round
+  ---
+  duration_ms: 2.859809
+  type: 'test'
+  ...
+# Subtest: predator uses existing neutral legality and prioritizes real bleeding prey regardless of faction
+ok 266 - predator uses existing neutral legality and prioritizes real bleeding prey regardless of faction
+  ---
+  duration_ms: 10.926809
+  type: 'test'
+  ...
+# Subtest: feral controls reuse canonical round coordinator, not a separate timer
+ok 267 - feral controls reuse canonical round coordinator, not a separate timer
+  ---
+  duration_ms: 0.259233
+  type: 'test'
+  ...
+# Subtest: fang HUD has ten individual teeth, matching 0-100, red only on berserk
+ok 268 - fang HUD has ten individual teeth, matching 0-100, red only on berserk
+  ---
+  duration_ms: 2.034265
+  type: 'test'
+  ...
+# Subtest: formal BattleResolution: 4 independent hits pay once and transfer to neutral only after last contact
+ok 269 - formal BattleResolution: 4 independent hits pay once and transfer to neutral only after last contact
+  ---
+  duration_ms: 9.7052
+  type: 'test'
+  ...
+# Subtest: local, Gemini and Worker reach the same shared round and neutral authority
+ok 270 - local, Gemini and Worker reach the same shared round and neutral authority
+  ---
+  duration_ms: 2.415646
+  type: 'test'
+  ...
+# Subtest: Babylon uses four canonical weapon beats and resource-driven feral pose without new meshes
+ok 271 - Babylon uses four canonical weapon beats and resource-driven feral pose without new meshes
+  ---
+  duration_ms: 0.856155
+  type: 'test'
+  ...
+# Subtest: shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+ok 272 - shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+  ---
+  duration_ms: 6.212276
+  type: 'test'
+  ...
+# Subtest: shield stair permits a real reverse path downhill through same support
+ok 273 - shield stair permits a real reverse path downhill through same support
+  ---
+  duration_ms: 1.022924
+  type: 'test'
+  ...
+# Subtest: enemy cannot use ally-only stair even if adjacent to Colin
+ok 274 - enemy cannot use ally-only stair even if adjacent to Colin
+  ---
+  duration_ms: 1.059906
+  type: 'test'
+  ...
+# Subtest: an unsupported H3 rise cannot be manufactured by an H1 shield
+ok 275 - an unsupported H3 rise cannot be manufactured by an H1 shield
+  ---
+  duration_ms: 1.295573
+  type: 'test'
+  ...
+# Subtest: snow-only downhill extends reach through real terrain descent, not uphill
+ok 276 - snow-only downhill extends reach through real terrain descent, not uphill
+  ---
+  duration_ms: 1.332273
+  type: 'test'
+  ...
+# Subtest: deep water uses the actual hydrology surface and a non-submerged boat layer
+ok 277 - deep water uses the actual hydrology surface and a non-submerged boat layer
+  ---
+  duration_ms: 0.306307
+  type: 'test'
+  ...
+# Subtest: ice skating uses existing ice predicate rather than any snow
+ok 278 - ice skating uses existing ice predicate rather than any snow
+  ---
+  duration_ms: 0.273361
+  type: 'test'
+  ...
+# Subtest: boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+ok 279 - boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+  ---
+  duration_ms: 1.010548
+  type: 'test'
+  ...
+# Subtest: medium armor and hostile units cannot board
+ok 280 - medium armor and hostile units cannot board
+  ---
+  duration_ms: 0.455426
+  type: 'test'
+  ...
+# Subtest: any shield occupied by vehicle mode cannot be offered as a stair
+ok 281 - any shield occupied by vehicle mode cannot be offered as a stair
+  ---
+  duration_ms: 0.623983
+  type: 'test'
+  ...
+# Subtest: H1 assistance is a single extra height for mountain walkers as well
+ok 282 - H1 assistance is a single extra height for mountain walkers as well
+  ---
+  duration_ms: 1.193116
+  type: 'test'
+  ...
+# Subtest: cancel move returns both shield carrier and rider, restores their action flags
+ok 283 - cancel move returns both shield carrier and rider, restores their action flags
+  ---
+  duration_ms: 18.128942
+  type: 'test'
+  ...
+# Subtest: rider stays above water and has the same boat state as carrier
+ok 284 - rider stays above water and has the same boat state as carrier
+  ---
+  duration_ms: 0.416742
+  type: 'test'
+  ...
+# Subtest: boat can launch from a bank, cross deep water and return to the bank
+ok 285 - boat can launch from a bank, cross deep water and return to the bank
+  ---
+  duration_ms: 1.072775
+  type: 'test'
+  ...
+# Subtest: real native shield guard cannot be used when the shield is a boat or sled
+ok 286 - real native shield guard cannot be used when the shield is a boat or sled
+  ---
+  duration_ms: 14.6547
+  type: 'test'
+  ...
+# Subtest: Colin skill IDs resolve from the official database and loadout
+ok 287 - Colin skill IDs resolve from the official database and loadout
+  ---
+  duration_ms: 4.685824
+  type: 'test'
+  ...
+# Subtest: swap uses actual adjacent cells, both terrain profiles, and actual movement status
+ok 288 - swap uses actual adjacent cells, both terrain profiles, and actual movement status
+  ---
+  duration_ms: 0.934904
+  type: 'test'
+  ...
+# Subtest: shared action controller swaps after an ordinary move and preserves ally action flags
+ok 289 - shared action controller swaps after an ordinary move and preserves ally action flags
+  ---
+  duration_ms: 1.849093
+  type: 'test'
+  ...
+# Subtest: full shield stance immobilizes while active and survives first future-round tick
+ok 290 - full shield stance immobilizes while active and survives first future-round tick
+  ---
+  duration_ms: 1.428268
+  type: 'test'
+  ...
+# Subtest: stun survives normal tick, skips exactly one action, then is removed
+ok 291 - stun survives normal tick, skips exactly one action, then is removed
+  ---
+  duration_ms: 0.825193
+  type: 'test'
+  ...
+# Subtest: purification before next action prevents stun skip
+ok 292 - purification before next action prevents stun skip
+  ---
+  duration_ms: 0.316685
+  type: 'test'
+  ...
+# Subtest: server MOVE_UNIT publishes exact TacticalEngine detour to the owning browser, with no STATE_DELTA shortcut
+ok 293 - server MOVE_UNIT publishes exact TacticalEngine detour to the owning browser, with no STATE_DELTA shortcut
+  ---
+  duration_ms: 1894.809994
+  type: 'test'
+  ...
+# Subtest: shared traversal publishes only reached tiles before a forced relocation, in chronological order
+ok 294 - shared traversal publishes only reached tiles before a forced relocation, in chronological order
+  ---
+  duration_ms: 1342.385565
+  type: 'test'
+  ...
+# Subtest: shared traversal does not emit movement for immobilized unit
+ok 295 - shared traversal does not emit movement for immobilized unit
+  ---
+  duration_ms: 1365.769775
+  type: 'test'
+  ...
+# Subtest: route receipts preserve per-step height and only merge contiguous ordinary travel
+ok 296 - route receipts preserve per-step height and only merge contiguous ordinary travel
+  ---
+  duration_ms: 0.654415
+  type: 'test'
+  ...
+# Subtest: legacy pure bed coefficients remain unchanged and composite shares determine storage and infiltration
+ok 297 - legacy pure bed coefficients remain unchanged and composite shares determine storage and infiltration
+  ---
+  duration_ms: 1.53429
+  type: 'test'
+  ...
+# Subtest: same dry-bed rainfall uses one real infiltration budget and retains the remaining water in D
+ok 298 - same dry-bed rainfall uses one real infiltration budget and retains the remaining water in D
+  ---
+  duration_ms: 8.331182
+  type: 'test'
+  ...
+# Subtest: real material replacement invalidates prior fractions and preserves pore water
+ok 299 - real material replacement invalidates prior fractions and preserves pore water
+  ---
+  duration_ms: 1.837647
+  type: 'test'
+  ...
+# Subtest: generated bed fractions are deterministic, normalized and do not prefill the basin
+ok 300 - generated bed fractions are deterministic, normalized and do not prefill the basin
+  ---
+  duration_ms: 1475.720917
+  type: 'test'
+  ...
+# Subtest: renderer consumes the same fractions while wet/dry changes do not alter texture identity
+ok 301 - renderer consumes the same fractions while wet/dry changes do not alter texture identity
+  ---
+  duration_ms: 0.793828
+  type: 'test'
+  ...
+# Subtest: official presentation snapshot carries fractions and PVP incremental codec preserves them
+ok 302 - official presentation snapshot carries fractions and PVP incremental codec preserves them
+  ---
+  duration_ms: 8.098398
+  type: 'test'
+  ...
+# Subtest: BattleTest has both pure and mixed beds without changing any water depth
+ok 303 - BattleTest has both pure and mixed beds without changing any water depth
+  ---
+  duration_ms: 1.085583
+  type: 'test'
+  ...
+# Subtest: existing soil and rock mass-flow deposition transitions update the same bed material
+ok 304 - existing soil and rock mass-flow deposition transitions update the same bed material
+  ---
+  duration_ms: 50.75489
+  type: 'test'
+  ...
+# Counter movement integration: backward shot, charge, blood shadow, blocked teleport passed
+# MISS movement regression: initiating shot, missed counter, missed charge, missed teleport passed
+# Subtest: tests/counter-mobility.test.mjs
+ok 44 - tests/counter-mobility.test.mjs
+  ---
+  duration_ms: 82.406321
+  type: 'test'
+  ...
+# Subtest: Direct import of original js/ rules works without window/document/localStorage
+ok 306 - Direct import of original js/ rules works without window/document/localStorage
+  ---
+  duration_ms: 7.841892
+  type: 'test'
+  ...
+# Subtest: Retain original deck validation, duplicate HERO and battle-only restrictions
+ok 307 - Retain original deck validation, duplicate HERO and battle-only restrictions
+  ---
+  duration_ms: 0.31242
+  type: 'test'
+  ...
+# Subtest: Deck zones, draw, discard, graveyard and revive preserve original structure
+ok 308 - Deck zones, draw, discard, graveyard and revive preserve original structure
+  ---
+  duration_ms: 0.266564
+  type: 'test'
+  ...
+# Subtest: Persistence adapter retains existing localStorage key schema and isolates matches
+ok 309 - Persistence adapter retains existing localStorage key schema and isolates matches
+  ---
+  duration_ms: 0.341276
+  type: 'test'
+  ...
+# Subtest: Seeded shuffle remains identical and is injection-safe across independent engines
+ok 310 - Seeded shuffle remains identical and is injection-safe across independent engines
+  ---
+  duration_ms: 0.396668
+  type: 'test'
+  ...
+# Subtest: Card phase initial draw, crystals and turn progression keep unchanged mechanics
+ok 311 - Card phase initial draw, crystals and turn progression keep unchanged mechanics
+  ---
+  duration_ms: 0.4358
+  type: 'test'
+  ...
+# Subtest: Duplicate occurrences in mulligan use hand indices, not card IDs
+ok 312 - Duplicate occurrences in mulligan use hand indices, not card IDs
+  ---
+  duration_ms: 0.330854
+  type: 'test'
+  ...
+# Subtest: Play a spell: same crystal deduction and discard behavior
+ok 313 - Play a spell: same crystal deduction and discard behavior
+  ---
+  duration_ms: 0.195176
+  type: 'test'
+  ...
+# Subtest: Hero card triggers existing generated card mechanism exactly once
+ok 314 - Hero card triggers existing generated card mechanism exactly once
+  ---
+  duration_ms: 0.367098
+  type: 'test'
+  ...
+# Subtest: Temporary cards, defeat/graveyard, turn-end passive draw unchanged
+ok 315 - Temporary cards, defeat/graveyard, turn-end passive draw unchanged
+  ---
+  duration_ms: 0.481904
+  type: 'test'
+  ...
+# Subtest: Original singleton API names retained for existing browser consumers
+ok 316 - Original singleton API names retained for existing browser consumers
+  ---
+  duration_ms: 0.147236
+  type: 'test'
+  ...
+# Subtest: Auto-build still takes the original 20-card collection path
+ok 317 - Auto-build still takes the original 20-card collection path
+  ---
+  duration_ms: 0.488819
+  type: 'test'
+  ...
+# Subtest: Explicit server dependencies do not rely on the old global registrations
+ok 318 - Explicit server dependencies do not rely on the old global registrations
+  ---
+  duration_ms: 0.199572
+  type: 'test'
+  ...
+# Subtest: three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+ok 319 - three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+  ---
+  duration_ms: 14.686745
+  type: 'test'
+  ...
+# Subtest: cancelled or invisible dance events are not materialized
+ok 320 - cancelled or invisible dance events are not materialized
+  ---
+  duration_ms: 1.263375
+  type: 'test'
+  ...
+# Subtest: danceMove records a single continuous animation path and enters every actual tile
+ok 321 - danceMove records a single continuous animation path and enters every actual tile
+  ---
+  duration_ms: 4.427135
+  type: 'test'
+  ...
+# Subtest: client keeps sword slash as ATTACK without modifying magic resource category
+ok 322 - client keeps sword slash as ATTACK without modifying magic resource category
+  ---
+  duration_ms: 1.694732
+  type: 'test'
+  ...
+# Subtest: real UnitRenderer.updateFrame re-anchors consecutive strike poses instead of rewinding to the final snapshot
+not ok 323 - real UnitRenderer.updateFrame re-anchors consecutive strike poses instead of rewinding to the final snapshot
+  ---
+  duration_ms: 3.630158
+  type: 'test'
+  location: '/mnt/data/phalanx_test/cloudflare-pvp/tests/dancer-vfx-motion-memory.test.mjs:123:1'
+  failureType: 'testCodeFailure'
+  error: 'this.refreshGroundMarker is not a function'
+  code: 'ERR_TEST_FAILURE'
+  name: 'TypeError'
+  stack: |-
+    Renderer.updateFrame (evalmachine.<anonymous>:56:51)
+    TestContext.<anonymous> (file:///mnt/data/phalanx_test/cloudflare-pvp/tests/dancer-vfx-motion-memory.test.mjs:150:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: same 20-card rule as existing js/deck-engine.js; no shadow copy
+ok 324 - same 20-card rule as existing js/deck-engine.js; no shadow copy
+  ---
+  duration_ms: 1.546735
+  type: 'test'
+  ...
+# Subtest: every officially collectible card passes the same browser and Worker deck intake
+ok 325 - every officially collectible card passes the same browser and Worker deck intake
+  ---
+  duration_ms: 5.948965
+  type: 'test'
+  ...
+# Subtest: lobby room projection never exposes private cards
+ok 326 - lobby room projection never exposes private cards
+  ---
+  duration_ms: 2.330654
+  type: 'test'
+  ...
+# Subtest: two authenticated seats submit independent private decks and reconnect
+ok 327 - two authenticated seats submit independent private decks and reconnect
+  ---
+  duration_ms: 94.667585
+  type: 'test'
+  ...
+# Subtest: changing submitted deck clears prior ready state, but duplicate submit does not
+ok 328 - changing submitted deck clears prior ready state, but duplicate submit does not
+  ---
+  duration_ms: 17.567187
+  type: 'test'
+  ...
+# Subtest: cross-origin decks are denied; gameplay actions remain disabled
+ok 329 - cross-origin decks are denied; gameplay actions remain disabled
+  ---
+  duration_ms: 3.597559
+  type: 'test'
+  ...
+# Subtest: control: ordinary enemy movement still completes the turn
+ok 330 - control: ordinary enemy movement still completes the turn
+  ---
+  duration_ms: 30.465484
+  type: 'test'
+  ...
+# Subtest: enemy killed by terrain while moving skips only that actor
+ok 331 - enemy killed by terrain while moving skips only that actor
+  ---
+  duration_ms: 20.435484
+  type: 'test'
+  ...
+# Subtest: death of a different participant does not skip the active enemy
+ok 332 - death of a different participant does not skip the active enemy
+  ---
+  duration_ms: 2.398406
+  type: 'test'
+  ...
+# Subtest: enemy defeated while the THINK callback is pending cannot strand turn
+ok 333 - enemy defeated while the THINK callback is pending cannot strand turn
+  ---
+  duration_ms: 10.982321
+  type: 'test'
+  ...
+# Subtest: neutral actor defeated by terrain also cannot strand enemy turn
+ok 334 - neutral actor defeated by terrain also cannot strand enemy turn
+  ---
+  duration_ms: 2.30901
+  type: 'test'
+  ...
+# Subtest: an autonomous attack may defeat its target and the next enemy still acts
+ok 335 - an autonomous attack may defeat its target and the next enemy still acts
+  ---
+  duration_ms: 2.889751
+  type: 'test'
+  ...
+# Subtest: autonomous attacker defeated while its attack is queued cannot strand turn
+ok 336 - autonomous attacker defeated while its attack is queued cannot strand turn
+  ---
+  duration_ms: 5.798027
+  type: 'test'
+  ...
+# Subtest: autonomous target defeated during attack delay gets skipped cleanly
+ok 337 - autonomous target defeated during attack delay gets skipped cleanly
+  ---
+  duration_ms: 2.626836
+  type: 'test'
+  ...
+# Subtest: Gemini decision returning after actor death skips actor and continues
+ok 338 - Gemini decision returning after actor death skips actor and continues
+  ---
+  duration_ms: 4.209939
+  type: 'test'
+  ...
+# Subtest: reset invalidates pending callbacks rather than resuming a dead battle
+ok 339 - reset invalidates pending callbacks rather than resuming a dead battle
+  ---
+  duration_ms: 4.229466
+  type: 'test'
+  ...
+# Subtest: Gemini post-movement response after a death still advances to next actor
+ok 340 - Gemini post-movement response after a death still advances to next actor
+  ---
+  duration_ms: 3.416841
+  type: 'test'
+  ...
+# Subtest: already-defeated unit in the turn queue is skipped without stalling
+ok 341 - already-defeated unit in the turn queue is skipped without stalling
+  ---
+  duration_ms: 6.957208
+  type: 'test'
+  ...
+# Subtest: real forest fire remains optically opaque but is independently targetable, without revealing its occupant
+ok 342 - real forest fire remains optically opaque but is independently targetable, without revealing its occupant
+  ---
+  duration_ms: 1320.382661
+  type: 'test'
+  ...
+# Subtest: fire source cannot be targeted through solid wall or outside skill range
+ok 343 - fire source cannot be targeted through solid wall or outside skill range
+  ---
+  duration_ms: 1179.828498
+  type: 'test'
+  ...
+# Subtest: Worker environment contact casts through smoke with real resource cost and water-fire exchange
+ok 344 - Worker environment contact casts through smoke with real resource cost and water-fire exchange
+  ---
+  duration_ms: 711.82991
+  type: 'test'
+  ...
+# Subtest: Worker tsunami accepts smoke-obscured direction and sweeps real water; preserves range and wall geometry
+ok 345 - Worker tsunami accepts smoke-obscured direction and sweeps real water; preserves range and wall geometry
+  ---
+  duration_ms: 662.054316
+  type: 'test'
+  ...
+# Subtest: dynamic overlays render after smoke without clearing opaque depth; deployment overlays stay in group zero
+ok 346 - dynamic overlays render after smoke without clearing opaque depth; deployment overlays stay in group zero
+  ---
+  duration_ms: 0.830478
+  type: 'test'
+  ...
+# Subtest: PvP input falls back to certified environment contact when visible unit is not a legal attack
+ok 347 - PvP input falls back to certified environment contact when visible unit is not a legal attack
+  ---
+  duration_ms: 1.032024
+  type: 'test'
+  ...
+# Subtest: all 23 hero and shared aquatic skills are routed by reusable behavior recipes
+ok 348 - all 23 hero and shared aquatic skills are routed by reusable behavior recipes
+  ---
+  duration_ms: 1.215902
+  type: 'test'
+  ...
+# Subtest: existing Verdict, holy rain, fire burst, smoke, waves and whirlpool keep their original render owners
+ok 349 - existing Verdict, holy rain, fire burst, smoke, waves and whirlpool keep their original render owners
+  ---
+  duration_ms: 0.691564
+  type: 'test'
+  ...
+# Subtest: holy-ritual: every mapped skill creates scene objects without game-state mutations
+ok 350 - holy-ritual: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 9.647308
+  type: 'test'
+  ...
+# Subtest: holy-ritual: invisible caster or hidden target does not spawn an animation
+ok 351 - holy-ritual: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 0.431897
+  type: 'test'
+  ...
+# Subtest: holy-ritual: repeated event sequence and map reset are idempotent
+ok 352 - holy-ritual: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 0.221294
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: every mapped skill creates scene objects without game-state mutations
+ok 353 - aquatic-magic: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 1.700811
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: invisible caster or hidden target does not spawn an animation
+ok 354 - aquatic-magic: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 0.208531
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: repeated event sequence and map reset are idempotent
+ok 355 - aquatic-magic: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 0.29532
+  type: 'test'
+  ...
+# Subtest: blade-stealth: every mapped skill creates scene objects without game-state mutations
+ok 356 - blade-stealth: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 1.426655
+  type: 'test'
+  ...
+# Subtest: blade-stealth: invisible caster or hidden target does not spawn an animation
+ok 357 - blade-stealth: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 0.457049
+  type: 'test'
+  ...
+# Subtest: blade-stealth: repeated event sequence and map reset are idempotent
+ok 358 - blade-stealth: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 4.385286
+  type: 'test'
+  ...
+# Subtest: saint sanctuary anchors persist for exactly official duration rounds, distinguish modes
+ok 359 - saint sanctuary anchors persist for exactly official duration rounds, distinguish modes
+  ---
+  duration_ms: 0.303775
+  type: 'test'
+  ...
+# Subtest: holy wards, blessings, grace and HP link follow actual projected effect IDs
+ok 360 - holy wards, blessings, grace and HP link follow actual projected effect IDs
+  ---
+  duration_ms: 0.47327
+  type: 'test'
+  ...
+# Subtest: water shield only appears for official shield state, not for standing in water
+ok 361 - water shield only appears for official shield state, not for standing in water
+  ---
+  duration_ms: 0.218556
+  type: 'test'
+  ...
+# Subtest: poison status and stealth only follow visible viewer projection
+ok 362 - poison status and stealth only follow visible viewer projection
+  ---
+  duration_ms: 0.180495
+  type: 'test'
+  ...
+# Subtest: manager registers all behavior modules once and keeps a single shared frame loop
+ok 363 - manager registers all behavior modules once and keeps a single shared frame loop
+  ---
+  duration_ms: 5.657423
+  type: 'test'
+  ...
+# Subtest: successful pickpocket and stealth emit scene events without exposing stolen item payload
+ok 364 - successful pickpocket and stealth emit scene events without exposing stolen item payload
+  ---
+  duration_ms: 3.039099
+  type: 'test'
+  ...
+# Subtest: sanctuary presentation carries authoritative mode without modifying faith or area-field rules
+ok 365 - sanctuary presentation carries authoritative mode without modifying faith or area-field rules
+  ---
+  duration_ms: 6.507206
+  type: 'test'
+  ...
+# Subtest: sanctuary refuses to invent healing versus punishment if authoritative mode is absent
+ok 366 - sanctuary refuses to invent healing versus punishment if authoritative mode is absent
+  ---
+  duration_ms: 0.244148
+  type: 'test'
+  ...
+# Subtest: water shield uses exact canon ID and type, not vaguely matching status names
+ok 367 - water shield uses exact canon ID and type, not vaguely matching status names
+  ---
+  duration_ms: 0.14093
+  type: 'test'
+  ...
+# Subtest: deep drag uses a visible tube connection, not another displacement rule
+ok 368 - deep drag uses a visible tube connection, not another displacement rule
+  ---
+  duration_ms: 0.127334
+  type: 'test'
+  ...
+# Subtest: smoke cast shows only the tossed canister, no extra smoke cloud engine
+ok 369 - smoke cast shows only the tossed canister, no extra smoke cloud engine
+  ---
+  duration_ms: 0.149246
+  type: 'test'
+  ...
+# Subtest: successful pickpocket has neutral visual glint without loot payload
+ok 370 - successful pickpocket has neutral visual glint without loot payload
+  ---
+  duration_ms: 0.140874
+  type: 'test'
+  ...
+# Subtest: every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+ok 371 - every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+  ---
+  duration_ms: 0.181038
+  type: 'test'
+  ...
+# Subtest: oversized preparation decks are packed under 46 KiB without removing playable data
+ok 372 - oversized preparation decks are packed under 46 KiB without removing playable data
+  ---
+  duration_ms: 6.890624
+  type: 'test'
+  ...
+# Subtest: a request already under budget stays byte-for-byte unchanged
+ok 373 - a request already under budget stays byte-for-byte unchanged
+  ---
+  duration_ms: 0.217169
+  type: 'test'
+  ...
+# Subtest: the smaller fallback budget also keeps the complete legal pool and skill IDs
+ok 374 - the smaller fallback budget also keeps the complete legal pool and skill IDs
+  ---
+  duration_ms: 3.071626
+  type: 'test'
+  ...
+# Subtest: too many cards do not silently disappear when even the minimum descriptor cannot fit
+ok 375 - too many cards do not silently disappear when even the minimum descriptor cannot fit
+  ---
+  duration_ms: 67.028608
+  type: 'test'
+  ...
+# Subtest: HTTP 413 retries smaller payload transparently with identical revision and card eligibility
+ok 376 - HTTP 413 retries smaller payload transparently with identical revision and card eligibility
+  ---
+  duration_ms: 6.746466
+  type: 'test'
+  ...
+# Subtest: repeated HTTP 413 reports a precise Worker size error without exposing credentials
+ok 377 - repeated HTTP 413 reports a precise Worker size error without exposing credentials
+  ---
+  duration_ms: 8.155773
+  type: 'test'
+  ...
+# Subtest: procedural height does not determine soil: all four sizes keep elevated soil and explicitly authored rock
+ok 378 - procedural height does not determine soil: all four sizes keep elevated soil and explicitly authored rock
+  ---
+  duration_ms: 645.828037
+  type: 'test'
+  ...
+# Subtest: same rainfall on isolated soil and rock uses material rather than elevation; budget is conserved
+ok 379 - same rainfall on isolated soil and rock uses material rather than elevation; budget is conserved
+  ---
+  duration_ms: 21.942883
+  type: 'test'
+  ...
+# Subtest: pore-water conversion to bare rock preserves water volume and disables further soil absorption
+ok 380 - pore-water conversion to bare rock preserves water volume and disables further soil absorption
+  ---
+  duration_ms: 0.56538
+  type: 'test'
+  ...
+# Subtest: natural soil slope warns then fails after real rainfall, including wet ground; no disturbance
+ok 381 - natural soil slope warns then fails after real rainfall, including wet ground; no disturbance
+  ---
+  duration_ms: 12.044721
+  type: 'test'
+  ...
+# Subtest: surface water does not suppress saturated soil warning and bare rock never triggers soil failure
+ok 382 - surface water does not suppress saturated soil warning and bare rock never triggers soil failure
+  ---
+  duration_ms: 1.341913
+  type: 'test'
+  ...
+# Subtest: relative high-ground bonus uses the same terrain projection for real combat and preview
+ok 383 - relative high-ground bonus uses the same terrain projection for real combat and preview
+  ---
+  duration_ms: 3.670039
+  type: 'test'
+  ...
+# Subtest: BattleTest contains high soil and exposed rock as separately authored materials
+ok 384 - BattleTest contains high soil and exposed rock as separately authored materials
+  ---
+  duration_ms: 1.114508
+  type: 'test'
+  ...
+# Subtest: Babylon surface resolver reads geology, not altitude or legacy height label
+ok 385 - Babylon surface resolver reads geology, not altitude or legacy height label
+  ---
+  duration_ms: 0.540343
+  type: 'test'
+  ...
+# Subtest: projecting cliff spurs expose natural rock without converting all high ground or protected paths
+ok 386 - projecting cliff spurs expose natural rock without converting all high ground or protected paths
+  ---
+  duration_ms: 416.978189
+  type: 'test'
+  ...
+# Subtest: cliff face uses rock palette regardless of topsoil, retaining waterline and fog effects
+ok 387 - cliff face uses rock palette regardless of topsoil, retaining waterline and fog effects
+  ---
+  duration_ms: 27.748153
+  type: 'test'
+  ...
+# Subtest: canonical HOLY_SHIELD is the only status which creates the protective bubble
+ok 388 - canonical HOLY_SHIELD is the only status which creates the protective bubble
+  ---
+  duration_ms: 2.197329
+  type: 'test'
+  ...
+# Subtest: 3D shield wraps the whole body: translucent volume, three meridians and crown
+ok 389 - 3D shield wraps the whole body: translucent volume, three meridians and crown
+  ---
+  duration_ms: 0.392534
+  type: 'test'
+  ...
+# Subtest: shield uses non-additive translucent fill plus emissive high-contrast edges, no light or colliders
+ok 390 - shield uses non-additive translucent fill plus emissive high-contrast edges, no light or colliders
+  ---
+  duration_ms: 0.193758
+  type: 'test'
+  ...
+# Subtest: aura tracks unit movement and remains stable through multiple snapshot syncs
+ok 391 - aura tracks unit movement and remains stable through multiple snapshot syncs
+  ---
+  duration_ms: 0.45213
+  type: 'test'
+  ...
+# Subtest: aura follows authoritative dispel / expiration, not an independent timer
+ok 392 - aura follows authoritative dispel / expiration, not an independent timer
+  ---
+  duration_ms: 0.178444
+  type: 'test'
+  ...
+# Subtest: hidden enemy is never granted a visible shield mesh
+ok 393 - hidden enemy is never granted a visible shield mesh
+  ---
+  duration_ms: 0.204344
+  type: 'test'
+  ...
+# Subtest: a cast-only visual expires, but buff sphere persists while actual HOLY_SHIELD exists
+ok 394 - a cast-only visual expires, but buff sphere persists while actual HOLY_SHIELD exists
+  ---
+  duration_ms: 0.462008
+  type: 'test'
+  ...
+# Subtest: visual database still maps Holy Shield to the existing shared holy-ritual behavior
+ok 395 - visual database still maps Holy Shield to the existing shared holy-ritual behavior
+  ---
+  duration_ms: 0.083463
+  type: 'test'
+  ...
+# Subtest: formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+ok 396 - formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+  ---
+  duration_ms: 7.797472
+  type: 'test'
+  ...
+# Subtest: spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+ok 397 - spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+  ---
+  duration_ms: 1.644047
+  type: 'test'
+  ...
+# Subtest: canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+ok 398 - canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+  ---
+  duration_ms: 14.896101
+  type: 'test'
+  ...
+# Subtest: frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+ok 399 - frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+  ---
+  duration_ms: 4.904124
+  type: 'test'
+  ...
+# Subtest: two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+ok 400 - two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+  ---
+  duration_ms: 2352.693609
+  type: 'test'
+  ...
+# Subtest: passives are data-owned; retired sword-only speed bonus is not equipped
+ok 401 - passives are data-owned; retired sword-only speed bonus is not equipped
+  ---
+  duration_ms: 1.240115
+  type: 'test'
+  ...
+# Subtest: duel grants first action in legal one-to-one, using actual queue priority
+ok 402 - duel grants first action in legal one-to-one, using actual queue priority
+  ---
+  duration_ms: 0.711816
+  type: 'test'
+  ...
+# Subtest: duel is removed by other adjacent enemy or friendly pincer
+ok 403 - duel is removed by other adjacent enemy or friendly pincer
+  ---
+  duration_ms: 0.388646
+  type: 'test'
+  ...
+# Subtest: successful existing PARRY triggers one legal automatic counter after attack
+ok 404 - successful existing PARRY triggers one legal automatic counter after attack
+  ---
+  duration_ms: 3.01664
+  type: 'test'
+  ...
+# Subtest: full E VADE triggers auto counter; GRAZE does not
+ok 405 - full E VADE triggers auto counter; GRAZE does not
+  ---
+  duration_ms: 1.416657
+  type: 'test'
+  ...
+# Subtest: counter not emitted when Leon has no passive, or attacker out of range
+ok 406 - counter not emitted when Leon has no passive, or attacker out of range
+  ---
+  duration_ms: 0.501984
+  type: 'test'
+  ...
+# Subtest: four swords route to one VFX behavior; no damage/armor changes
+ok 407 - four swords route to one VFX behavior; no damage/armor changes
+  ---
+  duration_ms: 0.821118
+  type: 'test'
+  ...
+# Subtest: Babylon sword trails and successful parry/dodge FX are event-owned
+ok 408 - Babylon sword trails and successful parry/dodge FX are event-owned
+  ---
+  duration_ms: 25.479222
+  type: 'test'
+  ...
+# Subtest: 失控開啟不直接清零或跳回中央
+ok 409 - 失控開啟不直接清零或跳回中央
+  ---
+  duration_ms: 1.965344
+  type: 'test'
+  ...
+# Subtest: 每回合藍色實際覆蓋 10，直到中央才恢復操控，並且每輪重設中立行動
+ok 410 - 每回合藍色實際覆蓋 10，直到中央才恢復操控，並且每輪重設中立行動
+  ---
+  duration_ms: 5.018183
+  type: 'test'
+  ...
+# Subtest: 高維技能造成的既有恢復停頓仍適用，延後恢復但不固定失控一回合
+ok 411 - 高維技能造成的既有恢復停頓仍適用，延後恢復但不固定失控一回合
+  ---
+  duration_ms: 1.46184
+  type: 'test'
+  ...
+# Subtest: 被污染的敵軍莉維亞應回到原敵軍，而非轉為玩家友軍
+ok 412 - 被污染的敵軍莉維亞應回到原敵軍，而非轉為玩家友軍
+  ---
+  duration_ms: 0.265728
+  type: 'test'
+  ...
+# Subtest: 失控期間不強制結束，直到實際藍紫達到中央
+ok 413 - 失控期間不強制結束，直到實際藍紫達到中央
+  ---
+  duration_ms: 0.234275
+  type: 'test'
+  ...
+# Subtest: 普通未失控莉維亞仍按原規則自然回藍
+ok 414 - 普通未失控莉維亞仍按原規則自然回藍
+  ---
+  duration_ms: 0.162018
+  type: 'test'
+  ...
+# Subtest: 同回合多次輪轉檢查不會加速回藍或讓中立行動重做
+ok 415 - 同回合多次輪轉檢查不會加速回藍或讓中立行動重做
+  ---
+  duration_ms: 0.315203
+  type: 'test'
+  ...
+# Subtest: 暴走 AI 自行使用幽冥斬擊不能刷新紫色停頓造成無限失控
+ok 416 - 暴走 AI 自行使用幽冥斬擊不能刷新紫色停頓造成無限失控
+  ---
+  duration_ms: 8.456487
+  type: 'test'
+  ...
+# Subtest: 第5回合實際施放達紫滿，第6回合完整鎖定，第7回合開始回藍
+ok 417 - 第5回合實際施放達紫滿，第6回合完整鎖定，第7回合開始回藍
+  ---
+  duration_ms: 1.9072
+  type: 'test'
+  ...
+# Subtest: 第6回合玩家實際再施放高維技能，會刷新下一個完整回合的鎖定
+ok 418 - 第6回合玩家實際再施放高維技能，會刷新下一個完整回合的鎖定
+  ---
+  duration_ms: 0.420079
+  type: 'test'
+  ...
+# Subtest: 開始回藍的回合即使骰到失控，仍不得額外跳過一次回藍
+ok 419 - 開始回藍的回合即使骰到失控，仍不得額外跳過一次回藍
+  ---
+  duration_ms: 9.971895
+  type: 'test'
+  ...
+# Subtest: 失控如果在鎖定回合觸發，該回合不回藍，下個回合才恢復
+ok 420 - 失控如果在鎖定回合觸發，該回合不回藍，下個回合才恢復
+  ---
+  duration_ms: 0.254463
+  type: 'test'
+  ...
+# Subtest: 失控中回藍只動一次/回合，回到50才返還原隊伍
+ok 421 - 失控中回藍只動一次/回合，回到50才返還原隊伍
+  ---
+  duration_ms: 0.497647
+  type: 'test'
+  ...
+# Subtest: normal recovery accumulates exactly one signed resource towards blue; complete form requires 0
+ok 422 - normal recovery accumulates exactly one signed resource towards blue; complete form requires 0
+  ---
+  duration_ms: 9.328049
+  type: 'test'
+  ...
+# Subtest: purple corruption uses high-dimensional committed skill only, refreshes recovery hold and escalates risk
+ok 423 - purple corruption uses high-dimensional committed skill only, refreshes recovery hold and escalates risk
+  ---
+  duration_ms: 2.250362
+  type: 'test'
+  ...
+# Subtest: corruption loss of control persists until blue actually covers purple to center
+ok 424 - corruption loss of control persists until blue actually covers purple to center
+  ---
+  duration_ms: 6.996163
+  type: 'test'
+  ...
+# Subtest: mana wells spawn only on legal reachable cells, are team private and recover all friendly MP
+ok 425 - mana wells spawn only on legal reachable cells, are team private and recover all friendly MP
+  ---
+  duration_ms: 1.273135
+  type: 'test'
+  ...
+# Subtest: distortion only acts upon enemy entry, once per move, with certified neighboring landing
+ok 426 - distortion only acts upon enemy entry, once per move, with certified neighboring landing
+  ---
+  duration_ms: 1.154599
+  type: 'test'
+  ...
+# Subtest: blue cloak rolls chance 30%, blocks 50% resistible magic only
+ok 427 - blue cloak rolls chance 30%, blocks 50% resistible magic only
+  ---
+  duration_ms: 0.733113
+  type: 'test'
+  ...
+# Subtest: berserk AI randomly selects either former ally or enemy, never itself
+ok 428 - berserk AI randomly selects either former ally or enemy, never itself
+  ---
+  duration_ms: 1.439985
+  type: 'test'
+  ...
+# Subtest: full blue persists through ordinary combat and drains on actual spatial skill, not on enchantments
+ok 429 - full blue persists through ordinary combat and drains on actual spatial skill, not on enchantments
+  ---
+  duration_ms: 2.92121
+  type: 'test'
+  ...
+# Subtest: one shared field event absorbs only once and avoids a second MP refund
+ok 430 - one shared field event absorbs only once and avoids a second MP refund
+  ---
+  duration_ms: 0.971873
+  type: 'test'
+  ...
+# Subtest: private mana wells cannot restore enemy resources and never spawn on walls
+ok 431 - private mana wells cannot restore enemy resources and never spawn on walls
+  ---
+  duration_ms: 0.783239
+  type: 'test'
+  ...
+# Subtest: distortion requires enemy entry, uses valid landing and interrupts exactly one action
+ok 432 - distortion requires enemy entry, uses valid landing and interrupts exactly one action
+  ---
+  duration_ms: 1.210722
+  type: 'test'
+  ...
+# Subtest: distortions persist for two complete future rounds, excluding cast round
+ok 433 - distortions persist for two complete future rounds, excluding cast round
+  ---
+  duration_ms: 4.0814
+  type: 'test'
+  ...
+# Subtest: purple misses do not change rules; only actual commits maintain high dimensional hold
+ok 434 - purple misses do not change rules; only actual commits maintain high dimensional hold
+  ---
+  duration_ms: 1.796883
+  type: 'test'
+  ...
+# Subtest: berserk remains neutral through multiple rounds and restores on actual blue recovery
+ok 435 - berserk remains neutral through multiple rounds and restores on actual blue recovery
+  ---
+  duration_ms: 4.169999
+  type: 'test'
+  ...
+# Subtest: berserk chooses visible legal enemies OR former allies, never fog-hidden targets
+ok 436 - berserk chooses visible legal enemies OR former allies, never fog-hidden targets
+  ---
+  duration_ms: 1.229203
+  type: 'test'
+  ...
+# Subtest: berserk pathfinding uses real reachability and targets both factions
+ok 437 - berserk pathfinding uses real reachability and targets both factions
+  ---
+  duration_ms: 2.162894
+  type: 'test'
+  ...
+# Subtest: cloak is never applied to physical or explicitly unresistable magic
+ok 438 - cloak is never applied to physical or explicitly unresistable magic
+  ---
+  duration_ms: 0.853079
+  type: 'test'
+  ...
+# Subtest: a distortion cast in round 5 remains through two COMPLETE later rounds
+ok 439 - a distortion cast in round 5 remains through two COMPLETE later rounds
+  ---
+  duration_ms: 94.658456
+  type: 'test'
+  ...
+# Subtest: the spatial distortion round boundary is exclusive and shared by contact tests
+ok 440 - the spatial distortion round boundary is exclusive and shared by contact tests
+  ---
+  duration_ms: 8.270116
+  type: 'test'
+  ...
+# Subtest: the HUD's live width fills purple from the RIGHT over solid blue
+not ok 441 - the HUD's live width fills purple from the RIGHT over solid blue
+  ---
+  duration_ms: 47.386192
+  type: 'test'
+  location: '/mnt/data/phalanx_test/cloudflare-pvp/tests/livia-duality-timing-coverage.test.mjs:41:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /background:var\(--resource-track-color,#2459df\)/. Input:
+    
+    '\n  position:relative;\n  background:#2459df;\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    
+      position:relative;
+      background:#2459df;
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/phalanx_test/cloudflare-pvp/tests/livia-duality-timing-coverage.test.mjs:45:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: offline/PvP authoritative tile-entry callback consumes wells and spatial anomaly exactly once
+ok 442 - offline/PvP authoritative tile-entry callback consumes wells and spatial anomaly exactly once
+  ---
+  duration_ms: 16.880631
+  type: 'test'
+  ...
+# Subtest: both game modes use official skill mutation at actual commit, never on aim/cancel
+ok 443 - both game modes use official skill mutation at actual commit, never on aim/cancel
+  ---
+  duration_ms: 2.273927
+  type: 'test'
+  ...
+# Subtest: purified ultimate is one official cast, official target-by-target resolution, then resource reset
+ok 444 - purified ultimate is one official cast, official target-by-target resolution, then resource reset
+  ---
+  duration_ms: 2.393729
+  type: 'test'
+  ...
+# Subtest: berserk executes via official battle engines, includes player defense offline and autonomous PvP defense
+ok 445 - berserk executes via official battle engines, includes player defense offline and autonomous PvP defense
+  ---
+  duration_ms: 2.94693
+  type: 'test'
+  ...
+# Subtest: opponent cannot access hidden mana-well pins from filtered public snapshot
+ok 446 - opponent cannot access hidden mana-well pins from filtered public snapshot
+  ---
+  duration_ms: 0.349325
+  type: 'test'
+  ...
+# Subtest: magic cloak is an official damage-layer rule with explicit unresistable exception
+ok 447 - magic cloak is an official damage-layer rule with explicit unresistable exception
+  ---
+  duration_ms: 1.057843
+  type: 'test'
+  ...
+# Subtest: Babylon blade is VFX-only and routed by its authored skill ID
+ok 448 - Babylon blade is VFX-only and routed by its authored skill ID
+  ---
+  duration_ms: 0.419462
+  type: 'test'
+  ...
+# Subtest: 黑劍授權雁反，技能選單走正式裝備結構
+ok 449 - 黑劍授權雁反，技能選單走正式裝備結構
+  ---
+  duration_ms: 2.092918
+  type: 'test'
+  ...
+# Subtest: 黑劍招架共用武器防禦基準、支援戰錘攻擊
+ok 450 - 黑劍招架共用武器防禦基準、支援戰錘攻擊
+  ---
+  duration_ms: 0.292822
+  type: 'test'
+  ...
+# Subtest: 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+ok 451 - 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+  ---
+  duration_ms: 4.507924
+  type: 'test'
+  ...
+# Subtest: 招架失敗，正常承受近戰反擊且沒有返斬
+ok 452 - 招架失敗，正常承受近戰反擊且沒有返斬
+  ---
+  duration_ms: 0.626914
+  type: 'test'
+  ...
+# Subtest: 不選反擊只能正常打一次
+ok 453 - 不選反擊只能正常打一次
+  ---
+  duration_ms: 0.439127
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬擊對手反擊不觸發雁反
+ok 454 - 普通黑劍斬擊對手反擊不觸發雁反
+  ---
+  duration_ms: 0.483632
+  type: 'test'
+  ...
+# Subtest: 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+ok 455 - 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+  ---
+  duration_ms: 0.500464
+  type: 'test'
+  ...
+# Subtest: 遠程反擊不能被雁反招架
+ok 456 - 遠程反擊不能被雁反招架
+  ---
+  duration_ms: 0.564147
+  type: 'test'
+  ...
+# Subtest: 非相鄰的空間反擊不受雁反處理
+ok 457 - 非相鄰的空間反擊不受雁反處理
+  ---
+  duration_ms: 0.593677
+  type: 'test'
+  ...
+# Subtest: 成功招架時不會套用原反擊技能的擊退等後續效果
+ok 458 - 成功招架時不會套用原反擊技能的擊退等後續效果
+  ---
+  duration_ms: 0.9022
+  type: 'test'
+  ...
+# Subtest: 雁反不能當一般反擊技能再引出反擊連鎖
+ok 459 - 雁反不能當一般反擊技能再引出反擊連鎖
+  ---
+  duration_ms: 0.920334
+  type: 'test'
+  ...
+# Subtest: 正式 Babylon VFX 登錄技能與成功招架事件
+ok 460 - 正式 Babylon VFX 登錄技能與成功招架事件
+  ---
+  duration_ms: 0.207955
+  type: 'test'
+  ...
+# Subtest: 普通防禦沒有自動取得雁反專屬黑劍招架選項
+ok 461 - 普通防禦沒有自動取得雁反專屬黑劍招架選項
+  ---
+  duration_ms: 0.248229
+  type: 'test'
+  ...
+# Subtest: 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+ok 462 - 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+  ---
+  duration_ms: 1.763799
+  type: 'test'
+  ...
+# Subtest: PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+ok 463 - PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+  ---
+  duration_ms: 0.290137
+  type: 'test'
+  ...
+# Subtest: 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+ok 464 - 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+  ---
+  duration_ms: 1.432533
+  type: 'test'
+  ...
+# Subtest: 雁反首次落空或防禦失敗，不會無條件追擊
+ok 465 - 雁反首次落空或防禦失敗，不會無條件追擊
+  ---
+  duration_ms: 0.300679
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+ok 466 - 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+  ---
+  duration_ms: 0.329811
+  type: 'test'
+  ...
+# Subtest: 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+ok 467 - 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+  ---
+  duration_ms: 0.270616
+  type: 'test'
+  ...
+# Subtest: 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+ok 468 - 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+  ---
+  duration_ms: 0.262318
+  type: 'test'
+  ...
+# Subtest: 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+ok 469 - 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+  ---
+  duration_ms: 0.278509
+  type: 'test'
+  ...
+# Subtest: 雁反成功格擋追斬有正式 Babylon 事件路由
+ok 470 - 雁反成功格擋追斬有正式 Babylon 事件路由
+  ---
+  duration_ms: 0.066175
+  type: 'test'
+  ...
+# Subtest: 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+ok 471 - 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+  ---
+  duration_ms: 0.047408
+  type: 'test'
+  ...
+# Subtest: real four-contact combo commits one skill and lands on valid neighboring tiles
+ok 472 - real four-contact combo commits one skill and lands on valid neighboring tiles
+  ---
+  duration_ms: 11.295285
+  type: 'test'
+  ...
+# Subtest: blocked ring tiles prevent invented relocation while all four original contacts still settle
+ok 473 - blocked ring tiles prevent invented relocation while all four original contacts still settle
+  ---
+  duration_ms: 2.223811
+  type: 'test'
+  ...
+# Subtest: flurry stops contact damage when the target is defeated
+ok 474 - flurry stops contact damage when the target is defeated
+  ---
+  duration_ms: 3.176694
+  type: 'test'
+  ...
+# Subtest: no second resource is spent on intra-skill blinks
+ok 475 - no second resource is spent on intra-skill blinks
+  ---
+  duration_ms: 2.53669
+  type: 'test'
+  ...
+# Subtest: berserk snapshot exports authoritative flag and vfx event is routed
+ok 476 - berserk snapshot exports authoritative flag and vfx event is routed
+  ---
+  duration_ms: 0.587435
+  type: 'test'
+  ...
+# Subtest: specter is present only for berserk, restores figure visibility, and flurry moves the actual mesh
+ok 477 - specter is present only for berserk, restores figure visibility, and flurry moves the actual mesh
+  ---
+  duration_ms: 3.834487
+  type: 'test'
+  ...
+# Subtest: flurry publishes the existing PVP privacy-filtered path field
+ok 478 - flurry publishes the existing PVP privacy-filtered path field
+  ---
+  duration_ms: 2.966659
+  type: 'test'
+  ...
+# Subtest: PVP 失控可以合法跨回合，紫色依資源遞減、不會被強制還原
+ok 479 - PVP 失控可以合法跨回合，紫色依資源遞減、不會被強制還原
+  ---
+  duration_ms: 3.983086
+  type: 'test'
+  ...
+# Subtest: PVP 回藍達中央時在重置玩家行動前恢復陣營，該回合可正常操控
+ok 480 - PVP 回藍達中央時在重置玩家行動前恢復陣營，該回合可正常操控
+  ---
+  duration_ms: 1.144173
+  type: 'test'
+  ...
+# Subtest: PVP 不能藉失控例外讓普通中立單位跳過回合協調
+ok 481 - PVP 不能藉失控例外讓普通中立單位跳過回合協調
+  ---
+  duration_ms: 1.600203
+  type: 'test'
+  ...
+# Subtest: PVP 主程式仍在每輪結束時安排暴走行動，並把 onRoundStart 交由回合協調層
+ok 482 - PVP 主程式仍在每輪結束時安排暴走行動，並把 onRoundStart 交由回合協調層
+  ---
+  duration_ms: 0.551034
+  type: 'test'
+  ...
+# Subtest: official water vertices reflect local concentrations, connected seams and clear far shore
+ok 483 - official water vertices reflect local concentrations, connected seams and clear far shore
+  ---
+  duration_ms: 21.094213
+  type: 'test'
+  ...
+# Subtest: local sampler obeys hard cliff, diagonal isolation and stored D ownership at D/Q join
+ok 484 - local sampler obeys hard cliff, diagonal isolation and stored D ownership at D/Q join
+  ---
+  duration_ms: 0.641684
+  type: 'test'
+  ...
+# Subtest: real hydrology transport and official snapshot retain per-cell concentration, including PVP delta
+ok 485 - real hydrology transport and official snapshot retain per-cell concentration, including PVP delta
+  ---
+  duration_ms: 16.991318
+  type: 'test'
+  ...
+# Subtest: wet-footprint query uses published water triangles, not tile centre or terrain label
+ok 486 - wet-footprint query uses published water triangles, not tile centre or terrain label
+  ---
+  duration_ms: 2.415131
+  type: 'test'
+  ...
+# Subtest: soil sphere stops on real wet footprint, rock fragments and snow remain distinct, no lingering mesh
+ok 487 - soil sphere stops on real wet footprint, rock fragments and snow remain distinct, no lingering mesh
+  ---
+  duration_ms: 2.902142
+  type: 'test'
+  ...
+# Subtest: sub-thousandth concentration changes enter the exact surface signature without dirtying polygons
+ok 488 - sub-thousandth concentration changes enter the exact surface signature without dirtying polygons
+  ---
+  duration_ms: 1.121972
+  type: 'test'
+  ...
+# Subtest: 官方角色資源、卡牌、裝備、技能與既有 FIGURE 視覺註冊完整
+ok 489 - 官方角色資源、卡牌、裝備、技能與既有 FIGURE 視覺註冊完整
+  ---
+  duration_ms: 5.012282
+  type: 'test'
+  ...
+# Subtest: 怒氣技能依施放前值等比例提高威力且不產生 MP
+ok 490 - 怒氣技能依施放前值等比例提高威力且不產生 MP
+  ---
+  duration_ms: 2.176044
+  type: 'test'
+  ...
+# Subtest: 承受或造成實際 HP 傷害獲得怒氣，護盾完全吸收不加
+ok 491 - 承受或造成實際 HP 傷害獲得怒氣，護盾完全吸收不加
+  ---
+  duration_ms: 0.890035
+  type: 'test'
+  ...
+# Subtest: 蓄怒斬擊不消耗怒氣，其他招耗怒，斬殺清空
+ok 492 - 蓄怒斬擊不消耗怒氣，其他招耗怒，斬殺清空
+  ---
+  duration_ms: 2.821265
+  type: 'test'
+  ...
+# Subtest: 墜落另算 HP 傷害時，傷害來源只獲得一次怒氣，不重複給被害者
+ok 493 - 墜落另算 HP 傷害時，傷害來源只獲得一次怒氣，不重複給被害者
+  ---
+  duration_ms: 0.465177
+  type: 'test'
+  ...
+# Subtest: 嗜戰擊殺加怒 + 同一次技能返還一次消耗
+ok 494 - 嗜戰擊殺加怒 + 同一次技能返還一次消耗
+  ---
+  duration_ms: 0.855004
+  type: 'test'
+  ...
+# Subtest: 巨人之力控制抗性與強制位移抗性規則列入既有判定
+ok 495 - 巨人之力控制抗性與強制位移抗性規則列入既有判定
+  ---
+  duration_ms: 0.41842
+  type: 'test'
+  ...
+# Subtest: 跳躍震地只有一招，並且附帶正式物理範圍打擊
+ok 496 - 跳躍震地只有一招，並且附帶正式物理範圍打擊
+  ---
+  duration_ms: 0.087624
+  type: 'test'
+  ...
+# Subtest: 破陣劈斬指定實體環境樹木，正式樹木可化為樹樁與倒木
+ok 497 - 破陣劈斬指定實體環境樹木，正式樹木可化為樹樁與倒木
+  ---
+  duration_ms: 0.749568
+  type: 'test'
+  ...
+# Subtest: 正式 BattleResolution：蓄怒斬擊命中後 Rage 增長且不減 MP
+ok 498 - 正式 BattleResolution：蓄怒斬擊命中後 Rage 增長且不減 MP
+  ---
+  duration_ms: 12.531414
+  type: 'test'
+  ...
+# Subtest: 正式 BattleResolution：對重甲施加破甲而不排入擊飛
+ok 499 - 正式 BattleResolution：對重甲施加破甲而不排入擊飛
+  ---
+  duration_ms: 4.032201
+  type: 'test'
+  ...
+# Subtest: 正式 BattleResolution：斬殺消耗全怒，斬殺線內直接使目標歸零
+ok 500 - 正式 BattleResolution：斬殺消耗全怒，斬殺線內直接使目標歸零
+  ---
+  duration_ms: 3.330808
+  type: 'test'
+  ...
+# Subtest: 正式 TacticalActionController：破陣劈斬能指定樹木並實際砍倒
+ok 501 - 正式 TacticalActionController：破陣劈斬能指定樹木並實際砍倒
+  ---
+  duration_ms: 1.881655
+  type: 'test'
+  ...
+# Subtest: 正式 TacticalActionController：跳躍震地先落點，再物理範圍傷害，只消耗一次憤怒
+ok 502 - 正式 TacticalActionController：跳躍震地先落點，再物理範圍傷害，只消耗一次憤怒
+  ---
+  duration_ms: 4.029271
+  type: 'test'
+  ...
+# Subtest: 瑪格妲可跳過遮擋視線的敵人，選取其身後隊伍已知的空格
+ok 503 - 瑪格妲可跳過遮擋視線的敵人，選取其身後隊伍已知的空格
+  ---
+  duration_ms: 11.745971
+  type: 'test'
+  ...
+# Subtest: 空中跳躍不會揭露未知落點，也不能穿牆落在不可用位置
+ok 504 - 空中跳躍不會揭露未知落點，也不能穿牆落在不可用位置
+  ---
+  duration_ms: 2.761
+  type: 'test'
+  ...
+# Subtest: 非法落點在消耗憤怒前拒絕，不會移動單位
+ok 505 - 非法落點在消耗憤怒前拒絕，不會移動單位
+  ---
+  duration_ms: 6.450083
+  type: 'test'
+  ...
+# Subtest: 傳統橫向瞄準法術仍然受施法視線限制
+ok 506 - 傳統橫向瞄準法術仍然受施法視線限制
+  ---
+  duration_ms: 2.528396
+  type: 'test'
+  ...
+# Subtest: UnitAnimationEngine official LEAP event carries elevated arc without changing game-state grid
+ok 507 - UnitAnimationEngine official LEAP event carries elevated arc without changing game-state grid
+  ---
+  duration_ms: 10.278627
+  type: 'test'
+  ...
+# Subtest: Babylon FIGURE LEAP midair rises above terrain and does not apply ground walk gait
+ok 508 - Babylon FIGURE LEAP midair rises above terrain and does not apply ground walk gait
+  ---
+  duration_ms: 1.373679
+  type: 'test'
+  ...
+# Subtest: 憤怒紅條、Sanity 紫條與其他資源共用正式色盤
+not ok 509 - 憤怒紅條、Sanity 紫條與其他資源共用正式色盤
+  ---
+  duration_ms: 5.700305
+  type: 'test'
+  location: '/mnt/data/phalanx_test/cloudflare-pvp/tests/magda-leap-hud-regression.test.mjs:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /background:var\(--resource-color,#8b98a7\)/. Input:
+    
+    '.unit-hud-layer{\n' +
+      '  position:absolute;\n' +
+      '  inset:0;\n' +
+      '  z-index:64;\n' +
+      '  overflow:hidden;\n' +
+      '  pointer-events:none;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud{\n' +
+      '  position:absolute;\n' +
+      '  left:0;\n' +
+      '  top:0;\n' +
+      '  width:156px;\n' +
+      '  padding:6px 7px 7px;\n' +
+      '  border:1px solid rgba(218,226,236,.72);\n' +
+      '  border-radius:4px;\n' +
+      '  background:rgba(5,10,16,.88);\n' +
+      '  box-shadow:0 4px 12px rgba(0,0,0,.52);\n' +
+      '  color:#fff;\n' +
+      '  transform-origin:50% 100%;\n' +
+      '  will-change:transform;\n' +
+      '  pointer-events:none;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud[data-team="PLAYER"]{border-color:rgba(101,177,255,.82)}\n' +
+      '.unit-hud[data-team="ENEMY"]{border-color:rgba(255,103,116,.82)}\n' +
+      '.unit-hud[data-team="NEUTRAL"]{border-color:rgba(224,194,105,.82)}\n' +
+      '.unit-hud.finished{opacity:.72}\n' +
+      '\n' +
+      '.unit-hud-row{\n' +
+      '  display:flex;\n' +
+      '  align-items:center;\n' +
+      '  justify-content:space-between;\n' +
+      '  gap:8px;\n' +
+      '  min-width:0;\n' +
+      '  font-size:11px;\n' +
+      '  line-height:1.15;\n' +
+      '  white-space:nowrap;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-name{\n' +
+      '  overflow:hidden;\n' +
+      '  text-overflow:ellipsis;\n' +
+      '  font-weight:800;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-hp{\n' +
+      '  flex:0 0 auto;\n' +
+      '  font-weight:800;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-track{\n' +
+      '  height:8px;\n' +
+      '  margin-top:5px;\n' +
+      '  overflow:hidden;\n' +
+      '  border:1px solid rgba(255,255,255,.68);\n' +
+      '  background:rgba(24,28,34,.98);\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-fill{\n' +
+      '  display:block;\n' +
+      '  width:100%;\n' +
+      '  height:100%;\n' +
+      '  background:#55b46c;\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-fill.warn{background:#d9a441}\n' +
+      '.unit-hud-fill.danger{background:#d95b5b}\n' +
+      '\n' +
+      '@media(max-width:700px){\n' +
+      '  .unit-hud{\n' +
+      '    width:136px;\n' +
+      '    padding:5px 6px 6px;\n' +
+      '  }\n' +
+      '  .unit-hud-row{font-size:10px}\n' +
+      '  .unit-hud-track{height:7px}\n' +
+      '}\n' +
+      '\n' +
+      '.unit-hud-mana-row{\n' +
+      '  margin-top:4px;\n' +
+      '  display:flex;\n' +
+      '  justify-content:flex-end;\n' +
+      '  font-size:10px;\n' +
+      '  line-height:1;\n' +
+      '  font-weight:800;\n' +
+      '  white-space:nowrap;\n' +
+      '}\n' +
+      '.unit-hud-mana-track{height:6px;margin-top:3px}\n' +
+      '.unit-hud-mana-fill{background:#4f86df}\n' +
+      '@media(max-width:700px){\n' +
+      '  .unit-hud-mana-row{font-size:9px}\n' +
+      '  .unit-hud-mana-track{height:5px}\n' +
+      '}\n' +
+      '\n' +
+      '/* Portraits are live square crops of registered full-character paintings. */\n' +
+      '.unit-hud:not([hidden]){display:flex;align-items:flex-start;gap:7px;width:188px}\n' +
+      '.unit-hud-portrait{position:relative;flex:0 0 42px;width:42px;height:42px;\n' +
+      '  overflow:hidden;border:1px solid rgba(216,231,255,.52);border-radius:3px;\n' +
+      '  background:linear-gradient(135deg,#23364a,#101822)}\n' +
+      '.unit-hud-portrait-image{display:block;width:100%;height:100%;object-fit:cover;\n' +
+      '  object-position:center top;transform:scale(1.9);transform-origin:50% 10%}\n' +
+      '.unit-hud-portrait-image[hidden],.unit-hud-portrait-fallback[hidden]{display:none}\n' +
+      '.unit-hud-portrait-fallback{position:absolute;inset:0;display:grid;place-items:center;\n' +
+      '  font-size:20px;font-weight:800;color:#bfcfe6}\n' +
+      '.unit-hud-details{flex:1;min-width:0}\n' +
+      '.unit-hud-name{min-width:0}\n' +
+      '/* Effect-only elements. They never persist in the health HUD. */\n' +
+      '.unit-float-text{position:absolute;left:0;top:0;z-index:2;white-space:nowrap;\n' +
+      '  font-size:20px;font-weight:900;line-height:1;letter-spacing:.4px;\n' +
+      '  text-shadow:0 1px 3px #000,1px 2px 5px #000;pointer-events:none;\n' +
+      '  user-select:none;-webkit-user-select:none;will-change:transform,opacity}\n' +
+      '.unit-float-damage,.unit-float-physical-damage{color:#f7f7fa}\n' +
+      '.unit-float-magic-damage{color:#ffd35b}\n' +
+      '.unit-float-physical-critical{color:#ffffff;font-size:28px;letter-spacing:.8px}\n' +
+      '.unit-float-magic-critical{color:#ffe35b;font-size:28px;letter-spacing:.8px}\n' +
+      '.unit-float-heal{color:#56ed86}\n' +
+      '.unit-float-heal-critical{color:#56ed86;font-size:28px;letter-spacing:.8px}\n' +
+      '.unit-float-status{color:#ffca78;font-size:15px}\n' +
+      '@media(max-width:700px){\n' +
+      ' .unit-hud:not([hidden]){width:165px;gap:6px}\n' +
+      ' .unit-hud-portrait{flex-basis:36px;width:36px;height:36px}\n' +
+      ' .unit-float-text{font-size:18px}\n' +
+      ' .unit-float-status{font-size:14px}\n' +
+      '}\n' +
+      '\n' +
+      '/* Show the existing hero-card HP/MP orbs, not a second set of drawn icons.\n' +
+      "   The hero frame's orb centres are at x=13.50%, y=88.92% (HP) and\n" +
+      '   x=86.09%, y=88.61% (MP); see css/hero-card.css. */\n' +
+      '.unit-hud-vital-row{display:flex;align-items:center;gap:4px;min-height:19px;\n' +
+      '  font-size:11px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}\n' +
+      '.unit-hud-orb{display:inline-block;flex:0 0 18px;width:18px;height:18px;\n' +
+      "  background-image:url('../assets/images/cards/heroes/hero-frame.png');\n" +
+      '  background-repeat:no-repeat;background-size:625% 937.5%}\n' +
+      '.unit-hud-orb-hp{background-position:6.55% 93.60%}\n' +
+      '.unit-hud-orb-mp{background-position:93.0% 93.32%}\n' +
+      '.unit-hud-mana-row{justify-content:flex-start;margin-top:3px;font-size:11px;line-height:1.25}\n' +
+      '.unit-hud-statuses{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px;max-width:100%}\n' +
+      '.unit-hud-statuses[hidden],.unit-hud-mana-row[hidden],.unit-hud-mana-track[hidden]{display:none}\n' +
+      '.unit-hud-status{display:inline-flex;justify-content:center;align-items:center;\n' +
+      '  flex:0 0 15px;width:15px;height:15px;box-sizing:border-box;\n' +
+      '  padding:0;border:1px solid #9a6575;border-radius:3px;\n' +
+      '  background:rgba(41,24,36,.94);color:#e9c3d0;\n' +
+      '  font-family:system-ui,sans-serif;font-size:12px;font-weight:900;line-height:1;\n' +
+      '  white-space:nowrap;overflow:hidden;user-select:none;-webkit-user-select:none}\n' +
+      '.unit-hud-status[data-status-kind="water"]{background:#173f60;border-color:#4d9fce;color:#96d9ff}\n' +
+      '.unit-hud-status[data-status-kind="poison"]{background:#243b25;border-color:#6fab63;color:#c0e78c}\n' +
+      '.unit-hud-status[data-status-kind="fire"]{background:#542619;border-color:#d07347;color:#ffbc7b}\n' +
+      '.unit-hud-status[data-status-kind="ice"]{background:#1b465b;border-color:#79bed8;color:#cceeff}\n' +
+      '.unit-hud-status[data-status-kind="stun"]{background:#453923;border-color:#d9b558;color:#ffe593}\n' +
+      '.unit-hud-status[data-status-kind="silence"]{background:#382749;border-color:#ae88ce;color:#e5c6ff}\n' +
+      '.unit-hud-status[data-status-kind="bleed"]{background:#531d28;border-color:#b95560;color:#ffa7a4}\n' +
+      '.unit-hud-status[data-status-kind="slow"]{background:#3a3f4b;border-color:#848da2;color:#e6edf7}\n' +
+      '.unit-hud-status[data-status-kind="blind"]{background:#303036;border-color:#8a8892;color:#d2cfda}\n' +
+      '.unit-hud-status[data-status-kind="curse"]{background:#392a50;border-color:#9875c3;color:#dbc7ff}\n' +
+      '.unit-hud-status[data-status-kind="fear"]{background:#4b3523;border-color:#b18456;color:#ffdd9a}\n' +
+      '.unit-hud-status[data-status-kind="debuff"]{background:#432735;border-color:#a26583;color:#f3c3dc}\n' +
+      '.unit-hud-status[data-status-kind="buff"],\n' +
+      '.unit-hud-status[data-status-kind="attack"],\n' +
+      '.unit-hud-status[data-status-kind="speed"]{background:#1f4939;border-color:#60ad83;color:#b9f5d6}\n' +
+      '.unit-hud-status[data-status-kind="shield"],\n' +
+      '.unit-hud-status[data-status-kind="defense"]{background:#233b58;border-color:#6d9cda;color:#d0e4ff}\n' +
+      '.unit-hud-status[data-status-kind="regen"]{background:#1f4631;border-color:#80c18d;color:#c9ffd7}\n' +
+      '.unit-hud-status[data-status-kind="stealth"]{background:#343257;border-color:#8984cf;color:#e0dcff}\n' +
+      '.unit-float-critical{color:#ffffff;font-size:28px;letter-spacing:.8px;\n' +
+      '  text-shadow:0 1px 2px #3b2500,0 2px 4px #000,0 0 12px #d68100}\n' +
+      '@media(max-width:700px){\n' +
+      '  .unit-hud-vital-row{min-height:17px;font-size:10px}\n' +
+      '  .unit-hud-orb{flex-basis:16px;width:16px;height:16px}\n' +
+      '  .unit-hud-mana-row{font-size:10px}\n' +
+      '  .unit-hud-status{flex-basis:14px;width:14px;height:14px;font-size:11px}\n' +
+      '  .unit-float-critical,.unit-float-physical-critical,.unit-float-magic-critical,.unit-float-heal-critical{font-size:25px}\n' +
+      '}\n' +
+      '\n' +
+      '/* Resolved tactical outcomes and DOT ticks share the transient float owner. */\n' +
+      '.unit-float-miss{color:#e9eef5;font-size:19px}\n' +
+      '.unit-float-dodge{color:#9de3f1;font-size:19px}\n' +
+      '.unit-float-block{color:#85d9ff;font-size:19px}\n' +
+      '.unit-float-parry{color:#ffd66b;font-size:19px}\n' +
+      '.unit-float-graze{color:#ffc99b;font-size:17px}\n' +
+      '.unit-float-dot{color:#ff777e;font-size:17px}\n' +
+      '.engagement-threat{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin:5px 0 9px;\n' +
+      '  padding:6px 9px;border-left:3px solid #e4a365;border-radius:4px;\n' +
+      '  background:rgba(26,35,52,.9);color:#f0f5ff;line-height:1.35;font-size:12px}\n' +
+      '.engagement-threat strong{font-size:13px;color:#fff5d9}\n' +
+      '.engagement-threat span{color:#fbd6a8}\n' +
+      '@media(max-width:700px){.engagement-threat{font-size:11px;padding:5px 7px}.engagement-threat strong{font-size:12px}}\n' +
+      '\n' +
+      '/* Resource color is explicit by identity. Unknown resources default to neutral, never Sanity purple. */\n' +
+      '.unit-hud-resource .unit-hud-fill{background:#8b98a7}\n' +
+      '.unit-hud-resource[data-resource="faith"] .unit-hud-fill{background:#e4b448}\n' +
+      '.unit-hud-resource[data-resource="blood"] .unit-hud-fill{background:#c32d48}\n' +
+      '/* Magda Rage follows the authoritative red declared in UnitRuntimeEngine.resourceSnapshot(). */\n' +
+      '.unit-hud-resource[data-resource="rage"] .unit-hud-fill{background:#c53838}\n' +
+      '.unit-hud-resource[data-resource="humidity"] .unit-hud-fill{background:#14b8e6}\n' +
+      "/* Forest soul is Ophi's bright leaf-green; it never inherits Sanity purple. */\n" +
+      '.unit-hud-resource[data-resource="forestSoul"] .unit-hud-fill{background:#38ad78}\n' +
+      '\n' +
+      '/* A three-charge Holy Power resource is distinct from Sanity and Faith bars. */\n' +
+      '.unit-hud-holy-orbs{display:flex;align-items:center;justify-content:center;gap:8px;padding:3px 0 2px}\n' +
+      '.unit-hud-holy-orb{width:16px;height:16px;border-radius:50%;border:2px solid #ae822e;background:#3a3430;box-shadow:inset 0 0 0 2px #29221b;flex:0 0 auto}\n' +
+      '.unit-hud-holy-orb.is-charged{background:#f4ce63;box-shadow:0 0 7px #f0c44b90,inset 0 0 4px #fff4ad}\n' +
+      '/* Livia: one shared track; blue and purple physically OVERWRITE each other.\n' +
+      ' * Canonical signed polarity: 0 = all blue, 50 = half/half, 100 = all purple.\n' +
+      ' * The original HUD supplies a live width percentage, so no duplicate meter,\n' +
+      ' * independent state, or inverted gameplay resource value is introduced.\n' +
+      ' * Purple expands from the right into blue; the marker is the actual boundary.\n' +
+      ' */\n' +
+      '.unit-hud-resource[data-resource="duality"] .unit-hud-track {\n' +
+      '  position:relative;\n' +
+      '  background:#2459df;\n' +
+      '}\n' +
+      '.unit-hud-resource[data-resource="duality"] .unit-hud-fill {\n' +
+      '  position:absolute;\n' +
+      '  top:0;\n' +
+      '  bottom:0;\n' +
+      '  right:0;\n' +
+      '  left:auto;\n' +
+      '  height:100%;\n' +
+      '  background:#8429c8;\n' +
+      '  box-shadow:none;\n' +
+      '}\n' +
+      '.unit-hud-resource[data-resource="duality"] .unit-hud-fill::before {\n' +
+      '  content:"";\n' +
+      '  position:absolute;\n' +
+      '  left:0;\n' +
+      '  top:0;\n' +
+      '  bottom:0;\n' +
+      '  width:3px;\n' +
+      '  background:#f2faff;\n' +
+      '  box-shadow:0 0 5px 1px rgba(210,233,255,.6'... 29 more characters
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    .unit-hud-layer{
+      position:absolute;
+      inset:0;
+      z-index:64;
+      overflow:hidden;
+      pointer-events:none;
+    }
+    
+    .unit-hud{
+      position:absolute;
+      left:0;
+      top:0;
+      width:156px;
+      padding:6px 7px 7px;
+      border:1px solid rgba(218,226,236,.72);
+      border-radius:4px;
+      background:rgba(5,10,16,.88);
+      box-shadow:0 4px 12px rgba(0,0,0,.52);
+      color:#fff;
+      transform-origin:50% 100%;
+      will-change:transform;
+      pointer-events:none;
+    }
+    
+    .unit-hud[data-team="PLAYER"]{border-color:rgba(101,177,255,.82)}
+    .unit-hud[data-team="ENEMY"]{border-color:rgba(255,103,116,.82)}
+    .unit-hud[data-team="NEUTRAL"]{border-color:rgba(224,194,105,.82)}
+    .unit-hud.finished{opacity:.72}
+    
+    .unit-hud-row{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:8px;
+      min-width:0;
+      font-size:11px;
+      line-height:1.15;
+      white-space:nowrap;
+    }
+    
+    .unit-hud-name{
+      overflow:hidden;
+      text-overflow:ellipsis;
+      font-weight:800;
+    }
+    
+    .unit-hud-hp{
+      flex:0 0 auto;
+      font-weight:800;
+    }
+    
+    .unit-hud-track{
+      height:8px;
+      margin-top:5px;
+      overflow:hidden;
+      border:1px solid rgba(255,255,255,.68);
+      background:rgba(24,28,34,.98);
+    }
+    
+    .unit-hud-fill{
+      display:block;
+      width:100%;
+      height:100%;
+      background:#55b46c;
+    }
+    
+    .unit-hud-fill.warn{background:#d9a441}
+    .unit-hud-fill.danger{background:#d95b5b}
+    
+    @media(max-width:700px){
+      .unit-hud{
+        width:136px;
+        padding:5px 6px 6px;
+      }
+      .unit-hud-row{font-size:10px}
+      .unit-hud-track{height:7px}
+    }
+    
+    .unit-hud-mana-row{
+      margin-top:4px;
+      display:flex;
+      justify-content:flex-end;
+      font-size:10px;
+      line-height:1;
+      font-weight:800;
+      white-space:nowrap;
+    }
+    .unit-hud-mana-track{height:6px;margin-top:3px}
+    .unit-hud-mana-fill{background:#4f86df}
+    @media(max-width:700px){
+      .unit-hud-mana-row{font-size:9px}
+      .unit-hud-mana-track{height:5px}
+    }
+    
+    /* Portraits are live square crops of registered full-character paintings. */
+    .unit-hud:not([hidden]){display:flex;align-items:flex-start;gap:7px;width:188px}
+    .unit-hud-portrait{position:relative;flex:0 0 42px;width:42px;height:42px;
+      overflow:hidden;border:1px solid rgba(216,231,255,.52);border-radius:3px;
+      background:linear-gradient(135deg,#23364a,#101822)}
+    .unit-hud-portrait-image{display:block;width:100%;height:100%;object-fit:cover;
+      object-position:center top;transform:scale(1.9);transform-origin:50% 10%}
+    .unit-hud-portrait-image[hidden],.unit-hud-portrait-fallback[hidden]{display:none}
+    .unit-hud-portrait-fallback{position:absolute;inset:0;display:grid;place-items:center;
+      font-size:20px;font-weight:800;color:#bfcfe6}
+    .unit-hud-details{flex:1;min-width:0}
+    .unit-hud-name{min-width:0}
+    /* Effect-only elements. They never persist in the health HUD. */
+    .unit-float-text{position:absolute;left:0;top:0;z-index:2;white-space:nowrap;
+      font-size:20px;font-weight:900;line-height:1;letter-spacing:.4px;
+      text-shadow:0 1px 3px #000,1px 2px 5px #000;pointer-events:none;
+      user-select:none;-webkit-user-select:none;will-change:transform,opacity}
+    .unit-float-damage,.unit-float-physical-damage{color:#f7f7fa}
+    .unit-float-magic-damage{color:#ffd35b}
+    .unit-float-physical-critical{color:#ffffff;font-size:28px;letter-spacing:.8px}
+    .unit-float-magic-critical{color:#ffe35b;font-size:28px;letter-spacing:.8px}
+    .unit-float-heal{color:#56ed86}
+    .unit-float-heal-critical{color:#56ed86;font-size:28px;letter-spacing:.8px}
+    .unit-float-status{color:#ffca78;font-size:15px}
+    @media(max-width:700px){
+     .unit-hud:not([hidden]){width:165px;gap:6px}
+     .unit-hud-portrait{flex-basis:36px;width:36px;height:36px}
+     .unit-float-text{font-size:18px}
+     .unit-float-status{font-size:14px}
+    }
+    
+    /* Show the existing hero-card HP/MP orbs, not a second set of drawn icons.
+       The hero frame's orb centres are at x=13.50%, y=88.92% (HP) and
+       x=86.09%, y=88.61% (MP); see css/hero-card.css. */
+    .unit-hud-vital-row{display:flex;align-items:center;gap:4px;min-height:19px;
+      font-size:11px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .unit-hud-orb{display:inline-block;flex:0 0 18px;width:18px;height:18px;
+      background-image:url('../assets/images/cards/heroes/hero-frame.png');
+      background-repeat:no-repeat;background-size:625% 937.5%}
+    .unit-hud-orb-hp{background-position:6.55% 93.60%}
+    .unit-hud-orb-mp{background-position:93.0% 93.32%}
+    .unit-hud-mana-row{justify-content:flex-start;margin-top:3px;font-size:11px;line-height:1.25}
+    .unit-hud-statuses{display:flex;gap:3px;flex-wrap:wrap;margin-top:5px;max-width:100%}
+    .unit-hud-statuses[hidden],.unit-hud-mana-row[hidden],.unit-hud-mana-track[hidden]{display:none}
+    .unit-hud-status{display:inline-flex;justify-content:center;align-items:center;
+      flex:0 0 15px;width:15px;height:15px;box-sizing:border-box;
+      padding:0;border:1px solid #9a6575;border-radius:3px;
+      background:rgba(41,24,36,.94);color:#e9c3d0;
+      font-family:system-ui,sans-serif;font-size:12px;font-weight:900;line-height:1;
+      white-space:nowrap;overflow:hidden;user-select:none;-webkit-user-select:none}
+    .unit-hud-status[data-status-kind="water"]{background:#173f60;border-color:#4d9fce;color:#96d9ff}
+    .unit-hud-status[data-status-kind="poison"]{background:#243b25;border-color:#6fab63;color:#c0e78c}
+    .unit-hud-status[data-status-kind="fire"]{background:#542619;border-color:#d07347;color:#ffbc7b}
+    .unit-hud-status[data-status-kind="ice"]{background:#1b465b;border-color:#79bed8;color:#cceeff}
+    .unit-hud-status[data-status-kind="stun"]{background:#453923;border-color:#d9b558;color:#ffe593}
+    .unit-hud-status[data-status-kind="silence"]{background:#382749;border-color:#ae88ce;color:#e5c6ff}
+    .unit-hud-status[data-status-kind="bleed"]{background:#531d28;border-color:#b95560;color:#ffa7a4}
+    .unit-hud-status[data-status-kind="slow"]{background:#3a3f4b;border-color:#848da2;color:#e6edf7}
+    .unit-hud-status[data-status-kind="blind"]{background:#303036;border-color:#8a8892;color:#d2cfda}
+    .unit-hud-status[data-status-kind="curse"]{background:#392a50;border-color:#9875c3;color:#dbc7ff}
+    .unit-hud-status[data-status-kind="fear"]{background:#4b3523;border-color:#b18456;color:#ffdd9a}
+    .unit-hud-status[data-status-kind="debuff"]{background:#432735;border-color:#a26583;color:#f3c3dc}
+    .unit-hud-status[data-status-kind="buff"],
+    .unit-hud-status[data-status-kind="attack"],
+    .unit-hud-status[data-status-kind="speed"]{background:#1f4939;border-color:#60ad83;color:#b9f5d6}
+    .unit-hud-status[data-status-kind="shield"],
+    .unit-hud-status[data-status-kind="defense"]{background:#233b58;border-color:#6d9cda;color:#d0e4ff}
+    .unit-hud-status[data-status-kind="regen"]{background:#1f4631;border-color:#80c18d;color:#c9ffd7}
+    .unit-hud-status[data-status-kind="stealth"]{background:#343257;border-color:#8984cf;color:#e0dcff}
+    .unit-float-critical{color:#ffffff;font-size:28px;letter-spacing:.8px;
+      text-shadow:0 1px 2px #3b2500,0 2px 4px #000,0 0 12px #d68100}
+    @media(max-width:700px){
+      .unit-hud-vital-row{min-height:17px;font-size:10px}
+      .unit-hud-orb{flex-basis:16px;width:16px;height:16px}
+      .unit-hud-mana-row{font-size:10px}
+      .unit-hud-status{flex-basis:14px;width:14px;height:14px;font-size:11px}
+      .unit-float-critical,.unit-float-physical-critical,.unit-float-magic-critical,.unit-float-heal-critical{font-size:25px}
+    }
+    
+    /* Resolved tactical outcomes and DOT ticks share the transient float owner. */
+    .unit-float-miss{color:#e9eef5;font-size:19px}
+    .unit-float-dodge{color:#9de3f1;font-size:19px}
+    .unit-float-block{color:#85d9ff;font-size:19px}
+    .unit-float-parry{color:#ffd66b;font-size:19px}
+    .unit-float-graze{color:#ffc99b;font-size:17px}
+    .unit-float-dot{color:#ff777e;font-size:17px}
+    .engagement-threat{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;margin:5px 0 9px;
+      padding:6px 9px;border-left:3px solid #e4a365;border-radius:4px;
+      background:rgba(26,35,52,.9);color:#f0f5ff;line-height:1.35;font-size:12px}
+    .engagement-threat strong{font-size:13px;color:#fff5d9}
+    .engagement-threat span{color:#fbd6a8}
+    @media(max-width:700px){.engagement-threat{font-size:11px;padding:5px 7px}.engagement-threat strong{font-size:12px}}
+    
+    /* Resource color is explicit by identity. Unknown resources default to neutral, never Sanity purple. */
+    .unit-hud-resource .unit-hud-fill{background:#8b98a7}
+    .unit-hud-resource[data-resource="faith"] .unit-hud-fill{background:#e4b448}
+    .unit-hud-resource[data-resource="blood"] .unit-hud-fill{background:#c32d48}
+    /* Magda Rage follows the authoritative red declared in UnitRuntimeEngine.resourceSnapshot(). */
+    .unit-hud-resource[data-resource="rage"] .unit-hud-fill{background:#c53838}
+    .unit-hud-resource[data-resource="humidity"] .unit-hud-fill{background:#14b8e6}
+    /* Forest soul is Ophi's bright leaf-green; it never inherits Sanity purple. */
+    .unit-hud-resource[data-resource="forestSoul"] .unit-hud-fill{background:#38ad78}
+    
+    /* A three-charge Holy Power resource is distinct from Sanity and Faith bars. */
+    .unit-hud-holy-orbs{display:flex;align-items:center;justify-content:center;gap:8px;padding:3px 0 2px}
+    .unit-hud-holy-orb{width:16px;height:16px;border-radius:50%;border:2px solid #ae822e;background:#3a3430;box-shadow:inset 0 0 0 2px #29221b;flex:0 0 auto}
+    .unit-hud-holy-orb.is-charged{background:#f4ce63;box-shadow:0 0 7px #f0c44b90,inset 0 0 4px #fff4ad}
+    /* Livia: one shared track; blue and purple physically OVERWRITE each other.
+     * Canonical signed polarity: 0 = all blue, 50 = half/half, 100 = all purple.
+     * The original HUD supplies a live width percentage, so no duplicate meter,
+     * independent state, or inverted gameplay resource value is introduced.
+     * Purple expands from the right into blue; the marker is the actual boundary.
+     */
+    .unit-hud-resource[data-resource="duality"] .unit-hud-track {
+      position:relative;
+      background:#2459df;
+    }
+    .unit-hud-resource[data-resource="duality"] .unit-hud-fill {
+      position:absolute;
+      top:0;
+      bottom:0;
+      right:0;
+      left:auto;
+      height:100%;
+      background:#8429c8;
+      box-shadow:none;
+    }
+    .unit-hud-resource[data-resource="duality"] .unit-hud-fill::before {
+      content:"";
+      position:absolute;
+      left:0;
+      top:0;
+      bottom:0;
+      width:3px;
+      background:#f2faff;
+      box-shadow:0 0 5px 1px rgba(210,233,255,.65);
+      pointer-events:none;
+    }
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/phalanx_test/cloudflare-pvp/tests/magda-leap-hud-regression.test.mjs:113:10)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: authoritative shockwave has a horizontal impulse alongside upward lift
+ok 510 - authoritative shockwave has a horizontal impulse alongside upward lift
+  ---
+  duration_ms: 5.246141
+  type: 'test'
+  ...
+# Subtest: targeted quake throws enemy outward instead of rising in place
+ok 511 - targeted quake throws enemy outward instead of rising in place
+  ---
+  duration_ms: 16.124824
+  type: 'test'
+  ...
+# Subtest: all cardinal directions throw outward and the existing weight rule shortens travel
+ok 512 - all cardinal directions throw outward and the existing weight rule shortens travel
+  ---
+  duration_ms: 10.195028
+  type: 'test'
+  ...
+# Subtest: wall collision stops outward throw and the original collision owner reports it
+ok 513 - wall collision stops outward throw and the original collision owner reports it
+  ---
+  duration_ms: 4.205341
+  type: 'test'
+  ...
+# Subtest: immune target does not get pushed or lifted
+ok 514 - immune target does not get pushed or lifted
+  ---
+  duration_ms: 2.91827
+  type: 'test'
+  ...
+# Subtest: 星隕既有水平位移基準採 2 格、水平無重量抵抗、垂直保留重量抵抗
+ok 515 - 星隕既有水平位移基準採 2 格、水平無重量抵抗、垂直保留重量抵抗
+  ---
+  duration_ms: 1.556289
+  type: 'test'
+  ...
+# Subtest: 破陣劈斬：無甲、輕甲、中甲、重甲都使用星隕的水平位移判定＋既有垂直高度
+ok 516 - 破陣劈斬：無甲、輕甲、中甲、重甲都使用星隕的水平位移判定＋既有垂直高度
+  ---
+  duration_ms: 1.255081
+  type: 'test'
+  ...
+# Subtest: 破陣劈斬：重甲也會進入擊飛佇列，同時保留原本的破甲效果
+ok 517 - 破陣劈斬：重甲也會進入擊飛佇列，同時保留原本的破甲效果
+  ---
+  duration_ms: 0.699287
+  type: 'test'
+  ...
+# Subtest: 震地擊：使用同一個星隕式抗性選項和水平位移主參數
+ok 518 - 震地擊：使用同一個星隕式抗性選項和水平位移主參數
+  ---
+  duration_ms: 0.489411
+  type: 'test'
+  ...
+# Subtest: 破陣與震地的文字解說如實告知重甲可以擊飛並破甲
+ok 519 - 破陣與震地的文字解說如實告知重甲可以擊飛並破甲
+  ---
+  duration_ms: 0.172905
+  type: 'test'
+  ...
+# Subtest: 未命中、目標已陣亡與普通攻擊不生成破陣專用的擊飛
+ok 520 - 未命中、目標已陣亡與普通攻擊不生成破陣專用的擊飛
+  ---
+  duration_ms: 0.540925
+  type: 'test'
+  ...
+# Subtest: 點擊敵人：共享 TILE 瞄準涵蓋敵格，實際落到相鄰空格並震擊該敵軍
+ok 521 - 點擊敵人：共享 TILE 瞄準涵蓋敵格，實際落到相鄰空格並震擊該敵軍
+  ---
+  duration_ms: 13.213784
+  type: 'test'
+  ...
+# Subtest: 直接點合法空地仍可震地，僅一個技能花費
+ok 522 - 直接點合法空地仍可震地，僅一個技能花費
+  ---
+  duration_ms: 18.610011
+  type: 'test'
+  ...
+# Subtest: 四面被佔滿的敵人不能成為落點瞄準；非法施放不扣憤怒
+ok 523 - 四面被佔滿的敵人不能成為落點瞄準；非法施放不扣憤怒
+  ---
+  duration_ms: 4.096372
+  type: 'test'
+  ...
+# Subtest: 已看見敵人但相鄰合法落點未被觀測時不可鎖定或扣怒
+ok 524 - 已看見敵人但相鄰合法落點未被觀測時不可鎖定或扣怒
+  ---
+  duration_ms: 2.548197
+  type: 'test'
+  ...
+# Subtest: 友軍不能被視為直接指定震地目標
+ok 525 - 友軍不能被視為直接指定震地目標
+  ---
+  duration_ms: 3.550011
+  type: 'test'
+  ...
+# Subtest: 高怒：一般技能加成最高30%，斬殺線及 Rage 其他數值不變
+ok 526 - 高怒：一般技能加成最高30%，斬殺線及 Rage 其他數值不變
+  ---
+  duration_ms: 3.646344
+  type: 'test'
+  ...
+# Subtest: magic remains MAGIC and can use the same active evade as physical attacks
+ok 527 - magic remains MAGIC and can use the same active evade as physical attacks
+  ---
+  duration_ms: 0.746801
+  type: 'test'
+  ...
+# Subtest: shared BattleResolution offers active EVADE instead of excluding MAGIC
+ok 528 - shared BattleResolution offers active EVADE instead of excluding MAGIC
+  ---
+  duration_ms: 0.474026
+  type: 'test'
+  ...
+# Subtest: canonical combat no longer forces a hit only because attack is MAGIC
+ok 529 - canonical combat no longer forces a hit only because attack is MAGIC
+  ---
+  duration_ms: 0.274589
+  type: 'test'
+  ...
+# Subtest: single player / Gemini forecast restores ordinary hit chance for magic
+ok 530 - single player / Gemini forecast restores ordinary hit chance for magic
+  ---
+  duration_ms: 0.398252
+  type: 'test'
+  ...
+# Subtest: PVP forecast also uses official hit and evade chance rather than MAGIC=100%
+ok 531 - PVP forecast also uses official hit and evade chance rather than MAGIC=100%
+  ---
+  duration_ms: 3.253327
+  type: 'test'
+  ...
+# Subtest: PVP server derives permitted EVADE from shared canonical resolution
+ok 532 - PVP server derives permitted EVADE from shared canonical resolution
+  ---
+  duration_ms: 0.189635
+  type: 'test'
+  ...
+# Subtest: PVP client displays the server-authorized EVADE and submits REACT_ATTACK
+ok 533 - PVP client displays the server-authorized EVADE and submits REACT_ATTACK
+  ---
+  duration_ms: 0.249621
+  type: 'test'
+  ...
+# Subtest: mana-well owner detection requires a living fielded Livia and is team-private
+ok 534 - mana-well owner detection requires a living fielded Livia and is team-private
+  ---
+  duration_ms: 0.809775
+  type: 'test'
+  ...
+# Subtest: stale mana wells and round markers are removed when Livia leaves the battlefield
+ok 535 - stale mana wells and round markers are removed when Livia leaves the battlefield
+  ---
+  duration_ms: 0.717895
+  type: 'test'
+  ...
+# Subtest: without Livia, round processing creates no wells and clears stale team markers
+ok 536 - without Livia, round processing creates no wells and clears stale team markers
+  ---
+  duration_ms: 0.306496
+  type: 'test'
+  ...
+# Subtest: well creation is tied to a living source and is pruned immediately after source death
+ok 537 - well creation is tied to a living source and is pruned immediately after source death
+  ---
+  duration_ms: 1.698558
+  type: 'test'
+  ...
+# Subtest: a stale well cannot restore MP to a team without its living Livia source
+ok 538 - a stale well cannot restore MP to a team without its living Livia source
+  ---
+  duration_ms: 0.37855
+  type: 'test'
+  ...
+# Subtest: ordinary resource users such as Ophi do not dereference a null trait resource key on deployment
+ok 539 - ordinary resource users such as Ophi do not dereference a null trait resource key on deployment
+  ---
+  duration_ms: 0.552632
+  type: 'test'
+  ...
+# Subtest: local and PvP flows both prune wells after their source Livia is defeated
+ok 540 - local and PvP flows both prune wells after their source Livia is defeated
+  ---
+  duration_ms: 0.448697
+  type: 'test'
+  ...
+# Subtest: SOIL: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+ok 541 - SOIL: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+  ---
+  duration_ms: 52.91621
+  type: 'test'
+  ...
+# Subtest: ROCK: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+ok 542 - ROCK: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+  ---
+  duration_ms: 37.850873
+  type: 'test'
+  ...
+# Subtest: SNOW: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+ok 543 - SNOW: real mass-flow path, canonical changes, common presentation and bounded transient geometry
+  ---
+  duration_ms: 22.748972
+  type: 'test'
+  ...
+# Subtest: authoritative contact creates an immediate local splash and no duplicate contact pulse
+ok 544 - authoritative contact creates an immediate local splash and no duplicate contact pulse
+  ---
+  duration_ms: 18.872276
+  type: 'test'
+  ...
+# Subtest: warning draws one temporary crack and does not change terrain
+ok 545 - warning draws one temporary crack and does not change terrain
+  ---
+  duration_ms: 11.911073
+  type: 'test'
+  ...
+# Subtest: PVP only transmits fully visible terrain paths, with no actor or hidden identities
+ok 546 - PVP only transmits fully visible terrain paths, with no actor or hidden identities
+  ---
+  duration_ms: 27.927021
+  type: 'test'
+  ...
+# Subtest: PVP bridge accepts environmental actorless event and deduplicates revision
+ok 547 - PVP bridge accepts environmental actorless event and deduplicates revision
+  ---
+  duration_ms: 0.809074
+  type: 'test'
+  ...
+# Subtest: the PVP client preserves actorless environmental events and the per-frame effect never rebuilds global terrain
+ok 548 - the PVP client preserves actorless environmental events and the per-frame effect never rebuilds global terrain
+  ---
+  duration_ms: 2.89149
+  type: 'test'
+  ...
+# Subtest: rocks preserve ordinary mountain access from both bases across 200 deterministic maps
+ok 549 - rocks preserve ordinary mountain access from both bases across 200 deterministic maps
+  ---
+  duration_ms: 16866.492475
+  type: 'test'
+  ...
+# Subtest: the final validator rejects a rock on a marked ramp independently of the placement filter
+ok 550 - the final validator rejects a rock on a marked ramp independently of the placement filter
+  ---
+  duration_ms: 32.143224
+  type: 'test'
+  ...
+# Subtest: natural slope access is validated even where no artificial ramp flag exists
+ok 551 - natural slope access is validated even where no artificial ramp flag exists
+  ---
+  duration_ms: 27.229179
+  type: 'test'
+  ...
+# Subtest: cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+ok 552 - cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 17.558025
+  type: 'test'
+  ...
+# Subtest: ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+ok 553 - ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 2.291421
+  type: 'test'
+  ...
+# Subtest: nether_slash: 4 independent hit floats reference one official action and consume resources once
+ok 554 - nether_slash: 4 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 8.638898
+  type: 'test'
+  ...
+# Subtest: safiya sword dance: independent followups point to three distinct action receipts
+ok 555 - safiya sword dance: independent followups point to three distinct action receipts
+  ---
+  duration_ms: 4.880501
+  type: 'test'
+  ...
+# Subtest: MISS remains attached to the second contact, no fake damage float
+ok 556 - MISS remains attached to the second contact, no fake damage float
+  ---
+  duration_ms: 10.912583
+  type: 'test'
+  ...
+# Subtest: killing blow stops the sequence; no phantom final contacts
+ok 557 - killing blow stops the sequence; no phantom final contacts
+  ---
+  duration_ms: 2.848207
+  type: 'test'
+  ...
+# Subtest: 2-contact animation reveals each damage float in order
+ok 558 - 2-contact animation reveals each damage float in order
+  ---
+  duration_ms: 4.907451
+  type: 'test'
+  ...
+# Subtest: 3-contact animation reveals each damage float in order
+ok 559 - 3-contact animation reveals each damage float in order
+  ---
+  duration_ms: 1.630475
+  type: 'test'
+  ...
+# Subtest: 4-contact animation reveals each damage float in order
+ok 560 - 4-contact animation reveals each damage float in order
+  ---
+  duration_ms: 2.42175
+  type: 'test'
+  ...
+# Subtest: same skill on distinct actions binds each result to its exact source action
+ok 561 - same skill on distinct actions binds each result to its exact source action
+  ---
+  duration_ms: 5.719261
+  type: 'test'
+  ...
+# Subtest: natural geology permits no pool; irregular larger pools are deterministic and retain zero initial water
+ok 562 - natural geology permits no pool; irregular larger pools are deterministic and retain zero initial water
+  ---
+  duration_ms: 885.862706
+  type: 'test'
+  ...
+# Subtest: an actual outlet accepts and releases same-step inflow without creating or deleting water
+ok 563 - an actual outlet accepts and releases same-step inflow without creating or deleting water
+  ---
+  duration_ms: 17.833843
+  type: 'test'
+  ...
+# Subtest: same-step outlet projection still cannot transport water uphill across a dry high sill
+ok 564 - same-step outlet projection still cannot transport water uphill across a dry high sill
+  ---
+  duration_ms: 2.938038
+  type: 'test'
+  ...
+# Subtest: a connected carved basin accepts flow at more than one physically open river mouth
+ok 565 - a connected carved basin accepts flow at more than one physically open river mouth
+  ---
+  duration_ms: 7.429954
+  type: 'test'
+  ...
+# Subtest: initial source history records measured supply, physical drains, local convergence and bounded work
+ok 566 - initial source history records measured supply, physical drains, local convergence and bounded work
+  ---
+  duration_ms: 5203.50294
+  type: 'test'
+  ...
+# Subtest: humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+ok 567 - humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+  ---
+  duration_ms: 1.585701
+  type: 'test'
+  ...
+# Subtest: queen: exact agreed new skills + 100 blue resource shape
+ok 568 - queen: exact agreed new skills + 100 blue resource shape
+  ---
+  duration_ms: 1578.147918
+  type: 'test'
+  ...
+# Subtest: real magic HP loss only spends 10% humidity with 15 maximum
+ok 569 - real magic HP loss only spends 10% humidity with 15 maximum
+  ---
+  duration_ms: 744.48295
+  type: 'test'
+  ...
+# Subtest: rain + deep water recovery accumulates once when invoked, capped at 100
+ok 570 - rain + deep water recovery accumulates once when invoked, capped at 100
+  ---
+  duration_ms: 933.954931
+  type: 'test'
+  ...
+# Subtest: diving hides against surface enemy lock and permits underwater observer
+ok 571 - diving hides against surface enemy lock and permits underwater observer
+  ---
+  duration_ms: 605.41768
+  type: 'test'
+  ...
+# Subtest: submerge is not instant drowning HP damage; water tick applies drowning
+ok 572 - submerge is not instant drowning HP damage; water tick applies drowning
+  ---
+  duration_ms: 681.500267
+  type: 'test'
+  ...
+# Subtest: tsunami front follows actual map & filters non-passable/high terrain
+ok 573 - tsunami front follows actual map & filters non-passable/high terrain
+  ---
+  duration_ms: 0.880978
+  type: 'test'
+  ...
+# Subtest: only enemy is eligible for queen-authored vortex metadata
+ok 574 - only enemy is eligible for queen-authored vortex metadata
+  ---
+  duration_ms: 553.888865
+  type: 'test'
+  ...
+# Subtest: PVP official map command casts queen vortex only on enemies
+ok 575 - PVP official map command casts queen vortex only on enemies
+  ---
+  duration_ms: 636.258805
+  type: 'test'
+  ...
+# Subtest: PVP official directional tsunami creates ally shield and real hydrology change
+ok 576 - PVP official directional tsunami creates ally shield and real hydrology change
+  ---
+  duration_ms: 487.028358
+  type: 'test'
+  ...
+# Subtest: PVP official effect command makes adjacent drowning only after submerge
+ok 577 - PVP official effect command makes adjacent drowning only after submerge
+  ---
+  duration_ms: 843.731745
+  type: 'test'
+  ...
+# Subtest: vortex trapped unit has no active reachable tiles until released
+ok 578 - vortex trapped unit has no active reachable tiles until released
+  ---
+  duration_ms: 626.205773
+  type: 'test'
+  ...
+# Subtest: shoreline drag pulls adjacent land enemy into actual deep water before submerging
+ok 579 - shoreline drag pulls adjacent land enemy into actual deep water before submerging
+  ---
+  duration_ms: 544.85987
+  type: 'test'
+  ...
+# Subtest: tsunami authored once as a lightweight forward-curled wave mesh, separate from water meshes
+ok 580 - tsunami authored once as a lightweight forward-curled wave mesh, separate from water meshes
+  ---
+  duration_ms: 1.77028
+  type: 'test'
+  ...
+# Subtest: timed tsunami wave body is presented without touching hydrology and can be disabled
+ok 581 - timed tsunami wave body is presented without touching hydrology and can be disabled
+  ---
+  duration_ms: 3.421271
+  type: 'test'
+  ...
+# Ophi 3 independent attacks and backstep: all assertions passed
+# Subtest: tests/ophi-attacks.test.mjs
+ok 79 - tests/ophi-attacks.test.mjs
+  ---
+  duration_ms: 256.19422
+  type: 'test'
+  ...
+# Ophi entangle soul priority, MP fallback and independent resource payment passed
+# Subtest: tests/ophi-entangle-resource.test.mjs
+ok 80 - tests/ophi-entangle-resource.test.mjs
+  ---
+  duration_ms: 126.423837
+  type: 'test'
+  ...
+# Ophi forest soul + hero skills: all assertions passed
+# Subtest: tests/ophi-forest-soul.test.mjs
+ok 81 - tests/ophi-forest-soul.test.mjs
+  ---
+  duration_ms: 192.970688
+  type: 'test'
+  ...
+# Ophi heal soul preferred and MP fallback: all assertions passed
+# Subtest: tests/ophi-healing-resource.test.mjs
+ok 82 - tests/ophi-healing-resource.test.mjs
+  ---
+  duration_ms: 218.585133
+  type: 'test'
+  ...
+# POOL 41 PROFILE_BYTES 29714
+# Subtest: official pool yields valid mixed-faction 20-card decks with affordable opening cards
+ok 586 - official pool yields valid mixed-faction 20-card decks with affordable opening cards
+  ---
+  duration_ms: 63.619021
+  type: 'test'
+  ...
+# Subtest: compact Gemini profiles retain all legal card and actual skill IDs without player descriptions
+ok 587 - compact Gemini profiles retain all legal card and actual skill IDs without player descriptions
+  ---
+  duration_ms: 25.112765
+  type: 'test'
+  ...
+# Subtest: obstacle detour picks a legal current-turn prefix without changing facing
+ok 588 - obstacle detour picks a legal current-turn prefix without changing facing
+  ---
+  duration_ms: 17.454949
+  type: 'test'
+  ...
+# Subtest: held midpoint does not keep the last assault unit from approaching Core
+ok 589 - held midpoint does not keep the last assault unit from approaching Core
+  ---
+  duration_ms: 38.17025
+  type: 'test'
+  ...
+# Subtest: autonomous AI chooses a legal ally heal and completes the turn
+ok 590 - autonomous AI chooses a legal ally heal and completes the turn
+  ---
+  duration_ms: 11.37517
+  type: 'test'
+  ...
+# Subtest: failed Gemini team plan falls back locally without per-unit requests
+ok 591 - failed Gemini team plan falls back locally without per-unit requests
+  ---
+  duration_ms: 10.498351
+  type: 'test'
+  ...
+# Subtest: wind upload uses geometry direct API with unchanged bounds
+ok 592 - wind upload uses geometry direct API with unchanged bounds
+  ---
+  duration_ms: 1.047569
+  type: 'test'
+  ...
+# Subtest: autonomous effect commit uses real bishop healing, mana cost and action flags
+ok 593 - autonomous effect commit uses real bishop healing, mana cost and action flags
+  ---
+  duration_ms: 51.552224
+  type: 'test'
+  ...
+# Subtest: source endpoint smoke: team sees enemy, selected actor cannot lock, same snapshot removes mesh and inspection until smoke clears
+ok 594 - source endpoint smoke: team sees enemy, selected actor cannot lock, same snapshot removes mesh and inspection until smoke clears
+  ---
+  duration_ms: 2116.016235
+  type: 'test'
+  ...
+# Subtest: legal indirect/approach plans and adjacency are not hidden; unrelated out-of-range and terrain restrictions stay independent
+ok 595 - legal indirect/approach plans and adjacency are not hidden; unrelated out-of-range and terrain restrictions stay independent
+  ---
+  duration_ms: 1433.388701
+  type: 'test'
+  ...
+# Subtest: steam and an intervening smoke cell use the same existing optical rule; sensed contacts remain visible
+ok 596 - steam and an intervening smoke cell use the same existing optical rule; sensed contacts remain visible
+  ---
+  duration_ms: 714.310816
+  type: 'test'
+  ...
+# Subtest: Worker exports only already observed optical aim IDs and retains legal environment contacts, seat 0
+ok 597 - Worker exports only already observed optical aim IDs and retains legal environment contacts, seat 0
+  ---
+  duration_ms: 1216.787192
+  type: 'test'
+  ...
+# Subtest: Worker exports only already observed optical aim IDs and retains legal environment contacts, seat 1
+ok 598 - Worker exports only already observed optical aim IDs and retains legal environment contacts, seat 1
+  ---
+  duration_ms: 748.787759
+  type: 'test'
+  ...
+# Subtest: native interaction roster change uses the same full snapshot publication; unchanged roster uses overlays
+ok 599 - native interaction roster change uses the same full snapshot publication; unchanged roster uses overlays
+  ---
+  duration_ms: 0.833798
+  type: 'test'
+  ...
+# Subtest: PvP native UI consumes certified mask for both snapshot and click, preserving environmental targeting
+ok 600 - PvP native UI consumes certified mask for both snapshot and click, preserving environmental targeting
+  ---
+  duration_ms: 1.746886
+  type: 'test'
+  ...
+# Subtest: all four official skills route through one reusable physical impact module
+ok 601 - all four official skills route through one reusable physical impact module
+  ---
+  duration_ms: 3.328725
+  type: 'test'
+  ...
+# Subtest: quake cannot spawn in midair: it awaits the real CAST after LEAP
+ok 602 - quake cannot spawn in midair: it awaits the real CAST after LEAP
+  ---
+  duration_ms: 5.601673
+  type: 'test'
+  ...
+# Subtest: rage, cleave and execution create different render-only blade behaviors
+ok 603 - rage, cleave and execution create different render-only blade behaviors
+  ---
+  duration_ms: 2.040503
+  type: 'test'
+  ...
+# Subtest: the same presented event is idempotent and map changes clear stale effects
+ok 604 - the same presented event is idempotent and map changes clear stale effects
+  ---
+  duration_ms: 1.074751
+  type: 'test'
+  ...
+# Subtest: camera sync replacement is never undone as if it were the old quake jitter
+ok 605 - camera sync replacement is never undone as if it were the old quake jitter
+  ---
+  duration_ms: 0.825541
+  type: 'test'
+  ...
+# Subtest: front: high AGI counter retains official first strike
+ok 606 - front: high AGI counter retains official first strike
+  ---
+  duration_ms: 2.258024
+  type: 'test'
+  ...
+# Subtest: side: only positive defender AGI advantage is halved
+ok 607 - side: only positive defender AGI advantage is halved
+  ---
+  duration_ms: 0.400266
+  type: 'test'
+  ...
+# Subtest: side: faster attacking skill can overturn AGI disadvantage; front cannot
+ok 608 - side: faster attacking skill can overturn AGI disadvantage; front cannot
+  ---
+  duration_ms: 0.293855
+  type: 'test'
+  ...
+# Subtest: side: an already slower defender gets no extra penalty
+ok 609 - side: an already slower defender gets no extra penalty
+  ---
+  duration_ms: 0.280369
+  type: 'test'
+  ...
+# Subtest: back: primary attack first, but legal counter remains in queue
+ok 610 - back: primary attack first, but legal counter remains in queue
+  ---
+  duration_ms: 0.322403
+  type: 'test'
+  ...
+# Subtest: authored FIRST duel overrides ordinary back position priority
+ok 611 - authored FIRST duel overrides ordinary back position priority
+  ---
+  duration_ms: 0.251986
+  type: 'test'
+  ...
+# Subtest: guardian interception does not inherit original target flank
+ok 612 - guardian interception does not inherit original target flank
+  ---
+  duration_ms: 0.208001
+  type: 'test'
+  ...
+# Subtest: allied support action gets no side counter penalty
+ok 613 - allied support action gets no side counter penalty
+  ---
+  duration_ms: 1.286245
+  type: 'test'
+  ...
+# Subtest: autonomous choice reads the same flank penalty as official queue
+ok 614 - autonomous choice reads the same flank penalty as official queue
+  ---
+  duration_ms: 1.474094
+  type: 'test'
+  ...
+# Subtest: front default and sideways equal AGI preserve previous stable order
+ok 615 - front default and sideways equal AGI preserve previous stable order
+  ---
+  duration_ms: 0.681339
+  type: 'test'
+  ...
+# Subtest: autonomous choice retains an authored duel-first counter from behind
+ok 616 - autonomous choice retains an authored duel-first counter from behind
+  ---
+  duration_ms: 0.551493
+  type: 'test'
+  ...
+# Subtest: area attacks do not inherit rear-ambush priority
+ok 617 - area attacks do not inherit rear-ambush priority
+  ---
+  duration_ms: 0.130471
+  type: 'test'
+  ...
+# Subtest: legacy Ganfan test harness without arc/params keeps front queue and does not throw
+ok 618 - legacy Ganfan test harness without arc/params keeps front queue and does not throw
+  ---
+  duration_ms: 3.403721
+  type: 'test'
+  ...
+# Subtest: batched FOV matches uncached canonical LOS across both teams and mutations
+ok 619 - batched FOV matches uncached canonical LOS across both teams and mutations
+  ---
+  duration_ms: 1606.947267
+  type: 'test'
+  ...
+# Subtest: sticky projection flag cannot force a static shadow render; real changes still refresh
+ok 620 - sticky projection flag cannot force a static shadow render; real changes still refresh
+  ---
+  duration_ms: 0.633049
+  type: 'test'
+  ...
+# Subtest: water comparison is detached, ignores selection annotations, detects each physical dependency
+ok 621 - water comparison is detached, ignores selection annotations, detects each physical dependency
+  ---
+  duration_ms: 32.897939
+  type: 'test'
+  ...
+# Subtest: grass skips ranking only when the existing physical dependencies match
+ok 622 - grass skips ranking only when the existing physical dependencies match
+  ---
+  duration_ms: 45.468404
+  type: 'test'
+  ...
+# Subtest: directed transport reuse is identical, safe against caller mutation, invalidates on actual geometry and bypasses cliffs
+ok 623 - directed transport reuse is identical, safe against caller mutation, invalidates on actual geometry and bypasses cliffs
+  ---
+  duration_ms: 8.974996
+  type: 'test'
+  ...
+# Subtest: new shared sanctuary geometry equals canonical browser field on SMALL
+ok 624 - new shared sanctuary geometry equals canonical browser field on SMALL
+  ---
+  duration_ms: 1571.375986
+  type: 'test'
+  ...
+# Subtest: new shared sanctuary geometry equals canonical browser field on MEDIUM
+ok 625 - new shared sanctuary geometry equals canonical browser field on MEDIUM
+  ---
+  duration_ms: 1409.743764
+  type: 'test'
+  ...
+# Subtest: new shared sanctuary geometry equals canonical browser field on LARGE
+ok 626 - new shared sanctuary geometry equals canonical browser field on LARGE
+  ---
+  duration_ms: 1727.596705
+  type: 'test'
+  ...
+# Subtest: new shared sanctuary geometry equals canonical browser field on XLARGE
+ok 627 - new shared sanctuary geometry equals canonical browser field on XLARGE
+  ---
+  duration_ms: 1402.662702
+  type: 'test'
+  ...
+# Subtest: canonical field skill metadata automatically recognizes smoke and sanctuary but no unimplemented mechanic
+ok 628 - canonical field skill metadata automatically recognizes smoke and sanctuary but no unimplemented mechanic
+  ---
+  duration_ms: 3163.201217
+  type: 'test'
+  ...
+# Subtest: smoke is an official persistent terrain field: granting and removing cover at the original radius and expiry
+ok 629 - smoke is an official persistent terrain field: granting and removing cover at the original radius and expiry
+  ---
+  duration_ms: 1673.437191
+  type: 'test'
+  ...
+# Subtest: sanctuary HEALING has canonical MP-free full faith cast, heals immediately and persists wards over room restart
+ok 630 - sanctuary HEALING has canonical MP-free full faith cast, heals immediately and persists wards over room restart
+  ---
+  duration_ms: 1085.643216
+  type: 'test'
+  ...
+# Subtest: sanctuary PUNISHMENT uses canonical faith-zero MP and real holy damage with friend exclusion
+ok 631 - sanctuary PUNISHMENT uses canonical faith-zero MP and real holy damage with friend exclusion
+  ---
+  duration_ms: 637.10579
+  type: 'test'
+  ...
+# Subtest: field placement rejects forged payload, other-seat cast and no resources without affecting battle state
+ok 632 - field placement rejects forged payload, other-seat cast and no resources without affecting battle state
+  ---
+  duration_ms: 710.128322
+  type: 'test'
+  ...
+# Subtest: terrain field flood-fill blocks cliffs, walls and follows existing tactical elevation
+ok 633 - terrain field flood-fill blocks cliffs, walls and follows existing tactical elevation
+  ---
+  duration_ms: 702.025692
+  type: 'test'
+  ...
+# Subtest: empty deck uses official skip crystal rule, and empty army does not create automatic infinite rounds
+ok 634 - empty deck uses official skip crystal rule, and empty army does not create automatic infinite rounds
+  ---
+  duration_ms: 2584.3435
+  type: 'test'
+  ...
+# Subtest: auto progression waits for unresolved choice and moves only after every real actor finishes
+ok 635 - auto progression waits for unresolved choice and moves only after every real actor finishes
+  ---
+  duration_ms: 1990.907787
+  type: 'test'
+  ...
+# Subtest: both seat card availability is authoritative, and only own available ids cross the private projection
+ok 636 - both seat card availability is authoritative, and only own available ids cross the private projection
+  ---
+  duration_ms: 1124.326878
+  type: 'test'
+  ...
+# Subtest: official sea sovereign deployment captures neutral encounter and awards flood card privately for either seat
+ok 637 - official sea sovereign deployment captures neutral encounter and awards flood card privately for either seat
+  ---
+  duration_ms: 2050.088088
+  type: 'test'
+  ...
+# Subtest: same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+ok 638 - same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+  ---
+  duration_ms: 14.128809
+  type: 'test'
+  ...
+# Subtest: fast original attacker makes slower swordsman choose official sword parry without new block math
+ok 639 - fast original attacker makes slower swordsman choose official sword parry without new block math
+  ---
+  duration_ms: 6.237818
+  type: 'test'
+  ...
+# Subtest: original archer at melee distance has no usable bow counter or defense and chooses official active evade
+ok 640 - original archer at melee distance has no usable bow counter or defense and chooses official active evade
+  ---
+  duration_ms: 4.891242
+  type: 'test'
+  ...
+# Subtest: an empty mana pool cannot create a counter even though the unit owns a weapon
+ok 641 - an empty mana pool cannot create a counter even though the unit owns a weapon
+  ---
+  duration_ms: 5.949026
+  type: 'test'
+  ...
+# Subtest: an injected hallucination with fake HP cannot counter, guard or spend its template mana
+ok 642 - an injected hallucination with fake HP cannot counter, guard or spend its template mana
+  ---
+  duration_ms: 3.672939
+  type: 'test'
+  ...
+# Subtest: missing official dependencies reject rather than choose a fake client reaction
+ok 643 - missing official dependencies reject rather than choose a fake client reaction
+  ---
+  duration_ms: 0.596391
+  type: 'test'
+  ...
+# Subtest: official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+ok 644 - official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+  ---
+  duration_ms: 5.204018
+  type: 'test'
+  ...
+# Subtest: official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+ok 645 - official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+  ---
+  duration_ms: 12.542942
+  type: 'test'
+  ...
+# Subtest: official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+ok 646 - official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+  ---
+  duration_ms: 5.618648
+  type: 'test'
+  ...
+# Subtest: official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+ok 647 - official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+  ---
+  duration_ms: 21.893037
+  type: 'test'
+  ...
+# Subtest: official BattleResolution redirects guard interception to adjacent living ally
+ok 648 - official BattleResolution redirects guard interception to adjacent living ally
+  ---
+  duration_ms: 4.164824
+  type: 'test'
+  ...
+# Subtest: one structural source models the original commands without guessed move/core/end rows
+ok 649 - one structural source models the original commands without guessed move/core/end rows
+  ---
+  duration_ms: 2.05418
+  type: 'test'
+  ...
+# Subtest: skill classification and variants are strictly original database data
+ok 650 - skill classification and variants are strictly original database data
+  ---
+  duration_ms: 1.007559
+  type: 'test'
+  ...
+# Subtest: official skill label never fabricates unspecified range or MP cost
+ok 651 - official skill label never fabricates unspecified range or MP cost
+  ---
+  duration_ms: 0.366074
+  type: 'test'
+  ...
+# Subtest: official generator and stage own size, Core HP, capture points and all tiles
+ok 652 - official generator and stage own size, Core HP, capture points and all tiles
+  ---
+  duration_ms: 228.620221
+  type: 'test'
+  ...
+# Subtest: four official presets use generator dimensions; server seed determinism
+ok 653 - four official presets use generator dimensions; server seed determinism
+  ---
+  duration_ms: 1067.593342
+  type: 'test'
+  ...
+# Subtest: invalid seeds and unsupported client-invented map sizes are rejected
+ok 654 - invalid seeds and unsupported client-invented map sizes are rejected
+  ---
+  duration_ms: 11.083544
+  type: 'test'
+  ...
+# Subtest: legacy in-flight rooms without serverMapSeed can still finish opening
+ok 655 - legacy in-flight rooms without serverMapSeed can still finish opening
+  ---
+  duration_ms: 2085.044157
+  type: 'test'
+  ...
+# Subtest: both seats receive identical map but their own private cards
+ok 656 - both seats receive identical map but their own private cards
+  ---
+  duration_ms: 1219.770716
+  type: 'test'
+  ...
