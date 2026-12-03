@@ -1,6 +1,5 @@
 import {resourceAppearance} from "./resource-profile-database.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import {visualManagerFor} from "./vfx-manager.js";
 
 const clamp01=value=>Math.max(0,Math.min(1,Number(value||0)));
 // Temporary semantic pictograms. The status owner remains EffectEngine /
@@ -185,7 +184,12 @@ export class UnitHudOverlay{
     return enabled;
   }
 
-  constructor(scene,engine,canvas,camera){
+  constructor(scene,engine,canvas,camera,visualManager){
+    // Receive the renderer-owned manager by identity. A URL-versioned ESM
+    // import has its own WeakMap, even when its source file is identical.
+    if(!visualManager || visualManager.scene!==scene || !visualManager.units)
+      throw new Error("UnitHudOverlay requires the scene-owned VfxManager.");
+    this.visualManager=visualManager;
     this.scene=scene;
     this.engine=engine;
     this.canvas=canvas;
@@ -658,7 +662,7 @@ export class UnitHudOverlay{
     const offsetX=canvasRect.left-rootRect.left;
     const offsetY=canvasRect.top-rootRect.top;
     const now=performance.now(),retained=[];
-    const visual=visualManagerFor(this.scene);
+    const visual=this.visualManager;
     if(this.healthBars?.size)this.updateHealthBarPositions(visual,transform,viewport,scaleX,scaleY,offsetX,offsetY,rootRect);
     for(const item of this.floats){
       if(item.pendingAction){
@@ -729,7 +733,7 @@ export class UnitHudOverlay{
     this.floats=retained;
   }
 
-  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,healthBarsEnabled:healthBarsEnabled(),healthBars:this.healthBars.size};}
+  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,healthBarsEnabled:healthBarsEnabled(),healthBars:this.healthBars.size,visibleHealthBars:[...this.healthBars.values()].filter(bar=>!bar.node.hidden).length,visualOwnerConnected:this.visualManager?.scene===this.scene&&!this.visualManager?.disposed};}
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
@@ -737,6 +741,6 @@ export class UnitHudOverlay{
     this.clearHealthBars();
     for(const item of this.floats)item.node.remove();
     this.releaseInspectorHud();
-    this.root.remove();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
+    this.visualManager=null;this.root.remove();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
   }
 }

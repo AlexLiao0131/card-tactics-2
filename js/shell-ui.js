@@ -1,4 +1,4 @@
-import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-foot-hp";
+import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-foot-hp-owner";
 const $=id=>document.getElementById(id);
 export class ShellUI{
   constructor(runtime,renderer){
