@@ -1,0 +1,48 @@
+{
+  "base_main": "262e1dfac4f1a53fcc5fd1e5962ea8ba21079c01",
+  "files": [
+    {
+      "path": "cloudflare-pvp/tests/blood-memory-enemy-ring.test.mjs",
+      "original_blob": "45dbc1ca4725da6ecd81580becf7530cdee134be",
+      "new_blob": "2a147e861686860711183404dc8df0ebbaf6b7ca"
+    },
+    {
+      "path": "cloudflare-pvp/tests/unit-foot-health-bar.test.mjs",
+      "original_blob": "7f294b950008a2dc849a8f26c4b486f23dec6eee",
+      "new_blob": "9b97079d7d7a2475656eb37bb9ba646cd878a724"
+    },
+    {
+      "path": "css/unit-hud.css",
+      "original_blob": "7c65d53f0ba419709e0a2267204afe4050f46af8",
+      "new_blob": "c610e62552fe0ba2830e1a36571a7949d2b4599d"
+    },
+    {
+      "path": "js/babylon-renderer.js",
+      "original_blob": "d4fca09281fd57ff7d08d07a9f372b89be1159c5",
+      "new_blob": "f8c7c2127b868861862d40e0d193edb679eff83b"
+    },
+    {
+      "path": "js/shell-ui.js",
+      "original_blob": "b64a5d4c2c6614478e6fa5ed3c9b0a3ab5dce164",
+      "new_blob": "e17b4dc213997b51a40a3abd5660434840ac9520"
+    },
+    {
+      "path": "js/unit-hud-overlay.js",
+      "original_blob": "43ff27576ddcb13898ee413657ea9179e8d1ca55",
+      "new_blob": "f3933beeb2eac86843470789a486df57d2e619ad"
+    },
+    {
+      "path": "js/unit-renderer.js",
+      "original_blob": "d39693c396c5baaf702a347d86c5472bfb07d22c",
+      "new_blob": "7270e777cab92a9168b142f70f56f288613af393"
+    }
+  ],
+  "tests": {
+    "targeted": {
+      "passed": 7,
+      "total": 7
+    },
+    "full_regression": "not run",
+    "webgl_device": "not run"
+  }
+}

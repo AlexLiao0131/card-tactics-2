@@ -1,0 +1,52 @@
+TAP version 13
+# Subtest: only clicked unit gets HP ring; enemy and neutral are inspectable; empty tile clears
+ok 1 - only clicked unit gets HP ring; enemy and neutral are inspectable; empty tile clears
+  ---
+  duration_ms: 5.045868
+  type: 'test'
+  ...
+# Subtest: health colors independent of viewer-relative team, including seat two; reuse meshes and exact ratio
+ok 2 - health colors independent of viewer-relative team, including seat two; reuse meshes and exact ratio
+  ---
+  duration_ms: 3.314864
+  type: 'test'
+  ...
+# Subtest: surface vertices follow exact sampled ground/water and animated anchor; unchanged frame avoids geometry writes
+ok 3 - surface vertices follow exact sampled ground/water and animated anchor; unchanged frame avoids geometry writes
+  ---
+  duration_ms: 1.79978
+  type: 'test'
+  ...
+# Subtest: settings disable inner bands without hiding team ring and re-enable only focused character
+ok 4 - settings disable inner bands without hiding team ring and re-enable only focused character
+  ---
+  duration_ms: 1.353323
+  type: 'test'
+  ...
+# Subtest: large footprint can be inspected from any occupied cell; dead or hidden retained entry loses marker
+ok 5 - large footprint can be inspected from any occupied cell; dead or hidden retained entry loses marker
+  ---
+  duration_ms: 3.752283
+  type: 'test'
+  ...
+# Subtest: existing preference persists and broadcasts with one settings checkbox; old overlay no longer creates bars
+ok 6 - existing preference persists and broadcasts with one settings checkbox; old overlay no longer creates bars
+  ---
+  duration_ms: 10.339045
+  type: 'test'
+  ...
+# Subtest: production wiring uses shared renderer terrain and actual tap callback; aim drag cannot focus HP
+ok 7 - production wiring uses shared renderer terrain and actual tap callback; aim drag cannot focus HP
+  ---
+  duration_ms: 2.04207
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.333218
