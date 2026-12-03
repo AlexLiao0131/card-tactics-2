@@ -509,19 +509,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         unit._shieldMoveKind=sliding?"SNOW_SLED":null;
       }
       ColinShieldMobilityEngine.syncPassenger(game.units,unit,{movement:true});
-      if(movement?.completed&&path.some(step=>step.shieldTransit)||
-         movement?.completed&&["SNOW_SLED","ICE_SLED","BOAT"].includes(unit._shieldMoveKind||unit.shieldMobilityMode)){
-        const start=TacticalEngine.tile(game.battlefield.map,initial.x,initial.y),points=[];
-        let support=null;
-        for(const step of path){
-          if(step.shieldTransit){support=step.shieldTransit.guardianId;points.push({...step.shieldTransit.via});}
-          const tile=TacticalEngine.tile(game.battlefield.map,step.x,step.y);
-          points.push({x:step.x,y:step.y,z:VerticalMobilityEngine.describe(unit,tile).renderZ});
-        }
-        const kind=support?"SHIELD_STEP":unit._shieldMoveKind==="SNOW_SLED"?"SHIELD_SNOW_SLED":unit.shieldMobilityMode==="ICE_SLED"?"SHIELD_ICE_SLED":"SHIELD_BOAT";
-        globalThis.UnitAnimationEngine?.emitMove?.(unit,{from:{...initial,z:VerticalMobilityEngine.describe(unit,start)?.renderZ??initial.z},path:points,kind,shieldSupportId:support,
-          shieldSupportFacing:support?TacticalEngine.facingToward(initial,path.find(step=>step.shieldTransit)||path.at(-1),unit.facing):null});
-      }
+      // The same shared environment traversal publishes ordinary and shield
+      // movement receipts at actual tile entry. Do not duplicate that route.
       delete unit._shieldMoveKind;
       createCanonicalAreaFields(game,engine,hooks).syncSmokeCover(unit);
       if(unit.alive && (unit.x!==initial.x||unit.y!==initial.y))engine.effect.interruptChannel(unit,'MOVE');
