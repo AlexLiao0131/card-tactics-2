@@ -1,0 +1,722 @@
+TAP version 13
+# Subtest: all eight alchemy skills route into the EXISTING shared arcane VFX handler
+ok 1 - all eight alchemy skills route into the EXISTING shared arcane VFX handler
+  ---
+  duration_ms: 1.923902
+  type: 'test'
+  ...
+# Subtest: all seven basic spells and nine possible visual affinities create actual Babylon meshes, progress and clean up
+ok 2 - all seven basic spells and nine possible visual affinities create actual Babylon meshes, progress and clean up
+  ---
+  duration_ms: 22.048549
+  type: 'test'
+  ...
+# Subtest: seven world transmutations animate only the committed target footprint
+ok 3 - seven world transmutations animate only the committed target footprint
+  ---
+  duration_ms: 1.196703
+  type: 'test'
+  ...
+# Subtest: visual events deduplicate by official sequence, reject unknown IDs and reset on rewind
+ok 4 - visual events deduplicate by official sequence, reject unknown IDs and reset on rewind
+  ---
+  duration_ms: 0.372984
+  type: 'test'
+  ...
+# Subtest: target allegiance and terrain are never inferred from fake effects
+ok 5 - target allegiance and terrain are never inferred from fake effects
+  ---
+  duration_ms: 0.295595
+  type: 'test'
+  ...
+# Subtest: original Cassandra four-skill Babylon pipeline remains functional
+ok 6 - original Cassandra four-skill Babylon pipeline remains functional
+  ---
+  duration_ms: 1.546101
+  type: 'test'
+  ...
+# Subtest: all seven basic alchemy recipes and rune-only ultimate are visually distinct
+ok 7 - all seven basic alchemy recipes and rune-only ultimate are visually distinct
+  ---
+  duration_ms: 8.28761
+  type: 'test'
+  ...
+# Subtest: flood/ice VFX follows authoritative water surface, not submerged bed
+ok 8 - flood/ice VFX follows authoritative water surface, not submerged bed
+  ---
+  duration_ms: 0.327234
+  type: 'test'
+  ...
+# Subtest: committed basic variants and authoritative terrain footprint feed only visual metadata
+ok 9 - committed basic variants and authoritative terrain footprint feed only visual metadata
+  ---
+  duration_ms: 2.089668
+  type: 'test'
+  ...
+# Subtest: ordinary magic bolt uses the shared arcane projectile and preserves simultaneous formation casters
+ok 10 - ordinary magic bolt uses the shared arcane projectile and preserves simultaneous formation casters
+  ---
+  duration_ms: 2.036635
+  type: 'test'
+  ...
+# Subtest: closes support overlay before gameplay movement/damage/resources
+ok 11 - closes support overlay before gameplay movement/damage/resources
+  ---
+  duration_ms: 4.228981
+  type: 'test'
+  ...
+# Subtest: rendered postcommit animations gate turn advance, not arbitrary time
+ok 12 - rendered postcommit animations gate turn advance, not arbitrary time
+  ---
+  duration_ms: 0.326944
+  type: 'test'
+  ...
+# Subtest: double clicking confirmation commits exactly once
+ok 13 - double clicking confirmation commits exactly once
+  ---
+  duration_ms: 0.13615
+  type: 'test'
+  ...
+# Subtest: reset cancels pending confirmation without any delayed gameplay
+ok 14 - reset cancels pending confirmation without any delayed gameplay
+  ---
+  duration_ms: 0.119324
+  type: 'test'
+  ...
+# Subtest: reset cancels a committed pending animation without advancing a stale turn
+ok 15 - reset cancels a committed pending animation without advancing a stale turn
+  ---
+  duration_ms: 0.177853
+  type: 'test'
+  ...
+# Subtest: no visual events: completion is released after one postcommit render
+ok 16 - no visual events: completion is released after one postcommit render
+  ---
+  duration_ms: 0.151083
+  type: 'test'
+  ...
+# Subtest: failed resolution is not treated as successful combat or auto-end
+ok 17 - failed resolution is not treated as successful combat or auto-end
+  ---
+  duration_ms: 0.211996
+  type: 'test'
+  ...
+# Subtest: throw during commit releases playback lock for recovery
+ok 18 - throw during commit releases playback lock for recovery
+  ---
+  duration_ms: 0.177464
+  type: 'test'
+  ...
+# Subtest: production UI delegates confirm to the frame playback gate, not immediate resolve
+ok 19 - production UI delegates confirm to the frame playback gate, not immediate resolve
+  ---
+  duration_ms: 1.542565
+  type: 'test'
+  ...
+# Subtest: PvP engagement route remains authoritative and untouched
+ok 20 - PvP engagement route remains authoritative and untouched
+  ---
+  duration_ms: 0.956623
+  type: 'test'
+  ...
+# Subtest: ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+ok 21 - ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+  ---
+  duration_ms: 10.236281
+  type: 'test'
+  ...
+# Subtest: rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+ok 22 - rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+  ---
+  duration_ms: 4.172665
+  type: 'test'
+  ...
+# Subtest: single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+ok 23 - single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+  ---
+  duration_ms: 1.164222
+  type: 'test'
+  ...
+# Subtest: mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+ok 24 - mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+  ---
+  duration_ms: 18.987144
+  type: 'test'
+  ...
+# Subtest: lethal front hit still commits and animates all participants without duplicate damage
+ok 25 - lethal front hit still commits and animates all participants without duplicate damage
+  ---
+  duration_ms: 2.402269
+  type: 'test'
+  ...
+# Subtest: a spent helper or already explicitly committed support cannot be recruited twice
+ok 26 - a spent helper or already explicitly committed support cannot be recruited twice
+  ---
+  duration_ms: 2.252669
+  type: 'test'
+  ...
+# Subtest: a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+ok 27 - a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+  ---
+  duration_ms: 0.776525
+  type: 'test'
+  ...
+# Subtest: playback waits on dynamically committed formation helpers rather than just the original engagement pair
+ok 28 - playback waits on dynamically committed formation helpers rather than just the original engagement pair
+  ---
+  duration_ms: 0.467279
+  type: 'test'
+  ...
+# Subtest: PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+ok 29 - PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+  ---
+  duration_ms: 1698.344604
+  type: 'test'
+  ...
+# Subtest: actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+ok 30 - actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+  ---
+  duration_ms: 14.437744
+  type: 'test'
+  ...
+# Subtest: formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+ok 31 - formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+  ---
+  duration_ms: 7.102666
+  type: 'test'
+  ...
+# Subtest: spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+ok 32 - spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+  ---
+  duration_ms: 1.917993
+  type: 'test'
+  ...
+# Subtest: canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+ok 33 - canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+  ---
+  duration_ms: 11.646161
+  type: 'test'
+  ...
+# Subtest: frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+ok 34 - frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+  ---
+  duration_ms: 5.466367
+  type: 'test'
+  ...
+# Subtest: two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+ok 35 - two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+  ---
+  duration_ms: 1663.103264
+  type: 'test'
+  ...
+# Subtest: actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+ok 36 - actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+  ---
+  duration_ms: 31.259655
+  type: 'test'
+  ...
+# Subtest: official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+ok 37 - official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+  ---
+  duration_ms: 1.14047
+  type: 'test'
+  ...
+# Subtest: 黑劍授權雁反，技能選單走正式裝備結構
+ok 38 - 黑劍授權雁反，技能選單走正式裝備結構
+  ---
+  duration_ms: 2.834455
+  type: 'test'
+  ...
+# Subtest: 黑劍招架共用武器防禦基準、支援戰錘攻擊
+ok 39 - 黑劍招架共用武器防禦基準、支援戰錘攻擊
+  ---
+  duration_ms: 0.315676
+  type: 'test'
+  ...
+# Subtest: 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+ok 40 - 合法近戰反擊、招架成功：主攻先打、消反擊、返斬威力提高，零第二次資源消耗
+  ---
+  duration_ms: 5.846491
+  type: 'test'
+  ...
+# Subtest: 招架失敗，正常承受近戰反擊且沒有返斬
+ok 41 - 招架失敗，正常承受近戰反擊且沒有返斬
+  ---
+  duration_ms: 0.885613
+  type: 'test'
+  ...
+# Subtest: 不選反擊只能正常打一次
+ok 42 - 不選反擊只能正常打一次
+  ---
+  duration_ms: 0.540251
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬擊對手反擊不觸發雁反
+ok 43 - 普通黑劍斬擊對手反擊不觸發雁反
+  ---
+  duration_ms: 0.669581
+  type: 'test'
+  ...
+# Subtest: 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+ok 44 - 反擊者被第一斬擊敗，不能再觸發任何招架或返斬
+  ---
+  duration_ms: 0.548084
+  type: 'test'
+  ...
+# Subtest: 遠程反擊不能被雁反招架
+ok 45 - 遠程反擊不能被雁反招架
+  ---
+  duration_ms: 0.711736
+  type: 'test'
+  ...
+# Subtest: 非相鄰的空間反擊不受雁反處理
+ok 46 - 非相鄰的空間反擊不受雁反處理
+  ---
+  duration_ms: 0.758248
+  type: 'test'
+  ...
+# Subtest: 成功招架時不會套用原反擊技能的擊退等後續效果
+ok 47 - 成功招架時不會套用原反擊技能的擊退等後續效果
+  ---
+  duration_ms: 0.962151
+  type: 'test'
+  ...
+# Subtest: 雁反不能當一般反擊技能再引出反擊連鎖
+ok 48 - 雁反不能當一般反擊技能再引出反擊連鎖
+  ---
+  duration_ms: 0.60424
+  type: 'test'
+  ...
+# Subtest: 正式 Babylon VFX 登錄技能與成功招架事件
+ok 49 - 正式 Babylon VFX 登錄技能與成功招架事件
+  ---
+  duration_ms: 0.246609
+  type: 'test'
+  ...
+# Subtest: 普通防禦沒有自動取得雁反專屬黑劍招架選項
+ok 50 - 普通防禦沒有自動取得雁反專屬黑劍招架選項
+  ---
+  duration_ms: 0.27256
+  type: 'test'
+  ...
+# Subtest: 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+ok 51 - 單機對AI施放雁反，能使用既有自主反應進行合法近戰反擊
+  ---
+  duration_ms: 2.074394
+  type: 'test'
+  ...
+# Subtest: PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+ok 52 - PvP人工接受攻擊時（未標示自主反應），不會自行產生反擊
+  ---
+  duration_ms: 0.265869
+  type: 'test'
+  ...
+# Subtest: 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+ok 53 - 雁反遇敵人成功招架首斬，能突破防守僵局再斬一次
+  ---
+  duration_ms: 0.682641
+  type: 'test'
+  ...
+# Subtest: 雁反首次落空或防禦失敗，不會無條件追擊
+ok 54 - 雁反首次落空或防禦失敗，不會無條件追擊
+  ---
+  duration_ms: 0.311881
+  type: 'test'
+  ...
+# Subtest: 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+ok 55 - 普通黑劍斬遇成功招架，不應觸發雁反專屬返斬
+  ---
+  duration_ms: 0.328616
+  type: 'test'
+  ...
+# Subtest: 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+ok 56 - 雁反防守追擊不會重複消耗技能資源，且第一斬擊敗敵人不追加
+  ---
+  duration_ms: 0.339984
+  type: 'test'
+  ...
+# Subtest: 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+ok 57 - 雁反對普通BRACE格擋仍能追加破勢返斬，不會因重複格擋失效
+  ---
+  duration_ms: 0.367296
+  type: 'test'
+  ...
+# Subtest: 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+ok 58 - 黑劍原本無視一般GUARD的特性保留，不額外繞過第二套護甲／招架判定
+  ---
+  duration_ms: 0.378883
+  type: 'test'
+  ...
+# Subtest: 雁反成功格擋追斬有正式 Babylon 事件路由
+ok 59 - 雁反成功格擋追斬有正式 Babylon 事件路由
+  ---
+  duration_ms: 0.104691
+  type: 'test'
+  ...
+# Subtest: 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+ok 60 - 莉維亞黑劍斬與幽影連斬，皆送入雙極 Babylon VFX
+  ---
+  duration_ms: 0.095728
+  type: 'test'
+  ...
+# Subtest: same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+ok 61 - same-speed swordsman chooses a resource-legal original counter and returns actual skill object
+  ---
+  duration_ms: 10.86786
+  type: 'test'
+  ...
+# Subtest: fast original attacker makes slower swordsman choose official sword parry without new block math
+ok 62 - fast original attacker makes slower swordsman choose official sword parry without new block math
+  ---
+  duration_ms: 3.334699
+  type: 'test'
+  ...
+# Subtest: original archer at melee distance has no usable bow counter or defense and chooses official active evade
+ok 63 - original archer at melee distance has no usable bow counter or defense and chooses official active evade
+  ---
+  duration_ms: 1.957603
+  type: 'test'
+  ...
+# Subtest: an empty mana pool cannot create a counter even though the unit owns a weapon
+ok 64 - an empty mana pool cannot create a counter even though the unit owns a weapon
+  ---
+  duration_ms: 3.502712
+  type: 'test'
+  ...
+# Subtest: an injected hallucination with fake HP cannot counter, guard or spend its template mana
+ok 65 - an injected hallucination with fake HP cannot counter, guard or spend its template mana
+  ---
+  duration_ms: 2.025585
+  type: 'test'
+  ...
+# Subtest: missing official dependencies reject rather than choose a fake client reaction
+ok 66 - missing official dependencies reject rather than choose a fake client reaction
+  ---
+  duration_ms: 0.380844
+  type: 'test'
+  ...
+# Subtest: official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+ok 67 - official adjacent guard-capable ally may intercept a vulnerable defender using real equipment profile
+  ---
+  duration_ms: 21.093904
+  type: 'test'
+  ...
+# Subtest: official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+ok 68 - official BattleResolution performs an autonomous counter as a distinct resource-consuming action
+  ---
+  duration_ms: 8.577566
+  type: 'test'
+  ...
+# Subtest: official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+ok 69 - official BattleResolution applies the selected equipment defense rather than a shadow damage formula
+  ---
+  duration_ms: 5.263458
+  type: 'test'
+  ...
+# Subtest: official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+ok 70 - official BattleResolution uses its own evade RNG and GRAZE/MISS/HIT result
+  ---
+  duration_ms: 3.101217
+  type: 'test'
+  ...
+# Subtest: official BattleResolution redirects guard interception to adjacent living ally
+ok 71 - official BattleResolution redirects guard interception to adjacent living ally
+  ---
+  duration_ms: 2.86424
+  type: 'test'
+  ...
+# Subtest: full canonical BattleResolution runs in Cloudflare-compatible context without DOM
+ok 72 - full canonical BattleResolution runs in Cloudflare-compatible context without DOM
+  ---
+  duration_ms: 19.560458
+  type: 'test'
+  ...
+# Subtest: injected per-battle RNG reproduces canonical hit/crit/HP outcome
+ok 73 - injected per-battle RNG reproduces canonical hit/crit/HP outcome
+  ---
+  duration_ms: 3.970043
+  type: 'test'
+  ...
+# Subtest: no Math.random needed when resolve supplies match RNG
+ok 74 - no Math.random needed when resolve supplies match RNG
+  ---
+  duration_ms: 0.546852
+  type: 'test'
+  ...
+# Subtest: unmodified official TacticalActionController executes legal physical engagement headlessly
+ok 75 - unmodified official TacticalActionController executes legal physical engagement headlessly
+  ---
+  duration_ms: 2686.810098
+  type: 'test'
+  ...
+# Subtest: per-room random stream produces the same official hit, crit, HP and state for identical matches
+ok 76 - per-room random stream produces the same official hit, crit, HP and state for identical matches
+  ---
+  duration_ms: 1983.500105
+  type: 'test'
+  ...
+# Subtest: independently seeded matches do not contaminate each other
+ok 77 - independently seeded matches do not contaminate each other
+  ---
+  duration_ms: 1738.322614
+  type: 'test'
+  ...
+# Subtest: official defender EVADE reaction is accepted by the same full BattleResolution queue
+ok 78 - official defender EVADE reaction is accepted by the same full BattleResolution queue
+  ---
+  duration_ms: 3465.484383
+  type: 'test'
+  ...
+# Subtest: attack waits for defender; incorrect seat, stale message and forged damage cannot commit
+ok 79 - attack waits for defender; incorrect seat, stale message and forged damage cannot commit
+  ---
+  duration_ms: 1766.373085
+  type: 'test'
+  ...
+# Subtest: defender evade commits official BattleResolution once, resumes attacker turn, and supports reconnect
+ok 80 - defender evade commits official BattleResolution once, resumes attacker turn, and supports reconnect
+  ---
+  duration_ms: 1160.384408
+  type: 'test'
+  ...
+# Subtest: official battle roll is deterministic per room and action sequence, not peer-supplied
+ok 81 - official battle roll is deterministic per room and action sequence, not peer-supplied
+  ---
+  duration_ms: 1226.35215
+  type: 'test'
+  ...
+# Subtest: defense and counter must be offered by the official defenders, not invented client IDs
+ok 82 - defense and counter must be offered by the official defenders, not invented client IDs
+  ---
+  duration_ms: 621.98433
+  type: 'test'
+  ...
+# Subtest: accept reaction and invalid attack requests do not alter durable combat draft
+ok 83 - accept reaction and invalid attack requests do not alter durable combat draft
+  ---
+  duration_ms: 849.022258
+  type: 'test'
+  ...
+# Subtest: private projected defender choice lists official parry while attacking seat gets no response controls
+ok 84 - private projected defender choice lists official parry while attacking seat gets no response controls
+  ---
+  duration_ms: 513.551587
+  type: 'test'
+  ...
+# Subtest: guard ally reaction uses official guard candidate and interception without authorizing client damage
+ok 85 - guard ally reaction uses official guard candidate and interception without authorizing client damage
+  ---
+  duration_ms: 795.028261
+  type: 'test'
+  ...
+# Subtest: seat tactical view hides distant stealthed opponent using official visibility engine
+ok 86 - seat tactical view hides distant stealthed opponent using official visibility engine
+  ---
+  duration_ms: 667.818831
+  type: 'test'
+  ...
+# Subtest: all new direct-target capabilities come only from canonical skill database shape
+ok 87 - all new direct-target capabilities come only from canonical skill database shape
+  ---
+  duration_ms: 1.42574
+  type: 'test'
+  ...
+# Subtest: rending attack projects as an executable option and applies canonical bleeding through two seats
+ok 88 - rending attack projects as an executable option and applies canonical bleeding through two seats
+  ---
+  duration_ms: 1421.75789
+  type: 'test'
+  ...
+# Subtest: two-seat hammer strike resolves original post-engagement displacement without a separate PVP push formula
+ok 89 - two-seat hammer strike resolves original post-engagement displacement without a separate PVP push formula
+  ---
+  duration_ms: 1118.890062
+  type: 'test'
+  ...
+# Subtest: PvP card type is classified by EXACT original CardPhaseController
+ok 90 - PvP card type is classified by EXACT original CardPhaseController
+  ---
+  duration_ms: 1.682417
+  type: 'test'
+  ...
+# Subtest: original item menu and online item menu share the same authored two-level model
+ok 91 - original item menu and online item menu share the same authored two-level model
+  ---
+  duration_ms: 1.889109
+  type: 'test'
+  ...
+# Subtest: original and online reactions use the ONE engagement DOM presenter
+ok 92 - original and online reactions use the ONE engagement DOM presenter
+  ---
+  duration_ms: 1.155242
+  type: 'test'
+  ...
+# Subtest: the original battle log presents server-authorized entries, not an always-empty list
+ok 93 - the original battle log presents server-authorized entries, not an always-empty list
+  ---
+  duration_ms: 0.549018
+  type: 'test'
+  ...
+# Subtest: same round coordinator preserves environment-before-DOT, stage and card order
+ok 94 - same round coordinator preserves environment-before-DOT, stage and card order
+  ---
+  duration_ms: 1.10728
+  type: 'test'
+  ...
+# Subtest: round start immediately stops on a canonical victory condition
+ok 95 - round start immediately stops on a canonical victory condition
+  ---
+  duration_ms: 0.239532
+  type: 'test'
+  ...
+# Subtest: server battle log never publishes an unfiltered global event stream
+ok 96 - server battle log never publishes an unfiltered global event stream
+  ---
+  duration_ms: 0.579625
+  type: 'test'
+  ...
+# Subtest: four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+ok 97 - four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+  ---
+  duration_ms: 3.969597
+  type: 'test'
+  ...
+# Subtest: all four units can occupy dry and water, swim safely and pay ordinary water cost
+ok 98 - all four units can occupy dry and water, swim safely and pay ordinary water cost
+  ---
+  duration_ms: 52.38071
+  type: 'test'
+  ...
+# Subtest: fishman can dive and surface and has two legal trident attacks
+ok 99 - fishman can dive and surface and has two legal trident attacks
+  ---
+  duration_ms: 2.097574
+  type: 'test'
+  ...
+# Subtest: crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+ok 100 - crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+  ---
+  duration_ms: 2.542475
+  type: 'test'
+  ...
+# Subtest: new skills use native server capability contract and reusable VFX recipes
+ok 101 - new skills use native server capability contract and reusable VFX recipes
+  ---
+  duration_ms: 0.708669
+  type: 'test'
+  ...
+# Subtest: PVP sea tide mage creates real water and damage and consumes action/MP
+ok 102 - PVP sea tide mage creates real water and damage and consumes action/MP
+  ---
+  duration_ms: 1994.008494
+  type: 'test'
+  ...
+# Subtest: PVP siren song commits immediate real friendly and enemy effects, MP and turn
+ok 103 - PVP siren song commits immediate real friendly and enemy effects, MP and turn
+  ---
+  duration_ms: 960.771412
+  type: 'test'
+  ...
+# Subtest: PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+ok 104 - PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+  ---
+  duration_ms: 527.455805
+  type: 'test'
+  ...
+# Subtest: PVP tide whirlpool is a real canonical water effect
+ok 105 - PVP tide whirlpool is a real canonical water effect
+  ---
+  duration_ms: 546.001365
+  type: 'test'
+  ...
+# Subtest: PVP new spearman deploys from real hand and spends three crystals
+ok 106 - PVP new spearman deploys from real hand and spends three crystals
+  ---
+  duration_ms: 656.481577
+  type: 'test'
+  ...
+# Subtest: amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+ok 107 - amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+  ---
+  duration_ms: 0.534728
+  type: 'test'
+  ...
+# PASS 48 character entries including four sea units + 37 independent baselines exactly preserved
+# PASS no manually authored HP/ATK/MATK/DEF/MDEF source values remain
+# PASS six-attribute source is deterministic, pure, monotonic, finite for every role
+# PASS new character needs only archetype + sixdims + MOVE, no base-combat authoring
+# PASS unknown archetype fails fast instead of silently guessed role
+# PASS MP, AGI HIT/EVA ratings, LUK CRIT and action speed retain official formulas
+# PASS sixdim Buff is real combat delta, does not scale existing custom role bonus twice
+# PASS flat combat Buff once, derived + flat additive order retained
+# PASS VIT loss clamps current HP; expiration does not heal
+# PASS original Druid permanent Barkskin DEF +20% survives attribute refresh
+# PASS Seraphina 5V awakening changes combat with canonical slope and restores baseline exactly
+# PASS Druid all 4 forms keep exact movement + status adjustment without stacking
+# PASS Magda rage character remains mana disabled with unchanged base stats
+# PASS battle resolution expected damage/hit equality for baseline source values across all pairings
+# PASS PvP factory/singleplayer return exact same resulting derived combat
+# PASSED 15 cases; 37 baseline rows; 1369 pairwise damage checks
+# Subtest: tests/sixdim-derived-combat.test.mjs
+ok 13 - tests/sixdim-derived-combat.test.mjs
+  ---
+  duration_ms: 139.770268
+  type: 'test'
+  ...
+# Subtest: fire-enchanted sword follows interpolated weapon position instead of committed destination
+ok 109 - fire-enchanted sword follows interpolated weapon position instead of committed destination
+  ---
+  duration_ms: 2.755045
+  type: 'test'
+  ...
+# Subtest: thunder bow uses real bow pivot, including arm pose and rotation
+ok 110 - thunder bow uses real bow pivot, including arm pose and rotation
+  ---
+  duration_ms: 1.601665
+  type: 'test'
+  ...
+# Subtest: billboard fallback follows animated figure root rather than final snapshot tile
+ok 111 - billboard fallback follows animated figure root rather than final snapshot tile
+  ---
+  duration_ms: 0.23866
+  type: 'test'
+  ...
+# Subtest: no visible rendered unit cannot display enchant at destination
+ok 112 - no visible rendered unit cannot display enchant at destination
+  ---
+  duration_ms: 0.323008
+  type: 'test'
+  ...
+# Subtest: dispel removes live aura and prevents ghost after movement
+ok 113 - dispel removes live aura and prevents ghost after movement
+  ---
+  duration_ms: 0.313322
+  type: 'test'
+  ...
+# Subtest: existing authoritative event routing does not duplicate enchant skill effect
+ok 114 - existing authoritative event routing does not duplicate enchant skill effect
+  ---
+  duration_ms: 0.822501
+  type: 'test'
+  ...
+# Subtest: sword and bow enchantments on one actor bind independently to their corresponding hands
+ok 115 - sword and bow enchantments on one actor bind independently to their corresponding hands
+  ---
+  duration_ms: 0.336407
+  type: 'test'
+  ...
+# Subtest: a fresh game-state sync during an in-progress walk cannot snap the enchant to destination
+ok 116 - a fresh game-state sync during an in-progress walk cannot snap the enchant to destination
+  ---
+  duration_ms: 0.239001
+  type: 'test'
+  ...
+1..116
+# tests 116
+# suites 0
+# pass 116
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 10851.347271

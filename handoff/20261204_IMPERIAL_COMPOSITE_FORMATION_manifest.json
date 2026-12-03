@@ -1,0 +1,108 @@
+{
+  "base_commit": "614752e283740a36b4c594db8bda8654b62c7524",
+  "tests": {
+    "passed": 116,
+    "failed": 0,
+    "scope": "14 related test files; not entire suite"
+  },
+  "files": [
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-engagement.mjs",
+      "old_git_blob": "a16098bd71b154420ded5d88c2dcb759d45f330d",
+      "new_git_blob": "018119468200578231febb5579bc0d640d8186c2"
+    },
+    {
+      "path": "cloudflare-pvp/tests/alchemy-babylon-vfx.test.mjs",
+      "old_git_blob": "d5e9d7d48b891ff0d82f516c8cd61e3fa9426469",
+      "new_git_blob": "4f0fc68bb081d742a80f673024782d46d5b0913f"
+    },
+    {
+      "path": "cloudflare-pvp/tests/imperial-composite-formation.test.mjs",
+      "old_git_blob": null,
+      "new_git_blob": "868638bf39f679c23f4d7842f7dd7f8d2ac1f38c"
+    },
+    {
+      "path": "js/arcane-sigil-vfx.js",
+      "old_git_blob": "80ac7e66accddf6f3082886fadcabfcdcefc3902",
+      "new_git_blob": "37bb2e987160f6150c43225e87cfbcf04956e809"
+    },
+    {
+      "path": "js/babylon-renderer.js",
+      "old_git_blob": "f8c7c2127b868861862d40e0d193edb679eff83b",
+      "new_git_blob": "d2c70e61b03aafaed66847156655922e8c76f4bc"
+    },
+    {
+      "path": "js/battle-engagement-forecast.js",
+      "old_git_blob": "f17446358badf57b8a59f7505441f24f2e55b3b0",
+      "new_git_blob": "0ad77a1763fde58becea366e34e6d0b52fb7089a"
+    },
+    {
+      "path": "js/battle-engagement-playback.js",
+      "old_git_blob": "b8db09ade664ebf789d5c7fd5854c44e51d4c33d",
+      "new_git_blob": "224b3ff5a46529f789636c979c2f34e89aa07c24"
+    },
+    {
+      "path": "js/battle-reaction-decision-engine.js",
+      "old_git_blob": "4f0e71a835f4a9b14928988835d9d702b6280d42",
+      "new_git_blob": "c023202a31059edf7e3ef2628305b7e42ca4b20a"
+    },
+    {
+      "path": "js/battle-resolution.js",
+      "old_git_blob": "d619e1884bce53e2ef3a425bb809e74f13c4c927",
+      "new_git_blob": "98b646eec3b91667a3cd988b9f9ab6b4b287279d"
+    },
+    {
+      "path": "js/battle-ui.js",
+      "old_git_blob": "317221d04a5e486a3df5526e46b18fb53d40c810",
+      "new_git_blob": "cb3be3b1079b1137bcd81033fadc5a56e5b6e2be"
+    },
+    {
+      "path": "js/character-database.js",
+      "old_git_blob": "f3f83878385de52a45e2226df0f1b434273f1e5a",
+      "new_git_blob": "c36a7087ec5514d69364de2cb5b6ecd21b1ef13a"
+    },
+    {
+      "path": "js/skill-database.js",
+      "old_git_blob": "07aeff4df9933a53a41cc00afd09ca2aee363a29",
+      "new_git_blob": "c8055735f29db705e42b5936396f69f7418de066"
+    },
+    {
+      "path": "js/tactical-action-controller.js",
+      "old_git_blob": "ed910d90e692be63e8201c09510aa5745fa885ea",
+      "new_git_blob": "fd4fdd653773050a27e85a9091d1e03a8ec9ec82"
+    },
+    {
+      "path": "js/tactical-enemy-controller.js",
+      "old_git_blob": "9aef3f6747c7dd707055aa2b89ca00c71d3cefd7",
+      "new_git_blob": "656abe8f8a69d82431a9f1f4ddf5abdca4a7a3a0"
+    },
+    {
+      "path": "js/tactical-engine.js",
+      "old_git_blob": "8a097395eac12611a5bf6cfad298e24512febe89",
+      "new_git_blob": "b37ece7db64876d7df33931db7494407db26c081"
+    },
+    {
+      "path": "js/tactical-game.js",
+      "old_git_blob": "dae7040f33df33b9a3739b717fc344c5efb80d8e",
+      "new_git_blob": "b550904036eb1e8d055a3cece110c7bee8ca30df"
+    },
+    {
+      "path": "js/vfx-database.js",
+      "old_git_blob": "0da10d2c30e67557b45a4cfd1335b9361d94255d",
+      "new_git_blob": "6d182736c9e3c33d7748abc9c6fe2110b3eb7de8"
+    },
+    {
+      "path": "js/vfx-manager.js",
+      "old_git_blob": "22f5f7f206d3d83f46de8f0a976e22a385581b8e",
+      "new_git_blob": "99633f72d295cdc07bc0e2c5abef9257077a2bb7"
+    },
+    {
+      "path": "js/visual-database.js",
+      "old_git_blob": "60e7895ff0982ed66cc32efd59fb6a29ff868330",
+      "new_git_blob": "86caec30a1c72f3957480ed89a4391d6c8a9bd7a"
+    }
+  ],
+  "rollback_remove": [
+    "cloudflare-pvp/tests/imperial-composite-formation.test.mjs"
+  ]
+}
