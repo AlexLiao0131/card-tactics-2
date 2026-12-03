@@ -4,6 +4,11 @@ const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
 const FACING_ANGLE=Object.freeze({S:0,E:Math.PI/2,N:Math.PI,W:-Math.PI/2});
 const FACING_VECTOR=Object.freeze({N:{x:0,z:-1},E:{x:1,z:0},S:{x:0,z:1},W:{x:-1,z:0}});
 const DEBUG_MIN_DURATION=Object.freeze({WALK:360,ATTACK:620,CAST:760,HURT:520,DEATH:1050});
+// Display geometry only. All HP, team, footprint and position data come from
+// the authorized snapshot and existing facing marker. No gameplay parameters.
+const GROUND_RING=Object.freeze({segments:48,lift:.045,outer:[.334,.36],hp:[.255,.31]});
+const GROUND_RING_COLORS=Object.freeze({PLAYER:[.32,.68,1],ENEMY:[.95,.12,.12],NEUTRAL:[.88,.72,.30],
+  HEALTHY:[.22,.86,.44],WARNING:[.98,.76,.20],DANGER:[.95,.22,.22],TRACK:[.075,.085,.095]});
 
 function normalizeFacing(value){
   const facing=String(value||"S").toUpperCase();
@@ -398,8 +403,13 @@ class AquaticMonsterRig{
 
 
 export class UnitRenderer{
-  constructor(scene){
+  constructor(scene,{terrain=null}={}){
     this.scene=scene;
+    // The real TerrainRenderer owns the surface resolver; do not import a
+    // second instance or approximate a new terrain height field.
+    this.markerTerrain=terrain;
+    this.markerTiles=new Map();this.markerSurfaceRevision=0;this.markerMapTiles=null;
+    this.groundHealthEnabled=true;this.groundHealthTarget=null;this.groundMarkerMapId=null;this.groundMarkerMaterials=new Map();
     this.entries=new Map();
     this.meshes=new Map();
     this.animationQueues=new Map();
@@ -492,26 +502,183 @@ export class UnitRenderer{
     return{root,meshes:[pointer]};
   }
 
-  syncEnemyRing(entry,unit){
-    // View-relative, not absolute team colour (seat 1 in PVP is ENEMY).
-    // Snapshot is already filtered by perception / visibility. No fog reveal.
-    const hostile=unit?.friendlyToViewer===false&&["PLAYER","ENEMY","P","E"].includes(unit.team)&&unit.alive!==false;
-    if(hostile&&!entry.enemyRing){
-      if(!this.enemyRingMaterial){
-        const material=this.mat("unit-enemy-identification",new BABYLON.Color3(.95,.12,.12));
-        material.disableLighting=true;material.emissiveColor=new BABYLON.Color3(.95,.12,.12);
-        material.specularColor=BABYLON.Color3.Black();
-        this.enemyRingMaterial=material;
-      }
-      const mesh=BABYLON.MeshBuilder.CreateTorus(`unit-enemy-identification-${unit.id}`,{
-        diameter:TILE_SIZE*.60,thickness:TILE_SIZE*.026,tessellation:16
-      },this.scene);
-      mesh.parent=entry.facingMarker.root;mesh.position.y=.045;
-      mesh.material=this.enemyRingMaterial;mesh.isPickable=false;
-      mesh.metadata={kind:"unit-enemy-identification",unitId:unit.id,castShadow:false};
-      entry.enemyRing=mesh;
+  groundMarkerMaterial(key){
+    const materials=this.groundMarkerMaterials??=new Map();
+    if(!materials.has(key)){
+      const color=new BABYLON.Color3(...GROUND_RING_COLORS[key]);
+      const material=this.mat(`unit-ground-marker-${key.toLowerCase()}`,color);
+      material.disableLighting=true;material.emissiveColor=color;
+      material.specularColor=BABYLON.Color3.Black();material.backFaceCulling=false;
+      materials.set(key,material);
     }
-    if(entry.enemyRing){entry.enemyRing.setEnabled(hostile);entry.enemyRing.scaling.setAll(unit?.selected?1.13:1);}
+    return materials.get(key);
+  }
+
+  createGroundBand(entry,unit,kind,radii){
+    const mesh=new BABYLON.Mesh(`unit-ground-${kind}-${unit.id}`,this.scene);
+    const segments=GROUND_RING.segments,count=(segments+1)*2;
+    const positions=new Float32Array(count*3),normals=new Float32Array(count*3),indices=[];
+    for(let i=0;i<count;i++)normals[i*3+1]=1;
+    for(let i=0;i<segments;i++){
+      const a=i*2,b=a+2;
+      indices.push(a,a+1,b,b,a+1,b+1);
+    }
+    const data=new BABYLON.VertexData();Object.assign(data,{positions,normals,indices});
+    data.applyToMesh(mesh,true);
+    mesh.parent=entry.facingMarker.root;mesh.isPickable=false;mesh.receiveShadows=false;
+    mesh.metadata={kind:`unit-ground-${kind}`,unitId:unit.id,castShadow:false};
+    mesh.setEnabled(false);
+    return{mesh,positions,radii,key:null,enabled:false};
+  }
+
+  setGroundBandEnabled(band,value){
+    if(band&&band.enabled!==value){band.enabled=value;band.mesh.setEnabled(value);}
+  }
+
+  // Sample the rendered terrain triangles at the ring vertices, including the
+  // water surface when present. The previous facing marker remains the sole
+  // animation anchor, even during a leap, displacement or teleport.
+  groundMarkerSurfaceY(x,z,fallback){
+    const resolver=this.markerTerrain?.surfaceResolver,tiles=this.markerTiles;
+    if(!resolver||!tiles)return fallback;
+    const tx=Math.round(x/TILE_SIZE),ty=Math.round(z/TILE_SIZE),tile=tiles.get(`${tx},${ty}`);
+    if(!tile)return fallback;
+    const ground=resolver.sampleRenderedHeight(tile,tiles,x/TILE_SIZE-tx,z/TILE_SIZE-ty);
+    const water=resolver.waterSurfaceOf(tile);
+    if(!Number.isFinite(ground))return fallback;
+    return Math.max(ground,Number.isFinite(water)?water:ground)*ELEVATION_HEIGHT;
+  }
+
+  syncGroundMarkerSurface(state){
+    const mapId=state?.map?.id??null;
+    if(this.groundMarkerMapId!==mapId){this.groundMarkerMapId=mapId;this.groundHealthTarget=null;}
+    const tiles=state?.map?.tiles;
+    // Snapshot map arrays are immutable for the duration of presentation.
+    // Refresh only after a new publication or actual terrain rebuild.
+    if(this.markerMapTiles===tiles)return;
+    this.markerMapTiles=tiles;
+    this.markerTiles=new Map((tiles||[]).map(t=>[`${t.x},${t.y}`,t]));
+    this.markerSurfaceRevision=(this.markerSurfaceRevision||0)+1;
+  }
+
+  updateGroundBand(band,root,scale,start,length,material){
+    if(!band)return;
+    const pose=root.position;
+    if(!pose||![pose.x,pose.y,pose.z].every(Number.isFinite)||!(length>0)){
+      this.setGroundBandEnabled(band,false);return;
+    }
+    // Counter-rotate relative to the heading arrow so the arc always empties
+    // in the same world direction. The root still owns movement and disposal.
+    band.mesh.rotation.y=-Number(root.rotation?.y||0);
+    const key=[pose.x,pose.y,pose.z,scale,start,length,this.markerSurfaceRevision||0,
+      this.markerTerrain?.surfaceResolver?.renderedSurfaceGeometryRevision||0].join('|');
+    if(band.key!==key){
+      const {positions,radii}=band,segments=GROUND_RING.segments;
+      for(let i=0;i<=segments;i++){
+        const angle=(start+length*i/segments)*Math.PI*2;
+        for(let edge=0;edge<2;edge++){
+          const radius=radii[edge]*TILE_SIZE*scale,x=Math.sin(angle)*radius,z=-Math.cos(angle)*radius;
+          const k=(i*2+edge)*3;
+          positions[k]=x;positions[k+1]=this.groundMarkerSurfaceY(pose.x+x,pose.z+z,pose.y)-pose.y+GROUND_RING.lift;
+          positions[k+2]=z;
+        }
+      }
+      band.mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,true);
+      band.key=key;
+    }
+    if(band.mesh.material!==material)band.mesh.material=material;
+    this.setGroundBandEnabled(band,true);
+  }
+
+  hideGroundMarker(entry){
+    if(!entry)return;
+    entry.groundMarkerAuthorized=false;
+    if(this.groundHealthTarget===String(entry.lastUnit?.id))this.groundHealthTarget=null;
+    for(const band of Object.values(entry.groundMarker||{}))this.setGroundBandEnabled(band,false);
+    entry.facingMarker?.meshes?.[0]?.setEnabled?.(false);
+    entry.verticalCue?.ring?.setEnabled?.(false);entry.verticalCue?.stem?.setEnabled?.(false);
+  }
+
+  syncGroundMarker(entry,unit){
+    const hp=Number(unit?.hp),max=Number(unit?.maxHp);
+    // The official visible roster supplies both HP fields. Never draw a
+    // locator for an invalid/dead or animation-only retained unit.
+    if(unit?.alive===false||!Number.isFinite(hp)||hp<=0||!Number.isFinite(max)||max<=0){this.hideGroundMarker(entry);return;}
+    entry.groundMarkerAuthorized=true;
+    const canonical=String(unit.team||'').toUpperCase();
+    entry.groundMarkerTeam=['PLAYER','P','ENEMY','E'].includes(canonical)
+      ?(typeof unit.friendlyToViewer==='boolean'?(unit.friendlyToViewer?'PLAYER':'ENEMY'):(['PLAYER','P'].includes(canonical)?'PLAYER':'ENEMY')):'NEUTRAL';
+    entry.groundMarkerRatio=clamp01(hp/max);
+    const ratio=entry.groundMarkerRatio;
+    entry.groundMarkerTone=ratio>=.75?'HEALTHY':ratio>=.35?'WARNING':'DANGER';
+    entry.groundMarkerScale=Math.max(1,Number(unit.footprint?.width)||1,Number(unit.footprint?.height)||1)*(unit.selected?1.13:1);
+    const bands=entry.groundMarker??={};
+    bands.outer??=this.createGroundBand(entry,unit,'team',GROUND_RING.outer);
+    if(this.groundHealthEnabled!==false&&this.groundHealthTarget===String(unit.id)){
+      bands.track??=this.createGroundBand(entry,unit,'track',GROUND_RING.hp);
+      bands.health??=this.createGroundBand(entry,unit,'health',GROUND_RING.hp);
+    }
+    this.refreshGroundMarker(entry);
+  }
+
+  refreshGroundMarker(entry){
+    if(!entry.groundMarkerAuthorized||!entry.groundMarker)return;
+    const bands=entry.groundMarker,root=entry.facingMarker.root,unit=entry.lastUnit;
+    // Colin's carried passenger shares the carrier's occupied position; the
+    // existing passenger marker is suppressed rather than drawing two rings.
+    const carried=!!unit?.shieldRidingOn&&!!this.entries?.get(unit.shieldRidingOn);
+    const pointer=entry.facingMarker.meshes?.[0];
+    if(carried){
+      for(const band of Object.values(bands))this.setGroundBandEnabled(band,false);
+      pointer?.setEnabled?.(false);return;
+    }
+    pointer?.setEnabled?.(true);
+    const scale=entry.groundMarkerScale,ratio=entry.groundMarkerRatio,team=this.groundMarkerMaterial(entry.groundMarkerTeam);
+    this.updateGroundBand(bands.outer,root,scale,0,1,team);
+    if(this.groundHealthEnabled!==false&&this.groundHealthTarget===String(unit?.id)){
+      bands.track??=this.createGroundBand(entry,unit,'track',GROUND_RING.hp);
+      bands.health??=this.createGroundBand(entry,unit,'health',GROUND_RING.hp);
+      this.updateGroundBand(bands.track,root,scale,ratio,1-ratio,this.groundMarkerMaterial('TRACK'));
+      this.updateGroundBand(bands.health,root,scale,0,ratio,this.groundMarkerMaterial(entry.groundMarkerTone));
+    }else{
+      this.setGroundBandEnabled(bands.track,false);this.setGroundBandEnabled(bands.health,false);
+    }
+    if(pointer&&root.position){
+      // Preserve the original directional pointer, now just outside the ring.
+      // Its Y is sampled from the same official terrain surface as the bands.
+      const distance=GROUND_RING.outer[1]*TILE_SIZE*scale+.07,angle=Number(root.rotation?.y||0),p=root.position;
+      pointer.material=team;pointer.position.z=distance;
+      const pointerKey=[p.x,p.y,p.z,angle,distance,this.markerSurfaceRevision||0,this.markerTerrain?.surfaceResolver?.renderedSurfaceGeometryRevision||0].join('|');
+      if(entry.groundPointerKey!==pointerKey){
+        pointer.position.y=this.groundMarkerSurfaceY(p.x+Math.sin(angle)*distance,p.z+Math.cos(angle)*distance,p.y)-p.y+.055;
+        entry.groundPointerKey=pointerKey;
+      }
+    }
+  }
+
+  // Only an actual battlefield tap changes the read-only HP focus. A unit
+  // may be hostile or neutral; never use the unfiltered runtime roster.
+  pickGroundHealthTarget(x,y,state){
+    const roster=state?.units||[];
+    const hit=roster.find(unit=>{
+      if(unit?.id==null||unit.alive===false||!(Number(unit.hp)>0))return false;
+      const ux=Number(unit.x),uy=Number(unit.y),w=Math.max(1,Number(unit.footprint?.width)||1),h=Math.max(1,Number(unit.footprint?.height)||1);
+      return x>=ux&&x<ux+w&&y>=uy&&y<uy+h;
+    });
+    const next=hit?String(hit.id):null;
+    if(next===this.groundHealthTarget)return;
+    this.groundHealthTarget=next;
+    for(const entry of this.entries.values())this.refreshGroundMarker(entry);
+  }
+
+  setHealthBarsEnabled(value){
+    const enabled=Boolean(value);if(this.groundHealthEnabled===enabled)return;
+    this.groundHealthEnabled=enabled;
+    for(const entry of this.entries.values()){
+      if(!entry.groundMarkerAuthorized)continue;
+      if(enabled)this.syncGroundMarker(entry,entry.lastUnit);
+      else this.refreshGroundMarker(entry);
+    }
   }
 
   createAnimationBadge(unit){
@@ -2667,7 +2834,9 @@ export class UnitRenderer{
 
   markerPositionFor(point,entry=null){
     if(entry?.kind==='AQUATIC_MONSTER')return this.positionFor(entry,point);
-    return new BABYLON.Vector3(Number(point?.x||0)*TILE_SIZE,Number(point?.renderZ??point?.z??0)*ELEVATION_HEIGHT,Number(point?.y||0)*TILE_SIZE);
+    const footprint=entry?.lastUnit?.footprint||point?.footprint||{};
+    return new BABYLON.Vector3((Number(point?.x||0)+(Math.max(1,Number(footprint.width)||1)-1)/2)*TILE_SIZE,
+      Number(point?.renderZ??point?.z??0)*ELEVATION_HEIGHT,(Number(point?.y||0)+(Math.max(1,Number(footprint.height)||1)-1)/2)*TILE_SIZE);
   }
 
   resetPose(entry,unit){
@@ -3608,6 +3777,7 @@ export class UnitRenderer{
     }
     this.syncShieldPassengers();
     this.aquaticMonsterRig?.poseGrabs(now);
+    for(const entry of this.entries.values())this.refreshGroundMarker(entry);
     this.updateFormMorphs(now);
   }
 
@@ -3631,6 +3801,7 @@ export class UnitRenderer{
   }
 
   sync(state,events=[]){
+    this.syncGroundMarkerSurface(state);
     this.aquaticMonsterRig?.restoreOffsets();
     if(!this.aquaticMonsterRig&&(state?.units||[]).some(u=>this.battleVisual(u)?.kind==='AQUATIC_MONSTER'))
       this.aquaticMonsterRig=new AquaticMonsterRig(this.scene,this);
@@ -3638,6 +3809,7 @@ export class UnitRenderer{
     // Snapshot.units is already filtered by TacticalEngine's authoritative
     // viewer visibility. Never inspect the unfiltered game-state roster here.
     const visible=new Set((state?.units||[]).map(unit=>String(unit.id)));
+    if(this.groundHealthTarget!==null&&!visible.has(this.groundHealthTarget))this.groundHealthTarget=null;
     const previouslyRendered=new Set([...this.entries.keys()].map(String));
     this.enqueueEvents(events,visible,previouslyRendered);
     // Purge pending and active animations for disappeared units, including
@@ -3681,22 +3853,21 @@ export class UnitRenderer{
       this.setVisibility(entry,actionOpacity*stealthOpacity*(entry.kind==='AQUATIC_MONSTER'?1:verticalOpacity));
       if(unit.friendlyToViewer&&unit.stealthed)
         for(const marker of entry.facingMarker?.meshes||[])marker.visibility=Math.max(.85,verticalOpacity);
-      this.updateVerticalCue(entry,unit);
-      this.syncEnemyRing(entry,unit);
-
       entry.basePosition.copyFrom(this.positionFor(entry,unit));
       entry.baseMarkerPosition.copyFrom(this.markerPositionFor(unit,entry));
       if(!this.activeAnimations.has(unit.id)){
         entry.root.position.copyFrom(entry.basePosition);
         entry.facingMarker.root.position.copyFrom(entry.baseMarkerPosition);
       }
+      this.syncGroundMarker(entry,unit);
+      this.updateVerticalCue(entry,unit);
     }
 
     for(const id of [...this.entries.keys()]){
       if(visible.has(String(id)))continue;
       // A previously visible death may still animate, but its locator must
       // disappear as soon as the authoritative snapshot removes the unit.
-      if(this.hasDeathPending(id)){this.entries.get(id)?.enemyRing?.setEnabled(false);continue;}
+      if(this.hasDeathPending(id)){this.hideGroundMarker(this.entries.get(id));continue;}
       this.disposeEntry(id);
     }
     // The gameplay transition is already committed. Draw only one bounded
@@ -3741,6 +3912,9 @@ export class UnitRenderer{
     for(const active of this.activeAnimations.values())states[active.event.state]=(states[active.event.state]||0)+1;
     return{
       units:this.entries.size,
+      groundMarkers:{healthEnabled:this.groundHealthEnabled!==false,
+        team:[...this.entries.values()].filter(e=>e.groundMarker?.outer?.enabled).length,
+        health:[...this.entries.values()].filter(e=>e.groundMarker?.health?.enabled).length},
       aquaticMonsters:this.aquaticMonsterRig?.diagnostics()||{visible:0,grabbing:0,queuedGrabs:0,meshes:0},
       activeAnimations:this.activeAnimations.size,
       queuedAnimations:[...this.animationQueues.values()].reduce((n,q)=>n+q.length,0),

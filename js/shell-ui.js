@@ -1,4 +1,4 @@
-import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-foot-hp-owner";
+import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-ground-ring";
 const $=id=>document.getElementById(id);
 export class ShellUI{
   constructor(runtime,renderer){
@@ -42,7 +42,7 @@ export class ShellUI{
     const panel=$("settingsScreen")?.querySelector(".settings-panel");
     if(!panel||$("unitHealthBarsToggle"))return;
     const label=document.createElement("label"),title=document.createElement("span"),input=document.createElement("input");
-    title.textContent="角色血條";input.id="unitHealthBarsToggle";input.type="checkbox";
+    title.textContent="角色地面血量環（點選時）";input.id="unitHealthBarsToggle";input.type="checkbox";
     input.checked=UnitHudOverlay.healthBarsEnabled();
     input.addEventListener("change",()=>UnitHudOverlay.setHealthBarsEnabled(input.checked));
     label.append(title,input);panel.insertBefore(label,panel.querySelector(".audio-diagnostics"));

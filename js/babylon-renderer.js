@@ -2,7 +2,7 @@ import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js";
 import { TerrainRenderer } from "./terrain-renderer.js";
 import { WaterRenderer } from "./water-renderer.js";
-import { UnitRenderer } from "./unit-renderer.js?rev=20261126-aquatic-owner-1";
+import { UnitRenderer } from "./unit-renderer.js?rev=20261203-ground-ring";
 import { VfxManager } from "./vfx-manager.js?rev=20261126-aquatic-owner-1";
 
 
@@ -13,7 +13,7 @@ import { VfxManager } from "./vfx-manager.js?rev=20261126-aquatic-owner-1";
 
 
 
-import { UnitHudOverlay } from "./unit-hud-overlay.js?v=20261203-foot-hp-owner";
+import { UnitHudOverlay } from "./unit-hud-overlay.js?v=20261203-ground-ring";
 import { ObjectiveRenderer } from "./objective-renderer.js";
 import { MapObjectRenderer } from "./map-object-renderer.js";
 import { EnvironmentRenderer } from "./environment-renderer.js?rev=20261118-avreshi-vfx-2";
@@ -193,11 +193,14 @@ export class BabylonRenderer{
     this.environment.water=this.water;
     this.objectives=new ObjectiveRenderer(this.scene,{environment:this.environment,terrain:this.terrain});
     this.highlights=new HighlightRenderer(this.scene,{terrain:this.terrain,environment:this.environment});
-    this.units=new UnitRenderer(this.scene);
+    this.units=new UnitRenderer(this.scene,{terrain:this.terrain});
+    this.units.setHealthBarsEnabled(UnitHudOverlay.healthBarsEnabled());
+    const releaseHealthPreference=UnitHudOverlay.subscribeHealthBars(enabled=>this.units.setHealthBarsEnabled(enabled));
+    this.scene.onDisposeObservable.addOnce(releaseHealthPreference);
     this.vfxManager=new VfxManager(this.scene,{units:this.units});
     this.unitHud=new UnitHudOverlay(this.scene,this.engine,canvas,this.camera.camera,this.vfxManager);
     this.picker=new GridPicker(this.scene,canvas);
-    this.input=new BattleInputController(canvas,{camera:this.camera,picker:this.picker,onTilePicked,getAreaAim:()=>{const state=this.lastState;if(state?.presentation?.areaAimActive!==true)return null;const pending=this.pendingAreaAim;if(pending?.state===state)return {center:pending.center,contains:(x,y)=>pending.cells.some(t=>t.x===x&&t.y===y)||(pending.center.x===x&&pending.center.y===y)};return {center:state.presentation.aimCenter,contains:(x,y)=>{const t=state.map.tiles.find(t=>t.x===x&&t.y===y);return !!(t?.aimPreview||t?.aimCenter);}};}});
+    this.input=new BattleInputController(canvas,{camera:this.camera,picker:this.picker,onTilePicked:(x,y,options)=>{if(!options?.aimOnly)this.units.pickGroundHealthTarget(x,y,this.lastState);return onTilePicked?.(x,y,options);},getAreaAim:()=>{const state=this.lastState;if(state?.presentation?.areaAimActive!==true)return null;const pending=this.pendingAreaAim;if(pending?.state===state)return {center:pending.center,contains:(x,y)=>pending.cells.some(t=>t.x===x&&t.y===y)||(pending.center.x===x&&pending.center.y===y)};return {center:state.presentation.aimCenter,contains:(x,y)=>{const t=state.map.tiles.find(t=>t.x===x&&t.y===y);return !!(t?.aimPreview||t?.aimCenter);}};}});
     this.scene.onDisposeObservable.addOnce(()=>this.input.dispose());
 
     this.performanceStats={frameMs:0,renderMs:0,syncSubsystemMs:{}};

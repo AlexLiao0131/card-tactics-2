@@ -184,6 +184,11 @@ export class UnitHudOverlay{
     return enabled;
   }
 
+  static subscribeHealthBars(listener){
+    healthBarListeners.add(listener);
+    return()=>healthBarListeners.delete(listener);
+  }
+
   constructor(scene,engine,canvas,camera,visualManager){
     // Receive the renderer-owned manager by identity. A URL-versioned ESM
     // import has its own WeakMap, even when its source file is identical.
@@ -201,12 +206,6 @@ export class UnitHudOverlay{
     this.floatMapId=null;
     this.inspectorUnitId=null;
     this.failedIcons=new Set();
-    this.healthBars=new Map();
-    this.healthBarPreferenceChanged=()=>{
-      this.syncHealthBars();
-      if(this.healthBars.size)this.updateFrame();
-    };
-
     const battleScreen=document.getElementById("battleScreen");
     if(!battleScreen)throw new Error("UnitHudOverlay requires #battleScreen.");
     this.root=createElement("div","unit-hud-layer");
@@ -215,84 +214,9 @@ export class UnitHudOverlay{
 
     // BattleUI owns the sole character-detail panel. UnitHudOverlay owns the
     // portrait, HP/MP, equipment and status contents rendered INSIDE it.
-    // The battlefield overlay also owns a compact, read-only foot HP meter.
-    // No second HUD, canvas, animation clock or unit roster is created.
-    healthBarListeners.add(this.healthBarPreferenceChanged);
+    // Ground markers now belong exclusively to the existing UnitRenderer.
+    // Keep the persistent display preference here for the existing settings UI.
     this.scene.onDisposeObservable?.addOnce?.(()=>this.dispose());
-  }
-
-  clearHealthBars(){
-    for(const bar of this.healthBars.values())bar.node.remove();
-    this.healthBars.clear();
-  }
-
-  syncHealthBars(){
-    if(!healthBarsEnabled()){this.clearHealthBars();return;}
-    // Only the authorized Presentation Snapshot roster may produce a bar.
-    // Never use live units or retained death/animation meshes to add meters.
-    const visible=new Set();
-    for(const unit of this.units){
-      const hp=Number(unit.hp),max=Number(unit.maxHp);
-      if(unit.id==null||unit.alive===false||!Number.isFinite(hp)||hp<=0||!Number.isFinite(max)||max<=0)continue;
-      const id=String(unit.id),pct=clamp01(hp/max);
-      visible.add(id);
-      let bar=this.healthBars.get(id);
-      if(!bar){
-        const node=createElement("div","unit-foot-hp"),fill=createElement("i","unit-foot-hp-fill");
-        node.hidden=true;
-        node.appendChild(fill);this.root.appendChild(node);
-        bar={node,fill,unit:null,ratio:null,tone:null,team:null,selected:null,placement:null,width:null};
-        this.healthBars.set(id,bar);
-      }
-      bar.unit=unit;
-      if(bar.ratio!==pct){bar.ratio=pct;bar.fill.style.transform=`scaleX(${pct})`;}
-      const tone=pct>=.75?"healthy":pct>=.35?"warning":"danger";
-      if(bar.tone!==tone){bar.tone=tone;bar.node.dataset.hpTone=tone;}
-      // PVP seat 1 still receives canonical P/E teams; use the published
-      // viewer relation for friendly/enemy colors, never infer from seat.
-      const canonicalTeam=unit.team==="PLAYER"||unit.team==="P"?"PLAYER":unit.team==="ENEMY"||unit.team==="E"?"ENEMY":"NEUTRAL";
-      const team=canonicalTeam==="NEUTRAL"?canonicalTeam:typeof unit.friendlyToViewer==="boolean"?(unit.friendlyToViewer?"PLAYER":"ENEMY"):canonicalTeam;
-      if(bar.team!==team){bar.team=team;bar.node.dataset.team=team;}
-      const selected=!!unit.selected;
-      if(bar.selected!==selected){bar.selected=selected;bar.node.classList.toggle("selected",selected);}
-    }
-    for(const[id,bar]of this.healthBars){if(!visible.has(id)){bar.node.remove();this.healthBars.delete(id);}}
-  }
-
-  updateHealthBarPositions(visual,transform,viewport,scaleX,scaleY,offsetX,offsetY,rootRect){
-    if(!this.healthBars.size)return;
-    const entries=visual?.units?.entries;
-    const identity=BABYLON.Matrix.Identity();
-    const right=this.camera.getDirection?.(new BABYLON.Vector3(1,0,0))||new BABYLON.Vector3(1,0,0);
-    for(const [id,bar] of this.healthBars){
-      const unit=bar.unit,entry=entries?.get(id)||entries?.get(unit.id),root=entry?.root;
-      // A visible snapshot may arrive before its visual mesh or after disposal.
-      // No destination fallback: wait for the actual renderer-owned pose.
-      if(!root||root.isDisposed?.()||root.isEnabled?.()===false){bar.node.hidden=true;continue;}
-      const pose=root.getAbsolutePosition?.()||root.position;
-      if(!pose||![pose.x,pose.y,pose.z].every(Number.isFinite)){bar.node.hidden=true;continue;}
-      // Capsules are centered on their body, unlike figure/billboard roots.
-      let footY=pose.y-(entry.kind==="CAPSULE"?Number(entry.height||0)/2:0);
-      // Keep a visible submerged character's meter readable at its surface;
-      // this does not grant sight of a submerged enemy absent from the snapshot.
-      const mode=String(unit.verticalMode||"").toUpperCase();
-      if((mode==="DIVING"||mode==="SINKING")&&unit.verticalSurfaceZ!=null&&Number.isFinite(Number(unit.verticalSurfaceZ)))
-        footY=Math.max(footY,Number(unit.verticalSurfaceZ)*ELEVATION_HEIGHT);
-      const world=new BABYLON.Vector3(pose.x,footY,pose.z);
-      const projected=BABYLON.Vector3.Project(world,identity,transform,viewport);
-      const x=offsetX+projected.x*scaleX,y=offsetY+projected.y*scaleY;
-      if(![x,y,projected.z].every(Number.isFinite)||projected.z<0||projected.z>1||x<0||x>rootRect.width||y<0||y>rootRect.height){bar.node.hidden=true;continue;}
-      // Width follows camera zoom and footprint, with readable CSS-pixel bounds.
-      // These are visual-only dimensions, not combat parameters.
-      const footprint=Math.max(1,Number(unit.footprint?.width)||1,Number(unit.footprint?.height)||1);
-      const half=TILE_SIZE*.4*footprint;
-      const edge=BABYLON.Vector3.Project(new BABYLON.Vector3(world.x+right.x*half,world.y+right.y*half,world.z+right.z*half),identity,transform,viewport);
-      const width=Math.round(Math.max(24,Math.min(64*footprint,Math.abs(edge.x-projected.x)*scaleX*2||24)));
-      const placement=`translate3d(${Math.round(x)}px,${Math.round(y+6)}px,0) translateX(-50%)`;
-      if(bar.placement!==placement){bar.placement=placement;bar.node.style.transform=placement;}
-      if(bar.width!==width){bar.width=width;bar.node.style.width=`${width}px`;}
-      if(bar.node.hidden)bar.node.hidden=false;
-    }
   }
 
   createHud(unit){
@@ -624,7 +548,6 @@ export class UnitHudOverlay{
     if(this.floatMapId!==null&&this.floatMapId!==state?.map?.id){
       for(const item of this.floats)item.node.remove();
       this.floats=[];
-      this.clearHealthBars();
     }
     this.floatMapId=state?.map?.id??null;
     this.environmentState=state?.presentation?.environment||globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
@@ -645,12 +568,12 @@ export class UnitHudOverlay{
       if(item.afterDeath||living.has(String(item.unitId)))return true;
       item.node.remove();return false;
     });
-    this.applyVisibility();this.syncHealthBars();this.updateFrame();
+    this.applyVisibility();this.updateFrame();
   }
 
   updateFrame(){
     if(!this.root.isConnected||!this.camera)return;
-    if(!this.floats.length&&!this.healthBars?.size)return;
+    if(!this.floats.length)return;
     const renderWidth=Math.max(1,this.engine.getRenderWidth());
     const renderHeight=Math.max(1,this.engine.getRenderHeight());
     const viewport=this.camera.viewport.toGlobal(renderWidth,renderHeight);
@@ -663,7 +586,6 @@ export class UnitHudOverlay{
     const offsetY=canvasRect.top-rootRect.top;
     const now=performance.now(),retained=[];
     const visual=this.visualManager;
-    if(this.healthBars?.size)this.updateHealthBarPositions(visual,transform,viewport,scaleX,scaleY,offsetX,offsetY,rootRect);
     for(const item of this.floats){
       if(item.pendingAction){
         // BattleResolution publishes all three sword-dance hit results in one
@@ -733,12 +655,10 @@ export class UnitHudOverlay{
     this.floats=retained;
   }
 
-  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,healthBarsEnabled:healthBarsEnabled(),healthBars:this.healthBars.size,visibleHealthBars:[...this.healthBars.values()].filter(bar=>!bar.node.hidden).length,visualOwnerConnected:this.visualManager?.scene===this.scene&&!this.visualManager?.disposed};}
+  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,visualOwnerConnected:this.visualManager?.scene===this.scene&&!this.visualManager?.disposed};}
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
-    healthBarListeners.delete(this.healthBarPreferenceChanged);
-    this.clearHealthBars();
     for(const item of this.floats)item.node.remove();
     this.releaseInspectorHud();
     this.visualManager=null;this.root.remove();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
