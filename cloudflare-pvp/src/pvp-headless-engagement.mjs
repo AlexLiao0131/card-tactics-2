@@ -176,7 +176,7 @@ export function pendingReactionOptions(game,seat,engine){
   const canIdentify=TacticalEngine.teamCanIdentifyUnit({map:game.battlefield.map,
     units:game.units,environmentState:game.environmentState},TEAM[seat],attacker,game.environmentState);
   const forecast=canIdentify?officialEngagementForecast({map:game.battlefield.map,attacker,defender,
-    skill:attackSkill,unitRuntime:engine.unitRuntime,resolution}):null;
+    skill:attackSkill,unitRuntime:engine.unitRuntime,resolution,environmentState:game.environmentState,units:TacticalEngine.formationRule(attacker)||TacticalEngine.formationRule(defender)?game.units.filter(u=>u.team===TEAM[seat]||TacticalEngine.teamCanIdentifyUnit({map:game.battlefield.map,stage:game.battlefield.stage,units:game.units,environmentState:game.environmentState},TEAM[seat],u,game.environmentState)):[]}):null;
   return {attackerId:attacker.id,targetId:defender.id,skillId:p.skillId,forecast,
     choices:['ACCEPT',...(prep.choices.includes('EVADE')?['EVADE']:[]),'DEFENSE','COUNTER','GUARD'],
     defenses:prep.defenseMethods.map(m=>({id:m.id,name:m.name})),
@@ -227,6 +227,8 @@ function settleCanonicalAttack(game,p,attacker,defender,skill,engine,callbacks,c
       // controller: fire-arrow blast, terrain ignition and thunder conduction.
       // Never recompute this as PvP-only elemental damage.
       if(entry.enchantment)enchantedImpact.resolveEnchantmentImpact(entry);
+      for(const h of entry.formationEnchantments||[])enchantedImpact.resolveEnchantmentImpact({...entry,...h,formationEnchantments:[]});
+      if(entry.formationCount>1)callbacks.pushLog(`方陣・集體突刺｜${entry.formationCount} 名槍兵共同進攻。`,'BATTLE',{units:[entry.actor,entry.target],combat:true});
     },
     onPostEffect:entry=>applyCanonicalPostEngagementEffect(entry,environment,callbacks),
     // Backstep is committed by the same shared BattleResolution after one
