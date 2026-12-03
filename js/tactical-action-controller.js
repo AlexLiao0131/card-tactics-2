@@ -2326,7 +2326,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       }
       const engagement=BattleResolution.resolve(
         {map,units,environmentState:state().environmentState,initiator:attacker,target:defender,skill,actions,reaction,
-          autonomousReaction:!reaction&&!!(skill.ganfan||skill.danceSequence)&&attacker.team===ctx.TEAM.PLAYER&&defender.team!==ctx.TEAM.PLAYER},
+          autonomousReaction:!reaction&&!!(skill.ganfan||skill.danceSequence||TacticalEngine.formationRule?.(defender))&&attacker.team===ctx.TEAM.PLAYER&&defender.team!==ctx.TEAM.PLAYER},
         {canUseSkill:ctx.canUseSkill,consumeSkill:ctx.consumeSkill,onDefeated:ctx.handleDefeated,
           onAction:ctx.logBattleAction,onPostEffect:ctx.logPostEffect,
           onBackstep:(unit,tile)=>ctx.enterTile(unit)}

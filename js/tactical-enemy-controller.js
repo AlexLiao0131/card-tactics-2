@@ -225,7 +225,10 @@
           if(skill.utilityAction||skill.effects||skill.relationEffects||skill.target!=="ENEMY"||ctx.targetType(skill)!=="SINGLE")continue;
           for(const target of targetsForSkill(actor,skill)){
             if(skill.approach&&(target.kind==="CORE"||!ctx.aiApproachPlan?.(actor,target,skill)))continue;
-            try{out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill)});}
+            try{
+              const plan=TacticalEngine.formationRule?.(actor)?TacticalEngine.formationStrike(ctx.map(),ctx.state().units,actor,target,skill,{facing:TacticalEngine.facingToward(actor,target,actor.facing),environmentState:ctx.state().environmentState,canUseSkill:ctx.canUseSkill}):null;
+              out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill),formationCount:plan?.contributors.length>1?plan.contributors.length:0});
+            }
             catch(error){
               const message=String(error?.message||error);
               globalThis.CardTacticsDiagnostics?.push?.("ENEMY_FORECAST_REJECTED",{round:ctx.state().round,unitId:actor.id,targetId:target.id,skillId:skill.id,message,stack:String(error?.stack||"").slice(0,1600)});
@@ -243,7 +246,7 @@
           allied.some(observer=>TacticalEngine.actorCanTrackTarget(world.map,world.units,observer,u,state,world)));
         const summary=u=>({id:u.id,name:u.character?.name||u.id,x:u.x,y:u.y,hp:u.hp,mana:u.mana,
           maxHp:u.maxHp||u.character?.combat?.hp,role:u.character?.archetype||null,
-          moved:!!u.moved,acted:!!u.acted,just_deployed:u.deployedRound===world.round,
+          moved:!!u.moved,acted:!!u.acted,facing:u.facing,formation:TacticalEngine.formationRule?.(u)?{members:TacticalEngine.formationMembers(world.map,world.units,u).length}:null,just_deployed:u.deployedRound===world.round,
           resources:globalThis.UnitRuntimeEngine?.resourceSnapshot?.(u)||{},effects:(u.effects||[]).map(e=>e.id||e.type).slice(0,6)});
         return{round:world.round,actor_id:actor?.id||null,map:{width:world.map?.width,height:world.map?.height},
           team_plan:teamPlan,
@@ -272,7 +275,7 @@
       const tacticalChoices=(actor,{afterMove=false}={})=>{
         const choices=[];
         if(ctx.canUnitCapture(actor))choices.push({kind:"CAPTURE",label:"佔領當前據點"});
-        if(ctx.aiExecuteSkill){for(const attack of rankedAttacks(actor).slice(0,98))choices.push({kind:"ATTACK",label:`${attack.skill.name}｜${attack.defender?.id||"SELF"}｜${attack.center?`${attack.center.x},${attack.center.y}`:""}｜效益 ${attack.score.toFixed(2)}`,attack});}
+        if(ctx.aiExecuteSkill){for(const attack of rankedAttacks(actor).slice(0,98))choices.push({kind:"ATTACK",label:`${attack.skill.name}${attack.formationCount>1?`・方陣 ${attack.formationCount} 人`:""}｜${attack.defender?.id||"SELF"}｜${attack.center?`${attack.center.x},${attack.center.y}`:""}｜效益 ${attack.score.toFixed(2)}`,attack});}
         else {
         const burst=ctx.skillList(actor).find(skill=>skill.bloodBurst&&ctx.canUseSkill(actor,skill));
         if(burst)choices.push({kind:"ATTACK",label:`${burst.name}｜範圍攻擊｜消耗 ${burst.manaCost||0} MP`,
@@ -296,7 +299,10 @@
           const assigned=teamPlan?.orders?.find(o=>o.unit_id===actor.id)?.objective_id;
           const plannedPoint=DeploymentEngine.points(world.stage).find(pt=>pt.id===assigned);
           const personalGoals=mission(actor)?.goals||(plannedPoint?.captureTiles?.length?plannedPoint.captureTiles:goals);
-          const candidates=[...TacticalEngine.reachable(map,world.units,actor)].map(([key,cost])=>{
+          const reach=TacticalEngine.reachable(map,world.units,actor);
+          const joined=formationDestination(actor,world,reach,personalGoals);
+          if(joined&&choices.length<99)choices.push({kind:'MOVE',label:`方陣組隊｜(${joined.x},${joined.y})｜朝向 ${joined.facing}｜${joined.count} 人｜可共同突刺 ${joined.attack} 人`,destination:{x:joined.x,y:joined.y,formationFacing:joined.facing}});
+          const candidates=[...reach].map(([key,cost])=>{
             const[x,y]=key.split(",").map(Number),tile=TacticalEngine.tile(map,x,y);
             return{x,y,cost,tile,goal:personalGoals.length?Math.min(...personalGoals.map(t=>Math.abs(t.x-x)+Math.abs(t.y-y))):null,
               enemyDistance:targets.length?Math.min(...targets.map(t=>Math.abs(t.x-x)+Math.abs(t.y-y))):null};
@@ -392,7 +398,46 @@
 
       const habitatAllows=(actor,tile)=>!isNeutral(actor)||!window.EncounterEngine?.habitatAllows||EncounterEngine.habitatAllows(actor,tile);
 
-      const movePath=actor=>{
+      // Only consider positions returned by the existing authoritative reach map.
+      // A plan stores an end facing, not a second movement route.
+      function formationDestination(actor,world,reachable,objectives,requireAttack=false){
+        const rule=TacticalEngine.formationRule?.(actor);
+        if(!rule||actor.moved||actor.acted||actor.waited)return null;
+        const skill=ctx.skillList(actor).find(s=>s.id===rule.skillId);
+        if(!skill)return null;
+        const foes=visibleEnemies(actor),allies=world.units.filter(u=>u.alive&&u.team===actor.team&&u.id!==actor.id&&TacticalEngine.formationRule(u)?.id===rule.id);
+        if(!allies.length)return null;
+        const candidate=(u,facing)=>{
+          const projected={...u,facing};
+          const members=TacticalEngine.formationMembers(world.map,world.units,projected,{facing});
+          const attacks=foes.map(target=>TacticalEngine.formationStrike(world.map,world.units,projected,target,skill,{facing,environmentState:world.environmentState,canUseSkill:ctx.canUseSkill}).contributors.length);
+          return {count:members.length,attack:Math.max(0,...attacks)};
+        };
+        const current=candidate(actor,actor.facing),before=closest(actor,objectives);
+        let best=null;
+        const candidates=new Map();
+        for(const ally of allies){
+          const facing=ally.facing;if(!['N','E','S','W'].includes(facing))continue;
+          const horizontal=facing==='N'||facing==='S';
+          for(const sign of [-1,1]){
+            const x=ally.x+(horizontal?sign:0),y=ally.y+(horizontal?0:sign),key=`${x},${y}`;
+            if(reachable.has(key))candidates.set(`${key},${facing}`,{x,y,facing,cost:reachable.get(key)});
+          }
+        }
+        for(const {x,y,facing,cost} of candidates.values()){
+          const tile=TacticalEngine.tile(world.map,x,y);
+          if(!tile||!habitatAllows(actor,tile))continue;
+          const projected={...actor,x,y,z:Number(tile.elevation||0)};
+          {
+            const q=candidate(projected,facing),nearest=closest(projected,objectives);
+            if(q.count<2||q.attack<=current.attack&&(requireAttack||q.count<=current.count||nearest>before))continue;
+            if(requireAttack&&q.attack<2)continue;
+            if(!best||q.attack>best.attack||q.attack===best.attack&&(q.count>best.count||q.count===best.count&&(nearest<best.nearest||nearest===best.nearest&&cost<best.cost)))best={x,y,facing,...q,nearest,cost};
+          }
+        }
+        return best;
+      }
+      const movePath=(actor,requireFormationAttack=false)=>{
         if(actor.moved||!actor.alive)return[];
         const state=ctx.state();
         const objectives=state.units
@@ -411,6 +456,9 @@
         if(!objectives.length)return[];
         const reachable=measured("enemyAI.reachable",()=>TacticalEngine.reachable(state.map,state.units,actor));
         if(!reachable.size)return[];
+        const joined=formationDestination(actor,state,reachable,objectives,requireFormationAttack);
+        if(joined){const path=TacticalEngine.pathTo(state.map,state.units,actor,joined.x,joined.y);if(path.length){path.formationFacing=joined.facing;return path;}}
+        if(requireFormationAttack)return [];
         let best=null;
         const before=closest(actor,objectives);
         reachable.forEach((cost,key)=>{
@@ -434,7 +482,10 @@
       const animateMove=(actor,path,done)=>{
         const steps=[...(path||[])];
         const next=()=>{
-          if(!steps.length||!actor.alive){actor.moved=true;return done?.();}
+          if(!steps.length||!actor.alive){
+            const end=path?.at(-1);
+            if(actor.alive&&path?.formationFacing&&end&&actor.x===end.x&&actor.y===end.y)TacticalEngine.setFacing(actor,path.formationFacing);
+            actor.moved=true;return done?.();}
           const tile=steps.shift();
           if(!habitatAllows(actor,tile)){actor.moved=true;return done?.();}
           const result=measured("enemyAI.traverseUnitStep",()=>ctx.traverseUnitPath(actor,[tile],{kind:"UNIT"}));
@@ -453,7 +504,7 @@
         afterStep(()=>{
           if(!attacker.alive||!defender.alive){afterStep(continuePhase,0);return;}
           BattleResolution.resolve(
-            {map:ctx.map(),units:ctx.state().units,initiator:attacker,target:defender,skill,actions:[]},
+            {map:ctx.map(),units:ctx.state().units,environmentState:ctx.state().environmentState,initiator:attacker,target:defender,skill,actions:[],autonomousReaction:!!TacticalEngine.formationRule?.(defender)},
             {
               canUseSkill:ctx.canUseSkill,
               consumeSkill:ctx.consumeSkill,
@@ -582,7 +633,7 @@
             ranked=measureDecision("enemyAI.chooseAttack",()=>rankedAttacks(actor));
             const tactical=ranked.filter(a=>a.score>=1&&!a.free);
             if(tactical.length>1){geminiTacticalUsed=true;
-              picked=await geminiPick("ENEMY_TACTICAL",tactical.slice(0,4).map(attack=>({kind:"ATTACK",attack,label:`${attack.skill.name}｜${attack.defender?.character?.name||attack.defender?.id}｜${attack.center?`${attack.center.x},${attack.center.y}`:""}｜效益 ${attack.score.toFixed(2)}`})),actor);
+              picked=await geminiPick("ENEMY_TACTICAL",tactical.slice(0,4).map(attack=>({kind:"ATTACK",attack,label:`${attack.skill.name}${attack.formationCount>1?`・方陣 ${attack.formationCount} 人`:""}｜${attack.defender?.character?.name||attack.defender?.id}｜${attack.center?`${attack.center.x},${attack.center.y}`:""}｜效益 ${attack.score.toFixed(2)}`})),actor);
             }
           }
           if(marker!==generation||ctx.pendingEnemyAttack())return;
@@ -597,6 +648,9 @@
             if(order?.kind==="ASSAULT"&&!actor.moved&&attack?.defender?.kind!=="CORE"&&(!attack||(!attack.free&&attack.score<1&&attack.defender?.team!==actor.team))){
               plannedPath=measureDecision("enemyAI.movePath",()=>movePath(actor));
             }
+            if(attack&&!attack.free&&!actor.moved&&TacticalEngine.formationRule?.(actor)){
+              const grouped=movePath(actor,true);if(grouped.length)plannedPath=grouped;
+            }
             if(attack&&(!plannedPath?.length||attack.free)){requestAttack(attack);return;}
           }
           if(picked?.kind==="WAIT"){
@@ -606,6 +660,7 @@
           const path=picked?.kind==="MOVE"
             ? TacticalEngine.pathTo(ctx.map(),ctx.state().units,actor,picked.destination.x,picked.destination.y)
             :(plannedPath??measureDecision("enemyAI.movePath",()=>movePath(actor)));
+          if(picked?.destination?.formationFacing&&path.length)path.formationFacing=picked.destination.formationFacing;
           if(path.length)showStep("MOVE_PLAN",`${actorLabel(actor)} 決策｜${actor.character.name} 移動 ${path.length} 格`,{unitId:actor.id});
           afterStep(()=>animateMove(actor,path,async()=>{
             if(skipDefeatedActor(actor,marker))return;

@@ -82,11 +82,12 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const linkMethod=linked?guardProfiles(linked)[0]:null;
     const resolvedInterception=linked&&linkMethod?createGuardInterception(linked,linkMethod.id):interception;
     const originalTarget=target,guardian=resolvedInterception?.type==="GUARD_ALLY"&&resolvedInterception.guardian?.alive?resolvedInterception.guardian:null,effectiveTarget=guardian||originalTarget;
+    const originalFacing=new Map([initiator,originalTarget,effectiveTarget,...actions.map(a=>a.actor)].filter(Boolean).map(u=>[u.id,u.facing]));
     TacticalEngine.faceToward(initiator,originalTarget);
     if(guardian)TacticalEngine.faceToward(guardian,initiator);
     const primary={id:"primary",role:"INITIATOR",actor:initiator,target:effectiveTarget,skill},participants=[],seen=new Set();
     [initiator,originalTarget,effectiveTarget,...actions.map(a=>a.actor)].forEach(u=>{if(u&&!seen.has(u.id)){seen.add(u.id);participants.push(u)}});
-    return{map,units,environmentState,initiator,target:effectiveTarget,originalTarget,guardian,interception:guardian?resolvedInterception:null,skill,reaction,participants,actions:[primary,...actions]}
+    return{map,units,environmentState,initiator,target:effectiveTarget,originalTarget,guardian,interception:guardian?resolvedInterception:null,skill,reaction,participants,originalFacing,actions:[primary,...actions]}
   }
   const actionSpeed=a=>BattleEngine.actionSpeed(a.actor.character,a.skill,a.target?.character||null);
   // The defender's original facing belongs to Game State. Snapshot the contact
@@ -159,13 +160,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   const attackWeapon=(a,s)=>attackWeaponFor(a,s)||null,hasAffix=(i,id)=>i?.affixes?.includes(id)===true;
   function defenseProfileById(d,id){return id?defenseMethods(d).find(p=>p.id===id)||null:null}
   function isPrimaryIncomingAction(c,a){return a.role==="INITIATOR"&&a.actor?.id===c.initiator?.id&&a.target?.id===c.target?.id}
-  function resolveEvade(map,a,t,s){const z=resolveWithRandom(map,a,t,s,{forceHit:true}),b=z.result,o=b.hc,f=Math.max(0,o-ACTIVE_EVADE_PENALTY),roll=random()*100;let outcome="MISS",m=0;if(roll<f){outcome="HIT";m=1}else if(roll<o){outcome="GRAZE";m=GRAZE_DAMAGE_MULTIPLIER}return{...z,result:{...b,hit:outcome!=="MISS",graze:outcome==="GRAZE",evadeOutcome:outcome,evadeRoll:roll,originalHitChance:o,activeHitChance:f,damage:Math.round(b.damage*m)}}}
-  function resolveDefense(map,a,t,s,r){
+  function resolveEvade(map,a,t,s,opt={}){const z=resolveWithRandom(map,a,t,s,{...opt,forceHit:true}),b=z.result,o=b.hc,f=Math.max(0,o-ACTIVE_EVADE_PENALTY),roll=random()*100;let outcome="MISS",m=0;if(roll<f){outcome="HIT";m=1}else if(roll<o){outcome="GRAZE";m=GRAZE_DAMAGE_MULTIPLIER}return{...z,result:{...b,hit:outcome!=="MISS",graze:outcome==="GRAZE",evadeOutcome:outcome,evadeRoll:roll,originalHitChance:o,activeHitChance:f,damage:Math.round(b.damage*m)}}}
+  function resolveDefense(map,a,t,s,r,opt={}){
     const p=defenseProfileById(t,r?.methodId);
-    if(!p)return{...resolveWithRandom(map,a,t,s),defense:{method:null,valid:false,reason:"DEFENSE_METHOD_NOT_FOUND"}};
+    if(!p)return{...resolveWithRandom(map,a,t,s,opt),defense:{method:null,valid:false,reason:"DEFENSE_METHOD_NOT_FOUND"}};
     const type=attackType(a,s),rule=p.vs?.[type];
-    if(!rule)return{...resolveWithRandom(map,a,t,s),defense:{method:p,valid:false,reason:"ATTACK_TYPE_NOT_SUPPORTED",attackType:type}};
-    const z=resolveWithRandom(map,a,t,s),b=z.result;
+    if(!rule)return{...resolveWithRandom(map,a,t,s,opt),defense:{method:p,valid:false,reason:"ATTACK_TYPE_NOT_SUPPORTED",attackType:type}};
+    const z=resolveWithRandom(map,a,t,s,opt),b=z.result;
     if(!b.hit)return{...z,defense:{method:p,valid:true,attackType:type,triggered:false,reason:"ATTACK_MISSED"}};
     if(!s?.pureHoly&&p.method==="GUARD"&&hasAffix(attackWeapon(a,s),"PHYSICAL_DEFENSE_IGNORE")&&p.artifact!==true)return{...z,defense:{method:p,valid:true,attackType:type,triggered:false,bypassed:true,reason:"PHYSICAL_DEFENSE_IGNORE"}};
     const material=WeaponMaterialEngine.defenseMatchup({attacker:a,defender:t,skill:s,method:p,attackType:type});
@@ -195,6 +196,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // Taking an adjacent attack never cancels the target's stealth status.
     // Individual observers must succeed at probabilistic contact detection.
     if(a.role!=="INITIATOR")TacticalEngine.faceToward(a.actor,a.target);
+    const opt={environmentState:c.environmentState,formation:a.formation};
     const duelBonus=SkillDatabase.passiveList(a.target.character?.passives||[])
       .reduce((v,p)=>Math.max(v,Number(p.duelEvasionBonus||0)),0);
     if(duelBonus>0&&distance(a.actor,a.target)===1&&
@@ -202,14 +204,14 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       const accuracy=Number(a.skill?.modifiers?.accuracy||0)-duelBonus;
       a={...a,skill:{...a.skill,modifiers:{...(a.skill?.modifiers||{}),accuracy}}};
     }
-    if(a.skill?.bloodShadow||a.skill?.danceReturn)return resolveWithRandom(c.map,a.actor,a.target,a.skill,{forceHit:true});
-    if(!isPrimaryIncomingAction(c,a))return resolveWithRandom(c.map,a.actor,a.target,a.skill);
-    if(c.interception?.type==="GUARD_ALLY")return resolveDefense(c.map,a.actor,a.target,a.skill,{type:"DEFENSE",methodId:c.interception.methodId,guardInterception:true});
+    if(a.skill?.bloodShadow||a.skill?.danceReturn)return resolveWithRandom(c.map,a.actor,a.target,a.skill,{...opt,forceHit:true});
+    if(!isPrimaryIncomingAction(c,a))return resolveWithRandom(c.map,a.actor,a.target,a.skill,opt);
+    if(c.interception?.type==="GUARD_ALLY")return resolveDefense(c.map,a.actor,a.target,a.skill,{type:"DEFENSE",methodId:c.interception.methodId,guardInterception:true},opt);
     const evasiveCounter=c.reaction?.type==="COUNTER"&&c.reaction.skill?.evasiveCounter===true;
     if((c.reaction?.type==="EVADE"||evasiveCounter)&&CombatContactRules.canActiveEvade(a.actor,a.skill))
-      return resolveEvade(c.map,a.actor,a.target,a.skill);
-    if(c.reaction?.type==="DEFENSE")return resolveDefense(c.map,a.actor,a.target,a.skill,c.reaction);
-    return resolveWithRandom(c.map,a.actor,a.target,a.skill)
+      return resolveEvade(c.map,a.actor,a.target,a.skill,opt);
+    if(c.reaction?.type==="DEFENSE")return resolveDefense(c.map,a.actor,a.target,a.skill,c.reaction,opt);
+    return resolveWithRandom(c.map,a.actor,a.target,a.skill,opt)
   }
   function normalizeStatus(status){
     if(status.type==="DEF_DOWN")return{type:"BUFF",id:status.id||"DEF_DOWN",name:status.name||"防禦下降",classification:"NEGATIVE",duration:Number(status.duration||2),modifiers:{def:-Math.abs(Number(status.value||0))}};
@@ -587,6 +589,32 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         }
       }
       const action={...a,skill,target:redirected||a.target,misfire:!!redirected};
+      // The current authoritative roster owns formation membership. A prior
+      // counter, death, forced movement or status can break the line before contact.
+      const facing=a.role==='COUNTER'?c.originalFacing?.get(a.actor.id):a.actor.facing;
+      const formation=TacticalEngine.formationCombat?.(c.map,c.units,a.actor,action.target,skill,{
+        facing,defenseFacing:action.target.id===c.originalTarget.id?c.originalFacing?.get(action.target.id):action.target.facing,
+        environmentState:c.environmentState,canUseSkill:hooks.canUseSkill,role:a.role,incomingSkill:c.skill});
+      const helpers=[];
+      if(formation&&!action.misfire&&!followup){
+        // Don't recruit an actor already committed to another explicit action
+        // in this engagement. Recompute the pool if such a member is excluded.
+        for(const member of formation.contributors.filter(u=>u.id!==a.actor.id)){
+          if(queue.some(other=>other.actor.id===member.id&&other!==a)||!member.alive||member.acted||member.waited)continue;
+          const paid=hooks.consumeSkill?.(member,skill);
+          if(paid===null)continue;
+          helpers.push({unit:member,enchantment:globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,skill.weapon)||null});
+          member.moved=true;member.acted=true;member.waited=true;
+          globalThis.EffectEngine?.breakStealth?.(member,"ACTION");
+          globalThis.EffectEngine?.interruptChannel?.(member,"ATTACK");
+          globalThis.UnitAnimationEngine?.emitAction?.(member,action.target,skill,{role:'PHALANX',projectileKind:attackWeaponFor(member,skill)?.weaponKind||null,enchantmentElement:helpers.at(-1).enchantment?.element||null});
+        }
+        if(formation.atk!=null)formation.atk=([a.actor,...helpers.map(h=>h.unit)].reduce((sum,u)=>sum+Number(u.character.combat.atk||0),0))*(1+formation.bonus);
+        if(helpers.length&&a.role==='COUNTER'){a.actor.moved=true;a.actor.acted=true;a.actor.waited=true;}
+      }else if(formation){formation.atk=null;}
+      action.formation=formation?{atk:formation.atk,defenseBonus:formation.defenseBonus}:null;
+      const formationCount=helpers.length?helpers.length+1:0;
+      const formationEnchantments=helpers.filter(h=>h.enchantment).map(h=>({actor:h.unit,skill,enchantment:h.enchantment}));
       // Resolve the counter's legal landing against the actual participant
       // positions before its shot, just as for an initiator attack.
       const plannedBackstep=skill?.backstep?
@@ -720,7 +748,16 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           blinkPath.push({x:action.actor.x,y:action.actor.y,z:action.actor.z});
           if(!action.actor.alive||!action.target.alive)break;
         }
-        const resolved=withInherentMagic(withEnchantment(resolveAction(c,action),action.actor,action.target,hitIndex===0?enchantment:null,skill),action.actor,action.target,skill);
+        let resolved=withInherentMagic(withEnchantment(resolveAction(c,action),action.actor,action.target,hitIndex===0?enchantment:null,skill),action.actor,action.target,skill);
+        if(hitIndex===0&&formationEnchantments.length){
+          const original=resolved.result;let extra=0,magicCrit=!!original.magicCrit;
+          for(const h of formationEnchantments){
+            const r=withEnchantment({...resolved,result:{...original,damage:0}},h.actor,action.target,h.enchantment,skill).result;
+            extra+=Number(r.enchantmentDamage||0);magicCrit=magicCrit||!!r.magicCrit;
+          }
+          resolved={...resolved,result:{...original,weaponDamage:original.weaponDamage??original.damage,
+            enchantmentDamage:Number(original.enchantmentDamage||0)+extra,damage:original.damage+extra,magicCrit}};
+        }
         const original=resolved.result;
         // When a defended Ganfan strike is actually blocked or parried, the
         // defender's committed stance exposes the opening for one riposte.
@@ -865,7 +902,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[])EffectEngine.apply({source:action.target,target:action.target,effect});
         const refund=globalThis.UnitRuntimeEngine?.criticalManaRefund?.(action.actor,skill,spent,result.crit)??0;
         const e={...action,astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
-          vengeanceMultiplier:sealMultiplier};
+          vengeanceMultiplier:sealMultiplier,formationCount,formationEnchantments};
         e.statusEffects=applyStatuses(e);
         // Mana drain reads the target's real remaining MP and only follows
         // actual HP loss. A fully blocking shield never loses mana.
@@ -990,7 +1027,11 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // An offline AI defender uses the EXISTING autonomous reaction policy when
     // attacked with Ganfan. PvP human ACCEPT is never overwritten: the caller
     // must explicitly supply autonomousReaction=true for this choice.
-    const autonomous=options.autonomousReaction===true&&(options.skill?.ganfan||options.skill?.danceSequence)&&!options.reaction&&
+    const formationReaction=options.autonomousReaction===true&&TacticalEngine.formationRule?.(options.target)&&
+      counterSkills({defender:options.target,attacker:options.initiator,attackSkill:options.skill,canUseSkill:hooks.canUseSkill}).some(skill=>
+        TacticalEngine.formationStrike(options.map,options.units||[],options.target,options.initiator,skill,{
+          role:'COUNTER',incomingSkill:options.skill,environmentState:options.environmentState,canUseSkill:hooks.canUseSkill}).contributors.length>1);
+    const autonomous=options.autonomousReaction===true&&(options.skill?.ganfan||options.skill?.danceSequence||formationReaction)&&!options.reaction&&
       options.initiator?.alive&&options.target?.alive?
       chooseAutonomousBattleReaction({map:options.map,units:options.units||[],
         attacker:options.initiator,defender:options.target,skill:options.skill,

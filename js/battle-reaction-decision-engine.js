@@ -43,6 +43,9 @@ export function chooseAutonomousBattleReaction({map,units,attacker,defender,skil
   const orderedCounters=counters.map((counter,index)=>({counter,index,
     speed:speedOf(defender,attacker,counter)-position.counterSpeedPenalty}))
     .sort((a,b)=>b.speed-a.speed||a.index-b.index);
+  const grouped=orderedCounters.find(row=>TacticalEngine.formationStrike?.(map,units,defender,attacker,row.counter,{
+    role:'COUNTER',incomingSkill:skill,environmentState,canUseSkill}).contributors.length>1);
+  if(grouped)return {reaction:resolution.createReaction('COUNTER',{skill:grouped.counter}),interception:null,kind:'COUNTER'};
   const counter=orderedCounters[0]||null;
 
   // Official linked guardians are applied by BattleResolution.createContext;

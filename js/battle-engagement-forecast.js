@@ -10,7 +10,7 @@ import {SkillDatabase} from './skill-database.js';
 import {WeaponMaterialEngine} from './weapon-material-engine.js';
 import {CombatContactRules} from './combat-contact-rules.js';
 
-export function officialEngagementForecast({map,attacker,defender,skill,
+export function officialEngagementForecast({map,attacker,defender,skill,units=[],environmentState=null,
   unitRuntime=globalThis.UnitRuntimeEngine,
   resolution=globalThis.BattleResolution}={}){
   if(!map||!attacker?.alive||!defender?.alive||
@@ -26,10 +26,14 @@ export function officialEngagementForecast({map,attacker,defender,skill,
       speed:Number(effective.speed||0)+Number(ambush.speedBonus||0),
       modifiers:{...(effective.modifiers||{})},ambushActive:true};
   }
+  const facing=TacticalEngine.facingToward(attacker,defender,attacker.facing);
+  const formation=TacticalEngine.formationCombat?.(map,units,attacker,defender,effective,{facing,environmentState,canUseSkill:(u,s)=>unitRuntime?.canUseSkill?.(u,s)??true});
+  const helpers=(formation?.contributors||[]).filter(u=>u.id!==attacker.id);
+  const helperMagic=opts=>helpers.reduce((sum,u)=>sum+resolution.previewEnchantmentBonus(u,defender,effective,opts),0);
   const estimate=options=>{
     const a={...attacker},d={...defender};
     TacticalEngine.faceToward(a,d);
-    return TacticalEngine.resolve(map,a,d,effective,options).result;
+    return TacticalEngine.resolve(map,a,d,effective,{...options,environmentState,formation}).result;
   };
   const normal=estimate({forceHit:true,disableCrit:true});
   const critical=estimate({forceHit:true,forceCrit:true});
@@ -40,9 +44,9 @@ export function officialEngagementForecast({map,attacker,defender,skill,
   const hit=guaranteed?100:pct(normal.hc),crit=pct(normal.cc);
   const type=normal.type;
   const extraNormal=resolution.previewEnchantmentBonus(attacker,defender,effective)+
-    resolution.previewInherentBonus(attacker,defender,effective);
+    resolution.previewInherentBonus(attacker,defender,effective)+helperMagic({});
   const extraCrit=resolution.previewEnchantmentBonus(attacker,defender,effective,{critical:true})+
-    resolution.previewInherentBonus(attacker,defender,effective,{critical:true});
+    resolution.previewInherentBonus(attacker,defender,effective,{critical:true})+helperMagic({critical:true});
   const baseDamage=Math.max(0,Number(normal.damage||0)+extraNormal);
   const physicalCriticalDamage=Math.max(0,Number(critical.damage||0)+extraNormal);
   const magicCriticalDamage=Math.max(0,Number(normal.damage||0)+extraCrit);
@@ -76,13 +80,13 @@ export function officialEngagementForecast({map,attacker,defender,skill,
   const evadeGraze=pct(Math.max(0,normal.hc)-evadeFull);
   const evadeMiss=pct(100-evadeFull-evadeGraze);
   return{attackerId:attacker.id,defenderId:defender.id,hp,maxHp,hit,crit,
-    normalDamage:baseDamage,physicalCriticalDamage,magicCriticalDamage,
+    formationCount:helpers.length?helpers.length+1:0,normalDamage:baseDamage,physicalCriticalDamage,magicCriticalDamage,
     criticalDamage:critDamage,hpAfterNormal:Math.max(0,hp-baseDamage),
     hpAfterCritical:Math.max(0,hp-critDamage),attackType:type,guaranteed,
     evade:{full:evadeFull,graze:evadeGraze,miss:evadeMiss,
       grazeDamage:Math.round(Number(normal.damage||0)*.5)+
         resolution.previewEnchantmentBonus(attacker,defender,effective,{grazeMultiplier:.5})+
-        resolution.previewInherentBonus(attacker,defender,effective,{grazeMultiplier:.5})},
+        resolution.previewInherentBonus(attacker,defender,effective,{grazeMultiplier:.5})+helperMagic({grazeMultiplier:.5})},
     defenseMethods:methodOptions,
     note:'主攻一次命中；物理／附魔各自爆擊。正常／物理爆擊／附魔爆擊／雙爆預測由正式公式計算；護盾、後續連鎖依實際結算。'};
 }
