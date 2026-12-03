@@ -229,7 +229,7 @@ export const UnitAnimationEngine=(()=>{
     return emit(unit,STATE.DEATH,{duration:durationFor(unit,STATE.DEATH,detail),...detail});
   }
 
-  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null}={}){
+  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false}={}){
     if(!unit?.id)return null;
     const points=[];
     const push=point=>{
@@ -247,8 +247,21 @@ export const UnitAnimationEngine=(()=>{
     }else push(unit);
     if(points.length<2)return null;
     const steps=Math.max(1,points.length-1);
+    // Only successive committed ordinary steps may share a WALK. Never merge
+    // across a hazard, teleport, forced move, attack, other actor or drain.
+    const previous=queue.at(-1),last=previous?.path?.at(-1),first=points[0];
+    if(traversal&&kind==="UNIT"&&duration==null&&previous?.traversal===true&&
+       previous.kind==="UNIT"&&previous.state===STATE.WALK&&
+       String(previous.unitId)===String(unit.id)&&last&&
+       last.x===first.x&&last.y===first.y&&last.z===first.z){
+      previous.path.push(...points.slice(1));
+      previous.duration=Math.max(180,(previous.path.length-1)*160);
+      Object.assign(previous,unitSnapshot(unit));
+      return previous;
+    }
     return emit(unit,STATE.WALK,{
       kind,shieldSupportId,shieldSupportFacing,
+      ...(traversal?{traversal:true}:{}),
       ...(arcHeight==null?{}:{arcHeight:Math.max(0,Number(arcHeight)||0)}),
       path:points,
       duration:duration==null?Math.max(180,steps*160):duration

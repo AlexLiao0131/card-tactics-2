@@ -376,7 +376,21 @@ function create(ctx){
   let previous={x:unit.x,y:unit.y};
   for(const tile of path||[]){
     const incoming={dx:Math.sign(tile.x-previous.x),dy:Math.sign(tile.y-previous.y)};
-    unit.x=tile.x;unit.y=tile.y;unit.z=Number(tile.elevation||0);enterTile(unit);
+    // The shared gameplay traversal owns the actual path for LOCAL/Gemini,
+    // Battletest and PVP. Publish this step before entry effects can emit a
+    // teleport/forced move or kill the actor; never animate untraveled tiles.
+    const priorTile=TacticalEngine.tile(s.map,unit.x,unit.y);
+    const vertical=globalThis.VerticalMobilityEngine,shield=globalThis.ColinShieldMobilityEngine;
+    const from={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,priorTile)?.renderZ??Number(unit.z??priorTile?.elevation??0)};
+    const support=tile.shieldTransit?.guardianId??null;
+    const mode=shield?.modeAt?.(unit,tile,priorTile);
+    const travelKind=support?"SHIELD_STEP":mode==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":kind;
+    unit.x=tile.x;unit.y=tile.y;unit.z=Number(tile.elevation||0);
+    const to={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,tile)?.renderZ??unit.z};
+    const waypoints=tile.shieldTransit?.via?[tile.shieldTransit.via,to]:[to];
+    globalThis.UnitAnimationEngine?.emitMove?.({...unit,z:to.z},{from,path:waypoints,kind:travelKind,traversal:true,
+      shieldSupportId:support,shieldSupportFacing:support?TacticalEngine.facingToward(from,tile,unit.facing):null});
+    enterTile(unit);
     if(!unit.alive)return{completed:false,reason:"DEFEATED"};
     if(unit.x!==tile.x||unit.y!==tile.y)return{completed:false,reason:"CURRENT"};
     publishAlchemyHarvest(unit,tile.x,tile.y,kind);

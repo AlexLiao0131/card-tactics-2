@@ -428,21 +428,9 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         unit._shieldMoveKind=modes.some(m=>m==="SNOW_SLED")?"SNOW_SLED":null;
       }
       shield?.syncPassenger(units,unit,{movement:true});
-      if(result?.completed){
-        let support=null;
-        const points=[];
-        for(const step of path){
-          if(step.shieldTransit){support=step.shieldTransit.guardianId;
-            points.push({x:step.shieldTransit.via.x,y:step.shieldTransit.via.y,z:step.shieldTransit.via.z});}
-          const tile=TacticalEngine.tile(map,step.x,step.y);
-          const z=globalThis.VerticalMobilityEngine?.describe?.(unit,tile)?.renderZ??Number(tile.elevation||0);
-          points.push({x:step.x,y:step.y,z});
-        }
-        const mode=unit.shieldMobilityMode,kind=support?"SHIELD_STEP":unit._shieldMoveKind==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":"UNIT";
-        if(kind!=="UNIT")globalThis.UnitAnimationEngine?.emitMove?.(unit,{from:{...before,z:globalThis.VerticalMobilityEngine?.describe?.(unit,beforeTile)?.renderZ??beforeTile?.elevation??0},path:points,kind,shieldSupportId:support,
-          shieldSupportFacing:support?TacticalEngine.facingToward(before,path.find(step=>step.shieldTransit)||path.at(-1),unit.facing):null});
-        delete unit._shieldMoveKind;
-      }
+      // The shared environment traversal has already published the traveled
+      // waypoints, including shield transit. No second WALK from the wrapper.
+      if(result?.completed)delete unit._shieldMoveKind;
     }
     return result;
   }
