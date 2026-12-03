@@ -229,6 +229,7 @@ function settleCanonicalAttack(game,p,attacker,defender,skill,engine,callbacks,c
       if(entry.enchantment)enchantedImpact.resolveEnchantmentImpact(entry);
       for(const h of entry.formationEnchantments||[])enchantedImpact.resolveEnchantmentImpact({...entry,...h,formationEnchantments:[]});
       if(entry.formationCount>1)callbacks.pushLog(`方陣・集體突刺｜${entry.formationCount} 名槍兵共同進攻。`,'BATTLE',{units:[entry.actor,entry.target],combat:true});
+      if(entry.formationRearCount>0)callbacks.pushLog(`方陣・複合攻勢｜${entry.formationRearCount} 名後排兵種共同支援。`,'BATTLE',{units:[entry.actor,entry.target],combat:true});
     },
     onPostEffect:entry=>applyCanonicalPostEngagementEffect(entry,environment,callbacks),
     // Backstep is committed by the same shared BattleResolution after one
