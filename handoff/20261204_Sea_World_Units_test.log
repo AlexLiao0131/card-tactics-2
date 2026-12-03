@@ -1,0 +1,614 @@
+TAP version 13
+# Subtest: shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+ok 1 - shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+  ---
+  duration_ms: 5.289764
+  type: 'test'
+  ...
+# Subtest: shield stair permits a real reverse path downhill through same support
+ok 2 - shield stair permits a real reverse path downhill through same support
+  ---
+  duration_ms: 0.67626
+  type: 'test'
+  ...
+# Subtest: enemy cannot use ally-only stair even if adjacent to Colin
+ok 3 - enemy cannot use ally-only stair even if adjacent to Colin
+  ---
+  duration_ms: 2.93193
+  type: 'test'
+  ...
+# Subtest: an unsupported H3 rise cannot be manufactured by an H1 shield
+ok 4 - an unsupported H3 rise cannot be manufactured by an H1 shield
+  ---
+  duration_ms: 0.373183
+  type: 'test'
+  ...
+# Subtest: snow-only downhill extends reach through real terrain descent, not uphill
+ok 5 - snow-only downhill extends reach through real terrain descent, not uphill
+  ---
+  duration_ms: 0.693936
+  type: 'test'
+  ...
+# Subtest: deep water uses the actual hydrology surface and a non-submerged boat layer
+ok 6 - deep water uses the actual hydrology surface and a non-submerged boat layer
+  ---
+  duration_ms: 1.03454
+  type: 'test'
+  ...
+# Subtest: ice skating uses existing ice predicate rather than any snow
+ok 7 - ice skating uses existing ice predicate rather than any snow
+  ---
+  duration_ms: 0.18588
+  type: 'test'
+  ...
+# Subtest: boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+ok 8 - boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+  ---
+  duration_ms: 0.590691
+  type: 'test'
+  ...
+# Subtest: medium armor and hostile units cannot board
+ok 9 - medium armor and hostile units cannot board
+  ---
+  duration_ms: 0.317248
+  type: 'test'
+  ...
+# Subtest: any shield occupied by vehicle mode cannot be offered as a stair
+ok 10 - any shield occupied by vehicle mode cannot be offered as a stair
+  ---
+  duration_ms: 0.382316
+  type: 'test'
+  ...
+# Subtest: H1 assistance is a single extra height for mountain walkers as well
+ok 11 - H1 assistance is a single extra height for mountain walkers as well
+  ---
+  duration_ms: 0.957013
+  type: 'test'
+  ...
+# Subtest: cancel move returns both shield carrier and rider, restores their action flags
+ok 12 - cancel move returns both shield carrier and rider, restores their action flags
+  ---
+  duration_ms: 11.339814
+  type: 'test'
+  ...
+# Subtest: rider stays above water and has the same boat state as carrier
+ok 13 - rider stays above water and has the same boat state as carrier
+  ---
+  duration_ms: 0.270057
+  type: 'test'
+  ...
+# Subtest: boat can launch from a bank, cross deep water and return to the bank
+ok 14 - boat can launch from a bank, cross deep water and return to the bank
+  ---
+  duration_ms: 0.51123
+  type: 'test'
+  ...
+# Subtest: real native shield guard cannot be used when the shield is a boat or sled
+ok 15 - real native shield guard cannot be used when the shield is a boat or sled
+  ---
+  duration_ms: 8.486012
+  type: 'test'
+  ...
+# Subtest: same 20-card rule as existing js/deck-engine.js; no shadow copy
+ok 16 - same 20-card rule as existing js/deck-engine.js; no shadow copy
+  ---
+  duration_ms: 2.068248
+  type: 'test'
+  ...
+# Subtest: every officially collectible card passes the same browser and Worker deck intake
+ok 17 - every officially collectible card passes the same browser and Worker deck intake
+  ---
+  duration_ms: 3.298923
+  type: 'test'
+  ...
+# Subtest: lobby room projection never exposes private cards
+ok 18 - lobby room projection never exposes private cards
+  ---
+  duration_ms: 1.404026
+  type: 'test'
+  ...
+# Subtest: two authenticated seats submit independent private decks and reconnect
+ok 19 - two authenticated seats submit independent private decks and reconnect
+  ---
+  duration_ms: 66.480753
+  type: 'test'
+  ...
+# Subtest: changing submitted deck clears prior ready state, but duplicate submit does not
+ok 20 - changing submitted deck clears prior ready state, but duplicate submit does not
+  ---
+  duration_ms: 18.853339
+  type: 'test'
+  ...
+# Subtest: cross-origin decks are denied; gameplay actions remain disabled
+ok 21 - cross-origin decks are denied; gameplay actions remain disabled
+  ---
+  duration_ms: 1.887625
+  type: 'test'
+  ...
+# Subtest: formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+ok 22 - formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+  ---
+  duration_ms: 5.99054
+  type: 'test'
+  ...
+# Subtest: spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+ok 23 - spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+  ---
+  duration_ms: 1.18098
+  type: 'test'
+  ...
+# Subtest: canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+ok 24 - canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+  ---
+  duration_ms: 11.681048
+  type: 'test'
+  ...
+# Subtest: frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+ok 25 - frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+  ---
+  duration_ms: 5.160459
+  type: 'test'
+  ...
+# Subtest: two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+ok 26 - two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+  ---
+  duration_ms: 2060.983587
+  type: 'test'
+  ...
+# Subtest: actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+ok 27 - actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+  ---
+  duration_ms: 51.616527
+  type: 'test'
+  ...
+# Subtest: official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+ok 28 - official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+  ---
+  duration_ms: 1.694734
+  type: 'test'
+  ...
+# Subtest: humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+ok 29 - humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+  ---
+  duration_ms: 1.401823
+  type: 'test'
+  ...
+# Subtest: queen: exact agreed new skills + 100 blue resource shape
+ok 30 - queen: exact agreed new skills + 100 blue resource shape
+  ---
+  duration_ms: 1216.841541
+  type: 'test'
+  ...
+# Subtest: real magic HP loss only spends 10% humidity with 15 maximum
+ok 31 - real magic HP loss only spends 10% humidity with 15 maximum
+  ---
+  duration_ms: 846.126323
+  type: 'test'
+  ...
+# Subtest: rain + deep water recovery accumulates once when invoked, capped at 100
+ok 32 - rain + deep water recovery accumulates once when invoked, capped at 100
+  ---
+  duration_ms: 735.502512
+  type: 'test'
+  ...
+# Subtest: diving hides against surface enemy lock and permits underwater observer
+ok 33 - diving hides against surface enemy lock and permits underwater observer
+  ---
+  duration_ms: 508.774827
+  type: 'test'
+  ...
+# Subtest: submerge is not instant drowning HP damage; water tick applies drowning
+ok 34 - submerge is not instant drowning HP damage; water tick applies drowning
+  ---
+  duration_ms: 511.531599
+  type: 'test'
+  ...
+# Subtest: tsunami front follows actual map & filters non-passable/high terrain
+ok 35 - tsunami front follows actual map & filters non-passable/high terrain
+  ---
+  duration_ms: 25.84194
+  type: 'test'
+  ...
+# Subtest: only enemy is eligible for queen-authored vortex metadata
+ok 36 - only enemy is eligible for queen-authored vortex metadata
+  ---
+  duration_ms: 427.03884
+  type: 'test'
+  ...
+# Subtest: PVP official map command casts queen vortex only on enemies
+ok 37 - PVP official map command casts queen vortex only on enemies
+  ---
+  duration_ms: 446.268983
+  type: 'test'
+  ...
+# Subtest: PVP official directional tsunami creates ally shield and real hydrology change
+ok 38 - PVP official directional tsunami creates ally shield and real hydrology change
+  ---
+  duration_ms: 363.968134
+  type: 'test'
+  ...
+# Subtest: PVP official effect command makes adjacent drowning only after submerge
+ok 39 - PVP official effect command makes adjacent drowning only after submerge
+  ---
+  duration_ms: 423.189604
+  type: 'test'
+  ...
+# Subtest: vortex trapped unit has no active reachable tiles until released
+ok 40 - vortex trapped unit has no active reachable tiles until released
+  ---
+  duration_ms: 442.027268
+  type: 'test'
+  ...
+# Subtest: shoreline drag pulls adjacent land enemy into actual deep water before submerging
+ok 41 - shoreline drag pulls adjacent land enemy into actual deep water before submerging
+  ---
+  duration_ms: 427.336402
+  type: 'test'
+  ...
+# Subtest: tsunami authored once as a lightweight forward-curled wave mesh, separate from water meshes
+ok 42 - tsunami authored once as a lightweight forward-curled wave mesh, separate from water meshes
+  ---
+  duration_ms: 1.908717
+  type: 'test'
+  ...
+# Subtest: timed tsunami wave body is presented without touching hydrology and can be disabled
+ok 43 - timed tsunami wave body is presented without touching hydrology and can be disabled
+  ---
+  duration_ms: 3.767199
+  type: 'test'
+  ...
+# Subtest: direct effect capability uses official skill metadata, not a PvP skill-ID list
+ok 44 - direct effect capability uses official skill metadata, not a PvP skill-ID list
+  ---
+  duration_ms: 1.601143
+  type: 'test'
+  ...
+# Subtest: PVP effect projection only reveals own eligible skills; opponent gains no private options
+ok 45 - PVP effect projection only reveals own eligible skills; opponent gains no private options
+  ---
+  duration_ms: 2177.954715
+  type: 'test'
+  ...
+# Subtest: official Saint heal deducts canonical MP, restores ally HP, ends caster action and persists effects
+ok 46 - official Saint heal deducts canonical MP, restores ally HP, ends caster action and persists effects
+  ---
+  duration_ms: 1003.939768
+  type: 'test'
+  ...
+# Subtest: official Saint blessing executes original passive grace trigger without hand-card changes
+ok 47 - official Saint blessing executes original passive grace trigger without hand-card changes
+  ---
+  duration_ms: 628.444919
+  type: 'test'
+  ...
+# Subtest: effect skills reject forged caster, enemy targets, special skills, bad schemas and insufficient resources
+ok 48 - effect skills reject forged caster, enemy targets, special skills, bad schemas and insufficient resources
+  ---
+  duration_ms: 641.819615
+  type: 'test'
+  ...
+# Subtest: same random state yields same official Saint critical heal/overheal shield and grace result
+ok 49 - same random state yields same official Saint critical heal/overheal shield and grace result
+  ---
+  duration_ms: 702.794665
+  type: 'test'
+  ...
+# Subtest: direct magical attack is accepted as official combat, not misclassified as effect-only MAGIC
+ok 50 - direct magical attack is accepted as official combat, not misclassified as effect-only MAGIC
+  ---
+  duration_ms: 867.557986
+  type: 'test'
+  ...
+# Subtest: canonical status and space-rift hits are admitted; distinct cross-explosion stays gated
+ok 51 - canonical status and space-rift hits are admitted; distinct cross-explosion stays gated
+  ---
+  duration_ms: 0.668718
+  type: 'test'
+  ...
+# Subtest: one official capability contract covers future map spells; unknown / multi-stage mechanics stay blocked
+ok 52 - one official capability contract covers future map spells; unknown / multi-stage mechanics stay blocked
+  ---
+  duration_ms: 1908.229299
+  type: 'test'
+  ...
+# Subtest: spatial-transit capability uses existing synchronous controller and closes unsafe metadata
+ok 53 - spatial-transit capability uses existing synchronous controller and closes unsafe metadata
+  ---
+  duration_ms: 0.603287
+  type: 'test'
+  ...
+# Subtest: W_STEP and wormhole spend original resources and enter the actual destination without replaying movement
+ok 54 - W_STEP and wormhole spend original resources and enter the actual destination without replaying movement
+  ---
+  duration_ms: 2319.23814
+  type: 'test'
+  ...
+# Subtest: spatial transit rejects injected destination, cost and illegitimate seating without state change
+ok 55 - spatial transit rejects injected destination, cost and illegitimate seating without state change
+  ---
+  duration_ms: 632.963057
+  type: 'test'
+  ...
+# Subtest: Nereia tsunami commits real flood, mana and turn via original MapSkill + Hydrology engines
+ok 56 - Nereia tsunami commits real flood, mana and turn via original MapSkill + Hydrology engines
+  ---
+  duration_ms: 672.595197
+  type: 'test'
+  ...
+# Subtest: Velsa dimension collapse uses canonical mana, sanity, hit and crit RNG; no global Math.random
+ok 57 - Velsa dimension collapse uses canonical mana, sanity, hit and crit RNG; no global Math.random
+  ---
+  duration_ms: 743.606019
+  type: 'test'
+  ...
+# Subtest: map spell rejects client-forged damage, illegal targets, other seat, and multi-step skills without committing
+ok 58 - map spell rejects client-forged damage, illegal targets, other seat, and multi-step skills without committing
+  ---
+  duration_ms: 586.518609
+  type: 'test'
+  ...
+# Subtest: authoritative receipt and copy protect one-commit AOE spells against replays
+ok 59 - authoritative receipt and copy protect one-commit AOE spells against replays
+  ---
+  duration_ms: 549.608768
+  type: 'test'
+  ...
+# Subtest: four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+ok 60 - four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+  ---
+  duration_ms: 35.517331
+  type: 'test'
+  ...
+# Subtest: all four units can occupy dry and water, swim safely and pay ordinary water cost
+ok 61 - all four units can occupy dry and water, swim safely and pay ordinary water cost
+  ---
+  duration_ms: 111.050994
+  type: 'test'
+  ...
+# Subtest: fishman can dive and surface and has two legal trident attacks
+ok 62 - fishman can dive and surface and has two legal trident attacks
+  ---
+  duration_ms: 9.864439
+  type: 'test'
+  ...
+# Subtest: crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+ok 63 - crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+  ---
+  duration_ms: 7.034247
+  type: 'test'
+  ...
+# Subtest: new skills use native server capability contract and reusable VFX recipes
+ok 64 - new skills use native server capability contract and reusable VFX recipes
+  ---
+  duration_ms: 7.911806
+  type: 'test'
+  ...
+# Subtest: PVP sea tide mage creates real water and damage and consumes action/MP
+ok 65 - PVP sea tide mage creates real water and damage and consumes action/MP
+  ---
+  duration_ms: 1335.755597
+  type: 'test'
+  ...
+# Subtest: PVP siren song commits immediate real friendly and enemy effects, MP and turn
+ok 66 - PVP siren song commits immediate real friendly and enemy effects, MP and turn
+  ---
+  duration_ms: 881.286356
+  type: 'test'
+  ...
+# Subtest: PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+ok 67 - PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+  ---
+  duration_ms: 659.859438
+  type: 'test'
+  ...
+# Subtest: PVP tide whirlpool is a real canonical water effect
+ok 68 - PVP tide whirlpool is a real canonical water effect
+  ---
+  duration_ms: 739.979125
+  type: 'test'
+  ...
+# Subtest: PVP new spearman deploys from real hand and spends three crystals
+ok 69 - PVP new spearman deploys from real hand and spends three crystals
+  ---
+  duration_ms: 666.917739
+  type: 'test'
+  ...
+# Subtest: amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+ok 70 - amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+  ---
+  duration_ms: 0.565622
+  type: 'test'
+  ...
+# PASS 48 character entries including four sea units + 37 independent baselines exactly preserved
+# PASS no manually authored HP/ATK/MATK/DEF/MDEF source values remain
+# PASS six-attribute source is deterministic, pure, monotonic, finite for every role
+# PASS new character needs only archetype + sixdims + MOVE, no base-combat authoring
+# PASS unknown archetype fails fast instead of silently guessed role
+# PASS MP, AGI HIT/EVA ratings, LUK CRIT and action speed retain official formulas
+# PASS sixdim Buff is real combat delta, does not scale existing custom role bonus twice
+# PASS flat combat Buff once, derived + flat additive order retained
+# PASS VIT loss clamps current HP; expiration does not heal
+# PASS original Druid permanent Barkskin DEF +20% survives attribute refresh
+# PASS Seraphina 5V awakening changes combat with canonical slope and restores baseline exactly
+# PASS Druid all 4 forms keep exact movement + status adjustment without stacking
+# PASS Magda rage character remains mana disabled with unchanged base stats
+# PASS battle resolution expected damage/hit equality for baseline source values across all pairings
+# PASS PvP factory/singleplayer return exact same resulting derived combat
+# PASSED 15 cases; 37 baseline rows; 1369 pairwise damage checks
+# Subtest: cloudflare-pvp/tests/sixdim-derived-combat.test.mjs
+ok 9 - cloudflare-pvp/tests/sixdim-derived-combat.test.mjs
+  ---
+  duration_ms: 148.473471
+  type: 'test'
+  ...
+# Subtest: 海洋之歌施放當下正式賦予友軍/歌者 Buff、敵軍 Debuff，範圍外不套用
+ok 72 - 海洋之歌施放當下正式賦予友軍/歌者 Buff、敵軍 Debuff，範圍外不套用
+  ---
+  duration_ms: 3.244178
+  type: 'test'
+  ...
+# Subtest: 聖歌當下提供淨化、防護、下一擊神聖強化，薩菲雅律動在 HUD 正式 Buff 表
+ok 73 - 聖歌當下提供淨化、防護、下一擊神聖強化，薩菲雅律動在 HUD 正式 Buff 表
+  ---
+  duration_ms: 3.087863
+  type: 'test'
+  ...
+# Subtest: 海洋之歌對薩菲雅立刻提供律動迴避 Buff，非單純圖示
+ok 74 - 海洋之歌對薩菲雅立刻提供律動迴避 Buff，非單純圖示
+  ---
+  duration_ms: 0.408546
+  type: 'test'
+  ...
+# Subtest: 三回合歌曲一共三次正式脈衝（施放+兩次開回合），不額外加第四次
+ok 75 - 三回合歌曲一共三次正式脈衝（施放+兩次開回合），不額外加第四次
+  ---
+  duration_ms: 0.590891
+  type: 'test'
+  ...
+# Subtest: 移動或交戰中斷歌唱，後續不再發放 Buff
+ok 76 - 移動或交戰中斷歌唱，後續不再發放 Buff
+  ---
+  duration_ms: 2.049038
+  type: 'test'
+  ...
+# Subtest: 奧菲治癒歌聲維持既有持續治療，不被誤改為立即 Buff
+ok 77 - 奧菲治癒歌聲維持既有持續治療，不被誤改為立即 Buff
+  ---
+  duration_ms: 0.323237
+  type: 'test'
+  ...
+# Subtest: 本地與 PvP 共用官方施法入口，沒有另一套歌曲規則
+ok 78 - 本地與 PvP 共用官方施法入口，沒有另一套歌曲規則
+  ---
+  duration_ms: 1.074449
+  type: 'test'
+  ...
+# Subtest: 正式怪物資料只有一隻、四格，不拆成四個單位
+ok 79 - 正式怪物資料只有一隻、四格，不拆成四個單位
+  ---
+  duration_ms: 1.700072
+  type: 'test'
+  ...
+# Subtest: 至少四個連續合法水格才能生成
+ok 80 - 至少四個連續合法水格才能生成
+  ---
+  duration_ms: 1.771409
+  type: 'test'
+  ...
+# Subtest: 四格其中一格被其他單位佔據，不能從那裡生成
+ok 81 - 四格其中一格被其他單位佔據，不能從那裡生成
+  ---
+  duration_ms: 0.404669
+  type: 'test'
+  ...
+# Subtest: 兩隻四格水怪不會互相重疊
+ok 82 - 兩隻四格水怪不會互相重疊
+  ---
+  duration_ms: 0.489928
+  type: 'test'
+  ...
+# Subtest: 地圖四格任何一格都找到同一個實際單位
+ok 83 - 地圖四格任何一格都找到同一個實際單位
+  ---
+  duration_ms: 0.246121
+  type: 'test'
+  ...
+# Subtest: 四格外圍的距離由真正碰撞格計算，非主座標
+ok 84 - 四格外圍的距離由真正碰撞格計算，非主座標
+  ---
+  duration_ms: 0.301244
+  type: 'test'
+  ...
+# Subtest: 四格移動不能穿牆，不能壓過其他人的一格
+ok 85 - 四格移動不能穿牆，不能壓過其他人的一格
+  ---
+  duration_ms: 1.040247
+  type: 'test'
+  ...
+# Subtest: 合法移動集合所有四格完整可通行，並能由同一 pathTo 邏輯出路徑
+ok 86 - 合法移動集合所有四格完整可通行，並能由同一 pathTo 邏輯出路徑
+  ---
+  duration_ms: 2.405495
+  type: 'test'
+  ...
+# Subtest: 中立 AI 可在一回合行動一次，但不把怪物變成失控莉維亞
+ok 87 - 中立 AI 可在一回合行動一次，但不把怪物變成失控莉維亞
+  ---
+  duration_ms: 0.534846
+  type: 'test'
+  ...
+# Subtest: 龍捲風覆蓋四格時只有一次真正強制位移
+ok 88 - 龍捲風覆蓋四格時只有一次真正強制位移
+  ---
+  duration_ms: 0.876881
+  type: 'test'
+  ...
+# Subtest: 四格中任何一格受到外圈衝擊，仍只計算一次
+ok 89 - 四格中任何一格受到外圈衝擊，仍只計算一次
+  ---
+  duration_ms: 0.543439
+  type: 'test'
+  ...
+# Subtest: 合法水格中四格巨章可由右側邊緣被近戰鎖定，而非只看左上座標
+ok 90 - 合法水格中四格巨章可由右側邊緣被近戰鎖定，而非只看左上座標
+  ---
+  duration_ms: 1.071835
+  type: 'test'
+  ...
+# Subtest: 生成不允許四格中只有一格水深達標，其他三格太淺
+ok 91 - 生成不允許四格中只有一格水深達標，其他三格太淺
+  ---
+  duration_ms: 0.474114
+  type: 'test'
+  ...
+# Subtest: SWIMMING and DIVING preserve one rig, surface and actual water level
+ok 92 - SWIMMING and DIVING preserve one rig, surface and actual water level
+  ---
+  duration_ms: 9.923052
+  type: 'test'
+  ...
+# Subtest: 深潭巨章依自己的實際碰撞高度取得潛水能力，不更改其他角色預設
+ok 93 - 深潭巨章依自己的實際碰撞高度取得潛水能力，不更改其他角色預設
+  ---
+  duration_ms: 0.348895
+  type: 'test'
+  ...
+# Subtest: 共用中立 AI 依正式觸手技能射程選擇浮頭攻擊或安全下潛，四格都需有深度
+ok 94 - 共用中立 AI 依正式觸手技能射程選擇浮頭攻擊或安全下潛，四格都需有深度
+  ---
+  duration_ms: 1.525598
+  type: 'test'
+  ...
+# Subtest: 單機與 PVP 均使用同一中立狀態策略且沒有另造第二套動畫引擎
+ok 95 - 單機與 PVP 均使用同一中立狀態策略且沒有另造第二套動畫引擎
+  ---
+  duration_ms: 0.764111
+  type: 'test'
+  ...
+# Subtest: 用真正的共用 VerticalMobilityEngine：1 格深水允許巨章下潛及上浮
+ok 96 - 用真正的共用 VerticalMobilityEngine：1 格深水允許巨章下潛及上浮
+  ---
+  duration_ms: 2.891566
+  type: 'test'
+  ...
+# Subtest: 一般角色仍保留 2 格垂直碰撞限制，不會被巨章特例改變
+ok 97 - 一般角色仍保留 2 格垂直碰撞限制，不會被巨章特例改變
+  ---
+  duration_ms: 0.375566
+  type: 'test'
+  ...
+# Subtest: 水深減少後巨章無法繼續自行下潛
+ok 98 - 水深減少後巨章無法繼續自行下潛
+  ---
+  duration_ms: 0.222836
+  type: 'test'
+  ...
+1..98
+# tests 98
+# suites 0
+# pass 98
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 8013.945257

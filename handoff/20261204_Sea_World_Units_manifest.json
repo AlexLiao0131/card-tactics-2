@@ -1,0 +1,83 @@
+{
+  "base_main_commit": "8d858252825623850b5371bdc083543d295a9943",
+  "modified": [
+    {
+      "path": "cloudflare-pvp/tests/sixdim-derived-combat.test.mjs",
+      "before_git_blob": "4dd8cc0e31fdcdf7678073141a97ed10fd90c469",
+      "after_git_blob": "d658e85c4d46a5038de264041e41b514b4a4b569"
+    },
+    {
+      "path": "js/card-database.js",
+      "before_git_blob": "9de2400da23ccc1a3f19dba233fa46bc91b347e8",
+      "after_git_blob": "8439aa883913b869082f401664e2e0e8b4663ca4"
+    },
+    {
+      "path": "js/character-database.js",
+      "before_git_blob": "f8f6af1967808c145b5463bcc42b77b8b1907bf4",
+      "after_git_blob": "f3f83878385de52a45e2226df0f1b434273f1e5a"
+    },
+    {
+      "path": "js/equipment-database.js",
+      "before_git_blob": "629291022600c841f16cf658e3278f771a7c6486",
+      "after_git_blob": "5c3d289683cd3308c76818968a0442ef357f60d1"
+    },
+    {
+      "path": "js/loadout-database.js",
+      "before_git_blob": "f4134218a2eaefb3206db1239344b8fb1a7a5cef",
+      "after_git_blob": "09a4ae2f1d191cc1953afe43d9bd8e84f35649ec"
+    },
+    {
+      "path": "js/pack-database.js",
+      "before_git_blob": "4726f2840be35983439e800f589000efef98a3b5",
+      "after_git_blob": "9fbd0b570b08bff8bebace4a37286b5566588149"
+    },
+    {
+      "path": "js/skill-database.js",
+      "before_git_blob": "b1efd2897a15cc53f4cf97c568fd569d7ea3ea88",
+      "after_git_blob": "07aeff4df9933a53a41cc00afd09ca2aee363a29"
+    },
+    {
+      "path": "js/tactical-enemy-controller.js",
+      "before_git_blob": "e2b648f7db827634c42d53e2c5190ee94272898c",
+      "after_git_blob": "9aef3f6747c7dd707055aa2b89ca00c71d3cefd7"
+    },
+    {
+      "path": "js/tactical-engine.js",
+      "before_git_blob": "97c536acfec2725732eddcebe82987082025ef7d",
+      "after_git_blob": "8a097395eac12611a5bf6cfad298e24512febe89"
+    },
+    {
+      "path": "js/unit-renderer.js",
+      "before_git_blob": "7270e777cab92a9168b142f70f56f288613af393",
+      "after_git_blob": "fc13ea6e2416d92f5d6cfb6cdf9518e9219e3256"
+    },
+    {
+      "path": "js/vfx-database.js",
+      "before_git_blob": "44549bd501948bc73d5b6022581bdeca2d3d4e44",
+      "after_git_blob": "0da10d2c30e67557b45a4cfd1335b9361d94255d"
+    },
+    {
+      "path": "js/visual-database.js",
+      "before_git_blob": "34833f627d6a0f7191e56b04e997d4fc291661f0",
+      "after_git_blob": "60e7895ff0982ed66cc32efd59fb6a29ff868330"
+    }
+  ],
+  "added": [
+    {
+      "path": "cloudflare-pvp/tests/sea-world-units.test.mjs",
+      "git_blob": "ef11cc5dc780807379eafa7119728642aa995396"
+    }
+  ],
+  "tests": {
+    "related": 98,
+    "passed": 98,
+    "failed": 0,
+    "new": 11,
+    "full_suite_run": false,
+    "live_browser_run": false,
+    "live_ai_match_run": false
+  },
+  "rollback_remove": [
+    "cloudflare-pvp/tests/sea-world-units.test.mjs"
+  ]
+}
