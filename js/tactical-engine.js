@@ -172,9 +172,23 @@ export const TacticalEngine=(()=>{
     const toBoat=ColinShieldMobilityEngine.modeAt(u,toTile)==="BOAT";
     const freeSurfaceDelta=traversalElevation(toTile,u)-traversalElevation(fromTile,u);
     const terrainDelta=elevation(toTile)-elevation(fromTile);
-    const delta=ColinShieldMobilityEngine.hasShield(u)&&fromBoat!==toBoat&&
+    let delta=ColinShieldMobilityEngine.hasShield(u)&&fromBoat!==toBoat&&
       !globalThis.ClimateEngine?.isSolidIce?.(fromTile)&&!globalThis.ClimateEngine?.isSolidIce?.(toTile)&&
       Math.abs(terrainDelta)<Math.abs(freeSurfaceDelta)?terrainDelta:freeSurfaceDelta;
+    // Amphibians enter/leave a WATER COLUMN, not a vertical solid face at
+    // its free surface. Measure the shortest real vertical gap between the
+    // dry bank and the wet column. Cliffs above/below that interval still
+    // obey normal climbing/drop limits; solid ice remains a solid surface.
+    const fromWet=isLiveWater(fromTile),toWet=isLiveWater(toTile);
+    if(traits.includes("AQUATIC")&&traits.includes("AMPHIBIOUS")&&fromWet!==toWet&&
+       !globalThis.ClimateEngine?.isSolidIce?.(fromTile)&&!globalThis.ClimateEngine?.isSolidIce?.(toTile)){
+      const wet=fromWet?fromTile:toTile,bank=fromWet?toTile:fromTile;
+      const bottom=elevation(wet),top=globalThis.HydrologyEngine?.waterSurfaceZ?.(wet),bankZ=elevation(bank);
+      if(top!=null&&Number.isFinite(Number(top))&&Number(top)>=bottom){
+        const support=Math.max(bottom,Math.min(Number(top),bankZ));
+        delta=fromWet?bankZ-support:support-bankZ;
+      }
+    }
     const baseClimb=movementLimit(u,"maxClimb",MAX_NORMAL_CLIMB),baseDrop=movementLimit(u,"maxDrop",MAX_NORMAL_DROP),maxClimb=baseClimb+(mountainWalk?1:0),maxDrop=baseDrop+(mountainWalk?1:0);
     const mayJumpDown=traits.includes("UNRESTRICTED_DESCENT");
     return delta<=maxClimb&&(delta>=-maxDrop||delta<0&&mayJumpDown);

@@ -1502,6 +1502,14 @@ export class UnitRenderer{
       sphere("figure-elf-waist-emerald",.064,material.gem,[0,.951,.194],[.85,.85,.45],7,"body");
     }
 
+    if(figure.shellCarapace){
+      sphere("figure-shell-carapace",.78,material.scale,[0,1.17,-.20],[.94,.91,.47],12,"body");
+      sphere("figure-shell-ridge",.70,material.armor,[0,1.17,-.30],[.96,.87,.20],12,"body");
+      for(const side of [-1,1]){
+        sphere(`figure-shell-shoulder-${side}`, .33,material.scaleLight,[side*.29,1.36,-.035],[1.0,.62,.90],8,side<0?"leftArm":"rightArm");
+        for(let i=0;i<3;i++)box(`figure-shell-seam-${side}-${i}`,[.21,.026,.030],material.scaleLight,[side*.12,1.39-i*.17,-.375],[0,0,side*(.24+i*.10)],"body");
+      }
+    }
     if(figure.scaleArmor){
       cylinder("figure-scale-cuirass",.36,.395,.305,material.scale,[0,1.18,.028],null,10,"body");
       cylinder("figure-scale-waist",.23,.305,.315,material.scaleLight,[0,.97,.022],null,10,"body");
@@ -2173,6 +2181,12 @@ export class UnitRenderer{
     if(figure.fieldWarHammer){
       // The leather haft crosses the RIGHT glove. The hammerhead sits below
       // the grip in a relaxed stance and swings as a single wrist-owned part.
+      if(figure.crabClaw){
+        sphere("figure-crab-claw-base",.30,material.armor,[.307,.67,.08],[.90,1.06,.88],10,"weapon");
+        sphere("figure-crab-claw-palm",.32,material.scale,[.307,.53,.09],[1.05,1,.88],10,"weapon");
+        cylinder("figure-crab-claw-inner",.27,.035,.16,material.scaleLight,[.218,.36,.085],[0,0,-.33],8,"weapon");
+        cylinder("figure-crab-claw-outer",.33,.045,.19,material.armor,[.418,.35,.085],[0,0,.30],8,"weapon");
+      }else{
       cylinder("figure-field-hammer-haft",.65,.067,.073,material.leatherDark,[.307,.545,.075],null,8,"weapon");
       cylinder("figure-field-hammer-ferrule",.07,.103,.103,material.metal,[.307,.32,.075],null,8,"weapon");
       box("figure-field-hammer-head",[.34,.22,.24],material.armor,[.307,.247,.075],null,"weapon");
@@ -2180,6 +2194,7 @@ export class UnitRenderer{
       box("figure-field-hammer-crest",[.035,.11,.026],material.tabard,[.307,.247,.227],null,"weapon");
       box("figure-field-hammer-grip-band",[.085,.028,.082],material.metal,[.307,.745,.075],null,"weapon");
       sphere("figure-field-hammer-pommel",.082,material.metal,[.307,.889,.075],[.85,.8,.85],6,"weapon");
+      }
     }
 
     if(figure.dualDaggers){

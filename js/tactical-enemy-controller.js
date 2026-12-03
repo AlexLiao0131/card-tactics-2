@@ -176,7 +176,19 @@
               if(skill.deathDance)value=(preview?.targets||[]).length;
               else if(skill.danceAura?.kind==="PURIFY")value=allies.filter(inArea).reduce((n,u)=>n+(u.effects||[]).filter(e=>e.classification==="NEGATIVE").length,0);
               else if(skill.danceAura?.kind==="INSPIRE")value=allies.filter(u=>inArea(u)&&u!==actor&&!u.acted&&!(u.effects||[]).some(e=>e.id===skill.danceAura.effect?.id)).length/2;
-              else if(skill.channel&&!actor.effects?.some(e=>e.id===skill.channel.id))value=allies.filter(inArea).reduce((n,u)=>n+Math.max(0,1-Number(u.hp||0)/maxHP(u)),0);
+              else if(skill.channel&&!actor.effects?.some(e=>e.id===skill.channel.id)){
+                value=allies.filter(inArea).reduce((n,u)=>n+Math.max(0,1-Number(u.hp||0)/maxHP(u)),0);
+                if(skill.channel.type==="SONG_CHANNEL"){
+                  // Use the authored effects, not HP deficit alone: a full-health
+                  // squad can still benefit from a defensive song during combat.
+                  // Do not spend a turn on a combat song with no tracked foes.
+                  const nearbyFoes=foes.filter(inArea);
+                  if(nearbyFoes.length){
+                    value=Math.max(value,allies.filter(inArea).reduce((n,u)=>n+healthValue(actor,u,{effects:skill.channel.allyEffects||[]}),0)+
+                      nearbyFoes.reduce((n,u)=>n+healthValue(actor,u,{effects:skill.channel.enemyEffects||[]}),0));
+                  }
+                }
+              }
               add(skill,actor,value);continue;
             }
             if(skill.sanctuary){

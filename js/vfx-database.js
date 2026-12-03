@@ -6,9 +6,9 @@
  */
 const defs={
   'dance-magic':{
-    roles:{SWORD:['safiya_sword_dance','safiya_sword_attack'],CHARM:['safiya_enchantment_dance'],
+    roles:{SWORD:['safiya_sword_dance','safiya_sword_attack'],CHARM:['safiya_enchantment_dance','sea_siren_lure'],
       INSPIRE:['safiya_inspiring_dance'],PURIFY:['safiya_purifying_dance'],
-      DEATH:['safiya_dance_of_death'],OCEAN:['nereia_ocean_song'],HYMN:['angel_hymn']},
+      DEATH:['safiya_dance_of_death'],OCEAN:['nereia_ocean_song','sea_siren_song'],HYMN:['angel_hymn']},
     events:[],legacy:'dancerSongVfx'},
   'livia-duality':{roles:{PURIFIED:['livia_purified_nether'],SHADOW_FLURRY:['nether_slash'],BLACK_BLADE:['black_slash']},events:['LIVIA_FLURRY_PATH'],legacy:'liviaDualityVfx'},
   'shield-guard':{roles:{SWAP:['colin_ally_swap'],GUARD:['colin_full_shield_defense'],BASH:['colin_shield_bash']},events:[],status:{GUARD:'FULL_SHIELD_DEFENSE',STUN:'STUN'},legacy:'shieldGuardVfx'},
@@ -59,8 +59,8 @@ const defs={
       GRACE:'GRACE',HP_LINK:'TEMPLAR_HP_LINK',HOLY_SHIELD:'HOLY_SHIELD'},
     legacy:'holyRitualVfx'},
   'aquatic-magic':{
-    roles:{THRUST:['nereia_trident_thrust'],THROW:['nereia_trident_throw'],
-      BULLET:['nereia_water_bullet'],WHIRLPOOL:['nereia_whirlpool','avreshi_whirlpool'],
+    roles:{THRUST:['nereia_trident_thrust','sea_trident_thrust'],THROW:['nereia_trident_throw','sea_trident_throw'],
+      BULLET:['nereia_water_bullet','sea_water_bolt'],WHIRLPOOL:['nereia_whirlpool','avreshi_whirlpool','sea_tide_whirlpool','sea_tide_pool'],
       TSUNAMI:['nereia_tsunami'],DRAG:['nereia_deep_drag','avreshi_press']},events:[],
     status:{WATER_SHIELD:'NEREIA_TSUNAMI_WATER_SHIELD'},legacy:'aquaticMagicVfx'},
   'blade-stealth':{

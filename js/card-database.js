@@ -60,6 +60,10 @@ export const CARDS={
   church_saint_card:{id:"church_saint_card",name:"伊莉絲・羅恩菲爾",type:"CHARACTER",characterId:"church_saint",loadoutId:"church_saint_default",faction:"CHURCH",unitType:"HERO",cost:6,pack:"SAINT_SUPPLEMENT"},
 
   seraphina_card:{id:"seraphina_card",name:"瑟拉菲娜",type:"CHARACTER",characterId:"seraphina",loadoutId:"seraphina_default",faction:"VAMPIRE",unitType:"HERO",cost:6,pack:"SERAPHINA_SUPPLEMENT"},
+  sea_merfolk_spearman_card:{id:"sea_merfolk_spearman_card",name:"魚人槍兵",type:"CHARACTER",characterId:"sea_merfolk_spearman",loadoutId:"sea_merfolk_spearman_default",faction:"SEA_WORLD",unitType:"UNIT",cost:3,pack:"SEA_WORLD_SUPPLEMENT"},
+  sea_crab_guard_card:{id:"sea_crab_guard_card",name:"深海蟹衛",type:"CHARACTER",characterId:"sea_crab_guard",loadoutId:"sea_crab_guard_default",faction:"SEA_WORLD",unitType:"UNIT",cost:4,pack:"SEA_WORLD_SUPPLEMENT"},
+  sea_siren_card:{id:"sea_siren_card",name:"海妖",type:"CHARACTER",characterId:"sea_siren",loadoutId:"sea_siren_default",faction:"SEA_WORLD",unitType:"UNIT",cost:4,pack:"SEA_WORLD_SUPPLEMENT"},
+  sea_tide_mage_card:{id:"sea_tide_mage_card",name:"潮汐術士",type:"CHARACTER",characterId:"sea_tide_mage",loadoutId:"sea_tide_mage_default",faction:"SEA_WORLD",unitType:"UNIT",cost:4,pack:"SEA_WORLD_SUPPLEMENT"},
   nereia_card:{id:"nereia_card",name:"深海女王・涅瑞雅",type:"CHARACTER",characterId:"nereia",loadoutId:"nereia_default",faction:"SEA_WORLD",unitType:"HERO",cost:6,pack:"SEA_WORLD_SUPPLEMENT"},
   steal_hand_card:{id:"steal_hand_card",name:"偷竊",description:"隨機奪取敵方一張尚未使用的手牌；若敵人沒有手牌則不可施放。",type:"SPELL",spellType:"TACTICAL",faction:"BEAST",pack:"BEAST_SUPPLEMENT",cost:5,effect:{type:"STEAL_HAND"}},
   cat_thief_hero_card:{id:"cat_thief_hero_card",name:"米菈",type:"CHARACTER",characterId:"cat_thief_hero",loadoutId:"cat_thief_hero_default",faction:"BEAST",unitType:"HERO",cost:6,pack:"BEAST_SUPPLEMENT"},
