@@ -1,0 +1,22 @@
+{
+  "base_commit": "0252e69b7e8c7f1087ed9074ff69153287e95de2",
+  "files": {
+    "js/battle-environment-controller.js": {
+      "before": "a7669741101902892baaf56075b67b279546f937",
+      "after": "4f22dd59b55a8bda35012e77a90b9a3a639ce453"
+    },
+    "js/tactical-game.js": {
+      "before": "6dcb625db8be5c5725e5c6c9f68543a874c998ca",
+      "after": "09d7d30f3c43e8b92572944249299664fa167749"
+    },
+    "js/unit-animation-engine.js": {
+      "before": "0fb402338589800204d3dfd75d6a8d83aa1e55d7",
+      "after": "2f91527641bbdc3ba224c860f9e948d459d63525"
+    },
+    "cloudflare-pvp/src/pvp-headless-tactical.mjs": {
+      "before": "36a3ccae4186311ed1c71e4e144010bde75168d3",
+      "after": "51bc1cfe0c779e30a1753fcc7ecc0caec1fe0d3a"
+    }
+  },
+  "added_test": "cloudflare-pvp/tests/committed-movement-presentation.test.mjs"
+}

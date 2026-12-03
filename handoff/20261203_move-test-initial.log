@@ -1,0 +1,276 @@
+TAP version 13
+# Subtest: shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+ok 1 - shield stair gives ally an actual forward path across occupied Colin, with one height bonus
+  ---
+  duration_ms: 8.071529
+  type: 'test'
+  ...
+# Subtest: shield stair permits a real reverse path downhill through same support
+ok 2 - shield stair permits a real reverse path downhill through same support
+  ---
+  duration_ms: 1.084882
+  type: 'test'
+  ...
+# Subtest: enemy cannot use ally-only stair even if adjacent to Colin
+ok 3 - enemy cannot use ally-only stair even if adjacent to Colin
+  ---
+  duration_ms: 1.126016
+  type: 'test'
+  ...
+# Subtest: an unsupported H3 rise cannot be manufactured by an H1 shield
+ok 4 - an unsupported H3 rise cannot be manufactured by an H1 shield
+  ---
+  duration_ms: 0.473108
+  type: 'test'
+  ...
+# Subtest: snow-only downhill extends reach through real terrain descent, not uphill
+ok 5 - snow-only downhill extends reach through real terrain descent, not uphill
+  ---
+  duration_ms: 4.917192
+  type: 'test'
+  ...
+# Subtest: deep water uses the actual hydrology surface and a non-submerged boat layer
+ok 6 - deep water uses the actual hydrology surface and a non-submerged boat layer
+  ---
+  duration_ms: 0.215606
+  type: 'test'
+  ...
+# Subtest: ice skating uses existing ice predicate rather than any snow
+ok 7 - ice skating uses existing ice predicate rather than any snow
+  ---
+  duration_ms: 0.297823
+  type: 'test'
+  ...
+# Subtest: boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+ok 8 - boarding one light-armor ally ties positions, blocks independent movement and preserves turn state
+  ---
+  duration_ms: 0.684888
+  type: 'test'
+  ...
+# Subtest: medium armor and hostile units cannot board
+ok 9 - medium armor and hostile units cannot board
+  ---
+  duration_ms: 0.645276
+  type: 'test'
+  ...
+# Subtest: any shield occupied by vehicle mode cannot be offered as a stair
+ok 10 - any shield occupied by vehicle mode cannot be offered as a stair
+  ---
+  duration_ms: 2.957799
+  type: 'test'
+  ...
+# Subtest: H1 assistance is a single extra height for mountain walkers as well
+ok 11 - H1 assistance is a single extra height for mountain walkers as well
+  ---
+  duration_ms: 0.772359
+  type: 'test'
+  ...
+# Subtest: cancel move returns both shield carrier and rider, restores their action flags
+ok 12 - cancel move returns both shield carrier and rider, restores their action flags
+  ---
+  duration_ms: 17.04021
+  type: 'test'
+  ...
+# Subtest: rider stays above water and has the same boat state as carrier
+ok 13 - rider stays above water and has the same boat state as carrier
+  ---
+  duration_ms: 0.282959
+  type: 'test'
+  ...
+# Subtest: boat can launch from a bank, cross deep water and return to the bank
+ok 14 - boat can launch from a bank, cross deep water and return to the bank
+  ---
+  duration_ms: 0.828332
+  type: 'test'
+  ...
+# Subtest: real native shield guard cannot be used when the shield is a boat or sled
+ok 15 - real native shield guard cannot be used when the shield is a boat or sled
+  ---
+  duration_ms: 14.212072
+  type: 'test'
+  ...
+# Subtest: headless canonical battle START uses original official CardPhaseEngine
+ok 16 - headless canonical battle START uses original official CardPhaseEngine
+  ---
+  duration_ms: 1648.267108
+  type: 'test'
+  ...
+# Subtest: player-only authoritative deploy persists unit and card/crystals using original engines
+ok 17 - player-only authoritative deploy persists unit and card/crystals using original engines
+  ---
+  duration_ms: 1147.842683
+  type: 'test'
+  ...
+# Subtest: deployment in opponent base and forged tactical commands fail
+ok 18 - deployment in opponent base and forged tactical commands fail
+  ---
+  duration_ms: 878.600541
+  type: 'test'
+  ...
+# Subtest: newly deployed units may not move in same turn, and illegal paths do not change unit location
+ok 19 - newly deployed units may not move in same turn, and illegal paths do not change unit location
+  ---
+  duration_ms: 888.058986
+  type: 'test'
+  ...
+# Subtest: original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+ok 20 - original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+  ---
+  duration_ms: 935.464241
+  type: 'test'
+  ...
+# Subtest: seat-filtered headless projection never exposes opponent hand contents
+ok 21 - seat-filtered headless projection never exposes opponent hand contents
+  ---
+  duration_ms: 795.199926
+  type: 'test'
+  ...
+# Subtest: player tactical end starts opponent original card draw/crystal phase and switches command seat
+ok 22 - player tactical end starts opponent original card draw/crystal phase and switches command seat
+  ---
+  duration_ms: 770.673651
+  type: 'test'
+  ...
+# Subtest: opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+ok 23 - opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+  ---
+  duration_ms: 811.954514
+  type: 'test'
+  ...
+# Subtest: official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+ok 24 - official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+  ---
+  duration_ms: 947.93407
+  type: 'test'
+  ...
+# Subtest: official ObjectiveEngine announces victory only when captured Core HP reaches zero
+ok 25 - official ObjectiveEngine announces victory only when captured Core HP reaches zero
+  ---
+  duration_ms: 779.414137
+  type: 'test'
+  ...
+# Subtest: two-player full-round transition restores previous soldiers and persists original weather/hydrology
+ok 26 - two-player full-round transition restores previous soldiers and persists original weather/hydrology
+  ---
+  duration_ms: 782.752853
+  type: 'test'
+  ...
+# Subtest: official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+ok 27 - official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+  ---
+  duration_ms: 799.812805
+  type: 'test'
+  ...
+# Subtest: native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+ok 28 - native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+  ---
+  duration_ms: 856.038362
+  type: 'test'
+  ...
+# Subtest: item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+ok 29 - item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+  ---
+  duration_ms: 755.55672
+  type: 'test'
+  ...
+# Subtest: native capture command appears only when the official DeploymentEngine certifies the point
+ok 30 - native capture command appears only when the official DeploymentEngine certifies the point
+  ---
+  duration_ms: 739.927946
+  type: 'test'
+  ...
+# Subtest: native-facing turns are settled by official TacticalEngine with seat and input validation
+ok 31 - native-facing turns are settled by official TacticalEngine with seat and input validation
+  ---
+  duration_ms: 767.259407
+  type: 'test'
+  ...
+# Subtest: flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+not ok 32 - flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+  ---
+  duration_ms: 724.653553
+  type: 'test'
+  location: '/mnt/data/movetest/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/movetest/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:262:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the server projects canonical skill names, resource labels and certified Core eligibility
+ok 33 - the server projects canonical skill names, resource labels and certified Core eligibility
+  ---
+  duration_ms: 736.297876
+  type: 'test'
+  ...
+# Subtest: official move reachability is projected privately, and the original move can be cancelled once
+ok 34 - official move reachability is projected privately, and the original move can be cancelled once
+  ---
+  duration_ms: 720.478866
+  type: 'test'
+  ...
+# Subtest: facing changes do not discard the server-authoritative pending move cancellation
+ok 35 - facing changes do not discard the server-authoritative pending move cancellation
+  ---
+  duration_ms: 710.532921
+  type: 'test'
+  ...
+# Subtest: tactical seat view projects only actually legal deployment locations and clears after phase
+ok 36 - tactical seat view projects only actually legal deployment locations and clears after phase
+  ---
+  duration_ms: 727.649857
+  type: 'test'
+  ...
+# Subtest: the two authored charge variants are recognized by official structural abilities, not hero ID guesses
+ok 37 - the two authored charge variants are recognized by official structural abilities, not hero ID guesses
+  ---
+  duration_ms: 2032.670276
+  type: 'test'
+  ...
+# Subtest: assault relocates through the canonical movement path then lets defender react before consuming MP and resolving knockback
+ok 38 - assault relocates through the canonical movement path then lets defender react before consuming MP and resolving knockback
+  ---
+  duration_ms: 1377.61556
+  type: 'test'
+  ...
+# Subtest: rescue moves to an ally then installs the same original 2-turn HP_LINK buff
+ok 39 - rescue moves to an ally then installs the same original 2-turn HP_LINK buff
+  ---
+  duration_ms: 877.220686
+  type: 'test'
+  ...
+# Subtest: forged variant and client-supplied displacement, damage or mana are rejected
+ok 40 - forged variant and client-supplied displacement, damage or mana are rejected
+  ---
+  duration_ms: 881.661056
+  type: 'test'
+  ...
+# Subtest: native map selection sends only the variant ID + unit target, never client-computed path or impact
+ok 41 - native map selection sends only the variant ID + unit target, never client-computed path or impact
+  ---
+  duration_ms: 1.025658
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 40
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 18221.335603
