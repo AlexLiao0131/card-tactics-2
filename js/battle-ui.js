@@ -515,12 +515,13 @@ export class BattleUI{
     if(!forecast)return null;
     const card=document.createElement('section');card.className='combat-forecast';
     const heading=document.createElement('div');heading.className='combat-forecast-heading';
-    heading.textContent=isEnemyTurn?'敵方攻擊預測':'我方主動攻擊預測';card.appendChild(heading);
+    heading.textContent=(isEnemyTurn?'敵方攻擊預測':'我方主動攻擊預測')+(forecast.formationCount>1?`｜方陣 ${forecast.formationCount} 人`:'');card.appendChild(heading);
     const stats=document.createElement('div');stats.className='combat-forecast-numbers';
-    stats.textContent=`命中 ${forecast.hit}%　暴擊 ${forecast.crit}%　一般傷害 ${forecast.normalDamage}　暴擊傷害 ${forecast.criticalDamage}`;
+    const mixed=!!forecast.formationRear?.length;
+    stats.textContent=`${mixed?"主攻":""}命中 ${forecast.hit}%　暴擊 ${forecast.crit}%　${mixed?"全員命中":"一般"}傷害 ${forecast.normalDamage}　${mixed?"全員暴擊":"暴擊"}傷害 ${forecast.criticalDamage}`;
     card.appendChild(stats);
     const title=document.createElement('div');title.className='combat-forecast-label';
-    title.textContent=`目標 HP ${forecast.hp}/${forecast.maxHp}　→　${forecast.hpAfterNormal}/${forecast.maxHp}（命中時）`;
+    title.textContent=`目標 HP ${forecast.hp}/${forecast.maxHp}　→　${forecast.hpAfterNormal}/${forecast.maxHp}（${mixed?"全員命中":"命中"}時）`;
     card.appendChild(title);
     const track=document.createElement('div');track.className='combat-forecast-track';
     const current=document.createElement('div');current.className='combat-forecast-current';

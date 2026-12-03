@@ -2277,7 +2277,9 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // authoritative actor stays at the original tile until confirmation.
       const previewLanding=skill.approach?approachPath[approachPath.length-1]:null;
       const supportAnchor=previewLanding?{...attacker,x:previewLanding.x,y:previewLanding.y}:attacker;
-      const candidates=BattleResolution.supportCandidates({units,initiator:supportAnchor,target:defender,canUseSkill:ctx.canUseSkill}).map(candidate=>({...candidate,skills:candidate.skills.filter(supportSkill=>TacticalEngine.canTarget(map,candidate.ally,defender,supportSkill,state().environmentState))})).filter(candidate=>candidate.skills.length);
+      const autoFormation=TacticalEngine.formationStrike?.(map,units,supportAnchor,defender,skill,{facing:TacticalEngine.facingToward(supportAnchor,defender,supportAnchor.facing),environmentState:state().environmentState,canUseSkill:ctx.canUseSkill});
+      const autoRearIds=new Set((autoFormation?.rear||[]).map(row=>row.unit.id));
+      const candidates=BattleResolution.supportCandidates({units,initiator:supportAnchor,target:defender,canUseSkill:ctx.canUseSkill}).filter(candidate=>!autoRearIds.has(candidate.ally.id)).map(candidate=>({...candidate,skills:candidate.skills.filter(supportSkill=>TacticalEngine.canTarget(map,candidate.ally,defender,supportSkill,state().environmentState))})).filter(candidate=>candidate.skills.length);
       // Player selection confirms every ordinary unit attack (even without
       // support). Other callers keep the existing immediate-no-support path.
       // A skill requiring pre-engagement mutation has already been handled

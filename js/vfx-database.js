@@ -32,7 +32,7 @@ const defs={
       BREAKDOWN:['velsa_existence_breakdown']},events:['VELSA_BACKLASH','SOUL_RETURN'],
     status:{RESOURCE_CHARACTER:'velsa',HELLFIRE:'HELLFIRE_BURN'},legacy:'velsaDimensionalVfx'},
   'arcane':{
-    roles:{ANALYZE:['cassandra_magic_bolt'],MANA_BURN:['cassandra_fire_burst'],
+    roles:{BOLT:['magic_bolt'],ANALYZE:['cassandra_magic_bolt'],MANA_BURN:['cassandra_fire_burst'],
       DISPEL:['cassandra_frost'],DISSOLVE:['cassandra_dissolve'],
       ALCHEMY_MANA:['alchemy_mana_stone'],ALCHEMY_HEAL:['alchemy_healing_potion'],
       ALCHEMY_POWER:['alchemy_power_potion'],ALCHEMY_SWIFT:['alchemy_swiftness_potion'],ALCHEMY_BREATH:['alchemy_underwater_breathing_potion'],ALCHEMY_SHELL:['alchemy_hard_shell_potion'],

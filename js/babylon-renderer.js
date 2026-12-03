@@ -3,7 +3,7 @@ import { BattleCamera } from "./battle-camera.js";
 import { TerrainRenderer } from "./terrain-renderer.js";
 import { WaterRenderer } from "./water-renderer.js";
 import { UnitRenderer } from "./unit-renderer.js?rev=20261203-ground-ring";
-import { VfxManager } from "./vfx-manager.js?rev=20261126-aquatic-owner-1";
+import { VfxManager } from "./vfx-manager.js?rev=20261204-composite-formation-1";
 
 
 

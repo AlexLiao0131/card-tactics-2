@@ -14,6 +14,7 @@ export function createBattleEngagementPlayback({afterFrame,hasPendingVisuals}={}
   const isActive=()=>active!==null;
   const state=()=>active?.stage||null;
   function cancel(){active=null;}
+  function addParticipants(ids=[]){if(active)for(const id of ids)if(id!=null)active.participants.add(String(id));}
   function begin({participants=[],close,commit,complete,failed}={}){
     if(active||!Array.isArray(participants)||
        ![close,commit,complete].every(fn=>typeof fn==='function'))return false;
@@ -56,5 +57,5 @@ export function createBattleEngagementPlayback({afterFrame,hasPendingVisuals}={}
     });
     return true;
   }
-  return Object.freeze({begin,cancel,isActive,state});
+  return Object.freeze({begin,cancel,isActive,state,addParticipants});
 }

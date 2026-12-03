@@ -542,8 +542,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         danceMove(a.actor,a.target,a.danceArc);
         if(!a.actor.alive||!a.target.alive||!TacticalEngine.canTarget(c.map,a.actor,a.target,a.skill,c.environmentState))continue;
       }
-      if(!followup&&hooks.canUseSkill&&!hooks.canUseSkill(a.actor,a.skill))continue;
-      let skill=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(a.actor,a.skill)||a.skill;
+      if(!followup&&!a.formationCommit&&hooks.canUseSkill&&!hooks.canUseSkill(a.actor,a.skill))continue;
+      let skill=a.formationCommit?.skill||globalThis.UnitRuntimeEngine?.applyResourceScaling?.(a.actor,a.skill)||a.skill;
       // Charge and Blood Shadow counterattacks must transit BEFORE the hit.
       // Invalid or interrupted landings do not spend a skill or deal damage.
       if(a.role==="COUNTER"&&(skill.approach||skill.bloodShadow)){
@@ -562,7 +562,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       const redirected=isPrimary?primaryRedirect:potentialFriends.length?
         potentialFriends[Math.min(potentialFriends.length-1,Math.floor(random()*potentialFriends.length))]:null;
       bloodRuntime?.beginBloodTransaction?.(a.actor);
-      const spent=followup?{cost:0,resources:{}}:hooks.consumeSkill?.(a.actor,skill);
+      const spent=a.formationCommit?a.formationCommit.spent:followup?{cost:0,resources:{}}:hooks.consumeSkill?.(a.actor,skill);
       if(spent===null){bloodRuntime?.endBloodTransaction?.(a.actor);continue;}
       // Consume analysis once at formal attack commitment, before accuracy,
       // defense, shield and critical calculations (also on a MISS).
@@ -595,25 +595,49 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       const formation=TacticalEngine.formationCombat?.(c.map,c.units,a.actor,action.target,skill,{
         facing,defenseFacing:action.target.id===c.originalTarget.id?c.originalFacing?.get(action.target.id):action.target.facing,
         environmentState:c.environmentState,canUseSkill:hooks.canUseSkill,role:a.role,incomingSkill:c.skill});
-      const helpers=[];
+      const helpers=[],rearCommitted=[];
       if(formation&&!action.misfire&&!followup){
         // Don't recruit an actor already committed to another explicit action
         // in this engagement. Recompute the pool if such a member is excluded.
-        for(const member of formation.contributors.filter(u=>u.id!==a.actor.id)){
-          if(queue.some(other=>other.actor.id===member.id&&other!==a)||!member.alive||member.acted||member.waited)continue;
-          const paid=hooks.consumeSkill?.(member,skill);
-          if(paid===null)continue;
-          helpers.push({unit:member,enchantment:globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,skill.weapon)||null});
+        const available=member=>!queue.some(other=>other.actor.id===member.id&&other!==a)&&member.alive&&!member.acted&&!member.waited;
+        const spendFormationAction=member=>{
           member.moved=true;member.acted=true;member.waited=true;
           globalThis.EffectEngine?.breakStealth?.(member,"ACTION");
           globalThis.EffectEngine?.interruptChannel?.(member,"ATTACK");
-          globalThis.UnitAnimationEngine?.emitAction?.(member,action.target,skill,{role:'PHALANX',projectileKind:attackWeaponFor(member,skill)?.weaponKind||null,enchantmentElement:helpers.at(-1).enchantment?.element||null});
+        };
+        for(const member of formation.contributors.filter(u=>u.id!==a.actor.id)){
+          if(!available(member))continue;
+          const paid=hooks.consumeSkill?.(member,skill);
+          if(paid===null)continue;
+          helpers.push({unit:member,enchantment:globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,skill.weapon)||null});
+          TacticalEngine.setFacing(member,formation.heading);
+          spendFormationAction(member);
+          globalThis.UnitAnimationEngine?.emitAction?.(member,action.target,skill,{role:'PHALANX',projectileKind:attackWeaponFor(member,skill)?.weaponKind||null,enchantmentElement:helpers.at(-1).enchantment?.element||null,hitCount:1});
         }
+        // A mixed attack is committed together, even when a lethal front
+        // thrust leaves no surviving target for a subsequent rear contact.
+        // Costs/animations belong to the actual participants, while damage
+        // is settled by the ordinary single-target resolver below (no second
+        // damage formula, no extra active reaction or invented stat pooling).
+        for(const {unit:member,skill:rearSkill} of formation.rear||[]){
+          if(!available(member)||!TacticalEngine.canTarget(c.map,member,action.target,rearSkill,c.environmentState))continue;
+          const effective=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(member,rearSkill)||rearSkill;
+          const paid=hooks.consumeSkill?.(member,effective);
+          if(paid===null)continue;
+          const enchantment=globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,effective.weapon)||null;
+          TacticalEngine.faceToward(member,action.target);
+          spendFormationAction(member);
+          const visualEvent=globalThis.UnitAnimationEngine?.emitAction?.(member,action.target,effective,{role:'FORMATION_SUPPORT',projectileKind:attackWeaponFor(member,effective)?.weaponKind||null,enchantmentElement:enchantment?.element||null,hitCount:1});
+          rearCommitted.push({id:`formation-${a.id}-${member.id}`,role:'FORMATION_SUPPORT',actor:member,target:action.target,skill:effective,spd:actionSpeed({actor:member,target:action.target,skill:effective}),formationCommit:{spent:paid,skill:effective,enchantment,visualEvent}});
+        }
+        if(rearCommitted.length)queue.splice(index+1,0,...rearCommitted);
         if(formation.atk!=null)formation.atk=([a.actor,...helpers.map(h=>h.unit)].reduce((sum,u)=>sum+Number(u.character.combat.atk||0),0))*(1+formation.bonus);
-        if(helpers.length&&a.role==='COUNTER'){a.actor.moved=true;a.actor.acted=true;a.actor.waited=true;}
+        if((helpers.length||rearCommitted.length)&&a.role==='COUNTER'){a.actor.moved=true;a.actor.acted=true;a.actor.waited=true;}
       }else if(formation){formation.atk=null;}
       action.formation=formation?{atk:formation.atk,defenseBonus:formation.defenseBonus}:null;
       const formationCount=helpers.length?helpers.length+1:0;
+      const formationRearCount=rearCommitted.length;
+      const formationParticipantIds=[...helpers.map(h=>h.unit.id),...rearCommitted.map(h=>h.actor.id)];
       const formationEnchantments=helpers.filter(h=>h.enchantment).map(h=>({actor:h.unit,skill,enchantment:h.enchantment}));
       // Resolve the counter's legal landing against the actual participant
       // positions before its shot, just as for an initiator attack.
@@ -626,7 +650,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         backsteps.push({unit:action.actor,tile:plannedBackstep});
       let friendlyHpLoss=0,successfulDefenseForCounter=false;
       let ganfanGuardContact=false;
-      const enchantment=followup?null:globalThis.EffectEngine?.consumeWeaponEnchantment?.(action.actor,skill.weapon)||null;
+      const enchantment=a.formationCommit?a.formationCommit.enchantment:followup?null:globalThis.EffectEngine?.consumeWeaponEnchantment?.(action.actor,skill.weapon)||null;
       globalThis.EffectEngine?.interruptChannel?.(action.actor,"ATTACK");
       globalThis.EffectEngine?.interruptChannel?.(action.target,"ENGAGEMENT");
       // A normal attack is committed first. Only its target's selected, legally
@@ -784,13 +808,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         const berserkMultiplier=action.actor?.controlOverride?.type==='BERSERK'?
           (globalThis.UnitTraitEngine?.berserkDamageMultiplier?.(action.actor)||1):1;
         const components=attackDamageComponents(original,original.hit?bloodDamageMultiplier*bleedingBonus*sealMultiplier*berserkMultiplier:0);
-        const visualEvent=hitIndex===0?globalThis.UnitAnimationEngine?.emitAction?.(action.actor,action.target,skill,{role:action.role,
+        const visualEvent=hitIndex===0?(a.formationCommit?a.formationCommit.visualEvent:globalThis.UnitAnimationEngine?.emitAction?.(action.actor,action.target,skill,{role:action.role,
           danceStep:a.danceStep??(skill.danceSequence?1:null),deathDanceStep:skill.deathDanceStep??null,
           misfire:action.misfire,projectileKind:attackWeaponFor(action.actor,skill)?.weaponKind||null,
           enchantmentElement:enchantment?.element||null,visualOrigin:skill.visualOrigin||null,
           duelActive:hasDuel(c,action.actor,action.target,skill),hitCount:hitCount,blinkCombo:blinkCombo,
           backstepLanding:plannedBackstep?{x:plannedBackstep.x,y:plannedBackstep.y,
-            z:Number(plannedBackstep.elevation||0)}:null}):null;
+            z:Number(plannedBackstep.elevation||0)}:null})):null;
         if(visualEvent)contactVisualEvent=visualEvent;
         const hallucinationHit=action.target?.hallucination===true&&original.hit;
         const hpBefore=Math.max(0,Number(action.target.hp||0));
@@ -901,8 +925,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         else if(result.hit&&result.damage>0)globalThis.UnitAnimationEngine?.emitHit?.(action.target,{sourceId:action.actor.id,skillId:skill?.id||null,damage:result.damage});
         if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[])EffectEngine.apply({source:action.target,target:action.target,effect});
         const refund=globalThis.UnitRuntimeEngine?.criticalManaRefund?.(action.actor,skill,spent,result.crit)??0;
-        const e={...action,astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
-          vengeanceMultiplier:sealMultiplier,formationCount,formationEnchantments};
+        const {formationCommit:committedFormation,...publishedAction}=action;
+        const e={...publishedAction,astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
+          vengeanceMultiplier:sealMultiplier,formationCount,formationRearCount,formationParticipantIds,formationEnchantments};
         e.statusEffects=applyStatuses(e);
         // Mana drain reads the target's real remaining MP and only follows
         // actual HP loss. A fully blocking shield never loses mana.
@@ -1030,7 +1055,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const formationReaction=options.autonomousReaction===true&&TacticalEngine.formationRule?.(options.target)&&
       counterSkills({defender:options.target,attacker:options.initiator,attackSkill:options.skill,canUseSkill:hooks.canUseSkill}).some(skill=>
         TacticalEngine.formationStrike(options.map,options.units||[],options.target,options.initiator,skill,{
-          role:'COUNTER',incomingSkill:options.skill,environmentState:options.environmentState,canUseSkill:hooks.canUseSkill}).contributors.length>1);
+          role:'COUNTER',incomingSkill:options.skill,environmentState:options.environmentState,canUseSkill:hooks.canUseSkill}).participantCount>1);
     const autonomous=options.autonomousReaction===true&&(options.skill?.ganfan||options.skill?.danceSequence||formationReaction)&&!options.reaction&&
       options.initiator?.alive&&options.target?.alive?
       chooseAutonomousBattleReaction({map:options.map,units:options.units||[],

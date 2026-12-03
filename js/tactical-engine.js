@@ -780,14 +780,14 @@ export const TacticalEngine=(()=>{
       !unit.effects?.some(e=>e.classification==='NEGATIVE'&&['STUN','FEAR','PARALYSIS','PURSUIT_SOURCE','CHARM'].includes(String(e.control?.type||e.type).toUpperCase()))&&
       (!globalThis.BurialEngine?.canAct||globalThis.BurialEngine.canAct(unit));
   }
-  function formationMembers(map,units,actor,{facing=actor?.facing}={}){
+  function formationMembers(map,units,actor,{facing=actor?.facing,canAlign=null}={}){
     const rule=formationRule(actor),heading=FACINGS.includes(facing)?facing:defaultFacing(actor);
     if(!rule||!formationReady(actor)||!map||!Array.isArray(units))return [];
     const base=tile(map,actor.x,actor.y);
     if(!base)return [];
     const horizontal=heading==='N'||heading==='S',members=[actor];
     const byCell=new Map(units.filter(u=>u.id!==actor.id&&u.team===actor.team&&formationReady(u)&&
-      formationRule(u)?.id===rule.id&&(FACINGS.includes(u.facing)?u.facing:defaultFacing(u))===heading)
+      formationRule(u)?.id===rule.id&&((FACINGS.includes(u.facing)?u.facing:defaultFacing(u))===heading||canAlign?.(u)))
       .map(u=>[K(u.x,u.y),u]));
     for(const sign of [-1,1])for(let n=1;;n++){
       const x=actor.x+(horizontal?sign*n:0),y=actor.y+(horizontal?0:sign*n),ground=tile(map,x,y),member=byCell.get(K(x,y));
@@ -801,23 +801,48 @@ export const TacticalEngine=(()=>{
     const rule=formationRule(unit);
     return rule?Math.min(Number(rule.maxBonus),Math.max(0,count-1)*Number(rule.memberBonus)):0;
   }
+  const FORMATION_FORWARD=Object.freeze({N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]});
+  function formationRearSkill(unit,rule){
+    const spec=rule?.rearSkills?.find(row=>row.characterId===unit?.character?.id);
+    const skill=spec&&globalThis.SkillDatabase?.get?.(spec.skillId);
+    return skill&&unit.character.skills?.includes(skill.id)&&
+      attackWeaponFor(unit,skill)?.weaponKind===spec.weaponKind?skill:null;
+  }
+  function formationRear(map,units,actor,members,heading,target,rule,{environmentState=null,canUseSkill=null}={}){
+    const [dx,dy]=FORMATION_FORWARD[heading],rear=[];
+    const byCell=new Map(units.filter(u=>u.id!==actor.id&&u.team===actor.team&&formationReady(u)&&!u.acted&&!u.waited).map(u=>[K(u.x,u.y),u]));
+    for(const front of members){
+      const u=byCell.get(K(front.x-dx,front.y-dy)),skill=formationRearSkill(u,rule);
+      if(!skill||!u||rear.some(row=>row.unit.id===u.id))continue;
+      const from=tile(map,front.x,front.y),to=tile(map,u.x,u.y);
+      if(!from||!to||elevation(from)!==elevation(to)||Number(front.z??elevation(from))!==Number(u.z??elevation(to)))continue;
+      if(relativeArc({...u,facing:heading},target)!=='FRONT'||!canTarget(map,u,target,skill,environmentState)||canUseSkill&&!canUseSkill(u,skill))continue;
+      rear.push({unit:u,skill});
+    }
+    return rear;
+  }
   function formationStrike(map,units,actor,target,skill,{environmentState=null,canUseSkill=null,role='INITIATOR',incomingSkill=null,facing=actor?.facing}={}){
     const rule=formationRule(actor),heading=FACINGS.includes(facing)?facing:defaultFacing(actor);
-    const empty={members:[],contributors:[],bonus:0,atk:null};
+    const empty={members:[],contributors:[],rear:[],participantCount:0,bonus:0,atk:null,heading};
     if(!rule||skill?.id!==rule.skillId||attackWeaponFor(actor,skill)?.weaponKind!==rule.weaponKind||
-       !target?.alive||target.kind==='CORE'||actor.team===target.team||role==='SUPPORT'||
+       !target?.alive||target.kind==='CORE'||actor.team===target.team||!['INITIATOR','COUNTER'].includes(role)||
        relativeArc({...actor,facing:heading},target)!=='FRONT'||
        (role==='COUNTER'&&attackDelivery(target,incomingSkill)!=='MELEE'))return empty;
-    const members=formationMembers(map,units,actor,{facing:heading});
-    if(members.length<2)return empty;
-    const bonus=formationBonus(actor,members.length);
-    const ready=u=>u.acted!==true&&u.waited!==true&&(!canUseSkill||canUseSkill(u,skill))&&
+    const ready=u=>formationReady(u)&&u.acted!==true&&u.waited!==true&&(!canUseSkill||canUseSkill(u,skill))&&
       attackWeaponFor(u,skill)?.weaponKind===rule.weaponKind&&
       relativeArc({...u,facing:heading},target)==='FRONT'&&canTarget(map,u,target,skill,environmentState);
+    // A committed primary thrust may rally ready lateral spears facing another
+    // direction. Idle/defensive membership still requires the original facing.
+    const members=formationMembers(map,units,actor,{facing:heading,canAlign:role==='INITIATOR'&&ready(actor)?ready:null});
+    if(!members.length)return empty;
+    const bonus=formationBonus(actor,members.length);
     const contributors=ready(actor)?members.filter(ready):[actor];
-    // A passive bonus remains available when no additional attack action is ready.
     const participants=contributors.some(u=>u.id===actor.id)?contributors:[actor];
-    return {members,contributors:participants,bonus,
+    // Only the contiguous front rank supplies the inherited physical ATK pool.
+    // Rear bow/staff contacts keep their original weapons and independent rolls.
+    const rear=ready(actor)?formationRear(map,units,actor,members,heading,target,rule,{environmentState,canUseSkill}):[];
+    if(members.length<2&&!rear.length)return empty;
+    return {members,contributors:participants,rear,participantCount:participants.length+rear.length,heading,bonus,
       atk:participants.reduce((sum,u)=>sum+Number(u.character.combat.atk||0),0)*(1+bonus)};
   }
   function formationCombat(map,units,actor,target,skill,options={}){
@@ -829,6 +854,6 @@ export const TacticalEngine=(()=>{
   }
   function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at),dm=terrainPassiveModifiers(d.character,dt),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);let result=BattleEngine.calculate(ac,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;

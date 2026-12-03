@@ -142,6 +142,12 @@ export const VISUALS={
         }
       }
     },
+    imperial_mage_default:{
+      expressions:{},battle:{kind:"FIGURE",baseFacing:"E",height:1.74,
+        figure:{style:"IMPERIAL_FOOT_MAGE",braid:false,scholarRobe:true,clothSleeves:true,skirtPanels:true,arcaneStaff:true,cape:true,bow:false,quiver:false,sideSword:false,beltDetail:true,
+          colors:{skin:"#d7b2a0",hair:"#665b53",hairDark:"#453b39",cape:"#713535",capeDark:"#472827",tabard:"#dad4c8",shirt:"#d4caba",pants:"#393735",leather:"#60483a",leatherDark:"#352a25",boots:"#48382e",metal:"#777577",armor:"#94989a",weapon:"#c6c8c7",gold:"#8a7760",eyes:"#667e9b",gem:"#60b2df"}},
+        animations:{IDLE:{duration:1100,loop:true,procedural:"BREATHE"},WALK:{duration:260,loop:true,procedural:"STEP"},ATTACK:{duration:500,procedural:"CAST"},CAST:{duration:650,procedural:"CAST"},HURT:{duration:260,procedural:"RECOIL"},DEATH:{duration:900,procedural:"FALL"}}}
+    },
     imperial_archer_default:{
       expressions:{},
       battle:{

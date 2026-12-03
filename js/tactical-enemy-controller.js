@@ -130,8 +130,8 @@
         if(!f)return Number(skill.power??1)/Math.max(1,perceivedHP(target));
         const hp=Math.max(1,perceivedHP(target)),hit=f.hit/100,crit=f.crit/100;
         const normal=Math.min(hp,f.normalDamage),critical=Math.min(hp,f.criticalDamage);
-        const expected=hit*((1-crit)*normal+crit*critical);
-        const kill=hit*((f.normalDamage>=hp?1-crit:0)+(f.criticalDamage>=hp?crit:0));
+        const expected=f.formationExpectedDamage??hit*((1-crit)*normal+crit*critical);
+        const kill=f.formationKillChance??hit*((f.normalDamage>=hp?1-crit:0)+(f.criticalDamage>=hp?crit:0));
         // Risk of a legal counter: estimate only the strongest currently legal
         // counter; do not simulate or spend any combat resources.
         let counterRisk=0;
@@ -139,7 +139,7 @@
           const counters=globalThis.BattleResolution.counterSkills({defender:target,attacker:actor,attackSkill:skill,canUseSkill:ctx.canUseSkill});
           for(const counter of counters){
             if(!TacticalEngine.canTarget(ctx.map(),target,actor,counter,ctx.state().environmentState))continue;
-            const back=ctx.aiForecast?.(target,actor,counter);if(back)counterRisk=Math.max(counterRisk,(back.hit/100)*Math.min(actor.hp,back.normalDamage)/maxHP(actor));
+            const back=ctx.aiForecast?.(target,actor,counter);if(back)counterRisk=Math.max(counterRisk,(back.formationExpectedDamage??(back.hit/100)*Math.min(actor.hp,back.normalDamage))/maxHP(actor));
           }
         }
         const status=(skill.statusEffects||[]).filter(e=>!(target.effects||[]).some(a=>a.id===e.id)).reduce((n,e)=>n+Number(e.chance??100)/100,0);
@@ -239,7 +239,7 @@
             if(skill.approach&&(target.kind==="CORE"||!ctx.aiApproachPlan?.(actor,target,skill)))continue;
             try{
               const plan=TacticalEngine.formationRule?.(actor)?TacticalEngine.formationStrike(ctx.map(),ctx.state().units,actor,target,skill,{facing:TacticalEngine.facingToward(actor,target,actor.facing),environmentState:ctx.state().environmentState,canUseSkill:ctx.canUseSkill}):null;
-              out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill),formationCount:plan?.contributors.length>1?plan.contributors.length:0});
+              out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill),formationCount:plan?.participantCount>1?plan.participantCount:0});
             }
             catch(error){
               const message=String(error?.message||error);
@@ -313,7 +313,7 @@
           const personalGoals=mission(actor)?.goals||(plannedPoint?.captureTiles?.length?plannedPoint.captureTiles:goals);
           const reach=TacticalEngine.reachable(map,world.units,actor);
           const joined=formationDestination(actor,world,reach,personalGoals);
-          if(joined&&choices.length<99)choices.push({kind:'MOVE',label:`方陣組隊｜(${joined.x},${joined.y})｜朝向 ${joined.facing}｜${joined.count} 人｜可共同突刺 ${joined.attack} 人`,destination:{x:joined.x,y:joined.y,formationFacing:joined.facing}});
+          if(joined&&choices.length<99)choices.push({kind:'MOVE',label:`方陣組隊｜(${joined.x},${joined.y})｜朝向 ${joined.facing}｜${joined.count} 人｜可共同進攻 ${joined.attack} 人`,destination:{x:joined.x,y:joined.y,formationFacing:joined.facing}});
           const candidates=[...reach].map(([key,cost])=>{
             const[x,y]=key.split(",").map(Number),tile=TacticalEngine.tile(map,x,y);
             return{x,y,cost,tile,goal:personalGoals.length?Math.min(...personalGoals.map(t=>Math.abs(t.x-x)+Math.abs(t.y-y))):null,
@@ -417,25 +417,27 @@
         if(!rule||actor.moved||actor.acted||actor.waited)return null;
         const skill=ctx.skillList(actor).find(s=>s.id===rule.skillId);
         if(!skill)return null;
-        const foes=visibleEnemies(actor),allies=world.units.filter(u=>u.alive&&u.team===actor.team&&u.id!==actor.id&&TacticalEngine.formationRule(u)?.id===rule.id);
-        if(!allies.length)return null;
+        const foes=visibleEnemies(actor),allies=world.units.filter(u=>u.alive&&u.team===actor.team&&u.id!==actor.id),front=allies.filter(u=>TacticalEngine.formationRule(u)?.id===rule.id),rear=allies.filter(u=>!u.acted&&!u.waited&&TacticalEngine.formationRearSkill?.(u,rule));
+        if(!front.length&&!rear.length)return null;
         const candidate=(u,facing)=>{
           const projected={...u,facing};
           const members=TacticalEngine.formationMembers(world.map,world.units,projected,{facing});
-          const attacks=foes.map(target=>TacticalEngine.formationStrike(world.map,world.units,projected,target,skill,{facing,environmentState:world.environmentState,canUseSkill:ctx.canUseSkill}).contributors.length);
-          return {count:members.length,attack:Math.max(0,...attacks)};
+          const attacks=foes.filter(target=>TacticalEngine.canTarget(world.map,projected,target,skill,world.environmentState)).map(target=>TacticalEngine.formationStrike(world.map,world.units,projected,target,skill,{facing,environmentState:world.environmentState,canUseSkill:ctx.canUseSkill}));
+          return {count:Math.max(members.length,...attacks.map(plan=>plan.members.length+plan.rear.length)),attack:Math.max(0,...attacks.map(plan=>plan.participantCount))};
         };
         const current=candidate(actor,actor.facing),before=closest(actor,objectives);
         let best=null;
-        const candidates=new Map();
-        for(const ally of allies){
-          const facing=ally.facing;if(!['N','E','S','W'].includes(facing))continue;
-          const horizontal=facing==='N'||facing==='S';
-          for(const sign of [-1,1]){
-            const x=ally.x+(horizontal?sign:0),y=ally.y+(horizontal?0:sign),key=`${x},${y}`;
-            if(reachable.has(key))candidates.set(`${key},${facing}`,{x,y,facing,cost:reachable.get(key)});
+        const candidates=new Map(),add=(x,y,facing)=>{const key=`${x},${y}`;if(reachable.has(key))candidates.set(`${key},${facing}`,{x,y,facing,cost:reachable.get(key)});};
+        for(const ally of front){
+          const headings=new Set([ally.facing,...foes.map(target=>TacticalEngine.facingToward(ally,target,ally.facing))]);
+          for(const facing of headings){if(!['N','E','S','W'].includes(facing))continue;
+            const horizontal=facing==='N'||facing==='S';
+            for(const sign of [-1,1])add(ally.x+(horizontal?sign:0),ally.y+(horizontal?0:sign),facing);
           }
         }
+        // Legal cells one step ahead of a ready rear unit allow a single spear
+        // or a whole contiguous rank to anchor a mixed attack.
+        for(const ally of rear)for(const [facing,dx,dy] of [['N',0,-1],['E',1,0],['S',0,1],['W',-1,0]])add(ally.x+dx,ally.y+dy,facing);
         for(const {x,y,facing,cost} of candidates.values()){
           const tile=TacticalEngine.tile(world.map,x,y);
           if(!tile||!habitatAllows(actor,tile))continue;
@@ -831,6 +833,15 @@
             const ai=sequence.indexOf(a.id),bi=sequence.indexOf(b.id);
             return(ai<0?Infinity:ai)-(bi<0?Infinity:bi);
           });
+          // Give the front rank a chance to activate its ready rear support
+          // before those units independently consume their attack. Preserve
+          // the relative order and slots of all unrelated units.
+          const spearActors=enemies.filter(u=>TacticalEngine.formationRule?.(u));
+          const rearActors=enemies.filter(u=>spearActors.some(front=>TacticalEngine.formationRearSkill?.(u,TacticalEngine.formationRule(front))));
+          if(spearActors.length&&rearActors.length){
+            const members=new Set([...spearActors,...rearActors]),ordered=[...spearActors,...rearActors];
+            let i=0;for(let j=0;j<enemies.length;j++)if(members.has(enemies[j]))enemies[j]=ordered[i++];
+          }
           const neutrals=(ctx.turnActors?.(NEUTRAL)||ctx.living(NEUTRAL));
           queue=[...enemies,...neutrals];
           showStep("TACTICAL",neutrals.length?"敵方進入戰棋階段｜野怪將於敵軍後自主行動":"敵方進入戰棋階段");

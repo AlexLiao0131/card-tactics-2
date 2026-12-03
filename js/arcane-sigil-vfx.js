@@ -1,4 +1,4 @@
-import {VfxDatabase} from './vfx-database.js?rev=20261121-alchemy-swift-breath-1';
+import {VfxDatabase} from './vfx-database.js?rev=20261204-composite-formation-1';
 /**
  * Cassandra's shared Babylon-only spell presentation.
  *
@@ -14,7 +14,7 @@ import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
 
 const MODULE='arcane';
 const SPELLS=Object.fromEntries(VfxDatabase.skillIds(MODULE)
-  .filter(id=>id.startsWith('cassandra_')).map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
+  .filter(id=>id.startsWith('cassandra_')||VfxDatabase.roleFor(MODULE,id)==='BOLT').map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
 const ALCHEMY_SPELLS=Object.fromEntries(VfxDatabase.skillIds(MODULE)
   .filter(id=>id.startsWith('alchemy_')).map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
 const ALCHEMY_COLORS=Object.freeze({
@@ -23,7 +23,7 @@ const ALCHEMY_COLORS=Object.freeze({
   HOLY:[1,.87,.36],DARK:[.49,.25,.81],STONE:[.81,.65,.43]});
 const ALCHEMY_TERRAIN=new Set(['WATER_TO_LAND','FLOOD','FREEZE','MUD','SHATTER','WALL','CLIFF']);
 const ANALYSIS_ID=VfxDatabase.statusId(MODULE,'ANALYSIS');
-const DURATION=Object.freeze({ANALYZE:1060,MANA_BURN:1160,DISPEL:1050,DISSOLVE:1390});
+const DURATION=Object.freeze({BOLT:1060,ANALYZE:1060,MANA_BURN:1160,DISPEL:1050,DISSOLVE:1390});
 const MAX_ACTIVE=4;
 const PI=Math.PI,TAU=2*PI;
 const clamp=x=>Math.max(0,Math.min(1,Number(x)||0));
@@ -32,6 +32,9 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const vec=(x,y,z)=>new BABYLON.Vector3(x,y,z);
 
 export function isCassandraSpellPresentationEvent(event){
+  return event?.skillId?.startsWith('cassandra_')&&isArcaneSpellPresentationEvent(event);
+}
+export function isArcaneSpellPresentationEvent(event){
   return !!event&&event.type==='UNIT_ANIMATION'&&
     Object.prototype.hasOwnProperty.call(SPELLS,event.skillId)&&
     Number.isFinite(event.targetX)&&Number.isFinite(event.targetY)&&
@@ -118,6 +121,17 @@ export class ArcaneSigilVfx{
   position(snapshot,x,y,above){
     return vec(x*TILE_SIZE,this.height(snapshot,x,y)+above,y*TILE_SIZE);
   }
+  pushActive(effect){
+    const formation=fx=>fx.event?.role==='FORMATION_SUPPORT';
+    if(formation(effect)){
+      const previous=this.active.findIndex(fx=>formation(fx)&&fx.event.unitId===effect.event.unitId);
+      if(previous>=0)this.remove(this.active.splice(previous,1)[0]);
+    }
+    this.active.push(effect);
+    while(this.active.filter(fx=>!formation(fx)).length>MAX_ACTIVE){
+      const index=this.active.findIndex(fx=>!formation(fx));this.remove(this.active.splice(index,1)[0]);
+    }
+  }
   spawn(event,snapshot,now){
     const kind=SPELLS[event.skillId];
     const source=this.position(snapshot,event.x,event.y,1.18);
@@ -125,12 +139,18 @@ export class ArcaneSigilVfx{
     const root=new BABYLON.TransformNode(`cassandra-${kind}-caster`,this.scene);
     const impact=new BABYLON.TransformNode(`cassandra-${kind}-target`,this.scene);
     root.position.copyFrom(source);impact.position.copyFrom(target);
-    const effect={kind,root,impact,source,target,start:now,duration:DURATION[kind],
+    const effect={kind,event,root,impact,source,target,start:now,duration:DURATION[kind],
       sourceSigil:null,targetSigils:[],shards:[],orb:null,trails:[],
       flames:[],shock:null,beamRoot:null,beam:null};
     effect.sourceSigil=this.rune(root,'cassandra-caster-runic-ring',.84,'bright',8);
     effect.sourceSigil.rotation.x=PI/2;
-    if(kind==='ANALYZE'){
+    if(kind==='BOLT'){
+      effect.orb=this.sphere(root,'arcane-bolt',.28,'cyan');
+      effect.orbCore=this.sphere(root,'arcane-bolt-core',.12,'bright');
+      effect.trails=Array.from({length:3},(_,i)=>this.sphere(root,`arcane-bolt-trail-${i}`,.15-i*.025,'cyan'));
+      effect.targetSigils=[this.rune(impact,'arcane-bolt-impact',.90,'cyan',6)];
+      effect.targetSigils[0].rotation.x=PI/2;
+    }else if(kind==='ANALYZE'){
       const second=this.rune(root,'cassandra-analysis-hex',.62,'violet',6);
       second.rotation.x=PI/2;effect.casterInner=second;
       effect.orb=this.sphere(root,'cassandra-analysis-dart',.28,'violet');
@@ -184,8 +204,7 @@ export class ArcaneSigilVfx{
         {width:.11,height:.16,depth:Math.max(.10,distance)},'cyan');
       effect.beamRoot.setEnabled(false);
     }
-    this.active.push(effect);
-    while(this.active.length>MAX_ACTIVE)this.remove(this.active.shift());
+    this.pushActive(effect);
   }
   // A single shared Babylon geometry pipeline for the five material spells
   // and seven true-terrain casts. It never resolves material costs, damage or
@@ -339,8 +358,7 @@ export class ArcaneSigilVfx{
     }
     if(terrain)this.terrainShapes(fx,event,snapshot,mat);
     fx.root.setEnabled(true);fx.impact.setEnabled(true);
-    this.active.push(fx);
-    while(this.active.length>MAX_ACTIVE)this.remove(this.active.shift());
+    this.pushActive(fx);
     return fx;
   }
   terrainShapes(fx,event,snapshot,mat){
@@ -503,7 +521,7 @@ export class ArcaneSigilVfx{
     const now=performance.now();
     for(const event of events||[]){
       const isAlchemy=isAlchemySpellPresentationEvent(event);
-      if((!isCassandraSpellPresentationEvent(event)&&!isAlchemy)||
+      if((!isArcaneSpellPresentationEvent(event)&&!isAlchemy)||
          !visible.has(String(event.unitId)))continue;
       const key=Number.isSafeInteger(event.sequence)
         ? `${mapId}:${event.sequence}:${event.unitId}:${event.skillId}`:null;
@@ -544,7 +562,7 @@ export class ArcaneSigilVfx{
       f.sourceSigil.rotation.y=elapsed*.0032;
       f.sourceSigil.scaling.setAll(.2+.8*smooth(elapsed/290));
       f.sourceSigil.visibility=(1-progress)*.87;
-      if(f.kind==='ANALYZE'||f.kind==='MANA_BURN'){
+      if(f.kind==='BOLT'||f.kind==='ANALYZE'||f.kind==='MANA_BURN'){
         const travel=smooth((elapsed-170)/520);
         const live=elapsed>=150&&elapsed<740;
         const arc=Math.sin(PI*travel)*.45;
