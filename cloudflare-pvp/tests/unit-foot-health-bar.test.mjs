@@ -2,139 +2,73 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {UnitRenderer} from '../../js/unit-renderer.js';
+import {TILE_SIZE,ELEVATION_HEIGHT} from '../../js/coordinate-system.js';
 const read=p=>readFileSync(new URL(`../../${p}`,import.meta.url),'utf8');
-const overlayCode=read('js/unit-hud-overlay.js').replace(/^import .*;\s*$/gm,'').replace('export class UnitHudOverlay','class UnitHudOverlay')+'\n;globalThis.__overlay=UnitHudOverlay';
-const shellCode=read('js/shell-ui.js').replace(/^import .*;\s*$/gm,'').replace('export class ShellUI','class ShellUI')+'\n;globalThis.__shell=ShellUI';
-function fixture(storage=new Map(),blockedStorage=false){
-  let projects=0;
-  const ids=new Map();
-  const make=tag=>({tag,style:{},dataset:{},hidden:false,children:[],isConnected:true,classes:new Set(),events:{},
-    set id(v){this._id=v;ids.set(v,this)},get id(){return this._id},
-    classList:{toggle(){}},appendChild(child){this.children.push(child);child.isConnected=true;return child;},
-    append(...children){children.forEach(ch=>this.appendChild(ch))},
-    insertBefore(child,before){const at=this.children.indexOf(before);if(at<0)this.appendChild(child);else this.children.splice(at,0,child);},
-    remove(){this.removed=true;this.isConnected=false;},setAttribute(){},addEventListener(type,fn){this.events[type]=fn;},
-    querySelector(){return null;},getBoundingClientRect(){return{left:0,top:0,width:1000,height:700}}});
-  const battleScreen=make('div'),panel=make('div'),settings=make('section');
-  ids.set('battleScreen',battleScreen);ids.set('settingsScreen',settings);settings.querySelector=s=>s==='.settings-panel'?panel:null;
-  const document={getElementById:id=>ids.get(id)||null,createElement:make};
-  const visual={units:{entries:new Map(),activeAnimations:new Map(),animationQueues:new Map()},visualPending:()=>false};
-  const callbacks=[];
-  const scene={getTransformMatrix:()=>({}),onDisposeObservable:{addOnce(fn){callbacks.push(fn);}}};
-  visual.scene=scene;
-  class Vector3{constructor(x,y,z){Object.assign(this,{x,y,z});}static Project(p){projects++;return{x:500+p.x*40,y:350-p.y*40+p.z*12,z:.5};}}
-  const context={document,performance:{now:()=>1000},BABYLON:{Vector3,Matrix:{Identity:()=>({})}},TILE_SIZE:2,ELEVATION_HEIGHT:.8,UNIT_VISUAL_HEIGHT:1.6,
-    localStorage:{getItem:k=>{if(blockedStorage)throw Error('blocked');return storage.get(k)??null;},setItem:(k,v)=>{if(blockedStorage)throw Error('blocked');storage.set(k,v)}}};
-  context.globalThis=context;vm.runInNewContext(overlayCode,context);context.UnitHudOverlay=context.__overlay;vm.runInNewContext(shellCode,context);
-  const Overlay=context.__overlay;
-  const hud=new Overlay(scene,{getRenderWidth:()=>1000,getRenderHeight:()=>700},make('canvas'),{viewport:{toGlobal:()=>({})},getDirection:()=>new Vector3(1,0,0)},visual);
-  const setRoster=units=>{hud.units=units;hud.syncHealthBars();hud.updateFrame();};
-  const root=(x,y,z)=>({position:{x,y,z},getAbsolutePosition(){return this.position},isDisposed:()=>false,isEnabled:()=>true});
-  return{Overlay,hud,visual,root,setRoster,projects:()=>projects,dispose:()=>callbacks.forEach(fn=>fn()),panel,ids,Shell:context.__shell};
+const u=(id,hp=100,extra={})=>({id,hp,maxHp:100,team:'PLAYER',x:0,y:0,...extra});
+function fixture(){
+  const prev=globalThis.BABYLON;let builds=0,samples=0;
+  class Color{constructor(r,g,b){Object.assign(this,{r,g,b});}static Black(){return new Color(0,0,0);}}
+  class Mesh{constructor(name){this.name=name;this.rotation={y:0};this.enabled=true;this.updates=0;builds++;}setEnabled(v){this.enabled=v;}updateVerticesData(kind,positions,extents){assert.equal(extents,true);this.updates++;this.positions=Array.from(positions);}}
+  class VertexData{applyToMesh(mesh,updatable){assert.equal(updatable,true);mesh.indices=this.indices;mesh.positions=Array.from(this.positions);}}
+  globalThis.BABYLON={Color3:Color,Mesh,VertexData,VertexBuffer:{PositionKind:'position'}};
+  const r=Object.create(UnitRenderer.prototype);Object.assign(r,{scene:{},entries:new Map(),groundHealthEnabled:true,groundHealthTarget:null,markerTiles:new Map(),markerSurfaceRevision:0});r.mat=(name,color)=>({name,color});
+  const resolver={renderedSurfaceGeometryRevision:1,sampleRenderedHeight(tile,tiles,ox,oz){samples++;return tile.elevation+ox*.2;},waterSurfaceOf:tile=>tile.waterSurfaceZ??null};r.markerTerrain={surfaceResolver:resolver};
+  const state={map:{id:'a',tiles:Array.from({length:25},(_,i)=>({x:i%5,y:Math.floor(i/5),elevation:1}))},units:[]};r.syncGroundMarkerSurface(state);
+  const add=unit=>{const root={position:{x:unit.x*TILE_SIZE,y:ELEVATION_HEIGHT,z:unit.y*TILE_SIZE},rotation:{y:0}},pointer={position:{},setEnabled(v){this.enabled=v;}};const e={facingMarker:{root,meshes:[pointer]},lastUnit:unit};r.entries.set(unit.id,e);state.units.push(unit);r.syncGroundMarker(e,unit);return e;};
+  const update=(entry,unit)=>{entry.lastUnit=unit;r.syncGroundMarker(entry,unit);};
+  return{r,state,add,update,resolver,builds:()=>builds,samples:()=>samples,restore:()=>{globalThis.BABYLON=prev;}};
 }
-const unit=(id,hp=100,extra={})=>({id,hp,maxHp:100,team:'PLAYER',...extra});
-test('foot bar uses the animated root and resizes with zoom/footprint; HP tone and length update without replacing nodes',()=>{
-  const {hud,visual,root,setRoster}=fixture();
-  const r=root(2,1.6,3);visual.units.entries.set('a',{root:r,kind:'FIGURE'});
-  setRoster([unit('a',80)]);const bar=hud.healthBars.get('a');
-  assert.equal(bar.node.hidden,false);assert.equal(bar.fill.style.transform,'scaleX(0.8)');assert.equal(bar.node.dataset.hpTone,'healthy');
-  assert.equal(bar.node.style.transform,'translate3d(580px,328px,0) translateX(-50%)');
-  assert.equal(bar.node.style.width,'64px');
-  r.position.x=4;r.position.y=2.4;setRoster([unit('a',40,{team:'ENEMY',footprint:{width:2,height:2}})]);
-  assert.equal(hud.healthBars.get('a'),bar);assert.equal(bar.fill.style.transform,'scaleX(0.4)');assert.equal(bar.node.dataset.hpTone,'warning');assert.equal(bar.node.dataset.team,'ENEMY');
-  assert.equal(bar.node.style.width,'128px');assert.equal(bar.node.style.transform,'translate3d(660px,296px,0) translateX(-50%)');
-  r.position.x=5;hud.updateFrame();assert.match(bar.node.style.transform,/700px/);
-  setRoster([unit('a',25)]);assert.equal(bar.node.dataset.hpTone,'danger');
+function withFixture(fn){const f=fixture();try{fn(f);}finally{f.restore();}}
+const on=(e,k)=>e.groundMarker?.[k]?.enabled===true;
+const tone=(e,k)=>e.groundMarker[k].mesh.material.name;
+test('only clicked unit gets HP ring; enemy and neutral are inspectable; empty tile clears',()=>withFixture(({r,state,add,builds})=>{
+  const a=add(u('a',100,{x:1,y:1})),b=add(u('b',50,{team:'ENEMY',friendlyToViewer:false,x:2,y:1})),c=add(u('c',20,{team:'NEUTRAL',x:3,y:1}));
+  assert.equal(builds(),3);for(const e of [a,b,c]){assert.equal(on(e,'outer'),true);assert.equal(on(e,'health'),false);}
+  r.pickGroundHealthTarget(1,1,state);assert.equal(on(a,'health'),true);assert.equal(on(b,'health'),false);assert.match(tone(a,'health'),/healthy$/);assert.equal(on(a,'track'),false);
+  r.pickGroundHealthTarget(2,1,state);assert.equal(on(a,'health'),false);assert.equal(on(b,'health'),true);assert.equal(on(b,'track'),true);assert.match(tone(b,'health'),/warning$/);
+  r.pickGroundHealthTarget(3,1,state);assert.equal(on(b,'health'),false);assert.equal(on(c,'health'),true);assert.match(tone(c,'health'),/danger$/);
+  r.pickGroundHealthTarget(4,4,state);assert.equal(on(c,'health'),false);assert.equal(on(c,'outer'),true);
+}));
+test('health colors independent of viewer-relative team, including seat two; reuse meshes and exact ratio',()=>withFixture(({r,state,add,update})=>{
+  const a=add(u('a',80,{team:'ENEMY',friendlyToViewer:true,x:1,y:1}));assert.match(tone(a,'outer'),/player$/);
+  r.pickGroundHealthTarget(1,1,state);const band=a.groundMarker.health;assert.match(tone(a,'health'),/healthy$/);assert.equal(a.groundMarkerRatio,.8);
+  update(a,u('a',40,{team:'PLAYER',friendlyToViewer:false,x:1,y:1}));assert.equal(a.groundMarker.health,band);assert.match(tone(a,'outer'),/enemy$/);assert.match(tone(a,'health'),/warning$/);assert.equal(a.groundMarkerRatio,.4);
+  const end=band.positions.length-6,angle=.4*Math.PI*2;assert.ok(Math.abs(band.positions[end]-Math.sin(angle)*band.radii[0]*TILE_SIZE*a.groundMarkerScale)<1e-6);
+  update(a,u('a',20,{team:'NEUTRAL',friendlyToViewer:false,x:1,y:1}));assert.match(tone(a,'outer'),/neutral$/);assert.match(tone(a,'health'),/danger$/);
+  assert.equal(band.mesh.isPickable,false);assert.equal(band.mesh.metadata.castShadow,false);assert.equal(band.mesh.parent,a.facingMarker.root);
+}));
+test('surface vertices follow exact sampled ground/water and animated anchor; unchanged frame avoids geometry writes',()=>withFixture(({r,state,add,samples,resolver})=>{
+  const a=add(u('a',60,{x:1,y:1}));r.pickGroundHealthTarget(1,1,state);const band=a.groundMarker.health,root=a.facingMarker.root;
+  const y=band.positions[1]+root.position.y;assert.ok(Math.abs(y-(ELEVATION_HEIGHT+.045))<1e-6);
+  const n=band.mesh.updates,before=samples();r.refreshGroundMarker(a);assert.equal(band.mesh.updates,n);assert.equal(samples(),before);
+  root.position.x+=.1;root.position.y+=2;r.refreshGroundMarker(a);assert.ok(band.mesh.updates>n);assert.ok(band.positions[1]+root.position.y<root.position.y);
+  state.map.tiles[6].waterSurfaceZ=3;resolver.renderedSurfaceGeometryRevision++;r.refreshGroundMarker(a);assert.ok(Math.abs(band.positions[1]+root.position.y-(3*ELEVATION_HEIGHT+.045))<1e-6);
+  root.rotation.y=Math.PI/2;r.refreshGroundMarker(a);assert.equal(band.mesh.rotation.y,-Math.PI/2);
+}));
+test('settings disable inner bands without hiding team ring and re-enable only focused character',()=>withFixture(({r,state,add,builds})=>{
+  const a=add(u('a',60,{x:1,y:1})),b=add(u('b',80,{x:2,y:1}));r.setHealthBarsEnabled(false);r.pickGroundHealthTarget(1,1,state);assert.equal(builds(),2);assert.equal(on(a,'outer'),true);assert.equal(on(a,'health'),false);
+  r.setHealthBarsEnabled(true);assert.equal(on(a,'health'),true);assert.equal(on(b,'health'),false);r.setHealthBarsEnabled(false);assert.equal(on(a,'health'),false);assert.equal(on(a,'outer'),true);
+}));
+test('large footprint can be inspected from any occupied cell; dead or hidden retained entry loses marker',()=>withFixture(({r,state,add,update})=>{
+  const a=add(u('a',50,{x:1,y:1,footprint:{width:2,height:2}}));r.pickGroundHealthTarget(2,2,state);assert.equal(on(a,'health'),true);assert.equal(a.groundMarkerScale,2);
+  r.hideGroundMarker(a);assert.equal(on(a,'outer'),false);assert.equal(on(a,'health'),false);assert.equal(r.groundHealthTarget,null);
+  update(a,u('a',0));assert.equal(on(a,'outer'),false);
+  const b=add(u('b',70,{x:3,y:3}));r.pickGroundHealthTarget(3,3,state);assert.equal(on(b,'health'),true);r.syncGroundMarkerSurface({map:{id:'new',tiles:[]}});r.refreshGroundMarker(b);assert.equal(on(b,'health'),false);
+}));
+test('existing preference persists and broadcasts with one settings checkbox; old overlay no longer creates bars',()=>{
+  const store=new Map(),listeners=[],ids=new Map(),panel={children:[],querySelector:()=>null,insertBefore(n){this.children.push(n);}};
+  const make=()=>({children:[],append(...n){this.children.push(...n);},set id(v){ids.set(v,this);},addEventListener(type,fn){this[type]=fn;}});
+  const ctx={document:{getElementById:id=>id==='settingsScreen'?{querySelector:()=>panel}:ids.get(id),createElement:make},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};ctx.globalThis=ctx;
+  const strip=(code,klass)=>code.replace(/^import .*;\s*$/gm,'').replace('export class '+klass,'class '+klass)+'\n;globalThis.'+klass+'='+klass;
+  vm.runInNewContext(strip(read('js/unit-hud-overlay.js'),'UnitHudOverlay'),ctx);vm.runInNewContext(strip(read('js/shell-ui.js'),'ShellUI'),ctx);
+  const O=ctx.UnitHudOverlay,S=Object.create(ctx.ShellUI.prototype),unsubscribe=O.subscribeHealthBars(v=>listeners.push(v));S.bindHealthBarSetting();S.bindHealthBarSetting();assert.equal(panel.children.length,1);
+  const input=ids.get('unitHealthBarsToggle');assert.equal(input.checked,true);input.checked=false;input.change();assert.deepEqual(listeners,[false]);assert.equal(store.get('cardtactics:display:unit-health-bars'),'0');unsubscribe();O.setHealthBarsEnabled(true);assert.deepEqual(listeners,[false]);
+  assert.doesNotMatch(read('js/unit-hud-overlay.js'),/syncHealthBars|unit-foot-hp|updateHealthBarPositions/);assert.doesNotMatch(read('css/unit-hud.css'),/\.unit-foot-hp/);
 });
-test('capsule anchors to its foot and visible divers anchor to the surface',()=>{
-  const {hud,visual,root,setRoster}=fixture();
-  visual.units.entries.set('cap',{root:root(0,2.4,0),kind:'CAPSULE',height:1.6});
-  visual.units.entries.set('diver',{root:root(1,-1,0),kind:'FIGURE'});
-  setRoster([unit('cap'),unit('diver',60,{verticalMode:'DIVING',verticalSurfaceZ:2})]);
-  assert.equal(hud.healthBars.get('cap').node.style.transform,'translate3d(500px,292px,0) translateX(-50%)');
-  assert.equal(hud.healthBars.get('diver').node.style.transform,'translate3d(540px,292px,0) translateX(-50%)');
-});
-test('only snapshot-authorized living units receive bars; hidden and dead units remove meters even if mesh is retained',()=>{
-  const {hud,visual,root,setRoster}=fixture();
-  for(const id of ['a','enemy','zero','dead','hidden'])visual.units.entries.set(id,{root:root(0,0,0),kind:'FIGURE'});
-  setRoster([unit('a'),unit('enemy'),unit('zero',0),unit('dead',1,{alive:false}),unit('not-ready')]);
-  assert.deepEqual([...hud.healthBars.keys()],['a','enemy','not-ready']);assert.equal(hud.healthBars.get('not-ready').node.hidden,true);
-  const old=hud.healthBars.get('enemy').node;
-  setRoster([unit('a'),unit('not-ready',0)]);
-  assert.equal(old.removed,true);assert.deepEqual([...hud.healthBars.keys()],['a']);
-  visual.units.entries.get('a').root.isEnabled=()=>false;hud.updateFrame();assert.equal(hud.healthBars.get('a').node.hidden,true);
-});
-test('setting defaults on, disables all bar projection, persists across reload, and does not remove floats or inspector nodes',()=>{
-  const store=new Map();const {Overlay,hud,visual,root,setRoster,projects,dispose}=fixture(store);
-  visual.units.entries.set('a',{root:root(0,0,0),kind:'FIGURE'});setRoster([unit('a')]);
-  assert.equal(Overlay.healthBarsEnabled(),true);const old=hud.healthBars.get('a').node;
-  const floatNode={remove(){this.removed=true}};hud.floats.push({node:floatNode});
-  const inspector={node:{hidden:false}};hud.nodes.set("inspector",inspector);
-  Overlay.setHealthBarsEnabled(false);assert.equal(old.removed,true);assert.equal(hud.healthBars.size,0);assert.equal(floatNode.removed,undefined);assert.equal(hud.nodes.get("inspector"),inspector);
-  hud.floats=[];const n=projects();hud.updateFrame();setRoster([unit('a',50)]);assert.equal(projects(),n);
-  const reloaded=fixture(store);assert.equal(reloaded.Overlay.healthBarsEnabled(),false);
-  Overlay.setHealthBarsEnabled(true);assert.equal(hud.healthBars.size,1);assert.equal(hud.healthBars.get('a').ratio,.5);
-  dispose();assert.equal(hud.healthBars.size,0);Overlay.setHealthBarsEnabled(false);Overlay.setHealthBarsEnabled(true);assert.equal(hud.healthBars.size,0);
-});
-test('PvP second seat uses official friendlyToViewer relation and does not recolor neutral units',()=>{
-  const {hud,setRoster}=fixture();
-  setRoster([unit('self',100,{team:'ENEMY',friendlyToViewer:true}),unit('other',100,{team:'PLAYER',friendlyToViewer:false}),unit('monster',100,{team:'NEUTRAL',friendlyToViewer:false})]);
-  assert.equal(hud.healthBars.get('self').node.dataset.team,'PLAYER');
-  assert.equal(hud.healthBars.get('other').node.dataset.team,'ENEMY');
-  assert.equal(hud.healthBars.get('monster').node.dataset.team,'NEUTRAL');
-});
-test('existing settings panel has one persistent checkbox; change applies even when storage is blocked',()=>{
-  const {Overlay,Shell,panel,ids}=fixture(new Map(),true);const shell=Object.create(Shell.prototype);
-  shell.bindHealthBarSetting();shell.bindHealthBarSetting();assert.equal(panel.children.length,1);
-  const toggle=ids.get('unitHealthBarsToggle');assert.equal(toggle.checked,true);toggle.checked=false;toggle.events.change();assert.equal(Overlay.healthBarsEnabled(),false);
-  toggle.checked=true;toggle.events.change();assert.equal(Overlay.healthBarsEnabled(),true);
-});
-test('all official modes use one HUD module and stylesheet; overlay is non-interactive',()=>{
-  const shell=read('js/shell-ui.js'),renderer=read('js/babylon-renderer.js'),css=read('css/unit-hud.css');
-  assert.match(shell,/unit-hud-overlay\.js\?v=20261203-foot-hp-owner/);assert.match(renderer,/unit-hud-overlay\.js\?v=20261203-foot-hp-owner/);
-  assert.match(renderer,/new UnitHudOverlay\(this\.scene,this\.engine,canvas,this\.camera\.camera,this\.vfxManager\)/);
-  assert.doesNotMatch(read('js/unit-hud-overlay.js'),/visualManagerFor/);
-  assert.match(shell,/this\.bindHealthBarSetting\(\)/);assert.match(renderer,/this\.unitHud\.sync\(state\)/);assert.match(renderer,/this\.unitHud\.updateFrame\(\)/);
-  for(const html of ['index.html','battletestindex.html'])assert.match(read(html),/unit-hud\.css\?v=20261203-foot-hp/);
-  assert.match(css,/\.unit-foot-hp\{[^}]*pointer-events:none/);assert.match(css,/\.unit-foot-hp\[hidden\]\{display:none\}/);
-});
-
-test('real ESM URL variants have separate VFX registries; HUD uses the actual renderer-owned instance',async()=>{
-  const source=read('js/babylon-renderer.js');
-  const vfxPath=source.match(/import\s*\{ VfxManager \}\s*from\s*"([^"]+)"/)?.[1];
-  const hudPath=source.match(/import\s*\{ UnitHudOverlay \}\s*from\s*"([^"]+)"/)?.[1];
-  assert.ok(vfxPath&&hudPath);
-  const js=new URL('../../js/',import.meta.url);
-  const canonical=await import(new URL('vfx-manager.js',js));
-  const loaded=await import(new URL(vfxPath,js));
-  const {UnitHudOverlay}=await import(new URL(hudPath,js));
-  assert.notEqual(canonical.VfxManager,loaded.VfxManager,'reproduce production URL identity split');
-  const oldB=globalThis.BABYLON,oldD=globalThis.document;
-  class Vec{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}static Project(p){return{x:500+p.x*40,y:350-p.y*40+p.z*12,z:.5};}}
-  class Node{constructor(name){this.name=name;this.position={};this.rotation={};this.scaling={};}setEnabled(){}dispose(){}}
-  class Mat{constructor(name){this.name=name;}dispose(){}}
-  class Color{constructor(r,g,b){Object.assign(this,{r,g,b});}}
-  const builder={};for(const name of ['CreateBox','CreateSphere','CreateTorus','CreateTube','CreateCylinder','CreatePlane','CreateLines'])builder[name]=id=>new Node(id);
-  const make=()=>({style:{},dataset:{},children:[],hidden:false,isConnected:true,classList:{toggle(){}},appendChild(n){this.children.push(n);return n},setAttribute(){},remove(){this.isConnected=false;},getBoundingClientRect(){return{left:0,top:0,width:1000,height:700};}});
-  const screen=make();
-  globalThis.BABYLON={TransformNode:Node,MeshBuilder:builder,StandardMaterial:Mat,Color3:Color,Vector3:Vec,Engine:{ALPHA_ADD:1},Matrix:{Identity:()=>({})}};
-  globalThis.document={getElementById:id=>id==='battleScreen'?screen:null,createElement:make};
-  try{
-    const scene={onDisposeObservable:{addOnce(){}},getTransformMatrix:()=>({})};
-    const pose={x:2,y:0,z:1};
-    const units={entries:new Map([['hero',{root:{position:pose},kind:'FIGURE'}]])};
-    const manager=new loaded.VfxManager(scene,{units});
-    assert.equal(loaded.visualManagerFor(scene),manager);
-    assert.equal(canonical.visualManagerFor(scene),null,'the old HUD registry could not see the live manager');
-    const engine={getRenderWidth:()=>1000,getRenderHeight:()=>700},camera={viewport:{toGlobal:()=>({})},getDirection:()=>new Vec(1,0,0)};
-    assert.throws(()=>new UnitHudOverlay(scene,engine,make(),camera),/scene-owned VfxManager/);
-    assert.throws(()=>new UnitHudOverlay({},engine,make(),camera,manager),/scene-owned VfxManager/);
-    const hud=new UnitHudOverlay(scene,engine,make(),camera,manager);
-    hud.units=[unit('hero')];hud.syncHealthBars();hud.updateFrame();
-    const bar=hud.healthBars.get('hero');assert.equal(bar.node.hidden,false);
-    assert.equal(hud.diagnostics().visibleHealthBars,1);assert.equal(hud.diagnostics().visualOwnerConnected,true);
-    const before=bar.node.style.transform;pose.x=4;hud.updateFrame();assert.notEqual(bar.node.style.transform,before);
-    hud.units=[];hud.syncHealthBars();assert.equal(hud.diagnostics().visibleHealthBars,0);
-    hud.dispose();
-  }finally{globalThis.BABYLON=oldB;globalThis.document=oldD;}
+test('production wiring uses shared renderer terrain and actual tap callback; aim drag cannot focus HP',()=>{
+  const s=read('js/babylon-renderer.js');assert.match(s,/new UnitRenderer\(this\.scene,\{terrain:this\.terrain\}\)/);assert.match(s,/UnitHudOverlay\.subscribeHealthBars\(enabled=>this\.units\.setHealthBarsEnabled\(enabled\)\)/);assert.match(s,/new UnitHudOverlay\(this\.scene,this\.engine,canvas,this\.camera\.camera,this\.vfxManager\)/);
+  assert.match(s,/onTilePicked:\(x,y,options\)=>\{if\(!options\?\.aimOnly\)this\.units\.pickGroundHealthTarget\(x,y,this\.lastState\);return onTilePicked\?\.\(x,y,options\);\}/);
+  assert.match(s,/unit-hud-overlay\.js\?v=20261203-ground-ring/);assert.match(read('js/shell-ui.js'),/unit-hud-overlay\.js\?v=20261203-ground-ring/);
+  assert.match(read('js/unit-renderer.js'),/if\(this\.hasDeathPending\(id\)\)\{this\.hideGroundMarker/);assert.match(read('js/unit-renderer.js'),/!visible\.has\(this\.groundHealthTarget\)/);
 });

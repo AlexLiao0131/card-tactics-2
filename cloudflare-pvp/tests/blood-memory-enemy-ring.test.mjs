@@ -10,7 +10,6 @@ import {officialEngagementForecast} from '../../js/battle-engagement-forecast.js
 import {EquipmentDatabase,attackWeaponFor} from '../../js/equipment-database.js';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
-import {UnitRenderer} from '../../js/unit-renderer.js';
 
 const map=()=>({id:'blood-regression',width:6,height:6,objects:[],tiles:Array.from({length:36},(_,i)=>({x:i%6,y:Math.floor(i/6),terrain:'PLAIN',elevation:0}))});
 function inWorld(fn){const m=map(),state={randomState:5,fieldState:createBattleAreaFieldState(),units:[]};return withCanonicalEngines(state,e=>{
@@ -60,22 +59,8 @@ test('memory grant survives serializable Worker state after source removal',()=>
  const copied=e.unitRuntime.skillForUnit(v,raw);assert.equal(attackWeaponFor(v,copied).weaponKind,'SWORD');assert.equal(v.character.weapons.blessed_sword,undefined);
 }));
 
-test('enemy ring uses viewer relation, reuses mesh and material, never casts shadow or reveals neutral',()=>{
- const old=globalThis.BABYLON;let builds=0;
- class C{constructor(r,g,b){Object.assign(this,{r,g,b})}static Black(){return new C(0,0,0)}}
- const renderer=Object.create(UnitRenderer.prototype);renderer.scene={};renderer.mat=(name,color)=>({name,color});
- globalThis.BABYLON={Color3:C,MeshBuilder:{CreateTorus(name,options){builds++;return{name,options,position:{},scaling:{setAll(n){this.value=n}},setEnabled(v){this.enabled=v}}}}};
- try{
-  const entry={facingMarker:{root:{}}},u={id:'x',team:'ENEMY',friendlyToViewer:false};renderer.syncEnemyRing(entry,u);
-  const ring=entry.enemyRing;assert.ok(ring.enabled);assert.equal(ring.parent,entry.facingMarker.root);assert.equal(ring.isPickable,false);assert.equal(ring.metadata.castShadow,false);
-  renderer.syncEnemyRing(entry,{...u,selected:true});assert.equal(entry.enemyRing,ring);assert.equal(builds,1);assert.ok(ring.scaling.value>1);
-  renderer.syncEnemyRing(entry,{...u,friendlyToViewer:true});assert.equal(ring.enabled,false);
-  renderer.syncEnemyRing(entry,{...u,team:'PLAYER',friendlyToViewer:false});assert.equal(ring.enabled,true);
-  renderer.syncEnemyRing(entry,{...u,team:'NEUTRAL'});assert.equal(ring.enabled,false);
-  const second={facingMarker:{root:{}}};renderer.syncEnemyRing(second,{...u,id:'y'});assert.equal(second.enemyRing.material,ring.material);assert.equal(builds,2);
-  renderer.syncEnemyRing(second,{...u,id:'y',alive:false});assert.equal(second.enemyRing.enabled,false);
- }finally{globalThis.BABYLON=old;}
-});
+// Ground team/HP marker coverage moved to unit-foot-health-bar.test.mjs;
+// the former enemy-only ring is no longer a separate renderer.
 
 function aiHarness({failForecast=false,failMove=false}={}){
  const actor=(id,team,x,y)=>({id,team,x,y,alive:true,moved:false,acted:false,waited:false,hp:100,character:{name:id,combat:{hp:100,move:3}}});
