@@ -181,3 +181,18 @@ test('committed basic variants and authoritative terrain footprint feed only vis
   assert.ok(!/ResourceEngine\.(?:change|set|changeMaterial)/.test(vfx));
   assert.ok(!/HydrologyEngine\.(?:floodArea|deformTerrain|addWater)/.test(vfx));
 });
+
+
+test('ordinary magic bolt uses the shared arcane projectile and preserves simultaneous formation casters',()=>{
+  const scene=makeScene(),vfx=new ArcaneSigilVfx(scene);
+  const units=Array.from({length:6},(_,i)=>({id:`mage-${i}`,x:1,y:1,alive:true,effects:[]}));
+  const spells=units.map((u,i)=>event('magic_bolt',i+1,{unitId:u.id,role:'FORMATION_SUPPORT'}));
+  assert.equal(VfxDatabase.roleFor('arcane','magic_bolt'),'BOLT');
+  vfx.sync({...snapshot,units},spells);
+  assert.equal(vfx.active.length,6);
+  for(const fx of vfx.active){assert.equal(fx.kind,'BOLT');assert.ok(fx.orb);assert.equal(fx.event.role,'FORMATION_SUPPORT');}
+  const start=vfx.active[0].start;vfx.updateFrame(start+400);
+  assert.ok(vfx.active.every(fx=>fx.orb.enabled));
+  vfx.updateFrame(start+2000);assert.equal(vfx.active.length,0);
+  assert.equal(vfx.analysisGlyphs.size,0);vfx.dispose();
+});
