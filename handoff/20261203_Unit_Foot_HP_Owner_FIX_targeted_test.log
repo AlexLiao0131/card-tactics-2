@@ -1,0 +1,298 @@
+TAP version 13
+# Subtest: all 23 hero and shared aquatic skills are routed by reusable behavior recipes
+ok 1 - all 23 hero and shared aquatic skills are routed by reusable behavior recipes
+  ---
+  duration_ms: 3.573731
+  type: 'test'
+  ...
+# Subtest: existing Verdict, holy rain, fire burst, smoke, waves and whirlpool keep their original render owners
+ok 2 - existing Verdict, holy rain, fire burst, smoke, waves and whirlpool keep their original render owners
+  ---
+  duration_ms: 1.643776
+  type: 'test'
+  ...
+# Subtest: holy-ritual: every mapped skill creates scene objects without game-state mutations
+ok 3 - holy-ritual: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 8.547317
+  type: 'test'
+  ...
+# Subtest: holy-ritual: invisible caster or hidden target does not spawn an animation
+ok 4 - holy-ritual: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 1.83039
+  type: 'test'
+  ...
+# Subtest: holy-ritual: repeated event sequence and map reset are idempotent
+ok 5 - holy-ritual: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 0.597792
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: every mapped skill creates scene objects without game-state mutations
+ok 6 - aquatic-magic: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 3.753413
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: invisible caster or hidden target does not spawn an animation
+ok 7 - aquatic-magic: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 0.466817
+  type: 'test'
+  ...
+# Subtest: aquatic-magic: repeated event sequence and map reset are idempotent
+ok 8 - aquatic-magic: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 0.540941
+  type: 'test'
+  ...
+# Subtest: blade-stealth: every mapped skill creates scene objects without game-state mutations
+ok 9 - blade-stealth: every mapped skill creates scene objects without game-state mutations
+  ---
+  duration_ms: 2.783866
+  type: 'test'
+  ...
+# Subtest: blade-stealth: invisible caster or hidden target does not spawn an animation
+ok 10 - blade-stealth: invisible caster or hidden target does not spawn an animation
+  ---
+  duration_ms: 0.847387
+  type: 'test'
+  ...
+# Subtest: blade-stealth: repeated event sequence and map reset are idempotent
+ok 11 - blade-stealth: repeated event sequence and map reset are idempotent
+  ---
+  duration_ms: 0.767133
+  type: 'test'
+  ...
+# Subtest: saint sanctuary anchors persist for exactly official duration rounds, distinguish modes
+ok 12 - saint sanctuary anchors persist for exactly official duration rounds, distinguish modes
+  ---
+  duration_ms: 0.967149
+  type: 'test'
+  ...
+# Subtest: holy wards, blessings, grace and HP link follow actual projected effect IDs
+ok 13 - holy wards, blessings, grace and HP link follow actual projected effect IDs
+  ---
+  duration_ms: 1.423076
+  type: 'test'
+  ...
+# Subtest: water shield only appears for official shield state, not for standing in water
+ok 14 - water shield only appears for official shield state, not for standing in water
+  ---
+  duration_ms: 0.797362
+  type: 'test'
+  ...
+# Subtest: poison status and stealth only follow visible viewer projection
+ok 15 - poison status and stealth only follow visible viewer projection
+  ---
+  duration_ms: 0.718104
+  type: 'test'
+  ...
+# Subtest: manager registers all behavior modules once and keeps a single shared frame loop
+ok 16 - manager registers all behavior modules once and keeps a single shared frame loop
+  ---
+  duration_ms: 14.117638
+  type: 'test'
+  ...
+# Subtest: successful pickpocket and stealth emit scene events without exposing stolen item payload
+ok 17 - successful pickpocket and stealth emit scene events without exposing stolen item payload
+  ---
+  duration_ms: 5.346918
+  type: 'test'
+  ...
+# Subtest: sanctuary presentation carries authoritative mode without modifying faith or area-field rules
+ok 18 - sanctuary presentation carries authoritative mode without modifying faith or area-field rules
+  ---
+  duration_ms: 5.872555
+  type: 'test'
+  ...
+# Subtest: sanctuary refuses to invent healing versus punishment if authoritative mode is absent
+ok 19 - sanctuary refuses to invent healing versus punishment if authoritative mode is absent
+  ---
+  duration_ms: 0.426713
+  type: 'test'
+  ...
+# Subtest: water shield uses exact canon ID and type, not vaguely matching status names
+ok 20 - water shield uses exact canon ID and type, not vaguely matching status names
+  ---
+  duration_ms: 0.254138
+  type: 'test'
+  ...
+# Subtest: deep drag uses a visible tube connection, not another displacement rule
+ok 21 - deep drag uses a visible tube connection, not another displacement rule
+  ---
+  duration_ms: 0.255271
+  type: 'test'
+  ...
+# Subtest: smoke cast shows only the tossed canister, no extra smoke cloud engine
+ok 22 - smoke cast shows only the tossed canister, no extra smoke cloud engine
+  ---
+  duration_ms: 0.343846
+  type: 'test'
+  ...
+# Subtest: successful pickpocket has neutral visual glint without loot payload
+ok 23 - successful pickpocket has neutral visual glint without loot payload
+  ---
+  duration_ms: 0.212249
+  type: 'test'
+  ...
+# Subtest: every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+ok 24 - every entry in the four hero skill loadouts is covered exactly once including existing Verdict
+  ---
+  duration_ms: 0.912955
+  type: 'test'
+  ...
+# Subtest: cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+ok 25 - cat_dual_slash: 2 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 13.322547
+  type: 'test'
+  ...
+# Subtest: ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+ok 26 - ophi_triple_shot: 3 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 3.96766
+  type: 'test'
+  ...
+# Subtest: nether_slash: 4 independent hit floats reference one official action and consume resources once
+ok 27 - nether_slash: 4 independent hit floats reference one official action and consume resources once
+  ---
+  duration_ms: 4.339428
+  type: 'test'
+  ...
+# Subtest: safiya sword dance: independent followups point to three distinct action receipts
+ok 28 - safiya sword dance: independent followups point to three distinct action receipts
+  ---
+  duration_ms: 5.153793
+  type: 'test'
+  ...
+# Subtest: MISS remains attached to the second contact, no fake damage float
+ok 29 - MISS remains attached to the second contact, no fake damage float
+  ---
+  duration_ms: 4.426467
+  type: 'test'
+  ...
+# Subtest: killing blow stops the sequence; no phantom final contacts
+ok 30 - killing blow stops the sequence; no phantom final contacts
+  ---
+  duration_ms: 2.358186
+  type: 'test'
+  ...
+# Subtest: 2-contact animation reveals each damage float in order
+ok 31 - 2-contact animation reveals each damage float in order
+  ---
+  duration_ms: 4.750618
+  type: 'test'
+  ...
+# Subtest: 3-contact animation reveals each damage float in order
+ok 32 - 3-contact animation reveals each damage float in order
+  ---
+  duration_ms: 2.419307
+  type: 'test'
+  ...
+# Subtest: 4-contact animation reveals each damage float in order
+ok 33 - 4-contact animation reveals each damage float in order
+  ---
+  duration_ms: 4.352624
+  type: 'test'
+  ...
+# Subtest: same skill on distinct actions binds each result to its exact source action
+ok 34 - same skill on distinct actions binds each result to its exact source action
+  ---
+  duration_ms: 4.214873
+  type: 'test'
+  ...
+# Subtest: Sanity color survives live shared runtime snapshot, without writing presentation metadata into gameplay state
+ok 35 - Sanity color survives live shared runtime snapshot, without writing presentation metadata into gameplay state
+  ---
+  duration_ms: 4.747433
+  type: 'test'
+  ...
+# Subtest: actual HUD update uses canonical color even for legacy PvP payload without color; unknown stays neutral
+ok 36 - actual HUD update uses canonical color even for legacy PvP payload without color; unknown stays neutral
+  ---
+  duration_ms: 3.141062
+  type: 'test'
+  ...
+# Subtest: actual hero card and detail resolve same color as HUD while retaining faith card contrast
+ok 37 - actual hero card and detail resolve same color as HUD while retaining faith card contrast
+  ---
+  duration_ms: 2.931959
+  type: 'test'
+  ...
+# Subtest: sword dance shows three separate actual damage numbers as each attack enters playback
+ok 38 - sword dance shows three separate actual damage numbers as each attack enters playback
+  ---
+  duration_ms: 10.550578
+  type: 'test'
+  ...
+# Subtest: unplayed visible authoritative result falls back to showing rather than staying hidden
+ok 39 - unplayed visible authoritative result falls back to showing rather than staying hidden
+  ---
+  duration_ms: 7.250416
+  type: 'test'
+  ...
+# Subtest: no zero damage float from blocked or shield-only hits
+ok 40 - no zero damage float from blocked or shield-only hits
+  ---
+  duration_ms: 2.063449
+  type: 'test'
+  ...
+# Subtest: foot bar uses the animated root and resizes with zoom/footprint; HP tone and length update without replacing nodes
+ok 41 - foot bar uses the animated root and resizes with zoom/footprint; HP tone and length update without replacing nodes
+  ---
+  duration_ms: 9.069558
+  type: 'test'
+  ...
+# Subtest: capsule anchors to its foot and visible divers anchor to the surface
+ok 42 - capsule anchors to its foot and visible divers anchor to the surface
+  ---
+  duration_ms: 1.647749
+  type: 'test'
+  ...
+# Subtest: only snapshot-authorized living units receive bars; hidden and dead units remove meters even if mesh is retained
+ok 43 - only snapshot-authorized living units receive bars; hidden and dead units remove meters even if mesh is retained
+  ---
+  duration_ms: 2.241168
+  type: 'test'
+  ...
+# Subtest: setting defaults on, disables all bar projection, persists across reload, and does not remove floats or inspector nodes
+ok 44 - setting defaults on, disables all bar projection, persists across reload, and does not remove floats or inspector nodes
+  ---
+  duration_ms: 3.826466
+  type: 'test'
+  ...
+# Subtest: PvP second seat uses official friendlyToViewer relation and does not recolor neutral units
+ok 45 - PvP second seat uses official friendlyToViewer relation and does not recolor neutral units
+  ---
+  duration_ms: 1.708356
+  type: 'test'
+  ...
+# Subtest: existing settings panel has one persistent checkbox; change applies even when storage is blocked
+ok 46 - existing settings panel has one persistent checkbox; change applies even when storage is blocked
+  ---
+  duration_ms: 1.967929
+  type: 'test'
+  ...
+# Subtest: all official modes use one HUD module and stylesheet; overlay is non-interactive
+ok 47 - all official modes use one HUD module and stylesheet; overlay is non-interactive
+  ---
+  duration_ms: 2.436327
+  type: 'test'
+  ...
+# Subtest: real ESM URL variants have separate VFX registries; HUD uses the actual renderer-owned instance
+ok 48 - real ESM URL variants have separate VFX registries; HUD uses the actual renderer-owned instance
+  ---
+  duration_ms: 88.078127
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 421.747114
