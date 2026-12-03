@@ -23,12 +23,13 @@ function fixture(){
     static Project(point){return {x:point.x+100,y:point.y+100,z:0.5}}},Matrix:{Identity(){return {}}}};
   const code=source.replace(/^import .*;\s*$/gm,'').replace('export class UnitHudOverlay','class UnitHudOverlay')+'\n;globalThis.__overlay=UnitHudOverlay';
   const context={BABYLON,performance,document:doc,globalThis:null,
-    visualManagerFor:()=>visual,TILE_SIZE:1,ELEVATION_HEIGHT:1,UNIT_VISUAL_HEIGHT:2};
+    TILE_SIZE:1,ELEVATION_HEIGHT:1,UNIT_VISUAL_HEIGHT:2};
   context.globalThis=context;vm.runInNewContext(code,context,{filename:'unit-hud-overlay.js'});
-  const hud=new context.__overlay({getTransformMatrix(){return {}}},
+  const scene={getTransformMatrix(){return {}}};visual.scene=scene;
+  const hud=new context.__overlay(scene,
     {getRenderWidth(){return 1000},getRenderHeight(){return 700}},
     {getBoundingClientRect(){return {left:0,top:0,width:1000,height:700}}},
-    {viewport:{toGlobal(){return {}}}});
+    {viewport:{toGlobal(){return {}}}},visual);
   hud.units=[{id:'target',x:1,y:1}];
   return {hud,visual,advance:ms=>{time+=ms}};
 }

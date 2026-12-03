@@ -21,12 +21,13 @@ function fixture(storage=new Map(),blockedStorage=false){
   const visual={units:{entries:new Map(),activeAnimations:new Map(),animationQueues:new Map()},visualPending:()=>false};
   const callbacks=[];
   const scene={getTransformMatrix:()=>({}),onDisposeObservable:{addOnce(fn){callbacks.push(fn);}}};
+  visual.scene=scene;
   class Vector3{constructor(x,y,z){Object.assign(this,{x,y,z});}static Project(p){projects++;return{x:500+p.x*40,y:350-p.y*40+p.z*12,z:.5};}}
   const context={document,performance:{now:()=>1000},BABYLON:{Vector3,Matrix:{Identity:()=>({})}},TILE_SIZE:2,ELEVATION_HEIGHT:.8,UNIT_VISUAL_HEIGHT:1.6,
-    localStorage:{getItem:k=>{if(blockedStorage)throw Error('blocked');return storage.get(k)??null;},setItem:(k,v)=>{if(blockedStorage)throw Error('blocked');storage.set(k,v)}},visualManagerFor:()=>visual};
+    localStorage:{getItem:k=>{if(blockedStorage)throw Error('blocked');return storage.get(k)??null;},setItem:(k,v)=>{if(blockedStorage)throw Error('blocked');storage.set(k,v)}}};
   context.globalThis=context;vm.runInNewContext(overlayCode,context);context.UnitHudOverlay=context.__overlay;vm.runInNewContext(shellCode,context);
   const Overlay=context.__overlay;
-  const hud=new Overlay(scene,{getRenderWidth:()=>1000,getRenderHeight:()=>700},make('canvas'),{viewport:{toGlobal:()=>({})},getDirection:()=>new Vector3(1,0,0)});
+  const hud=new Overlay(scene,{getRenderWidth:()=>1000,getRenderHeight:()=>700},make('canvas'),{viewport:{toGlobal:()=>({})},getDirection:()=>new Vector3(1,0,0)},visual);
   const setRoster=units=>{hud.units=units;hud.syncHealthBars();hud.updateFrame();};
   const root=(x,y,z)=>({position:{x,y,z},getAbsolutePosition(){return this.position},isDisposed:()=>false,isEnabled:()=>true});
   return{Overlay,hud,visual,root,setRoster,projects:()=>projects,dispose:()=>callbacks.forEach(fn=>fn()),panel,ids,Shell:context.__shell};
@@ -90,8 +91,50 @@ test('existing settings panel has one persistent checkbox; change applies even w
 });
 test('all official modes use one HUD module and stylesheet; overlay is non-interactive',()=>{
   const shell=read('js/shell-ui.js'),renderer=read('js/babylon-renderer.js'),css=read('css/unit-hud.css');
-  assert.match(shell,/unit-hud-overlay\.js\?v=20261203-foot-hp/);assert.match(renderer,/unit-hud-overlay\.js\?v=20261203-foot-hp/);
+  assert.match(shell,/unit-hud-overlay\.js\?v=20261203-foot-hp-owner/);assert.match(renderer,/unit-hud-overlay\.js\?v=20261203-foot-hp-owner/);
+  assert.match(renderer,/new UnitHudOverlay\(this\.scene,this\.engine,canvas,this\.camera\.camera,this\.vfxManager\)/);
+  assert.doesNotMatch(read('js/unit-hud-overlay.js'),/visualManagerFor/);
   assert.match(shell,/this\.bindHealthBarSetting\(\)/);assert.match(renderer,/this\.unitHud\.sync\(state\)/);assert.match(renderer,/this\.unitHud\.updateFrame\(\)/);
   for(const html of ['index.html','battletestindex.html'])assert.match(read(html),/unit-hud\.css\?v=20261203-foot-hp/);
   assert.match(css,/\.unit-foot-hp\{[^}]*pointer-events:none/);assert.match(css,/\.unit-foot-hp\[hidden\]\{display:none\}/);
+});
+
+test('real ESM URL variants have separate VFX registries; HUD uses the actual renderer-owned instance',async()=>{
+  const source=read('js/babylon-renderer.js');
+  const vfxPath=source.match(/import\s*\{ VfxManager \}\s*from\s*"([^"]+)"/)?.[1];
+  const hudPath=source.match(/import\s*\{ UnitHudOverlay \}\s*from\s*"([^"]+)"/)?.[1];
+  assert.ok(vfxPath&&hudPath);
+  const js=new URL('../../js/',import.meta.url);
+  const canonical=await import(new URL('vfx-manager.js',js));
+  const loaded=await import(new URL(vfxPath,js));
+  const {UnitHudOverlay}=await import(new URL(hudPath,js));
+  assert.notEqual(canonical.VfxManager,loaded.VfxManager,'reproduce production URL identity split');
+  const oldB=globalThis.BABYLON,oldD=globalThis.document;
+  class Vec{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z});}static Project(p){return{x:500+p.x*40,y:350-p.y*40+p.z*12,z:.5};}}
+  class Node{constructor(name){this.name=name;this.position={};this.rotation={};this.scaling={};}setEnabled(){}dispose(){}}
+  class Mat{constructor(name){this.name=name;}dispose(){}}
+  class Color{constructor(r,g,b){Object.assign(this,{r,g,b});}}
+  const builder={};for(const name of ['CreateBox','CreateSphere','CreateTorus','CreateTube','CreateCylinder','CreatePlane','CreateLines'])builder[name]=id=>new Node(id);
+  const make=()=>({style:{},dataset:{},children:[],hidden:false,isConnected:true,classList:{toggle(){}},appendChild(n){this.children.push(n);return n},setAttribute(){},remove(){this.isConnected=false;},getBoundingClientRect(){return{left:0,top:0,width:1000,height:700};}});
+  const screen=make();
+  globalThis.BABYLON={TransformNode:Node,MeshBuilder:builder,StandardMaterial:Mat,Color3:Color,Vector3:Vec,Engine:{ALPHA_ADD:1},Matrix:{Identity:()=>({})}};
+  globalThis.document={getElementById:id=>id==='battleScreen'?screen:null,createElement:make};
+  try{
+    const scene={onDisposeObservable:{addOnce(){}},getTransformMatrix:()=>({})};
+    const pose={x:2,y:0,z:1};
+    const units={entries:new Map([['hero',{root:{position:pose},kind:'FIGURE'}]])};
+    const manager=new loaded.VfxManager(scene,{units});
+    assert.equal(loaded.visualManagerFor(scene),manager);
+    assert.equal(canonical.visualManagerFor(scene),null,'the old HUD registry could not see the live manager');
+    const engine={getRenderWidth:()=>1000,getRenderHeight:()=>700},camera={viewport:{toGlobal:()=>({})},getDirection:()=>new Vec(1,0,0)};
+    assert.throws(()=>new UnitHudOverlay(scene,engine,make(),camera),/scene-owned VfxManager/);
+    assert.throws(()=>new UnitHudOverlay({},engine,make(),camera,manager),/scene-owned VfxManager/);
+    const hud=new UnitHudOverlay(scene,engine,make(),camera,manager);
+    hud.units=[unit('hero')];hud.syncHealthBars();hud.updateFrame();
+    const bar=hud.healthBars.get('hero');assert.equal(bar.node.hidden,false);
+    assert.equal(hud.diagnostics().visibleHealthBars,1);assert.equal(hud.diagnostics().visualOwnerConnected,true);
+    const before=bar.node.style.transform;pose.x=4;hud.updateFrame();assert.notEqual(bar.node.style.transform,before);
+    hud.units=[];hud.syncHealthBars();assert.equal(hud.diagnostics().visibleHealthBars,0);
+    hud.dispose();
+  }finally{globalThis.BABYLON=oldB;globalThis.document=oldD;}
 });

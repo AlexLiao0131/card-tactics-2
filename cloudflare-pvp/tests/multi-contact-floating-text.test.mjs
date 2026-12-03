@@ -110,12 +110,12 @@ function hudFixture(){
   const document={getElementById:id=>id==='battleScreen'?node('div'):null,createElement:node};
   const BABYLON={Vector3:class{constructor(x,y,z){Object.assign(this,{x,y,z})}static Project(v){return{x:v.x+100,y:v.y+100,z:.5}}},Matrix:{Identity(){return {}}}};
   const code=read('unit-hud-overlay.js').replace(/^import .*;\s*$/gm,'').replace('export class UnitHudOverlay','class UnitHudOverlay')+'\n;globalThis.__hud=UnitHudOverlay;';
-  const context={BABYLON,performance:{now:()=>now},document,TILE_SIZE:1,ELEVATION_HEIGHT:1,UNIT_VISUAL_HEIGHT:2,
-    visualManagerFor:()=>visual};context.globalThis=context;
+  const context={BABYLON,performance:{now:()=>now},document,TILE_SIZE:1,ELEVATION_HEIGHT:1,UNIT_VISUAL_HEIGHT:2};context.globalThis=context;
   vm.runInNewContext(code,context,{filename:'unit-hud-overlay.js'});
-  const hud=new context.__hud({getTransformMatrix:()=>({})},
+  const scene={getTransformMatrix:()=>({})};visual.scene=scene;
+  const hud=new context.__hud(scene,
     {getRenderWidth:()=>1000,getRenderHeight:()=>700},
-    {getBoundingClientRect:()=>({left:0,top:0,width:1000,height:700})},{viewport:{toGlobal:()=>({})}});
+    {getBoundingClientRect:()=>({left:0,top:0,width:1000,height:700})},{viewport:{toGlobal:()=>({})}},visual);
   hud.units=[{id:'enemy',x:2,y:2}];
   return {hud,visual,advance:ms=>{now+=ms}};
 }
