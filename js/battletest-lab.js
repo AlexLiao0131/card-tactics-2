@@ -240,7 +240,7 @@ async function start(){
   info(`測試場載入完成｜${LAB_WIDTH} × ${LAB_HEIGHT}｜角色卡 ${allCards.length} 張。可直接召喚並使用原戰棋選單測試。`);
 }
 
-start().catch(error=>{
+if(new URL(location.href).searchParams.get("mode")!=="boss")start().catch(error=>{
   const message=`Battle Test 啟動失敗：${error?.message||String(error)}`;
   const boot=$('bootStatus');
   if(boot){boot.textContent=message;boot.style.color='#ff9b9b';}

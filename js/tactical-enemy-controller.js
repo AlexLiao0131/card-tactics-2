@@ -899,7 +899,9 @@
             const members=new Set([...casters,...hunters]),ordered=[...casters,...hunters];
             let i=0;for(let j=0;j<enemies.length;j++)if(members.has(enemies[j]))enemies[j]=ordered[i++];
           }
-          const neutrals=(ctx.turnActors?.(NEUTRAL)||ctx.living(NEUTRAL));
+          // Boss slots are resolved once by the shared neutral policy after
+          // enemy tactics, not again as ordinary AI actors.
+          const neutrals=(ctx.turnActors?.(NEUTRAL)||ctx.living(NEUTRAL)).filter(unit=>!unit.boss);
           queue=[...enemies,...neutrals];
           showStep("TACTICAL",neutrals.length?"敵方進入戰棋階段｜野怪將於敵軍後自主行動":"敵方進入戰棋階段");
           afterStep(continuePhase,350);

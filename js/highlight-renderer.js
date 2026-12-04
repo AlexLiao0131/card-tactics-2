@@ -13,6 +13,7 @@ export class HighlightRenderer{
       aimPreview:this.mat("aim-preview",new BABYLON.Color3(1,.66,.18),.64),
       aimLegal:this.mat("aim-legal",new BABYLON.Color3(.18,.55,1),.38),
       aimCenter:this.mat("aim-center",new BABYLON.Color3(1,.94,.65),.98),
+      "boss-warning":this.mat("boss-warning",new BABYLON.Color3(1,.34,.04),.58),
       damage:this.mat("active-damage",new BABYLON.Color3(.94,.15,.12),.32),
       heal:this.mat("active-heal",new BABYLON.Color3(.15,.85,.37),.32),
       buff:this.mat("active-buff",new BABYLON.Color3(.92,.72,.20),.28),
@@ -156,7 +157,7 @@ export class HighlightRenderer{
         if(part){const group=areas.get(owner)||[];group.push(part);areas.set(owner,group);}
       }
       for(const fieldKind of new Set((tile.activeFields||[]).map(f=>f.kind))){
-        if(!['damage','heal','buff','control'].includes(fieldKind))continue;
+        if(!['damage','heal','buff','control','boss-warning'].includes(fieldKind))continue;
         const part=this.indicatorGeometry(tile,.058,layers);
         if(part){const group=fields.get(fieldKind)||[];group.push(part);fields.set(fieldKind,group);}
       }

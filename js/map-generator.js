@@ -1437,7 +1437,7 @@ export const MapGenerator=(()=>{
       map.tiles.push({x,y,terrain:basalt?"HIGH_GROUND":"PLAIN",elevation,waterDepth:0,waterSurfaceZ:null,
         ...(basalt?{basalt:true}:{}),...(volcanic?{volcanic:true}:{})});
     }
-    map.volcano={vents,nextEruption:VOLCANO.firstEruption};
+    map.volcano={vents,nextEruption:VOLCANO.firstEruption,summit:{x:left,y:top,width:span,height:span}};
     const protectedKeys=new Set(),baseInfo=carveBaseZones(map,protectedKeys);
     const lanes=[border,cfg.height-1-border];
     // Positions derived from the cone and perimeter. The two outposts, each
@@ -1485,6 +1485,10 @@ export const MapGenerator=(()=>{
     return{map,cores,deploymentPoints,meta:{generated:true,seed:resolvedSeed,size:cfg.id,label:cfg.label,width:map.width,height:map.height,routes:routes.length,riverCrossings:river.crossings.length,naturalOutcropTiles,mountainRamps:mountainAccess.ramps,mountainRampTiles:mountainAccess.changedTiles,inaccessibleHighGround:remainingInaccessible,conditionedDrainageTiles:drainage.conditionedTiles,connectedDeepPools:drainage.connectedDeepPools,watershedExcavated:drainage.channelExcavation,watershedBreaches:drainage.breachedChannels,watershedMaxFill:drainage.maximumRaise,watershedFillVolume:drainage.conditionedVolume,validation:"PASS",...summary}};
   }
 
-  return Object.freeze({SIZE_PRESETS,preset,randomSeed,generateVersus,validateBattlefield});
+  function supportsLargeScenario(map){
+    return Number.isSafeInteger(map?.width)&&Number.isSafeInteger(map.height)&&
+      map.width>=SIZE_PRESETS.LARGE.width&&map.height>=SIZE_PRESETS.LARGE.height;
+  }
+  return Object.freeze({SIZE_PRESETS,preset,randomSeed,generateVersus,validateBattlefield,supportsLargeScenario});
 })();
 globalThis.MapGenerator=MapGenerator;

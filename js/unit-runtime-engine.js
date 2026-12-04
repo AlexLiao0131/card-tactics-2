@@ -1,3 +1,4 @@
+import {BossEncounter} from "./monster-database.js";
 import {resourceAppearance} from "./resource-profile-database.js";
 import {ResourceEngine} from "./resource-engine.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
@@ -587,6 +588,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
       ...(recipe?.material?{material:{...recipe.material,remaining:ResourceEngine.materialCount(unit,recipe.material.kind,recipe.material.quality,recipe.material.affinity)}}:{})};
   }
   function canUseSkill(unit,skill,world=currentWorld()){
+    if(unit?.boss&&BossEncounter.skillDisabled(unit,skill?.id))return false;
     // The parent menu item is available when ANY explicitly selected material
     // variant is payable. The parent itself is not a free, castable variant.
     if(skill?.alchemyCast?.mode==='BASIC'&&Array.isArray(skill.variants)&&

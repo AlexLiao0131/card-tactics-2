@@ -614,7 +614,15 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     });
     if(!completed)render();
   }
-  function createBattleContext(){return{sanctuaryTiles,activateSanctuary,activatePersistentArea,activateSmoke,geminiDecide,geminiMulligan,geminiPlan,geminiEnabled:()=>!!geminiSession?.enabled,TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,enemyCardState,environmentState}),map:()=>map,onUnitCreated,living,turnActors,resetActions,canUseSkill,targetType,combatTargets:combatTargetEntities,scheduleTurnSimulation,hallucinationActiveFor,coreForOwner,canUnitCapture,executeCapture,enterTile,checkMatchEnd:()=>engagementPlayback?.isActive()?false:checkMatchEnd(),beginPlayerTurn,pushLog,render,maybeAutoEndPlayerTurn:()=>engagementPlayback?.isActive()?false:maybeAutoEndPlayerTurn(),clearSelection,clearEnemyReaction,skillList:unit=>SkillDatabase.list(window.EffectEngine?EffectEngine.skillIds(unit):unit.character.skills).map(s=>UnitRuntimeEngine.skillForUnit(unit,s)),bloodShadowLanding:(u,t)=>actionController.bloodShadowLanding(u,t),performBloodShadow:(u,t,s)=>actionController.prepareAttack(u,t,s),performBloodBurst:(u,s)=>actionController.executeEffectSkill(u,u,s),mapSkillTiles:(u,s)=>actionController.mapTargetTiles(u,s),performMapSkill:(u,t,s)=>actionController.executeMapSkill(u,t,s),performEffectSkill:(u,t,s)=>actionController.executeEffectSkill(u,t,s),
+  function finishEnemyPhase(){
+    // The real boss acts after both sides, matching the server round boundary.
+    // Restore an enemy perception turn before reading the encounter state.
+    if(!units.some(unit=>unit.boss&&unit.alive)){beginPlayerTurn();return;}
+    endHallucinationTurn(TEAM.ENEMY);
+    const bosses=NeutralActorEngine.availableActors(units,round).filter(unit=>unit.boss);
+    runNeutralActors(bosses,beginPlayerTurn);
+  }
+  function createBattleContext(){return{sanctuaryTiles,activateSanctuary,activatePersistentArea,activateSmoke,geminiDecide,geminiMulligan,geminiPlan,geminiEnabled:()=>!!geminiSession?.enabled,TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,enemyCardState,environmentState}),map:()=>map,onUnitCreated,living,turnActors,resetActions,canUseSkill,targetType,combatTargets:combatTargetEntities,scheduleTurnSimulation,hallucinationActiveFor,coreForOwner,canUnitCapture,executeCapture,enterTile,checkMatchEnd:()=>engagementPlayback?.isActive()?false:checkMatchEnd(),beginPlayerTurn:finishEnemyPhase,pushLog,render,maybeAutoEndPlayerTurn:()=>engagementPlayback?.isActive()?false:maybeAutoEndPlayerTurn(),clearSelection,clearEnemyReaction,skillList:unit=>SkillDatabase.list(window.EffectEngine?EffectEngine.skillIds(unit):unit.character.skills).map(s=>UnitRuntimeEngine.skillForUnit(unit,s)),bloodShadowLanding:(u,t)=>actionController.bloodShadowLanding(u,t),performBloodShadow:(u,t,s)=>actionController.prepareAttack(u,t,s),performBloodBurst:(u,s)=>actionController.executeEffectSkill(u,u,s),mapSkillTiles:(u,s)=>actionController.mapTargetTiles(u,s),performMapSkill:(u,t,s)=>actionController.executeMapSkill(u,t,s),performEffectSkill:(u,t,s)=>actionController.executeEffectSkill(u,t,s),
       aiForecast:(u,t,s)=>officialEngagementForecast({map,attacker:u,defender:t,skill:s,units:TacticalEngine.formationRule(u)||TacticalEngine.formationRule(t)?units.filter(v=>v.team===u.team||v.id===t.id||TacticalEngine.teamCanIdentifyUnit(currentWorld(),u.team,v,environmentState)):[],environmentState}),
       aiCoreForecast:(u,t,s)=>actionController.previewCoreAttack(u,t,s),
       aiIsMapTransitSkill:s=>actionController.isMapTransitSkill(s),
@@ -630,24 +638,31 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         enemyView=!value?.active?value:safe?value:{active:true,kind:"ACTION",message:"敵方行動中…",cardId:null,unitId:null};},emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),pendingEnemyAttack:()=>pendingEnemyAttack,setPendingEnemyAttack:attack=>{if(attack&&attack!==pendingEnemyAttack){engagementFocusSerial++;EffectEngine.interruptChannel(attack.defender,"ENGAGEMENT");}pendingEnemyAttack=attack;pendingReactionType=null;},resolveDirectTargetAttack:(...args)=>actionController.resolveDirectTargetAttack(...args),actionState:()=>({map,units,stage,round,selected,mode,selectedSkill,selectedSkillVariant,environmentState}),setMode:value=>{mode=value;},setSelectedSkill:value=>{selectedSkill=value;},setSelectedSkillVariant:value=>{selectedSkillVariant=value;},setCommandPanelCollapsed:value=>{commandPanelCollapsed=value;},getPendingEngagement:()=>pendingEngagement,setPendingEngagement:value=>{if(value&&value!==pendingEngagement)engagementFocusSerial++;pendingEngagement=value;},getSupportSelection:()=>supportSelection,setSupportSelection:value=>{supportSelection=value;},getPendingCopySkill:()=>pendingCopySkill,setPendingCopySkill:value=>{pendingCopySkill=value;},unitAt,coreAt,traverseUnitPath,applyForcedMovement,consumeSkill,effectiveSkill,damageCore,handleDefeated,damageUnitFlat,canUseSkill,targetType,logBattleAction,logPostEffect,logEnvironmentEvent,applyEnvironmentHazardToUnit,resolveEnvironmentEvents:(...args)=>environmentController.resolveEnvironmentEvents(...args),enterTile,clearEngagement,allFinished,lineTiles,aoeTiles,canTraverseMoveLine,createEnemyCardUnit:(card,tile)=>{const unit=UnitRuntimeEngine.createFromCard({id:`ec${unitSerial++}`,team:TEAM.ENEMY,card,x:tile.x,y:tile.y,map});if(!unit)return null;unit.cardId=card.id;unit.deployedRound=round;unit.moved=true;unit.acted=true;unit.waited=true;return unit;}};}
   function runEnemyPhase(){
     tickSanctuaries(TEAM.ENEMY);beginHallucinationTurn(TEAM.ENEMY);
-    const dual=globalThis.NeutralActorEngine;
-    const actors=dual.availableActors(units,round);
+    const actors=NeutralActorEngine.availableActors(units,round).filter(unit=>!unit.boss);
+    runNeutralActors(actors,()=>enemyController?.runPhase());
+  }
+  function runNeutralActors(actors,done){
+    const dual=NeutralActorEngine;
     // The neutral turn is a real state transition, not a render-only effect.
     // Preserve actual encounter skills, water depth and sight constraints.
     for(const actor of actors){
       const transition=dual.chooseAquaticStance?.({map,units,unit:actor,environmentState});
       if(transition)pushLog(`${actor.character.name} ${transition.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'SYSTEM');
     }
-    if(!actors.length){enemyController?.runPhase();return;}
+    if(!actors.length){done();return;}
     phase=PHASE.ENEMY;
     const processNext=()=>{
       if(checkMatchEnd()){render();return;}
       const actor=actors.shift();
-      if(!actor){enemyController?.runPhase();return;}
+      if(!actor){done();return;}
       if(!actor.alive){processNext();return;}
+      dual.beginAction(actor);
+      const bossPlan=()=>dual.planBossAction({map,units,unit:actor,round,runtime:UnitRuntimeEngine,random:Math.random,environmentState});
+      const logBossPlan=plan=>{if(plan.type==="WARNING"||plan.type==="MISSED")pushLog(plan.type==="WARNING"?`${actor.character.name} 將在下回合攻擊標記格。`:`${actor.character.name} 的預警攻擊未命中標記格。`,"BATTLE",{units:[actor],cells:[plan.warning]});};
       const stone=dual.tryPickup?.({map,units,unit:actor,environmentState});
-      if(stone){dual.markActed(actor,round);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
-      let attack=dual.chooseAttack({map,units,unit:actor,runtime:UnitRuntimeEngine,
+      if(stone){dual.finishAction(actor,round,actors);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
+      let plan=bossPlan();
+      let attack=actor.boss?plan:dual.chooseAttack({map,units,unit:actor,runtime:UnitRuntimeEngine,
         random:Math.random,environmentState});
       if(!attack){
         const path=dual.chooseMove({map,units,unit:actor,random:Math.random,environmentState});
@@ -658,14 +673,17 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
           const waterMode=dual.chooseAquaticStance?.({map,units,unit:actor,environmentState});
           if(waterMode)pushLog(`${actor.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'SYSTEM');
           const picked=dual.tryPickup?.({map,units,unit:actor,environmentState});
-          if(picked){dual.markActed(actor,round);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
-          attack=dual.chooseAttack({map,units,unit:actor,
+          if(picked){dual.finishAction(actor,round,actors);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
+          plan=bossPlan();
+          attack=actor.boss?plan:dual.chooseAttack({map,units,unit:actor,
             runtime:UnitRuntimeEngine,random:Math.random,environmentState});
         }
       }
-      dual.markActed(actor,round);
+      if(!actor.boss)dual.finishAction(actor,round,actors);
+      const finishBoss=()=>{if(actor.boss)dual.finishAction(actor,round,actors);};
       if(!actor.alive){processNext();return;}
-      if(!attack){actor.moved=true;actor.acted=true;actor.waited=true;
+      if(plan&&plan.type!=="ATTACK"){logBossPlan(plan);finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;render();processNext();return;}
+      if(!attack){finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;
         pushLog(actor.monsterId?`${actor.character.name} 在領地內待命，沒有合法攻擊目標。`:
           `${actor.character.name} 高維失控，本次未找到可攻擊的合法目標。`,"BATTLE");
         processNext();return;}
@@ -674,14 +692,15 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         `${actor.character.name} 高維失控，敵我不分地攻擊 ${target.character.name}。`,"BATTLE");
       if(target.team===TEAM.PLAYER){
         pendingEnemyAttack={attacker:actor,defender:target,skill};
-        pendingBerserkResume=processNext;
+        if(actor.boss)pendingBerserkResume=()=>{finishBoss();processNext();};
+        else pendingBerserkResume=processNext;
         mode="enemy-reaction";render();return;
       }
       BattleResolution.resolve({map,units,environmentState,initiator:actor,
         target,skill,actions:[]},{canUseSkill,consumeSkill,onDefeated:handleDefeated,
         onAction:logBattleAction,onPostEffect:logPostEffect,
         onBackstep:(unit,tile)=>enterTile(unit)});
-      actor.moved=true;actor.acted=true;actor.waited=true;
+      finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;
       processNext();
     };
     processNext();
@@ -1447,7 +1466,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     return pending?{casterId:pending.attacker.id,focusedRecipientId:focusedEnchantRecipientId,
       candidates:enchantRecipientGroups(pending).map(({target,weapons})=>({unitId:target.id,...enchantIdentity(target),
         weaponSlots:weapons.map(weapon=>weapon.slot),waited:!!target.waited}))}:null;
-  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:cardId=>cardPhaseController.select(cardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
+  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&(candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y||candidate.boss&&TacticalEngine.occupiesCell(candidate,inspectedTile.x,inspectedTile.y))):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:cardId=>cardPhaseController.select(cardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
     if(window.CardTacticsBattleSetup)delete window.CardTacticsBattleSetup.enemyDeck;},isHallucinated:()=>!!perceptionState.session?.active,debug:Object.freeze({state:debugState,setWeather:debugSetWeather,setTimeOfDay:debugSetTimeOfDay,setMoonlight:debugSetMoonlight,advanceEnvironmentTurns:debugAdvanceEnvironmentTurns,setWind:debugSetWind,applyEnvironmentForce:debugApplyEnvironmentForce,clearTileEffects:debugClearTileEffects,giveCard:debugGiveCard,spawnCharacterCard:debugSpawnCharacterCard,moveUnit:debugMoveUnit,hallucination:()=>perceptionState.session?{active:true,team:perceptionState.session.team,pending:Object.keys(perceptionState.pending)}:{active:false,pending:Object.keys(perceptionState.pending)}})};
   resetBattle();
 })();

@@ -1,3 +1,4 @@
+import {BossEncounter} from "./monster-database.js";
 // Execution capability is declared by the owning effect engine, not separately
 // in the PVP adapter. This subset is safe for single-target synchronous casts;
 // new effect types must first have a real EffectEngine.apply handler.
@@ -150,7 +151,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     return null;
   }
-  function applyDamage(target,amount,{source=null,kind="EXTERNAL",charge="DIRECT",damageType="PHYSICAL",unresistable=false,map=null,environmentState=null}={}){
+  function applyDamage(target,amount,{source=null,kind="EXTERNAL",charge="DIRECT",damageType="PHYSICAL",unresistable=false,map=null,environmentState=null,targetCell=null}={}){
     const hpBefore=Math.max(0,Number(target?.hp||0));
     if(!target||!target.alive)return{damage:0,absorbed:0,bloodAbsorbed:0,hpLoss:0};
     if(isInvulnerable(target))return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),invulnerable:true};
@@ -186,7 +187,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     if(hpLoss>0)globalThis.UnitRuntimeEngine?.onRageDamage?.(source,target,hpLoss,{charge,kind});
     if(hpLoss>0&&kind!=="INTERNAL"&&["FIRE","THUNDER"].includes(damageType))elementalContact(target,{element:damageType,source,map,environmentState});
-    return{...shield,hpLoss,damage:hpLoss};
+    const bossChange=target.boss&&hpLoss>0?BossEncounter.recordHit(target,source,hpLoss,{targetCell,direct:kind!=="INTERNAL"&&charge==="DIRECT"}):null;
+    return{...shield,hpLoss,damage:hpLoss,...(bossChange&&(bossChange.broken||bossChange.phase)?{bossChange}:{})};
   }
   function damage(unit,amount,options){const result=applyDamage(unit,amount,options);if(unit?.hp<=0)unit.alive=false;return result.hpLoss;}
   function bloodBurstCenters(source,units,skill=globalThis.SkillDatabase?.get?.("seraphina_blood_burst"),world=null){

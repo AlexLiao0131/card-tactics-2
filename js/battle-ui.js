@@ -1,7 +1,10 @@
+const matchesInspectionCell=(unit,x,y)=>unit?.alive!==false&&(
+  unit.x===x&&unit.y===y||unit.boss&&globalThis.TacticalEngine?.occupiedCells?.(unit)?.some(c=>c.x===x&&c.y===y)
+);
 import { BattleCommandMenuUI } from './battle-command-menu-ui.js';
 function q(id){return document.getElementById(id)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-const fieldLabels=tile=>(tile?.activeFields||[]).map(f=>`${f.name}｜${f.clock==='PULSES'?`剩 ${f.remaining} 次脈衝${f.ward?'（庇護仍有效）':''}`:`剩 ${f.remaining} 回合`}`);
+const fieldLabels=tile=>(tile?.activeFields||[]).map(f=>`${f.name}｜${f.kind==="boss-warning"?(f.remaining>0?"下輪結算":"本輪結算"):f.clock==='PULSES'?`剩 ${f.remaining} 次脈衝${f.ward?'（庇護仍有效）':''}`:`剩 ${f.remaining} 回合`}`);
 const OWNER_LABEL={PLAYER:"我方",ENEMY:"敵方",NEUTRAL:"中立"};
 const WEATHER_LABEL=Object.freeze({
   CLEAR:["☀","晴朗"],
@@ -347,14 +350,14 @@ export class BattleUI{
         status:effects.length?effects.join('、'):'無'},
         details:[...lines,`目前效果：${effects.length?effects.join('、'):'無'}`].join('\n')};
     }
-    const seen=(snapshot.units||[]).find(unit=>unit.x===x&&unit.y===y);
+    const seen=(snapshot.units||[]).find(unit=>matchesInspectionCell(unit,x,y));
     const live=seen?globalThis.UnitRuntimeEngine?.getLiveUnit?.(seen.id):null;
     let unitData=null;
     if(seen&&live?.alive){
       const combat=live.character?.combat||{};
       const ids=globalThis.EffectEngine?.skillIds?.(live)||live.character?.skills||[];
       unitData={id:seen.id,name:seen.name,team:seen.team,
-        hp:seen.hp,maxHp:seen.maxHp,mana:seen.mana,maxMana:seen.maxMana,
+        hp:seen.hp,maxHp:seen.maxHp,mana:seen.mana,maxMana:seen.maxMana,boss:seen.boss,
         move:Number(combat.move||0),x,y,
         terrain:globalThis.TERRAINS?.[tile.terrain]?.name||tile.terrain,
         elevation:Number(tile.elevation||0),
@@ -393,11 +396,11 @@ export class BattleUI{
     if(!snapshot||!Number.isInteger(x)||!Number.isInteger(y))return false;
     const tile=snapshot.map?.tiles?.find(tile=>tile.x===x&&tile.y===y);
     if(!tile)return false;
-    const unit=snapshot.units?.find(unit=>unit.x===x&&unit.y===y&&unit.alive!==false);
+    const unit=snapshot.units?.find(unit=>matchesInspectionCell(unit,x,y));
     const character=unit?globalThis.CharacterDatabase?.get?.(unit.characterId):null;
     this.heldInspection={x,y,unit:unit?{
       id:unit.id,name:unit.name||character?.name||unit.id,team:unit.team,
-      hp:unit.hp,maxHp:unit.maxHp,mana:unit.mana,maxMana:unit.maxMana,
+      hp:unit.hp,maxHp:unit.maxHp,mana:unit.mana,maxMana:unit.maxMana,boss:unit.boss,
       x,y,move:character?.combat?.move,terrain:tile.terrain,
       actionState:unit.waited?'已待機':unit.acted?'已完成行動':unit.moved?'已移動':'可行動',
       stats:character?.combat||{}
@@ -472,6 +475,7 @@ export class BattleUI{
         ["EVA修正",s.eva==null?"—":`${s.eva>=0?"+":""}${s.eva}`],
         ["CRIT",s.crit==null?"—":`${s.crit}%`],["SPD",s.spd],["MOVE",u.move]
       ];
+      if(u.boss)stats.push(["Boss 階段",u.boss.phaseName],...u.boss.parts.map(p=>[p.name,p.broken?"已破壞":p.hp+"/"+p.maxHp]));
       q("contextUnitStats").innerHTML=stats.map(([name,value])=>`<div class="context-stat"><b>${name}</b><span>${esc(value??"—")}</span></div>`).join("");
       q("contextUnitPosition").textContent=[u.actionState,`(${u.x},${u.y})`,u.terrain].filter(Boolean).join(" · ");
     }

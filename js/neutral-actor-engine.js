@@ -3,7 +3,7 @@
  * TacticalEngine and UnitRuntimeEngine; no second combat resolution.
  */
 import {UnitTraitEngine} from './unit-trait-engine.js';
-import {MonsterDatabase} from './monster-database.js';
+import {BossEncounter,MonsterDatabase} from './monster-database.js';
 const isUncontrolled=UnitTraitEngine.isUncontrolled;
 // A registered encounter monster can act autonomously on team N; uncontrolled
 // heroes retain their separate controlOverride lifecycle and random policy.
@@ -24,11 +24,11 @@ function tryPickup({map,units,unit,environmentState=null}={}){
   const threats=visibleThreats({map,units,unit,environmentState});if(!threats.length||threats.some(t=>TacticalEngine.distanceBetween(unit,t)<=1))return null;
   return globalThis.EnvironmentObjectEngine?.pickupAdjacentObject?.(map,unit,"BOULDER",{allow:object=>territoryContains(unit,object)})||null;
 }
-function chooseAttack({map,units,unit,runtime,random=Math.random,environmentState=null}={}){
+function chooseAttack({map,units,unit,runtime,random=Math.random,environmentState=null,excludeSkills=[]}={}){
   if(!isAutonomousNeutral(unit)||!unit.alive)return null;
   const skills=(unit.character?.skills||[]).map(id=>globalThis.SkillDatabase?.get?.(id)).filter(s=>
-    s&&s.target==='ENEMY'&&(!s.targetType||s.targetType==='SINGLE')&&
-    s.weapon&&!s.utilityAction&&runtime?.canUseSkill?.(unit,s));
+    s&&!excludeSkills.includes(s.id)&&s.target==='ENEMY'&&(!s.targetType||s.targetType==='SINGLE')&&
+    s.weapon&&!s.utilityAction&&(!unit.boss||!BossEncounter.skillDisabled(unit,s.id))&&runtime?.canUseSkill?.(unit,s));
   const valid=[];
   for(const skill of skills){
     const active=runtime.skillForUnit(unit,skill);
@@ -41,6 +41,12 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
     }
   }
   if(!valid.length)return null;
+  if(unit.boss){
+    const p=BossEncounter.phase(unit);
+    return valid.sort((a,b)=>BossEncounter.threat(unit,b.target)-BossEncounter.threat(unit,a.target)||
+      Number(p.telegraphSkills.includes(b.skill.id))-Number(p.telegraphSkills.includes(a.skill.id))||
+      String(a.target.id).localeCompare(String(b.target.id)))[0];
+  }
   if(MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER")){
     // Melee contact takes priority; otherwise spend the actually held stone.
     valid.sort((a,b)=>Number(b.skill.range?.max===1)-Number(a.skill.range?.max===1)||Number(!!b.skill.carriedObjectType)-Number(!!a.skill.carriedObjectType)||Number(a.target.hp)-Number(b.target.hp)||String(a.target.id).localeCompare(String(b.target.id)));
@@ -82,7 +88,9 @@ function chooseMove({map,units,unit,random=Math.random,environmentState=null}={}
     options.sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x||String(a.rock).localeCompare(String(b.rock)));
     if(options.length){const landing=options[0];return tactical.pathTo(map,units,unit,landing.x,landing.y)||[];}
   }
-  const target=unit.controlOverride?.behavior==='PREDATOR'?observers.slice().sort((a,b)=>
+  const target=unit.boss?observers.slice().sort((a,b)=>
+    BossEncounter.threat(unit,b)-BossEncounter.threat(unit,a)||String(a.id).localeCompare(String(b.id)))[0]:
+    unit.controlOverride?.behavior==='PREDATOR'?observers.slice().sort((a,b)=>
     Number((b.effects||[]).some(e=>e.id==='BLEEDING'||e.id==='BLEED'))-
     Number((a.effects||[]).some(e=>e.id==='BLEEDING'||e.id==='BLEED'))||
     Number(a.hp||0)-Number(b.hp||0)||String(a.id).localeCompare(String(b.id)))[0]:
@@ -134,13 +142,56 @@ function chooseAquaticStance({map,units,unit,environmentState=null}={}){
     {unitId:unit.id,from:before,to:desired}:null;
 }
 
+// A telegraph is an authoritative one-round warning for the actual occupied
+// cell. Normal range/visibility/cost checks run again when it resolves. No
+// target ID survives in the warning, and no skill or mana is spent on wind-up.
+function planBossAction({map,units,unit,round,runtime,random,environmentState}){
+  if(!unit?.alive||!unit.boss)return null;
+  const s=unit.boss,warning=s.warning;
+  if(warning){
+    if(round<warning.resolveRound){
+      // Extra action slots may use their ordinary skills. The warned skill
+      // itself cannot be used without waiting out its telegraph.
+      const fallback=chooseAttack({map,units,unit,runtime,random,environmentState,
+        excludeSkills:[warning.skillId,...BossEncounter.phase(unit).telegraphSkills]});
+      return fallback?{type:"ATTACK",...fallback}:{type:"WAITING"};
+    }
+    s.warning=null;
+    const tile=globalThis.TacticalEngine.tile(map,warning.x,warning.y);
+    const target=tile&&TacticalEngine.occupantAt(units,warning.x,warning.y);
+    const base=globalThis.SkillDatabase.get(warning.skillId);
+    const skill=base&&runtime.canUseSkill(unit,base)?runtime.skillForUnit(unit,base):null;
+    if(target?.alive&&target.team!=="N"&&skill&&!BossEncounter.skillDisabled(unit,base.id)&&
+       territoryContains(unit,target)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
+       TacticalEngine.canTarget(map,unit,target,skill,environmentState))
+      return {type:"ATTACK",skill,target};
+    return {type:"MISSED",warning};
+  }
+  const action=chooseAttack({map,units,unit,runtime,random,environmentState});
+  if(!action)return null;
+  if(!BossEncounter.phase(unit).telegraphSkills.includes(action.skill.id))return {type:"ATTACK",...action};
+  s.warning={x:action.target.x,y:action.target.y,skillId:action.skill.id,resolveRound:round+1};
+  return {type:"WARNING",warning:s.warning};
+}
+
+function beginAction(unit){
+  if(unit?.boss){unit.moved=false;unit.acted=false;unit.waited=false;}
+}
 function availableActors(units,round){
   return(units||[]).filter(u=>u?.alive&&isAutonomousNeutral(u)&&
     (isUncontrolled(u)?u.controlOverride.startedRound<=round&&
-      u.controlOverride.actionDoneRound!==round:u.neutralActionRound!==round));
+      u.controlOverride.actionDoneRound!==round:u.boss?!BossEncounter.exhausted(u,round):u.neutralActionRound!==round));
 }
-function markActed(unit,round){if(!isAutonomousNeutral(unit))return false;
+function markActed(unit,round){
+  if(!isAutonomousNeutral(unit))return false;
   if(isUncontrolled(unit))unit.controlOverride.actionDoneRound=round;
-  else unit.neutralActionRound=round;return true;}
-export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,availableActors,markActed,isUncontrolled,isAutonomousNeutral});
+  else if(!unit.boss||BossEncounter.spend(unit,round))unit.neutralActionRound=round;
+  return true;
+}
+function finishAction(unit,round,queue){
+  markActed(unit,round);
+  if(unit.alive&&unit.boss&&!isUncontrolled(unit)&&!BossEncounter.exhausted(unit,round))queue.push(unit);
+}
+export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,
+  beginAction,planBossAction,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;
