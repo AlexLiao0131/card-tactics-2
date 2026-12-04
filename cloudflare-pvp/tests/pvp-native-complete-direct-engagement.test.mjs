@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
+import {BattleResolution} from '../../js/battle-resolution.js';
+import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebugProjection} from '../src/pvp-headless-tactical.mjs';
 import {isCanonicalDirectAttackSkill} from '../src/pvp-headless-engagement.mjs';
@@ -76,4 +78,32 @@ test('two-seat hammer strike resolves original post-engagement displacement with
  assert.ok(Number.isFinite(victim.x)&&Number.isFinite(victim.y));
  assert.equal(active.acted,true);
  assert.doesNotThrow(()=>structuredClone(g));
+});
+
+for(const [label,x] of [['visible',4],['outside vision via eagle',10]])test(`Ophi arc shot: Worker and shared defender reaction agree when ${label}`,()=>{
+ const deck=Array(20).fill('imperial_swordsman_card');
+ const skill=SkillDatabase.get('ophi_eagle_arc_shot');
+ let g=createOpeningGame({decks:[deck,deck],serverSeed:1234});
+ for(const seat of [0,1])g=openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat}).state;
+ beginCanonicalPlayerCardPhase(g);resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
+ const map=g.battlefield.map;
+ map.objects=[];g.units.length=0;
+ g.environmentState.timeOfDay="NIGHT";
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',dryTerrain:'PLAIN',elevation:0,waterDepth:0,waterSurfaceZ:null});
+ let a,d;
+ withCanonicalEngines(g,e=>{
+  for(const [id,team,characterId,tx,ty] of [['ophi','P','ophi',1,3],['victim','E','imperial_swordsman',x,3],['eagle','P','ophi_eagle',x-1,4]]){
+   const u=e.unitRuntime.create({id,team,characterId,x:tx,y:ty,map,cores:g.battlefield.cores});
+   assert.ok(u);delete u._runtimeMap;u.moved=true;u.acted=false;u.waited=false;g.units.push(u);
+   if(id==='ophi')a=u;if(id==='victim')d=u;
+  }
+  e.unitRuntime.reconcileCompanions(g.units);
+ });
+ const knows=TacticalEngine.teamCanIdentifyUnit({map,units:g.units},'E',a,g.environmentState);
+ assert.equal(knows,label==='visible');
+ const shared=BattleResolution.prepareSingleTargetReaction({defender:d,attacker:a,attackSkill:skill,canUseSkill:()=>true});
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'DECLARE_ATTACK',attackerId:a.id,targetId:d.id,skillId:skill.id},0).accepted);
+ const {reactionOptions:pvp}=tacticalDebugProjection(g,1);
+ assert.equal(pvp.choices.includes('EVADE'),shared.choices.includes('EVADE'));
+ assert.equal(!!pvp.forecast,knows,'a hidden attacker does not expose an HP/damage forecast');
 });
