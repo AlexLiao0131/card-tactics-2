@@ -1,0 +1,3309 @@
+{
+  "status": "EXPERIMENTAL_CAPABILITY_CLASSIFICATION_NOT_GAMEPLAY_CERTIFICATION",
+  "spells": {
+    "instant": [
+      {
+        "id": "thunderstorm_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "typhoon_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "fog_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "snow_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "scorching_sun_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "blizzard_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "rain_card",
+        "effectType": "WEATHER"
+      },
+      {
+        "id": "ancient_tree_heart_card",
+        "effectType": "TEAM_BUFF"
+      },
+      {
+        "id": "steal_hand_card",
+        "effectType": "STEAL_HAND"
+      }
+    ],
+    "targeted": [
+      {
+        "id": "wildfire_card",
+        "effectType": "AREA_FIRE"
+      },
+      {
+        "id": "tornado_card",
+        "effectType": "AREA_PUSH"
+      },
+      {
+        "id": "whirlpool_card",
+        "effectType": "WHIRLPOOL"
+      },
+      {
+        "id": "miracle_card",
+        "effectType": "AREA_HEAL"
+      },
+      {
+        "id": "starfall_card",
+        "effectType": "AREA_DAMAGE"
+      },
+      {
+        "id": "avalanche_card",
+        "effectType": "AREA_DAMAGE"
+      },
+      {
+        "id": "flood_card",
+        "effectType": "HYDROLOGY_FLOOD"
+      },
+      {
+        "id": "church_dispel_card",
+        "effectType": "DISPEL"
+      },
+      {
+        "id": "church_judgement_card",
+        "effectType": "AREA_RELATION"
+      },
+      {
+        "id": "church_entrenchment_card",
+        "effectType": "AREA_BUFF"
+      }
+    ],
+    "requiresOrchestration": [
+      {
+        "id": "bear_trap_card",
+        "effectType": "TRAP"
+      },
+      {
+        "id": "cassandra_blessing_card",
+        "effectType": "BUFF"
+      },
+      {
+        "id": "resurrection_card",
+        "effectType": "REVIVE"
+      },
+      {
+        "id": "moon_goddess_blessing_card",
+        "effectType": "RACE_NIGHT_BUFF"
+      },
+      {
+        "id": "church_redemption_card",
+        "effectType": "REVIVE"
+      }
+    ]
+  },
+  "skills": {
+    "directAttack": [
+      {
+        "id": "treant_smash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "treant_boulder_throw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "treant_root_snare",
+        "category": "ATTACK"
+      },
+      {
+        "id": "demon_ember_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "demon_axe_strike",
+        "category": "ATTACK"
+      },
+      {
+        "id": "demon_hound_bite",
+        "category": "ATTACK"
+      },
+      {
+        "id": "demon_dark_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_soul_drain",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_hellfire",
+        "category": "MAGIC"
+      },
+      {
+        "id": "felguard_armor_break",
+        "category": "ATTACK"
+      },
+      {
+        "id": "safiya_sword_attack",
+        "category": "ATTACK"
+      },
+      {
+        "id": "safiya_sword_dance",
+        "category": "ATTACK"
+      },
+      {
+        "id": "alchemist_staff_strike",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_moonfire",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_lightning",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_spear_thrust",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_spear_throw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_bite",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_claw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_shred",
+        "category": "ATTACK"
+      },
+      {
+        "id": "magda_rage_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "magda_breaking_cleave",
+        "category": "ATTACK"
+      },
+      {
+        "id": "magda_execution",
+        "category": "ATTACK"
+      },
+      {
+        "id": "bow_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "black_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "ganfan",
+        "category": "ATTACK"
+      },
+      {
+        "id": "nether_slash",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "heavy_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "claw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "club",
+        "category": "ATTACK"
+      },
+      {
+        "id": "blessed_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "thrust",
+        "category": "ATTACK"
+      },
+      {
+        "id": "smash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "magic_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "imperial_bow_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "cavalry_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "leon_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "leon_thrust",
+        "category": "ATTACK"
+      },
+      {
+        "id": "leon_strike",
+        "category": "ATTACK"
+      },
+      {
+        "id": "kahn_precision",
+        "category": "ATTACK"
+      },
+      {
+        "id": "kahn_snipe",
+        "category": "ATTACK"
+      },
+      {
+        "id": "kahn_knife",
+        "category": "ATTACK"
+      },
+      {
+        "id": "cassandra_magic_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "cassandra_fire_burst",
+        "category": "MAGIC"
+      },
+      {
+        "id": "cassandra_dissolve",
+        "category": "MAGIC"
+      },
+      {
+        "id": "reina_blessed_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "reina_blessed_bow",
+        "category": "ATTACK"
+      },
+      {
+        "id": "sea_trident_thrust",
+        "category": "ATTACK"
+      },
+      {
+        "id": "sea_trident_throw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "sea_pincer_crush",
+        "category": "ATTACK"
+      },
+      {
+        "id": "sea_water_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "nereia_trident_thrust",
+        "category": "ATTACK"
+      },
+      {
+        "id": "nereia_trident_throw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "nereia_water_bullet",
+        "category": "MAGIC"
+      },
+      {
+        "id": "cat_dual_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "cat_feral_feast",
+        "category": "ATTACK"
+      },
+      {
+        "id": "cat_backstab",
+        "category": "ATTACK"
+      },
+      {
+        "id": "cat_poison_knife",
+        "category": "ATTACK"
+      },
+      {
+        "id": "angel_bow_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "angel_holy_shot",
+        "category": "MAGIC"
+      },
+      {
+        "id": "ophi_elven_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "ophi_eagle_arc_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "ophi_triple_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "ophi_backstep_shot",
+        "category": "ATTACK"
+      },
+      {
+        "id": "ophi_forest_wrath",
+        "category": "MAGIC"
+      },
+      {
+        "id": "colin_armor_breaking_strike",
+        "category": "ATTACK"
+      },
+      {
+        "id": "colin_shield_bash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "church_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "church_heavy_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "church_holy_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "templar_holy_slash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "templar_verdict",
+        "category": "ATTACK"
+      },
+      {
+        "id": "saint_judgement",
+        "category": "MAGIC"
+      },
+      {
+        "id": "seraphina_rending_claw",
+        "category": "ATTACK"
+      },
+      {
+        "id": "water_tentacle",
+        "category": "ATTACK"
+      },
+      {
+        "id": "velsa_arcane_bolt",
+        "category": "MAGIC"
+      },
+      {
+        "id": "velsa_existence_breakdown",
+        "category": "MAGIC"
+      }
+    ],
+    "directEffect": [
+      {
+        "id": "demon_imp_hex",
+        "category": "MAGIC"
+      },
+      {
+        "id": "demon_seduction",
+        "category": "MAGIC"
+      },
+      {
+        "id": "demon_enfeeble",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_weakness_curse",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_blood_curse",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_slow_curse",
+        "category": "MAGIC"
+      },
+      {
+        "id": "safiya_enchantment_dance",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_swiftness_potion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_underwater_breathing_potion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_rejuvenation",
+        "category": "MAGIC"
+      },
+      {
+        "id": "cassandra_frost",
+        "category": "MAGIC"
+      },
+      {
+        "id": "reina_supply",
+        "category": "MAGIC"
+      },
+      {
+        "id": "reina_sentries",
+        "category": "MAGIC"
+      },
+      {
+        "id": "sea_siren_lure",
+        "category": "MAGIC"
+      },
+      {
+        "id": "angel_heal",
+        "category": "MAGIC"
+      },
+      {
+        "id": "ophi_forest_entangle",
+        "category": "MAGIC"
+      },
+      {
+        "id": "colin_full_shield_defense",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "church_bishop_heal",
+        "category": "MAGIC"
+      },
+      {
+        "id": "church_bishop_dispel",
+        "category": "MAGIC"
+      },
+      {
+        "id": "templar_holy_shield",
+        "category": "MAGIC"
+      },
+      {
+        "id": "templar_healing",
+        "category": "MAGIC"
+      },
+      {
+        "id": "saint_hero_heal",
+        "category": "MAGIC"
+      },
+      {
+        "id": "saint_hero_dispel",
+        "category": "MAGIC"
+      },
+      {
+        "id": "saint_hero_blessing",
+        "category": "MAGIC"
+      },
+      {
+        "id": "seraphina_regeneration",
+        "category": "SPECIAL"
+      }
+    ],
+    "requiresOrchestration": [
+      {
+        "id": "treant_pickup",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "viola_firestorm",
+        "category": "MAGIC"
+      },
+      {
+        "id": "viola_soul_harvest",
+        "category": "MAGIC"
+      },
+      {
+        "id": "felguard_cleave",
+        "category": "ATTACK"
+      },
+      {
+        "id": "safiya_inspiring_dance",
+        "category": "MAGIC"
+      },
+      {
+        "id": "safiya_purifying_dance",
+        "category": "MAGIC"
+      },
+      {
+        "id": "safiya_dance_of_death",
+        "category": "MAGIC"
+      },
+      {
+        "id": "nereia_ocean_song",
+        "category": "MAGIC"
+      },
+      {
+        "id": "angel_hymn",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_mana_stone",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_healing_potion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_power_potion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_hard_shell_potion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_explosion",
+        "category": "MAGIC"
+      },
+      {
+        "id": "alchemy_world_transmutation",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_tornado",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_starfall",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_pounce",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_swipe",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_hide",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_dive",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_surface",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_carry",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_release",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_whirlpool",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_press",
+        "category": "ATTACK"
+      },
+      {
+        "id": "avreshi_share_vision",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_item_delivery",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "avreshi_to_human",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_to_cheetah",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_to_seal",
+        "category": "MAGIC"
+      },
+      {
+        "id": "avreshi_to_raven",
+        "category": "MAGIC"
+      },
+      {
+        "id": "magda_leap_quake",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "shadow_step",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "elemental_enchant",
+        "category": "MAGIC"
+      },
+      {
+        "id": "lion_flash",
+        "category": "ATTACK"
+      },
+      {
+        "id": "reina_command_shot",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "reina_rally",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "sea_siren_song",
+        "category": "MAGIC"
+      },
+      {
+        "id": "sea_tide_pool",
+        "category": "MAGIC"
+      },
+      {
+        "id": "sea_tide_whirlpool",
+        "category": "MAGIC"
+      },
+      {
+        "id": "nereia_whirlpool",
+        "category": "MAGIC"
+      },
+      {
+        "id": "nereia_deep_drag",
+        "category": "ATTACK"
+      },
+      {
+        "id": "nereia_tsunami",
+        "category": "MAGIC"
+      },
+      {
+        "id": "cat_smoke_bomb",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "cat_pickpocket",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "cat_hide",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "angel_lift_drop",
+        "category": "ATTACK"
+      },
+      {
+        "id": "angel_drop_enemy",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "angel_carry_ally",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "angel_release_ally",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "angel_holy_arrow_rain",
+        "category": "MAGIC"
+      },
+      {
+        "id": "angel_holy_wing_barrier",
+        "category": "MAGIC"
+      },
+      {
+        "id": "ophi_healing_song",
+        "category": "MAGIC"
+      },
+      {
+        "id": "colin_ally_swap",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "templar_charge",
+        "category": "ATTACK"
+      },
+      {
+        "id": "saint_sanctuary",
+        "category": "MAGIC"
+      },
+      {
+        "id": "seraphina_blood_drain",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "seraphina_blood_burst",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "velsa_cognitive_corruption",
+        "category": "MAGIC"
+      },
+      {
+        "id": "velsa_space_fold",
+        "category": "SPECIAL"
+      },
+      {
+        "id": "velsa_dimension_collapse",
+        "category": "MAGIC"
+      }
+    ]
+  },
+  "counts": {
+    "spells": {
+      "instant": 9,
+      "targeted": 10,
+      "requiresOrchestration": 5
+    },
+    "skills": {
+      "directAttack": 78,
+      "directEffect": 25,
+      "requiresOrchestration": 62
+    }
+  },
+  "workerSkillInventory": {
+    "note": "Command-shape coverage, not equivalent rules, legal targets, supported every variant, rendering, or on-line certification.",
+    "counts": {
+      "catalog": 165,
+      "recognized": 150,
+      "unrecognized": 15,
+      "collectible": 155,
+      "unrecognizedCollectible": 15,
+      "unrecognizedGeneratedOnly": 0,
+      "variants": 56,
+      "variantsWithoutEnumeratedCommand": 52
+    },
+    "entries": [
+      {
+        "id": "alchemist_staff_strike",
+        "name": "法杖魔力衝擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "alchemy_explosion",
+        "name": "爆炸",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "NORMAL",
+            "commands": []
+          },
+          {
+            "id": "HIGH_NATURE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_WATER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_ICE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_FIRE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_THUNDER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_HOLY",
+            "commands": []
+          },
+          {
+            "id": "HIGH_DARK",
+            "commands": []
+          },
+          {
+            "id": "HIGH_STONE",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "alchemy_hard_shell_potion",
+        "name": "硬殼藥劑",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "NORMAL",
+            "commands": []
+          },
+          {
+            "id": "HIGH_NATURE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_WATER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_ICE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_FIRE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_THUNDER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_HOLY",
+            "commands": []
+          },
+          {
+            "id": "HIGH_DARK",
+            "commands": []
+          },
+          {
+            "id": "HIGH_STONE",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "alchemy_healing_potion",
+        "name": "煉成治療藥",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "NORMAL",
+            "commands": []
+          },
+          {
+            "id": "HIGH_NATURE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_WATER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_ICE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_FIRE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_THUNDER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_HOLY",
+            "commands": []
+          },
+          {
+            "id": "HIGH_DARK",
+            "commands": []
+          },
+          {
+            "id": "HIGH_STONE",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "alchemy_mana_stone",
+        "name": "煉成魔法石",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "NORMAL",
+            "commands": []
+          },
+          {
+            "id": "HIGH_NATURE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_WATER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_ICE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_FIRE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_THUNDER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_HOLY",
+            "commands": []
+          },
+          {
+            "id": "HIGH_DARK",
+            "commands": []
+          },
+          {
+            "id": "HIGH_STONE",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "alchemy_power_potion",
+        "name": "煉成強化藥",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "NORMAL",
+            "commands": []
+          },
+          {
+            "id": "HIGH_NATURE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_WATER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_ICE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_FIRE",
+            "commands": []
+          },
+          {
+            "id": "HIGH_THUNDER",
+            "commands": []
+          },
+          {
+            "id": "HIGH_HOLY",
+            "commands": []
+          },
+          {
+            "id": "HIGH_DARK",
+            "commands": []
+          },
+          {
+            "id": "HIGH_STONE",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "alchemy_swiftness_potion",
+        "name": "神行藥劑",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "alchemy_underwater_breathing_potion",
+        "name": "水下呼吸藥劑",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "alchemy_world_transmutation",
+        "name": "萬象煉成",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "alchemist"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "WATER_TO_LAND",
+            "commands": []
+          },
+          {
+            "id": "FLOOD",
+            "commands": []
+          },
+          {
+            "id": "FREEZE",
+            "commands": []
+          },
+          {
+            "id": "MUD",
+            "commands": []
+          },
+          {
+            "id": "SHATTER",
+            "commands": []
+          },
+          {
+            "id": "WALL",
+            "commands": []
+          },
+          {
+            "id": "CLIFF",
+            "commands": []
+          }
+        ],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "angel_bow_shot",
+        "name": "天使弓射",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_carry_ally",
+        "name": "空運友軍",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_drop_enemy",
+        "name": "摔落敵人",
+        "category": "SPECIAL",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT_FOLLOW_UP"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_heal",
+        "name": "治療魔法",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_holy_arrow_rain",
+        "name": "神聖箭雨",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_holy_shot",
+        "name": "神聖附魔射擊",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_holy_wing_barrier",
+        "name": "聖翼壁障",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_hymn",
+        "name": "聖歌",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_lift_drop",
+        "name": "升空摔落",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "angel_archer_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "angel_release_ally",
+        "name": "放下友軍",
+        "category": "SPECIAL",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT_FOLLOW_UP"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_bite",
+        "name": "撕咬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_carry",
+        "name": "載運",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_claw",
+        "name": "爪擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_dive",
+        "name": "下潛",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_SELF_UTILITY"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_hide",
+        "name": "潛行",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_SELF_UTILITY"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_item_delivery",
+        "name": "道具運輸",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_lightning",
+        "name": "落雷",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_moonfire",
+        "name": "月火",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_pounce",
+        "name": "撲咬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_press",
+        "name": "水下鎮壓",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_rejuvenation",
+        "name": "回春術",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_release",
+        "name": "卸下友軍",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_TRANSPORT_FOLLOW_UP"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_share_vision",
+        "name": "視野共享",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_shred",
+        "name": "撕碎",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_spear_throw",
+        "name": "躑矛",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_spear_thrust",
+        "name": "突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_starfall",
+        "name": "星隕",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_surface",
+        "name": "浮出水面",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_SELF_UTILITY"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_swipe",
+        "name": "揮擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "avreshi_to_cheetah",
+        "name": "獵豹",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_to_human",
+        "name": "人型態",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_to_raven",
+        "name": "烏鴉",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_to_seal",
+        "name": "海豹",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_tornado",
+        "name": "龍捲風",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [],
+        "status": "NO_RECOGNIZED_COMMAND"
+      },
+      {
+        "id": "avreshi_whirlpool",
+        "name": "漩渦",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "avreshi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "black_slash",
+        "name": "黑劍斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "blessed_slash",
+        "name": "祝福劍斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "elf_guard",
+          "elf_ranger"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "bow_shot",
+        "name": "弓箭射擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cassandra_dissolve",
+        "name": "異端術式・崩解",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "cassandra"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cassandra_fire_burst",
+        "name": "魔力燃燒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "cassandra"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cassandra_frost",
+        "name": "破術",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "cassandra"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL",
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cassandra_magic_bolt",
+        "name": "魔紋解析",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "cassandra"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_backstab",
+        "name": "背刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_dual_slash",
+        "name": "雙匕首連斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_feral_feast",
+        "name": "獵食狂舞",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_hide",
+        "name": "潛行",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_SELF_UTILITY"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_pickpocket",
+        "name": "妙手空空",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_PICKPOCKET"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_poison_knife",
+        "name": "淬毒投擲刀",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cat_smoke_bomb",
+        "name": "煙霧彈",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "cat_thief_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_AREA_FIELD"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "cavalry_slash",
+        "name": "騎兵斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "imperial_cavalry"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "church_bishop_dispel",
+        "name": "淨化祈禱",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_bishop"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "church_bishop_heal",
+        "name": "治癒祈禱",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_bishop"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "church_heavy_slash",
+        "name": "重劍斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "church_heavy_knight",
+          "church_templar"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "church_holy_bolt",
+        "name": "聖光術",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_bishop",
+          "church_templar"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "church_slash",
+        "name": "騎士斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "church_apprentice"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "claw",
+        "name": "利爪攻擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "elf_shapeshifter"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "club",
+        "name": "木棒敲擊",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "colin_ally_swap",
+        "name": "援護",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "colin"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "colin_armor_breaking_strike",
+        "name": "破甲打擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "colin"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "colin_full_shield_defense",
+        "name": "大盾防禦",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "colin"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "colin_shield_bash",
+        "name": "盾擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "colin"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_axe_strike",
+        "name": "戰斧劈斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "demon_warrior"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_dark_bolt",
+        "name": "暗影彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "demon_succubus"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_ember_bolt",
+        "name": "火彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "demon_imp"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_enfeeble",
+        "name": "衰弱之語",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "demon_succubus"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_hound_bite",
+        "name": "撕咬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "demon_hellhound"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_imp_hex",
+        "name": "小惡魔詛咒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "demon_imp"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "demon_seduction",
+        "name": "魅惑",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "demon_succubus"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "elemental_enchant",
+        "name": "元素附魔",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "ENCHANT_FIRE",
+            "commands": [
+              "CAST_ENCHANTMENT"
+            ]
+          },
+          {
+            "id": "ENCHANT_THUNDER",
+            "commands": [
+              "CAST_ENCHANTMENT"
+            ]
+          }
+        ],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "felguard_armor_break",
+        "name": "破甲",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [
+          "felguard"
+        ],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "felguard_cleave",
+        "name": "順劈斬",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [
+          "felguard"
+        ],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ganfan",
+        "name": "雁反",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "heavy_slash",
+        "name": "重裝斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "imperial_heavy_guard"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "imperial_bow_shot",
+        "name": "帝國弓射",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "elf_ranger",
+          "imperial_archer"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "kahn_knife",
+        "name": "近身獵殺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "kahn"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "kahn_precision",
+        "name": "精準射擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "kahn"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "kahn_snipe",
+        "name": "狙殺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "kahn"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "leon_slash",
+        "name": "劍斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "leon"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "leon_strike",
+        "name": "破甲劍擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "leon"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "leon_thrust",
+        "name": "精準突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "leon"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "lion_flash",
+        "name": "奧義・獅子瞬斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "leon"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "magda_breaking_cleave",
+        "name": "破陣劈斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "magda"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "magda_execution",
+        "name": "斬殺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "magda"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "magda_leap_quake",
+        "name": "跳躍震地",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "magda"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "magda_rage_slash",
+        "name": "蓄怒斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "magda"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "magic_bolt",
+        "name": "魔力彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "elf_priest",
+          "imperial_mage"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_deep_drag",
+        "name": "深潛拖拽",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_ocean_song",
+        "name": "海洋之歌",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_trident_throw",
+        "name": "三叉戟投擲",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_trident_thrust",
+        "name": "三叉戟突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_tsunami",
+        "name": "海嘯",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_water_bullet",
+        "name": "水彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nereia_whirlpool",
+        "name": "漩渦",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "nereia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "nether_slash",
+        "name": "幽冥斬擊",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_backstep_shot",
+        "name": "後躍射擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_eagle_arc_shot",
+        "name": "鷹眼曲射",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_elven_shot",
+        "name": "精靈弓射",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_forest_entangle",
+        "name": "森之束縛",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_forest_wrath",
+        "name": "森靈之怒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_healing_song",
+        "name": "治癒歌聲",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "ophi_triple_shot",
+        "name": "疾風三連射",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "ophi"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_blessed_bow",
+        "name": "精靈祝福之弓",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_blessed_slash",
+        "name": "精靈祝福之劍",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_command_shot",
+        "name": "集團齊射",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_rally",
+        "name": "急行軍",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_sentries",
+        "name": "聯合衛哨",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "reina_supply",
+        "name": "戰地補給",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "reina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_dance_of_death",
+        "name": "死亡之舞",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_enchantment_dance",
+        "name": "惑心之舞",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_inspiring_dance",
+        "name": "振奮之舞",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_purifying_dance",
+        "name": "淨心之舞",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_sword_attack",
+        "name": "輕劍斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "safiya_sword_dance",
+        "name": "劍舞",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "safiya"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "saint_hero_blessing",
+        "name": "王家祝福",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_saint"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "saint_hero_dispel",
+        "name": "淨化祈禱",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_saint"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "saint_hero_heal",
+        "name": "治癒祈禱",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_saint"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "saint_judgement",
+        "name": "聖裁",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_saint"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "saint_sanctuary",
+        "name": "聖域",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_saint"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_AREA_FIELD"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_pincer_crush",
+        "name": "巨螯重擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "sea_crab_guard"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_siren_lure",
+        "name": "惑心歌聲",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "sea_siren"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_siren_song",
+        "name": "潮音",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "sea_siren"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_tide_pool",
+        "name": "湧潮",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "sea_tide_mage"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_tide_whirlpool",
+        "name": "小型漩渦",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "sea_tide_mage"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_trident_throw",
+        "name": "三叉戟投擲",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "sea_merfolk_spearman"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_trident_thrust",
+        "name": "制式三叉戟突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "sea_merfolk_spearman"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "sea_water_bolt",
+        "name": "水彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "sea_siren",
+          "sea_tide_mage"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "seraphina_blood_burst",
+        "name": "血爆",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "seraphina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_BLOOD_BURST"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "seraphina_blood_drain",
+        "name": "血影瞬襲",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "seraphina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_BLOOD_SHADOW"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "seraphina_regeneration",
+        "name": "血之再生",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "seraphina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "seraphina_rending_claw",
+        "name": "血刃突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "seraphina"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "shadow_step",
+        "name": "幽影步",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "livia"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "slash",
+        "name": "制式斬擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "imperial_swordsman"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "smash",
+        "name": "戰錘重擊",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "imperial_hammer"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "templar_charge",
+        "name": "聖騎衝鋒",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "church_templar_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [],
+        "variants": [
+          {
+            "id": "CHARGE_ASSAULT",
+            "commands": [
+              "CAST_CHARGE"
+            ]
+          },
+          {
+            "id": "CHARGE_RESCUE",
+            "commands": [
+              "CAST_CHARGE"
+            ]
+          }
+        ],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "templar_healing",
+        "name": "聖光術",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_templar_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "templar_holy_shield",
+        "name": "聖盾",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "church_templar_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "templar_holy_slash",
+        "name": "聖劍斬",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "church_templar_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "templar_verdict",
+        "name": "裁決",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "church_templar_hero"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "thrust",
+        "name": "制式突刺",
+        "category": "ATTACK",
+        "collectibleOwners": [
+          "imperial_spearman"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "treant_boulder_throw",
+        "name": "巨石投擲",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "treant_pickup",
+        "name": "拾取巨石",
+        "category": "SPECIAL",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_SELF_UTILITY"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "treant_root_snare",
+        "name": "根鬚纏繞",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "treant_smash",
+        "name": "巨木重擊",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "velsa_arcane_bolt",
+        "name": "異界魔彈",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "velsa"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "velsa_cognitive_corruption",
+        "name": "認知污染",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "velsa"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_PERCEPTION"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "velsa_dimension_collapse",
+        "name": "維度坍縮",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "velsa"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "velsa_existence_breakdown",
+        "name": "存在崩解",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "velsa"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "velsa_space_fold",
+        "name": "空間折疊",
+        "category": "SPECIAL",
+        "collectibleOwners": [
+          "velsa"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_blood_curse",
+        "name": "鮮血詛咒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_firestorm",
+        "name": "火風暴",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_hellfire",
+        "name": "地獄火",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_slow_curse",
+        "name": "遲滯詛咒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_soul_drain",
+        "name": "靈魂吸取",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_soul_harvest",
+        "name": "靈魂收割",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_MAP_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "viola_weakness_curse",
+        "name": "衰弱詛咒",
+        "category": "MAGIC",
+        "collectibleOwners": [
+          "viola"
+        ],
+        "generatedOwners": [],
+        "commands": [
+          "CAST_EFFECT_SKILL"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      },
+      {
+        "id": "water_tentacle",
+        "name": "觸手拖曳",
+        "category": "ATTACK",
+        "collectibleOwners": [],
+        "generatedOwners": [],
+        "commands": [
+          "DECLARE_ATTACK"
+        ],
+        "variants": [],
+        "status": "COMMAND_RECOGNIZED"
+      }
+    ]
+  }
+}
