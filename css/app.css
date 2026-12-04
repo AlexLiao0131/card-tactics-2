@@ -222,3 +222,6 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
   flex:1;min-width:0;padding:8px;border:1px solid #526b7c;border-radius:6px;
   background:#08111b;color:inherit;font-size:16px
 }
+
+.pvp-chat-info label:not([hidden]){display:block;margin-top:3px}
+.pvp-chat-log .pvp-chat-system{color:#ffbf91}
