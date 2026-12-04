@@ -49,7 +49,7 @@ import {playCanonicalTargetedCard} from './pvp-headless-targeted-cards.mjs';
 import {castCanonicalBloodShadow,chooseCanonicalBloodMemory,canonicalBloodShadowTargets,bloodMemoryOptionsForSeat} from './pvp-headless-blood-shadow.mjs';
 import {castCanonicalBloodBurst,canonicalBloodBurstSkills} from './pvp-headless-blood-burst.mjs';
 import {castCanonicalAreaField,canonicalAreaFieldSkillOptions,createCanonicalAreaFields} from './pvp-field-controller.mjs';
-import {castCanonicalMapSkill,canonicalImmediateMapSkillOptions} from './pvp-headless-map-skills.mjs';
+import {castCanonicalMapSkill,canonicalImmediateMapSkillOptions,resolveCanonicalNeutralMapSkill} from './pvp-headless-map-skills.mjs';
 import {castCanonicalTransport,canonicalTransportOptions} from './pvp-headless-transport.mjs';
 import {castCanonicalCharge,canonicalChargeOptions} from './pvp-headless-charge.mjs';
 import {castCanonicalPickpocket,canonicalPickpocketOptions} from './pvp-headless-pickpocket.mjs';
@@ -563,6 +563,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         for(const neutral of berserkActors){
           if(!neutral.alive)continue;
           NeutralActorEngine.beginAction(neutral);
+          const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral});
+          if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?"振翼升空":"落回地面"}。`,'BATTLE',{units:[neutral]});
           const finishNeutral=()=>{
             if(neutral.boss)NeutralActorEngine.finishAction(neutral,game.round,berserkActors);
             else NeutralActorEngine.markActed(neutral,game.round);
@@ -606,6 +608,14 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
                 runtime:engine.unitRuntime,random:engine.random,
                 environmentState:game.environmentState});
             }
+          }
+          if(plan?.type==="AREA"){
+            const ended=()=>matchObjectiveAuthority(game,hooks).checkMatchEnd();
+            if(!resolveCanonicalNeutralMapSkill(game,neutral,plan,engine,hooks,ended))
+              hooks.pushLog(`${neutral.character.name} 的預警攻擊未命中標記格。`,'BATTLE',{units:[neutral],cells:plan.warning.cells,combat:true});
+            finishNeutral();
+            if(ended())return {accepted:true,state:game};
+            continue;
           }
           if(plan&&plan.type!=="ATTACK"){
             if(plan.type==="WARNING"||plan.type==="MISSED")hooks.pushLog(plan.type==="WARNING"?

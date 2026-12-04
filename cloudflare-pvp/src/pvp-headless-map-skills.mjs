@@ -226,8 +226,37 @@ export function castCanonicalMapSkill(game,action,seat,engine,hooks,checkMatchEn
     return{accepted:true,state:game,unitId:caster.id,skillId:skill.id,
       x:target.x,y:target.y,manaBefore,manaAfter:caster.mana};
   }
-  const controller=globalThis.TacticalActionController.create({
-    TEAM:{PLAYER:TEAM[seat],ENEMY:TEAM[1-seat]},
+  const controller=createMapSkillController(game,engine,hooks,environment,{PLAYER:TEAM[seat],ENEMY:TEAM[1-seat]},checkMatchEnd);
+  const target=TacticalEngine.tile(game.battlefield.map,action.x,action.y);
+  if(!target||!controller.mapTargetTiles(caster,skill).some(t=>t.x===target.x&&t.y===target.y))
+    fail('ILLEGAL_MAP_SKILL_TARGET');
+  const manaBefore=caster.mana;
+  if(controller.executeMapSkill(caster,target,skill)!==true)
+    fail('OFFICIAL_MAP_SKILL_REJECTED');
+  // Immediate terrain effects may move units. Keep the existing smoke-field
+  // effect layer consistent with those positions before creating snapshots.
+  const areaFields=createCanonicalAreaFields(game,engine,hooks);
+  game.units.filter(u=>u.alive).forEach(u=>areaFields.syncSmokeCover(u));
+  return {accepted:true,state:game,unitId:caster.id,skillId:skill.id,
+    x:target.x,y:target.y,manaBefore,manaAfter:caster.mana};
+}
+
+// A server-owned neutral phase may execute the same controller without
+// simulating credentials, a player CAST_MAP_SKILL command, or another engine.
+export function resolveCanonicalNeutralMapSkill(game,caster,plan,engine,hooks,checkMatchEnd){
+  if(caster.team!=='N'||!caster.boss||plan?.type!=="AREA")return false;
+  const controller=createMapSkillController(game,engine,hooks,
+    createCanonicalEnvironmentController(game,hooks),{PLAYER:'P',ENEMY:'E'},checkMatchEnd);
+  const committed=controller.executeMapSkill(caster,plan.center,plan.skill,{impactCells:plan.warning.cells});
+  if(committed){
+    const fields=createCanonicalAreaFields(game,engine,hooks);
+    game.units.filter(u=>u.alive).forEach(u=>fields.syncSmokeCover(u));
+  }
+  return committed;
+}
+function createMapSkillController(game,engine,hooks,environment,teams,checkMatchEnd){
+  return globalThis.TacticalActionController.create({
+    TEAM:teams,
     actionState:()=>({map:game.battlefield.map,units:game.units,round:game.round,
       environmentState:game.environmentState}),
     canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),
@@ -236,7 +265,7 @@ export function castCanonicalMapSkill(game,action,seat,engine,hooks,checkMatchEn
     pushLog:hooks.pushLog,handleDefeated:hooks.handleDefeated,
     checkMatchEnd:checkMatchEnd||(()=>false),maybeAutoEndPlayerTurn:()=>false,
     setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},setMode:()=>{},render:()=>{},
-    unitAt:(x,y)=>game.units.find(u=>u.alive&&u.occupiesTile!==false&&u.x===x&&u.y===y)||null,
+    unitAt:(x,y)=>TacticalEngine.occupantAt(game.units,x,y),
     coreAt:(x,y)=>game.battlefield.cores.find(c=>c.hp>0&&c.x===x&&c.y===y)||null,
     aoeTiles:(center,radius)=>TacticalEngine.aoeTiles(game.battlefield.map,center,radius),
     lineTiles:(u,end)=>TacticalEngine.lineTiles(game.battlefield.map,u,end),
@@ -253,16 +282,4 @@ export function castCanonicalMapSkill(game,action,seat,engine,hooks,checkMatchEn
     activatePersistentArea:createCanonicalAreaFields(game,engine,hooks).activatePersistentArea,
     random:engine.random
   });
-  const target=TacticalEngine.tile(game.battlefield.map,action.x,action.y);
-  if(!target||!controller.mapTargetTiles(caster,skill).some(t=>t.x===target.x&&t.y===target.y))
-    fail('ILLEGAL_MAP_SKILL_TARGET');
-  const manaBefore=caster.mana;
-  if(controller.executeMapSkill(caster,target,skill)!==true)
-    fail('OFFICIAL_MAP_SKILL_REJECTED');
-  // Immediate terrain effects may move units. Keep the existing smoke-field
-  // effect layer consistent with those positions before creating snapshots.
-  const areaFields=createCanonicalAreaFields(game,engine,hooks);
-  game.units.filter(u=>u.alive).forEach(u=>areaFields.syncSmokeCover(u));
-  return {accepted:true,state:game,unitId:caster.id,skillId:skill.id,
-    x:target.x,y:target.y,manaBefore,manaAfter:caster.mana};
-}
+ }
