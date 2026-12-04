@@ -20,6 +20,8 @@ const validId=v=>typeof v==='string'&&v.length>0;
  * existing single-player controller. Unknown utility types fail closed. */
 function supportedAction(action){
   if(!action||typeof action!=='object')return false;
+  if(action.type==='PICKUP_ENV_OBJECT')
+    return exact(action,['type','objectType','consumeTurn'])&&action.objectType==='BOULDER'&&action.consumeTurn===true;
   if(action.type==='ENTER_STEALTH')
     return exact(action,['type','consumeTurn'])&&action.consumeTurn===true;
   if(action.type==='SET_VERTICAL_MODE')
@@ -114,7 +116,10 @@ export function castCanonicalSelfUtility(game,action,seat,engine,hooks,checkMatc
       pushLog:hooks.pushLog
     });
     controller.prepareAttack(actor,actor,skill);
-    if(mode==='ENTER_STEALTH'){
+    if(mode==='PICKUP_ENV_OBJECT'){
+      if(!actor.acted||actedBefore||!globalThis.EnvironmentObjectEngine?.carriedObjects?.(map,actor.id)?.some(o=>EnvironmentObjectEngine.normalizeType(o.type)===skill.utilityAction.objectType))
+        fail('OFFICIAL_OBJECT_PICKUP_REJECTED');
+    }else if(mode==='ENTER_STEALTH'){
       if(!engine.effect.isStealthed(actor)||!actor.acted||actedBefore)
         fail('OFFICIAL_STEALTH_REJECTED');
     }else if(actor.verticalState?.requestedMode!==skill.utilityAction.mode||actor.acted!==actedBefore)

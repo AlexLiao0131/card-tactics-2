@@ -534,6 +534,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
             map:game.battlefield.map,units:game.units,unit:neutral,
             environmentState:game.environmentState});
           if(waterMode)hooks.pushLog(`${neutral.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
+          const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
+          if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
           let action=NeutralActorEngine.chooseAttack({map:game.battlefield.map,
             units:game.units,unit:neutral,runtime:engine.unitRuntime,
             random:engine.random,environmentState:game.environmentState});
@@ -556,6 +558,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
                 map:game.battlefield.map,units:game.units,unit:neutral,
                 environmentState:game.environmentState});
               if(afterMove)hooks.pushLog(`${neutral.character.name} ${afterMove.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
+              const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
+              if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
               action=NeutralActorEngine.chooseAttack({
                 map:game.battlefield.map,units:game.units,unit:neutral,
                 runtime:engine.unitRuntime,random:engine.random,
@@ -577,7 +581,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
                 canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),
                 consumeSkill:(u,s)=>engine.unitRuntime.consumeSkill(u,s),
                 onDefeated:hooks.handleDefeated});
-            hooks.pushLog(neutral.monsterId?`${neutral.character.name} 以觸手發動攻擊。`:`${neutral.character.name} 高維失控，敵我不分地發動攻擊。`,'BATTLE');
+            hooks.pushLog(neutral.monsterId?`${neutral.character.name} 使用 ${action.skill.name} 發動攻擊。`:`${neutral.character.name} 高維失控，敵我不分地發動攻擊。`,'BATTLE');
           }else hooks.pushLog(neutral.monsterId?`${neutral.character.name} 本回合沒有合法攻擊目標。`:`${neutral.character.name} 高維失控，但沒有合法可攻擊目標。`,'BATTLE');
           NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;
           if(matchObjectiveAuthority(game,hooks).checkMatchEnd())return{accepted:true,state:game};

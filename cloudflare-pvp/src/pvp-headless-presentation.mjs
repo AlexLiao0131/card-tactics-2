@@ -53,6 +53,8 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
     // Forest-soul availability is a dynamic gameplay fact. Never expose a
     // hidden opposing Ophi's harvest by revealing resource depletion on a
     // source plant outside this seat's current battlefield vision.
+    const visibleUnitIds=new Set((snapshot.units||[]).map(u=>String(u.id)));
+    snapshot.map.objects=(snapshot.map.objects||[]).filter(o=>!o.carriedBy||visibleUnitIds.has(String(o.carriedBy)));
     for(const object of snapshot.map.objects||[]){
       if(!object.ophiForestSoul)continue;
       if(!TacticalEngine.teamCanSee(map,game.units,viewer,
@@ -83,6 +85,8 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           continue;
         }
         if(!previous.has(event.unitId))continue;
+        if(event.type==='OBJECT_THROW'&&(!event.targetId||!previous.has(event.targetId)))continue;
+        if(event.type==='OBJECT_PICKUP'&&!TacticalEngine.teamCanSee(map,game.units,viewer,{x:event.x,y:event.y},game.environmentState))continue;
         if(event.type==='OPHI_FOREST_SOUL_COLLECT'&&
            !TacticalEngine.teamCanSee(map,game.units,viewer,
              {x:event.x,y:event.y},game.environmentState))continue;
