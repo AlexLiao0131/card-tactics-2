@@ -1,0 +1,476 @@
+TAP version 13
+# Subtest: same 20-card rule as existing js/deck-engine.js; no shadow copy
+ok 1 - same 20-card rule as existing js/deck-engine.js; no shadow copy
+  ---
+  duration_ms: 3.270754
+  type: 'test'
+  ...
+# Subtest: every officially collectible card passes the same browser and Worker deck intake
+ok 2 - every officially collectible card passes the same browser and Worker deck intake
+  ---
+  duration_ms: 4.373231
+  type: 'test'
+  ...
+# Subtest: lobby room projection never exposes private cards
+ok 3 - lobby room projection never exposes private cards
+  ---
+  duration_ms: 6.626078
+  type: 'test'
+  ...
+# Subtest: two authenticated seats submit independent private decks and reconnect
+ok 4 - two authenticated seats submit independent private decks and reconnect
+  ---
+  duration_ms: 115.520807
+  type: 'test'
+  ...
+# Subtest: changing submitted deck clears prior ready state, but duplicate submit does not
+ok 5 - changing submitted deck clears prior ready state, but duplicate submit does not
+  ---
+  duration_ms: 14.515667
+  type: 'test'
+  ...
+# Subtest: cross-origin decks are denied; gameplay actions remain disabled
+ok 6 - cross-origin decks are denied; gameplay actions remain disabled
+  ---
+  duration_ms: 2.665849
+  type: 'test'
+  ...
+# Subtest: four collectible units, valid twenty-card faction deck, no summon-card leakage
+ok 7 - four collectible units, valid twenty-card faction deck, no summon-card leakage
+  ---
+  duration_ms: 16.090389
+  type: 'test'
+  ...
+# Subtest: warrior damage bonus is conditional, not a persistent stat change; real Viola curse and dispel
+ok 8 - warrior damage bonus is conditional, not a persistent stat change; real Viola curse and dispel
+  ---
+  duration_ms: 40.143054
+  type: 'test'
+  ...
+# Subtest: hellhound threshold uses current HP and current maximum; common bite causes actual bleeding
+ok 9 - hellhound threshold uses current HP and current maximum; common bite causes actual bleeding
+  ---
+  duration_ms: 42.865098
+  type: 'test'
+  ...
+# Subtest: new effect and damage spells are supported by native Worker contracts and reuse VFX routes
+ok 10 - new effect and damage spells are supported by native Worker contracts and reuse VFX routes
+  ---
+  duration_ms: 0.822889
+  type: 'test'
+  ...
+# Subtest: PVP imp curse commits standard debuff and costs mana/action; no repeat action
+ok 11 - PVP imp curse commits standard debuff and costs mana/action; no repeat action
+  ---
+  duration_ms: 2690.879566
+  type: 'test'
+  ...
+# Subtest: PVP succubus charm commits the standard pursuit rule, not a team switch
+ok 12 - PVP succubus charm commits the standard pursuit rule, not a team switch
+  ---
+  duration_ms: 1224.684931
+  type: 'test'
+  ...
+# Subtest: PVP succubus weakening curse reduces real attack damage
+ok 13 - PVP succubus weakening curse reduces real attack damage
+  ---
+  duration_ms: 1105.36379
+  type: 'test'
+  ...
+# Subtest: PVP warrior and dog run canonical attack/reaction, conditional damage and bleed
+ok 14 - PVP warrior and dog run canonical attack/reaction, conditional damage and bleed
+  ---
+  duration_ms: 2464.960984
+  type: 'test'
+  ...
+# Subtest: PVP fire bolt burns using ordinary water-extinguishable status, not hero hellfire
+ok 15 - PVP fire bolt burns using ordinary water-extinguishable status, not hero hellfire
+  ---
+  duration_ms: 1027.79577
+  type: 'test'
+  ...
+# Subtest: PVP can deploy a collectible demon from real hand and pay crystal cost
+ok 16 - PVP can deploy a collectible demon from real hand and pay crystal cost
+  ---
+  duration_ms: 708.896285
+  type: 'test'
+  ...
+# Subtest: ordinary AI reorders a useful curse caster before an already-in-range warrior and selects the curse
+ok 17 - ordinary AI reorders a useful curse caster before an already-in-range warrior and selects the curse
+  ---
+  duration_ms: 17.092098
+  type: 'test'
+  ...
+# Subtest: actual shared quadruped renderer builds canine geometry and articulates the bite jaw
+ok 18 - actual shared quadruped renderer builds canine geometry and articulates the bite jaw
+  ---
+  duration_ms: 21.751605
+  type: 'test'
+  ...
+# Subtest: ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+ok 19 - ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+  ---
+  duration_ms: 17.851222
+  type: 'test'
+  ...
+# Subtest: rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+ok 20 - rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+  ---
+  duration_ms: 11.42195
+  type: 'test'
+  ...
+# Subtest: single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+ok 21 - single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+  ---
+  duration_ms: 2.604111
+  type: 'test'
+  ...
+# Subtest: mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+ok 22 - mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+  ---
+  duration_ms: 45.500887
+  type: 'test'
+  ...
+# Subtest: lethal front hit still commits and animates all participants without duplicate damage
+ok 23 - lethal front hit still commits and animates all participants without duplicate damage
+  ---
+  duration_ms: 3.584982
+  type: 'test'
+  ...
+# Subtest: a spent helper or already explicitly committed support cannot be recruited twice
+ok 24 - a spent helper or already explicitly committed support cannot be recruited twice
+  ---
+  duration_ms: 3.416563
+  type: 'test'
+  ...
+# Subtest: a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+ok 25 - a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+  ---
+  duration_ms: 1.138114
+  type: 'test'
+  ...
+# Subtest: playback waits on dynamically committed formation helpers rather than just the original engagement pair
+ok 26 - playback waits on dynamically committed formation helpers rather than just the original engagement pair
+  ---
+  duration_ms: 0.894456
+  type: 'test'
+  ...
+# Subtest: PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+ok 27 - PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+  ---
+  duration_ms: 2198.678914
+  type: 'test'
+  ...
+# Subtest: actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+ok 28 - actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+  ---
+  duration_ms: 49.854078
+  type: 'test'
+  ...
+# Subtest: formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+ok 29 - formation is straight, contiguous, same heading and elevation; authored 25/50/75 bonuses
+  ---
+  duration_ms: 13.663954
+  type: 'test'
+  ...
+# Subtest: spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+ok 30 - spent members retain structural defense but cannot contribute a second attack; lateral and rear contact do not gain defense
+  ---
+  duration_ms: 3.488135
+  type: 'test'
+  ...
+# Subtest: canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+ok 31 - canonical resolver pools ATK into one contact, uses one primary attack, and consumes assisting attacks with presentation events
+  ---
+  duration_ms: 24.953006
+  type: 'test'
+  ...
+# Subtest: frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+ok 32 - frontal near-melee formation counter is a real canonical reaction and AI selects it; ranged attacks cannot trigger grouped counter
+  ---
+  duration_ms: 12.185274
+  type: 'test'
+  ...
+# Subtest: two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+ok 33 - two-seat PVP DECLARE/REACT consumes allied spearmen via canonical resolver
+  ---
+  duration_ms: 2876.678506
+  type: 'test'
+  ...
+# Subtest: actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+ok 34 - actual enemy controller moves to a legal side-by-side cell, turns toward the target and commits the shared attack
+  ---
+  duration_ms: 57.888717
+  type: 'test'
+  ...
+# Subtest: official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+ok 35 - official physical damage formula reads the frontal defense bonus, not a permanent rewritten DEF
+  ---
+  duration_ms: 1.984335
+  type: 'test'
+  ...
+# Subtest: 3V 舞者劍舞為零消耗 ATTACK，其餘四舞維持 MAGIC，共用正式技能資料庫
+ok 36 - 3V 舞者劍舞為零消耗 ATTACK，其餘四舞維持 MAGIC，共用正式技能資料庫
+  ---
+  duration_ms: 2.537825
+  type: 'test'
+  ...
+# Subtest: 聲望桃紅色且只增不減：上限與範圍門檻由正式 ResourceProfile 持有
+ok 37 - 聲望桃紅色且只增不減：上限與範圍門檻由正式 ResourceProfile 持有
+  ---
+  duration_ms: 0.35155
+  type: 'test'
+  ...
+# Subtest: PVP 接受劍舞為正式直攻，不把它誤分類成純魔法效果
+ok 38 - PVP 接受劍舞為正式直攻，不把它誤分類成純魔法效果
+  ---
+  duration_ms: 0.526607
+  type: 'test'
+  ...
+# Subtest: PVP 接受惑心之舞為正常單體異常，並非加入我方陣營
+ok 39 - PVP 接受惑心之舞為正常單體異常，並非加入我方陣營
+  ---
+  duration_ms: 0.418689
+  type: 'test'
+  ...
+# Subtest: PVP 接受振奮、淨心、死亡之舞為共用 SELF 舞技
+ok 40 - PVP 接受振奮、淨心、死亡之舞為共用 SELF 舞技
+  ---
+  duration_ms: 0.21888
+  type: 'test'
+  ...
+# Subtest: PVP 拒絕偽造影響全員、繞過半徑或隨意改斬殺策略的技能契約
+ok 41 - PVP 拒絕偽造影響全員、繞過半徑或隨意改斬殺策略的技能契約
+  ---
+  duration_ms: 0.336703
+  type: 'test'
+  ...
+# Subtest: 聲望只擴大舞技有效半徑，不改寫近戰武器射程
+ok 42 - 聲望只擴大舞技有效半徑，不改寫近戰武器射程
+  ---
+  duration_ms: 0.57054
+  type: 'test'
+  ...
+# Subtest: 振奮之舞同時對直接傷害與 MOVE 提供正式 BUFF，限時不無限堆疊
+ok 43 - 振奮之舞同時對直接傷害與 MOVE 提供正式 BUFF，限時不無限堆疊
+  ---
+  duration_ms: 0.227892
+  type: 'test'
+  ...
+# Subtest: 淨心之舞沿用正式 DISPEL，不把地形或異常狀態直接從資料庫刪除
+ok 44 - 淨心之舞沿用正式 DISPEL，不把地形或異常狀態直接從資料庫刪除
+  ---
+  duration_ms: 0.498701
+  type: 'test'
+  ...
+# Subtest: 惑心狀態可以正式施加並被淨化，不需要第二份敵方狀態表
+ok 45 - 惑心狀態可以正式施加並被淨化，不需要第二份敵方狀態表
+  ---
+  duration_ms: 8.401652
+  type: 'test'
+  ...
+# Subtest: 正式 AI 的追逐目標規則與地形／視線判定在共用 tactical-engine 內，不在 VFX
+ok 46 - 正式 AI 的追逐目標規則與地形／視線判定在共用 tactical-engine 內，不在 VFX
+  ---
+  duration_ms: 0.474934
+  type: 'test'
+  ...
+# Subtest: 劍舞只有首次反擊窗口，後兩劍同一次行動且不重複 MP 扣款
+ok 47 - 劍舞只有首次反擊窗口，後兩劍同一次行動且不重複 MP 扣款
+  ---
+  duration_ms: 0.363034
+  type: 'test'
+  ...
+# Subtest: 劍舞背後返舞依當下正確面向和同一舞伴判斷，PVP 不接受自行宣告必中
+ok 48 - 劍舞背後返舞依當下正確面向和同一舞伴判斷，PVP 不接受自行宣告必中
+  ---
+  duration_ms: 0.161448
+  type: 'test'
+  ...
+# Subtest: 死亡之舞按目前最低 HP 自動索敵，擊殺才重新挑選，傷害仍走 BattleResolution
+ok 49 - 死亡之舞按目前最低 HP 自動索敵，擊殺才重新挑選，傷害仍走 BattleResolution
+  ---
+  duration_ms: 0.260991
+  type: 'test'
+  ...
+# Subtest: PVP SELF 舞技在自動移動前拒絕外部 targetId，並交給原 TacticalActionController
+ok 50 - PVP SELF 舞技在自動移動前拒絕外部 targetId，並交給原 TacticalActionController
+  ---
+  duration_ms: 24.137062
+  type: 'test'
+  ...
+# Subtest: PVP 需要雙席位反擊選擇，不能在客戶端偷做命中傷害或延後再加一場交戰
+ok 51 - PVP 需要雙席位反擊選擇，不能在客戶端偷做命中傷害或延後再加一場交戰
+  ---
+  duration_ms: 0.224586
+  type: 'test'
+  ...
+# Subtest: 歌聲協同與聲望資源分離，歌唱來源正式標記音樂類型
+ok 52 - 歌聲協同與聲望資源分離，歌唱來源正式標記音樂類型
+  ---
+  duration_ms: 0.280165
+  type: 'test'
+  ...
+# Subtest: 愛心與逐段劍光只在共用 Babylon VFX Manager，不參與戰鬥結算
+ok 53 - 愛心與逐段劍光只在共用 Babylon VFX Manager，不參與戰鬥結算
+  ---
+  duration_ms: 0.323147
+  type: 'test'
+  ...
+# Subtest: four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+ok 54 - four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+  ---
+  duration_ms: 15.59088
+  type: 'test'
+  ...
+# Subtest: all four units can occupy dry and water, swim safely and pay ordinary water cost
+ok 55 - all four units can occupy dry and water, swim safely and pay ordinary water cost
+  ---
+  duration_ms: 107.648551
+  type: 'test'
+  ...
+# Subtest: fishman can dive and surface and has two legal trident attacks
+ok 56 - fishman can dive and surface and has two legal trident attacks
+  ---
+  duration_ms: 7.976314
+  type: 'test'
+  ...
+# Subtest: crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+ok 57 - crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+  ---
+  duration_ms: 7.836185
+  type: 'test'
+  ...
+# Subtest: new skills use native server capability contract and reusable VFX recipes
+ok 58 - new skills use native server capability contract and reusable VFX recipes
+  ---
+  duration_ms: 29.603573
+  type: 'test'
+  ...
+# Subtest: PVP sea tide mage creates real water and damage and consumes action/MP
+ok 59 - PVP sea tide mage creates real water and damage and consumes action/MP
+  ---
+  duration_ms: 2002.344593
+  type: 'test'
+  ...
+# Subtest: PVP siren song commits immediate real friendly and enemy effects, MP and turn
+ok 60 - PVP siren song commits immediate real friendly and enemy effects, MP and turn
+  ---
+  duration_ms: 1012.299957
+  type: 'test'
+  ...
+# Subtest: PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+ok 61 - PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+  ---
+  duration_ms: 1223.27064
+  type: 'test'
+  ...
+# Subtest: PVP tide whirlpool is a real canonical water effect
+ok 62 - PVP tide whirlpool is a real canonical water effect
+  ---
+  duration_ms: 1227.82754
+  type: 'test'
+  ...
+# Subtest: PVP new spearman deploys from real hand and spends three crystals
+ok 63 - PVP new spearman deploys from real hand and spends three crystals
+  ---
+  duration_ms: 1211.873947
+  type: 'test'
+  ...
+# Subtest: amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+ok 64 - amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+  ---
+  duration_ms: 1.008497
+  type: 'test'
+  ...
+# PASS 52 character entries including sea and demon units + 37 independent baselines exactly preserved
+# PASS no manually authored HP/ATK/MATK/DEF/MDEF source values remain
+# PASS six-attribute source is deterministic, pure, monotonic, finite for every role
+# PASS new character needs only archetype + sixdims + MOVE, no base-combat authoring
+# PASS unknown archetype fails fast instead of silently guessed role
+# PASS MP, AGI HIT/EVA ratings, LUK CRIT and action speed retain official formulas
+# PASS sixdim Buff is real combat delta, does not scale existing custom role bonus twice
+# PASS flat combat Buff once, derived + flat additive order retained
+# PASS VIT loss clamps current HP; expiration does not heal
+# PASS original Druid permanent Barkskin DEF +20% survives attribute refresh
+# PASS Seraphina 5V awakening changes combat with canonical slope and restores baseline exactly
+# PASS Druid all 4 forms keep exact movement + status adjustment without stacking
+# PASS Magda rage character remains mana disabled with unchanged base stats
+# PASS battle resolution expected damage/hit equality for baseline source values across all pairings
+# PASS PvP factory/singleplayer return exact same resulting derived combat
+# PASSED 15 cases; 37 baseline rows; 1369 pairwise damage checks
+# Subtest: tests/sixdim-derived-combat.test.mjs
+ok 7 - tests/sixdim-derived-combat.test.mjs
+  ---
+  duration_ms: 161.953508
+  type: 'test'
+  ...
+# Subtest: Viola is discoverable under its own preparation category and retains its official identity
+ok 66 - Viola is discoverable under its own preparation category and retains its official identity
+  ---
+  duration_ms: 2.597362
+  type: 'test'
+  ...
+# Subtest: Viola deck, preparation entries and PvP validation share the same canonical card
+ok 67 - Viola deck, preparation entries and PvP validation share the same canonical card
+  ---
+  duration_ms: 1.286129
+  type: 'test'
+  ...
+# Subtest: Actual ShellUI tab, card list and preparation renderer include Viola
+ok 68 - Actual ShellUI tab, card list and preparation renderer include Viola
+  ---
+  duration_ms: 26.597244
+  type: 'test'
+  ...
+# Subtest: official data, 4V profile, three soul stones and Worker capability routes
+ok 69 - official data, 4V profile, three soul stones and Worker capability routes
+  ---
+  duration_ms: 62.481814
+  type: 'test'
+  ...
+# Subtest: blood curse independently clamps HP, refreshes without compounding, dispel does not heal
+ok 70 - blood curse independently clamps HP, refreshes without compounding, dispel does not heal
+  ---
+  duration_ms: 55.849572
+  type: 'test'
+  ...
+# Subtest: hellfire remains after water exchange and can be cleansed
+ok 71 - hellfire remains after water exchange and can be cleansed
+  ---
+  duration_ms: 21.32475
+  type: 'test'
+  ...
+# Subtest: one deployment gives two generated copies and two distinct units bind to original summoner
+ok 72 - one deployment gives two generated copies and two distinct units bind to original summoner
+  ---
+  duration_ms: 23.027936
+  type: 'test'
+  ...
+# Subtest: firestorm deals 3 pulses only, no ally direct damage, persists across field-engine reconstruction
+ok 73 - firestorm deals 3 pulses only, no ally direct damage, persists across field-engine reconstruction
+  ---
+  duration_ms: 28.881935
+  type: 'test'
+  ...
+# Subtest: soul drain uses actual shared combat HP loss and generates a single stone
+ok 74 - soul drain uses actual shared combat HP loss and generates a single stone
+  ---
+  duration_ms: 30.168381
+  type: 'test'
+  ...
+# Subtest: warlock and felguard explicitly omit bow, quiver and side sword
+ok 75 - warlock and felguard explicitly omit bow, quiver and side sword
+  ---
+  duration_ms: 18.799666
+  type: 'test'
+  ...
+1..75
+# tests 75
+# suites 0
+# pass 75
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9682.430253

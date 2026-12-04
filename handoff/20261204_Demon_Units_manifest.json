@@ -1,0 +1,91 @@
+{
+  "base_main": "b4d7f8734a8dc55e10b9daaef03656d29e9c474b",
+  "replaced": [
+    {
+      "path": "cloudflare-pvp/tests/sixdim-derived-combat.test.mjs",
+      "original_git_blob": "d658e85c4d46a5038de264041e41b514b4a4b569",
+      "updated_git_blob": "634cceedc748c4ea071802555ace0f26c63eec5f"
+    },
+    {
+      "path": "cloudflare-pvp/tests/viola-collection-regression.test.mjs",
+      "original_git_blob": "58606b628d0f9b2859b254920a3132556dc3f09c",
+      "updated_git_blob": "5e8c19acc4278a47cfd79e7530570444c38516eb"
+    },
+    {
+      "path": "js/arcane-sigil-vfx.js",
+      "original_git_blob": "37bb2e987160f6150c43225e87cfbcf04956e809",
+      "updated_git_blob": "db9d3faf4a0b12a9f13e08df1d8a442f55b431c9"
+    },
+    {
+      "path": "js/card-database.js",
+      "original_git_blob": "8439aa883913b869082f401664e2e0e8b4663ca4",
+      "updated_git_blob": "1ae4d54d28b82f64e6002c0daa042005c36b58f7"
+    },
+    {
+      "path": "js/character-database.js",
+      "original_git_blob": "c36a7087ec5514d69364de2cb5b6ecd21b1ef13a",
+      "updated_git_blob": "ea6f96b35216aca4e01202203de2aae83764d59b"
+    },
+    {
+      "path": "js/equipment-database.js",
+      "original_git_blob": "5c3d289683cd3308c76818968a0442ef357f60d1",
+      "updated_git_blob": "fba5cec383267789f6ee292cdc043eee96248e66"
+    },
+    {
+      "path": "js/loadout-database.js",
+      "original_git_blob": "09a4ae2f1d191cc1953afe43d9bd8e84f35649ec",
+      "updated_git_blob": "00230ae21233552fa403ed92d867b8d94a2e7d55"
+    },
+    {
+      "path": "js/pack-database.js",
+      "original_git_blob": "9fbd0b570b08bff8bebace4a37286b5566588149",
+      "updated_git_blob": "319b77126fb0be7280a36635c82517df3e6634fc"
+    },
+    {
+      "path": "js/skill-database.js",
+      "original_git_blob": "c8055735f29db705e42b5936396f69f7418de066",
+      "updated_git_blob": "35a0455d444a0af60933acf836cd01725b5c05ec"
+    },
+    {
+      "path": "js/tactical-enemy-controller.js",
+      "original_git_blob": "656abe8f8a69d82431a9f1f4ddf5abdca4a7a3a0",
+      "updated_git_blob": "a4254e0506e95d00587d1ec5401d7d0242076871"
+    },
+    {
+      "path": "js/tactical-engine.js",
+      "original_git_blob": "b37ece7db64876d7df33931db7494407db26c081",
+      "updated_git_blob": "22531623f0c34cdef1b916fcdac8d0e414e4d878"
+    },
+    {
+      "path": "js/unit-renderer.js",
+      "original_git_blob": "fc13ea6e2416d92f5d6cfb6cdf9518e9219e3256",
+      "updated_git_blob": "250a6340f1af4fd642f3d73b1519a2cfa8a6e041"
+    },
+    {
+      "path": "js/vfx-database.js",
+      "original_git_blob": "6d182736c9e3c33d7748abc9c6fe2110b3eb7de8",
+      "updated_git_blob": "b07e03aa40ac5bc0009f887d4ff58c8875121aa0"
+    },
+    {
+      "path": "js/visual-database.js",
+      "original_git_blob": "86caec30a1c72f3957480ed89a4391d6c8a9bd7a",
+      "updated_git_blob": "a96b08c8b018a655eff5dc60feece6c745dad183"
+    }
+  ],
+  "added": [
+    {
+      "path": "cloudflare-pvp/tests/demon-units.test.mjs",
+      "git_blob": "ec297496fec537f97dab04789d45e877a5ea3b60"
+    }
+  ],
+  "tests": {
+    "targeted_files": 9,
+    "node_tests_pass": 75,
+    "node_tests_fail": 0,
+    "new_tests": 12,
+    "syntax_checked": 15,
+    "full_suite_run": false,
+    "browser_render_verified": false,
+    "gemini_api_verified": false
+  }
+}
