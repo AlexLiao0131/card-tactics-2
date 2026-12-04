@@ -26,7 +26,7 @@
 <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
 <script type="module">
 const legacy=new URLSearchParams(location.search).get('legacy')==='1';
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-native-v13').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-retarget-v14').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
 </body>
 </html>

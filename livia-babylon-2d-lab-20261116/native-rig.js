@@ -1,4 +1,4 @@
-/* V13: same-hand bow / black sword swap; V12 native mesh and 19-joint rig. */
+/* V14: Quaternius CC0 motion retarget; V13 weapon/mesh behavior preserved. */
 const VERSION='20261204-native-v12';
 const asset=(file)=>new URL('./native-assets/'+file+'?v='+VERSION,import.meta.url).href;
 async function fetchChecked(url,kind){const r=await fetch(url);if(!r.ok)throw Error(`${r.status}: ${url}`);return r[kind]();}
@@ -48,6 +48,21 @@ export async function createNativeLivia(scene){
   for(let i=0;i<q.length;i+=4){q[i+1]*=-1;q[i+2]*=-1;}
   return {translation:t,rotation:q};
  });
+ // Animation-only source replacement. V13 original clips stay available for A/B testing.
+ // Slash in retarget-v14.json is already mirrored to the left grip. Do NOT mirror twice.
+ const useReference=new URLSearchParams(location.search).get('motion')!=='v13';
+ if(useReference){
+  const motion=await fetchChecked(new URL('./native-assets/retarget-v14.json?v=20261204-retarget-v14',import.meta.url).href,'json');
+  if(motion.version!=='20261204-retarget-v14'||motion.joints.length!==bones.length||motion.joints.some((name,i)=>name!==data.joints[i].name))throw Error('V14 骨架動作資料與模型不相容');
+  for(const name of ['Walk','Slash']){
+   const c=motion.clips[name];if(!c||c.frames<2||c.times.length!==c.frames||c.tracks.length!==bones.length||c.times[0]!==0||Math.abs(c.times.at(-1)-c.duration)>1e-6||c.times.some((t,i)=>!Number.isFinite(t)||(i>0&&t<=c.times[i-1])))throw Error('V14 動作時間資料錯誤 '+name);
+   const tracks=c.tracks.map(tr=>{
+    if(tr.translation.length!==c.frames*3||tr.rotation.length!==c.frames*4||tr.translation.some(x=>!Number.isFinite(x))||tr.rotation.some(x=>!Number.isFinite(x)))throw Error('V14 動作軌道錯誤 '+name);
+    return {translation:Float32Array.from(tr.translation),rotation:Float32Array.from(tr.rotation)};
+   });
+   clips[name]={duration:c.duration,frames:c.frames,times:Float32Array.from(c.times),tracks,source:c.source};
+  }
+ }
  const V=B.Vector3,Q=B.Quaternion,pos=new V(),qa=new Q(),qb=new Q(),rot=new Q();
  let outfit='ranger',drawn=false;
  function visibility(){for(const p of meshes){
@@ -62,5 +77,5 @@ export async function createNativeLivia(scene){
   if(attack!==drawn){drawn=attack;visibility();}
  }
  visibility();sample('Idle',0);
- return {root,skeleton,meshes,clips,sample,setOutfit,stats:data.stats};
+ return {root,skeleton,meshes,clips,sample,setOutfit,stats:data.stats,motionSource:useReference?'Quaternius':'V13'};
 }
