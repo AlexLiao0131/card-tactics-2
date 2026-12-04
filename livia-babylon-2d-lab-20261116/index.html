@@ -25,8 +25,9 @@
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
 <script type="module">
-const legacy=new URLSearchParams(location.search).get('legacy')==='1';
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-retarget-v14').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+const params=new URLSearchParams(location.search);const legacy=params.get('legacy')==='1';
+if(!legacy&&params.get('model')==='reference'){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{document.getElementById('turnStatus').textContent=e.message;});}
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-reference-v15').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
 </body>
 </html>
