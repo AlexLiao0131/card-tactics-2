@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {UnitAnimationEngine as Anim} from '../../js/unit-animation-engine.js';
+import {UnitRenderer} from '../../js/unit-renderer.js';
+const a={id:'a',x:1,y:1,z:0,hp:100,alive:true,facing:'E'},b={id:'b',x:2,y:1,z:0,hp:100,alive:true,facing:'W'};
+const renderer=()=>Object.assign(Object.create(UnitRenderer.prototype),{activeAnimations:new Map(),animationQueues:new Map(),animationDebug:false});
+const vec=()=>({x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});},copyFrom(p){this.set(p.x,p.y,p.z);}});
+const node=()=>({rotation:vec(),position:vec(),scaling:vec(),metadata:{figurePivot:[.2,1,0]}});
+function figure(twoHanded=false){return{kind:'FIGURE',root:node(),facingMarker:{root:node()},definition:{height:1.74,figure:{twoHanded,armingSword:true}},figureParts:Object.fromEntries(['rightArm','leftArm','rightLeg','leftLeg','body','head','weapon','shield','cape'].map(k=>[k,node()]))};}
+
+test('authoritative defense outcomes produce distinct receipts; an ordinary miss does not dodge',()=>{
+  Anim.clear();const attack=Anim.emit(a,'ATTACK');
+  for(const kind of ['DODGE','BLOCK','PARRY','MISS','GRAZE'])Anim.emitOutcome(b,kind,{action:attack});
+  const events=Anim.drain();assert.deepEqual(events.filter(e=>e.type==='UNIT_ANIMATION').map(e=>e.state),['ATTACK','DODGE','BLOCK','PARRY']);
+  for(const e of events.filter(e=>['DODGE','BLOCK','PARRY'].includes(e.state))){assert.equal(e.afterSequence,attack.sequence);assert.equal(e.afterProgress,.5);}
+  assert.equal(events.filter(e=>e.type==='UNIT_FLOAT_TEXT').length,5);
+});
+test('weapon parry pose preserves canonical BLOCK floating result',()=>{
+  Anim.clear();const attack=Anim.emit(a,'ATTACK');const result=Anim.emitOutcome(b,'BLOCK',{action:attack,defenseMethod:'PARRY'});
+  assert.equal(result.kind,'BLOCK');assert.equal(Anim.drain().find(e=>e.unitId==='b'&&e.type==='UNIT_ANIMATION').state,'PARRY');
+});
+test('Ganfan sequence waits for incoming counter then parries before follow-up',()=>{
+  Anim.clear();const opening=Anim.emit(a,'ATTACK',{duration:400,targetId:'b'});
+  const incoming=Anim.emit(b,'ATTACK',{duration:400,targetId:'a',afterSequence:opening.sequence,afterProgress:1});
+  Anim.emitOutcome(a,'PARRY',{action:incoming,skillId:'ganfan'});
+  Anim.emit(a,'ATTACK',{skillId:'ganfan',role:'GANFAN_FOLLOWUP',targetId:'b'});
+  const r=renderer();r.enqueueEvents(Anim.drain(),new Set(['a','b']),new Set(['a','b']));
+  assert.equal(r.startNext('b',0),null);assert.equal(r.startNext('a',0).event.sequence,opening.sequence);
+  assert.equal(r.startNext('b',399),null);r.activeAnimations.delete('a');
+  assert.equal(r.startNext('a',400),null);assert.equal(r.startNext('b',400).event.sequence,incoming.sequence);
+  assert.equal(r.startNext('a',599),null);assert.equal(r.startNext('a',600).event.state,'PARRY');
+  r.activeAnimations.delete('a');assert.equal(r.startNext('a',900).event.role,'GANFAN_FOLLOWUP');
+});
+test('multi-contact dependency uses actual contact index; missing receipt cannot deadlock',()=>{
+  Anim.clear();const attack=Anim.emit(a,'ATTACK',{duration:400});
+  assert.deepEqual(Anim.contactLink(attack,2,4),{afterSequence:attack.sequence,afterProgress:.625});
+  Anim.emitOutcome(b,'DODGE',{action:attack,index:2,count:4});
+  const r=renderer();r.enqueueEvents(Anim.drain(),new Set(['b']),new Set(['b']));
+  assert.equal(r.startNext('b',0).event.state,'DODGE');
+});
+test('visible same-cell lethal combat retains preceding counter but not hidden routes or hidden targets',()=>{
+  Anim.clear();const strike=Anim.emit(a,'ATTACK',{targetId:'b'});
+  const counter=Anim.emit(b,'ATTACK',{targetId:'a'});
+  Anim.emit(b,'ATTACK',{targetId:'hidden'});Anim.emit(b,'ATTACK',{x:8,targetId:'a'});
+  Anim.emit(b,'WALK',{path:[b,a]});
+  Anim.emitDeath({...b,hp:0,alive:false});Anim.markDeathContact(b,strike);
+  const r=renderer();r.enqueueEvents(Anim.drain(),new Set(['a']),new Set(['a','b']));
+  assert.deepEqual(r.animationQueues.get('b').map(e=>e.state),['ATTACK','DEATH']);assert.equal(r.animationQueues.get('b')[0].sequence,counter.sequence);
+});
+test('committed lion route does not also generate an inferred WALK',()=>{
+  Anim.clear();Anim.observe({units:[a]});
+  Anim.emit(a,'ATTACK',{skillId:'lion_flash',transitCommitted:true,path:[a,{x:4,y:1,z:0}]});
+  Anim.observe({units:[{...a,x:4}]});assert.deepEqual(Anim.drain().map(e=>e.state),['ATTACK']);
+  Anim.observe({units:[{...a,x:5}]});assert.equal(Anim.drain().find(e=>e.type==='UNIT_ANIMATION').state,'WALK');
+});
+test('hurt receipt with sword skill ID does not swing the victim weapon',()=>{
+  const r=renderer(),entry=figure();r.figureAttackType=()=> 'SLASH';r.applyFigureAttack=()=>{throw Error('Victim must not attack');};
+  r.applyFigureAquaticPose=()=>false;r.applyFigureWingPose=()=>{};
+  r.applyProcedural(entry,b,'HURT',.5,100,{skillId:'ganfan',facing:'W'},{procedural:'RECOIL'});
+  assert.notEqual(entry.figureParts.body.rotation.x,0);
+});
+test('two-handed sword drives left arm while ordinary one-handed swing does not',()=>{
+  const r=renderer();r.figureAttackType=()=> 'SLASH';const single=figure(),dual=figure(true);
+  assert.equal(r.applyFigureAttack(single,a,{skillId:'swing'},.4),true);assert.equal(r.applyFigureAttack(dual,a,{skillId:'swing'},.4),true);
+  assert.equal(single.figureParts.leftArm.rotation.x,0);assert.notEqual(dual.figureParts.leftArm.rotation.x,0);
+  assert.notEqual(single.figureParts.rightLeg.rotation.x,dual.figureParts.rightLeg.rotation.x);
+});
+test('lion motion ends exactly at committed destination',()=>{
+  const r=renderer();r.figureAttackType=()=> 'SLASH';r.positionFor=(_,p)=>({x:p.x*2,y:p.z*.8,z:p.y*2});r.markerPositionFor=p=>r.positionFor(null,p);
+  const entry=figure(true),event={skillId:'lion_flash',transitCommitted:true,path:[a,{x:2,y:1,z:1},{x:4,y:1,z:1}]};
+  assert.equal(r.applyFigureAttack(entry,a,event,1),true);assert.equal(entry.root.position.x,8);assert.equal(entry.root.position.y,.8);assert.equal(entry.root.position.z,2);
+});

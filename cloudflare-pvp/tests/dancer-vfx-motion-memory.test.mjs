@@ -125,7 +125,9 @@ test('real UnitRenderer.updateFrame re-anchors consecutive strike poses instead 
   const section=file.match(/  updateFrame\(now=performance\.now\(\)\)\{[\s\S]*?\n  \}\n\n  \/\/ Rim\/reflective/)?.[0];
   assert.ok(section);
   const method=section.slice(0,section.lastIndexOf('\n\n  // Rim/reflective'));
-  const Renderer=runInNewContext(`class Renderer {\n${method}\n}\nRenderer`,{
+  const sword=file.match(/  applyDrawnSword\(entry,state,event\)\{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(sword);
+  const Renderer=runInNewContext(`class Renderer {\n${method}\n${sword}\n}\nRenderer`,{
     performance:{now:()=>100},clamp01:n=>Math.max(0,Math.min(1,n))
   });
   const renderer=new Renderer();
