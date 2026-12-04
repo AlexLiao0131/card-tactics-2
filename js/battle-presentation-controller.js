@@ -193,9 +193,14 @@ function create(ctx){
       canSeeCell:k=>fieldVisibility.weatherSight.has(k),canSeeUnit:u=>unitVisibleToPlayer(u,fieldVisibility)})||new Map();
     // Both the source and the cell must be observable to the viewer.
     for(const unit of world.units||[]){
-      const w=unit.boss?.warning,k=w&&`${w.x},${w.y}`;
-      if(!unit.alive||!w||!fieldVisibility.weatherSight.has(k)||!unitVisibleToPlayer(unit,fieldVisibility))continue;
-      fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",name:"Boss 預警",remaining:Math.max(0,w.resolveRound-world.round)}]);
+      const w=unit.boss?.warning;
+      if(!unit.alive||!w||!unitVisibleToPlayer(unit,fieldVisibility))continue;
+      for(const cell of w.cells||[w]){
+        const k=`${cell.x},${cell.y}`;
+        if(!fieldVisibility.weatherSight.has(k))continue;
+        fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",
+          name:globalThis.SkillDatabase?.get?.(w.skillId)?.name||"Boss 預警",remaining:Math.max(0,w.resolveRound-world.round)}]);
+      }
     }
     const aimKeys=new Set((world.aimPreview||[]).map(t=>`${t.x},${t.y}`));
     const s=world,visibility=fieldVisibility,plantSight=plantObservationCells(s),reachable=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&!s.selected.moved&&(s.mode==="command"||s.mode==="move")?TacticalEngine.reachable(s.map,s.units,s.selected):new Map(),targetRange=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill&&ctx.targetType(s.selectedSkill)==="SINGLE"?ctx.targetRangeTiles(s.selected,s.selectedSkill):[],mapTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&(s.mode==="map-target"||(s.mode==="attack"&&s.selectedSkill?.terrainTargeting===true))&&s.selectedSkill?(s.aimLegalTiles??ctx.mapTargetTiles(s.selected,s.selectedSkill)):[],environmentTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill?.environmentTarget==="BURNING"?ctx.environmentTargetTiles(s.selected,s.selectedSkill):[],points=DeploymentEngine.points(s.stage),smokeCells=new Set((s.smokeFields||[]).flatMap(field=>[...field.cells])),tiles=s.map.tiles.map(tile=>{const unit=ctx.unitAt(tile.x,tile.y)||s.units.find(u=>globalThis.TacticalEngine?.occupiesCell?.(u,tile.x,tile.y)),core=ctx.coreAt(tile.x,tile.y),capturePoint=points.find(point=>(point.captureTiles||[]).some(t=>t.x===tile.x&&t.y===tile.y))||null,environmentEffects=s.environmentState?EnvironmentEngine.effectAt(s.environmentState,tile.x,tile.y):[],effects=smokeCells.has(`${tile.x},${tile.y}`)&&!environmentEffects.some(e=>e.type==="SMOKE")?[...environmentEffects,{type:"SMOKE",source:"SKILL_SMOKE"}]:environmentEffects,deployable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isCharacter(s.pendingCard)&&DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",x:tile.x,y:tile.y})),spellTargetable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isSpell(s.pendingCard)&&globalThis.CardPhaseController.canTargetTile(s,s.pendingCard,tile,viewerTeam)),attackable=!!(spellTargetable||(unit&&unitVisibleToPlayer(unit,visibility)&&targets.includes(unit))||(core&&targets.some(target=>target.kind==="CORE"&&target.core===core))||mapTargets.includes(tile)||environmentTargets.includes(tile));return{x:tile.x,y:tile.y,terrain:tile.terrain,elevation:Number(tile.elevation||0),...tileHydrology(tile),

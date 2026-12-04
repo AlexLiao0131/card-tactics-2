@@ -138,11 +138,12 @@ export const BattleSetupEngine=(()=>{
       map=MapDatabase.createMap(stage.mapId);
     }
 
-    if(battleSetup?.bossTrial===true){
+    if(battleSetup?.bossTrial===true||battleSetup?.bossTrial==="ancient_red_dragon"){
+      const monsterId=battleSetup.bossTrial===true?"boss_trial_treant":battleSetup.bossTrial;
       if(!MapGenerator.supportsLargeScenario(map)||!map.volcano?.summit)
         throw new Error("Boss 測試須使用大型火山地圖");
       const {x,y}=map.volcano.summit;
-      stage.encounters=[...(stage.encounters||[]),{id:"summit_boss_trial",monsterId:"boss_trial_treant",spawn:{tiles:[{x,y}]}}];
+      stage.encounters=[...(stage.encounters||[]),{id:"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}]}}];
     }
 
     if(globalThis.EnvironmentObjectEngine){

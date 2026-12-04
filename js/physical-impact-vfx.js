@@ -9,9 +9,10 @@ import {VfxDatabase} from './vfx-database.js';
 
 const MODULE='physical-impact';
 const SKILLS=VfxDatabase.skillIds(MODULE);
-const LIFE=Object.freeze({RAGE_SLASH:540,QUAKE:1040,CLEAVE:760,EXECUTION:830});
+const LIFE=Object.freeze({RAGE_SLASH:540,QUAKE:1040,FLAME_STREAM:980,CLEAVE:760,EXECUTION:830});
 const COLOR=Object.freeze({
   rage:[[.95,.065,.085],.86],
+  ember:[[1,.16,.018],.70],
   flash:[[1,.78,.48],.94],
   scar:[[.24,.105,.065],.87],
   stone:[[.56,.42,.29],.89],
@@ -52,7 +53,13 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     const length=Math.hypot(fx.direction.x,fx.direction.z)||1;
     fx.direction.x/=length;fx.direction.z/=length;
     fx.parts=[];
-    if(role==='QUAKE')this.createQuake(fx,snapshot);
+    if(role==='FLAME_STREAM'){
+      fx.root.position.set(0,0,0);
+      // An authored action activates the flame only after the matching rig
+      // begins to cast; these particles have no effect on damage or geometry.
+      fx.mouth=this.units?.entries?.get?.(String(event.unitId))?.figureParts?.jaw||null;
+      fx.flames=Array.from({length:12},(_,i)=>this.orb(fx.root,`flame-stream-${i}`,.37,i%4===0?'flash':'ember'));
+    }else if(role==='QUAKE')this.createQuake(fx,snapshot);
     else this.createSword(fx,role);
     return fx;
   }
@@ -153,6 +160,23 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
   }
 
   updateEffect(fx,elapsed,t){
+    if(fx.role==='FLAME_STREAM'){
+      const node=fx.mouth;
+      const start=node?.getAbsolutePosition?.()||fx.from;
+      const heading=fx.to.subtract(start);
+      const len=Math.max(.01,Math.hypot(heading.x,heading.z));
+      fx.flames.forEach((particle,i)=>{
+        const q=(t-.24)*2.05-i*.053;
+        if(q<=0||q>=1){particle.visibility=0;return;}
+        const scatter=Math.sin(i*5.7)*q*.61;
+        particle.position.set(start.x+heading.x*q-heading.z/len*scatter,
+          start.y+heading.y*q+Math.sin(q*Math.PI)*.26,
+          start.z+heading.z*q+heading.x/len*scatter);
+        particle.scaling.setAll(.7+q*2.9);
+        particle.visibility=Math.min(1,q*6,(1-q)*5)*(1-vfxSmooth((t-.84)/.16));
+      });
+      return;
+    }
     if(fx.role==='QUAKE'){
       const wave=vfxSmooth(t/.46),fade=1-vfxSmooth((t-.40)/.60);
       const crack=1-vfxSmooth((t-.70)/.30);

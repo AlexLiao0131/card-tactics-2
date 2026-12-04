@@ -1013,6 +1013,22 @@ export class UnitRenderer{
     makePart("leftWing",[-.24,1.36,-.22]);
     makePart("rightWing",[.24,1.36,-.22]);
     makePart("halo",[0,1.82,-.08]);
+    const drake=figure.wingedQuadruped===true;
+    if(drake){
+      const pivots={body:[0,.91,0],head:[0,1.39,.68],jaw:[0,1.43,1.10],
+        leftArm:[-.40,1.00,.57],rightArm:[.40,1.00,.57],leftLeg:[-.41,.84,-.58],rightLeg:[.41,.84,-.58],
+        tail:[0,.88,-.87],tailTip:[0,.68,-1.76],leftWing:[-.40,1.20,.35],rightWing:[.40,1.20,.35]};
+      for(const [part,pos] of Object.entries(pivots)){
+        const n=figureParts[part]||makePart(part,pos);
+        n.position.set(...pos.map(value=>value*scale));
+        n.metadata.figurePivot=[...pos];n.metadata.figureBase.position.copyFrom(n.position);
+      }
+      for(const [child,parent] of [['jaw','head'],['tailTip','tail']]){
+        const n=figureParts[child],pivot=figureParts[parent];n.parent=pivot;
+        n.position.set(n.position.x-pivot.position.x,n.position.y-pivot.position.y,n.position.z-pivot.position.z);
+        n.metadata.figureBase.position.copyFrom(n.position);
+      }
+    }
     if(figure.sturdyBuild){
       // Body proportions are selected in VisualDatabase. Save the expanded
       // bases so resetPose() never shrinks a sturdy warrior after an event.
@@ -1193,6 +1209,71 @@ export class UnitRenderer{
         sphere(`${name}-ear-${side}`,size*.19,material.gold,[x+side*size*.39,y+size*.27,z],[.72,.72,.38],6,part);
     };
 
+    if(drake){
+      const line=(name,a,b,d0,d1,mat,part,n=8)=>{
+        const [dx,dy,dz]=b.map((value,i)=>value-a[i]);
+        return cylinder(name,Math.hypot(dx,dy,dz),d1,d0,mat,a.map((v,i)=>(v+b[i])/2),
+          [Math.atan2(dz,dy),0,Math.atan2(-dx,Math.hypot(dy,dz))],n,part);
+      };
+      const red=material.skin,scales=material.scale,dark=material.leatherDark,bone=material.pearl,obsidian=material.horn;
+      sphere("dragon-thorax",1.42,red,[0,.97,.17],[.84,.61,1.40],14,"body");
+      sphere("dragon-haunch",1.05,red,[0,.86,-.54],[1,.78,1.16],12,"body");
+      sphere("dragon-belly",1.31,dark,[0,.76,.18],[.70,.52,1.33],12,"body");
+      line("dragon-neck-base",[0,.94,.57],[0,1.41,.90],.91,.53,red,"head",10);
+      line("dragon-neck-crest",[0,1.35,.53],[0,1.60,.91],.43,.38,scales,"head");
+      sphere("dragon-skull",.74,red,[0,1.55,1.12],[.77,.64,1.02],10,"head");
+      sphere("dragon-snouted-upper-jaw",.46,scales,[0,1.47,1.49],[.92,.57,1.17],8,"head");
+      sphere("dragon-jaw",.47,dark,[0,1.37,1.44],[.87,.32,1.19],8,"jaw");
+      for(const sign of [-1,1]){
+        const front=sign<0?"leftArm":"rightArm",hind=sign<0?"leftLeg":"rightLeg",wing=sign<0?"leftWing":"rightWing";
+        const v=(x,y,z)=>[sign*x,y,z];
+        for(const [part,z,forward] of [[front,.57,true],[hind,-.58,false]]){
+          const h=forward?1:.84;
+          const hip=v(.40,h,z),knee=v(.69,.49,z+(forward?-.07:.22)),heel=v(.74,.15,z+(forward?.18:-.24)),pad=v(.76,.09,z+.25);
+          sphere("dragon-shoulder",forward?.59:.66,scales,hip,[.84,1,1.16],10,part);
+          line("dragon-upper-limb",hip,knee,.50,.31,red,part);
+          line("dragon-lower-limb",knee,heel,.33,.21,red,part);
+          line("dragon-foot-joint",heel,pad,.21,.26,dark,part);
+          sphere("dragon-pad",.29,red,pad,[1.32,.60,1.45],8,part);
+          for(const offset of [-.105,0,.105])line("dragon-foot-claw",v(.76+offset,.09,z+.34),v(.76+offset*1.17,.025,z+.55),.093,.015,bone,part,5);
+        }
+        const base=v(.40,1.20,.35),elbow=v(1.03,1.71,.23),wrist=v(1.66,1.82,.39);
+        const tips=[v(2.41,1.67,.06),v(2.45,1.52,-.72),v(1.99,1.30,-1.38),v(1.29,1.14,-1.58),v(.61,1.03,-.83)];
+        line("dragon-wing-arm",base,elbow,.32,.22,red,wing);
+        line("dragon-wing-forearm",elbow,wrist,.22,.15,scales,wing);
+        for(let j=0;j<tips.length;j++){
+          line("dragon-wing-finger",wrist,tips[j],.115,.018,scales,wing,6);
+          if(j===tips.length-1)continue;
+          const a=tips[j],b=tips[j+1];
+          const scallop=a.map((val,k)=>(val+b[k])*.44+wrist[k]*.12);
+          scallop[1]-=.045;
+          custom("dragon-wing-membrane",[wrist,a,scallop,b],sign>0?[0,1,2,0,2,3]:[0,2,1,0,3,2],j%2?material.capeDark:material.cape,wing);
+        }
+        custom("dragon-inner-wing",[base,elbow,wrist,tips[4],v(.46,1.02,-.30)],
+          sign>0?[0,1,4,1,2,3,1,3,4]:[0,4,1,1,3,2,1,4,3],material.cape,wing);
+        line("dragon-wing-thumb",wrist,v(1.73,1.95,.64),.115,.018,obsidian,wing,6);
+        const brow=v(.267,1.59,1.23);
+        sphere("dragon-eye",.111,material.arcane,brow,[.66,.61,1.20],7,"head");
+        line("dragon-brow",v(.291,1.625,1.36),v(.27,1.685,1.10),.091,.142,scales,"head");
+        line("dragon-crown-horn",v(.199,1.69,.91),v(.28,1.92,.76),.22,.12,obsidian,"head");
+        line("dragon-crown-tip",v(.28,1.92,.76),v(.35,1.99,.54),.12,.012,bone,"head");
+        for(let j=0;j<3;j++)line("dragon-jaw-tooth",v(.155,1.435,1.31+j*.092),v(.15,1.335,1.34+j*.092),.052,.006,bone,"head",5);
+      }
+      for(let i=0;i<6;i++){
+        const z=.63-i*.26,y=1.29+.095*Math.sin(i*.56);
+        line("dragon-spinal-scute",[0,y,z],[0,y+.30-i*.02,z-.14],.23-i*.015,.014,obsidian,"body",6);
+      }
+      line("dragon-tail-muscle",[0,.88,-.82],[0,.74,-1.30],.57,.43,red,"tail");
+      line("dragon-tail-shaft",[0,.74,-1.30],[0,.68,-1.76],.43,.27,red,"tail");
+      line("dragon-tail-extension",[0,.68,-1.76],[.11,.57,-2.24],.27,.16,scales,"tailTip");
+      line("dragon-tail-whip",[.11,.57,-2.24],[.25,.66,-2.72],.17,.029,red,"tailTip");
+      custom("dragon-tail-barb",[[.11,.58,-2.24],[.21,.95,-2.48],[.25,.66,-2.72],[.02,.66,-2.43],[.20,.65,-2.39]],
+        [0,1,3,1,2,3,0,4,1,1,4,2,2,4,3,0,3,4],obsidian,"tailTip");
+      const entry=this.batchFigureParts(unit,signature,root,figureParts,meshes,material,height,definition);
+      this.figureBuildStats.templatesBuilt++;
+      this.figureBuildStats.buildMs+=performance.now()-geometryBuildStart;
+      return entry;
+    }
     if(woody){
       // The shared FIGURE pivots, material batching and pose lifecycle are
       // retained, but no humanoid face, clothes, weapons or cape is generated.
@@ -3563,6 +3644,35 @@ export class UnitRenderer{
         if(p.tail)p.tail.rotation.y+=recoil*.32;
         entry.root.position.y-=recoil*.04;
         return;
+      }
+    }
+    if(entry.definition?.figure?.wingedQuadruped){
+      const p=entry.figureParts, air=String(unit?.verticalMode||"").toUpperCase()==="FLYING";
+      const move=entry.definition.figure.creatureActions?.[event?.skillId];
+      if(air&&state!=="DEATH"){
+        for(const name of ["leftArm","rightArm","leftLeg","rightLeg"])p[name].rotation.x+=.47;
+      }
+      if(state==="ATTACK"||state==="CAST"){
+        const energy=Math.sin(Math.PI*clamp01(progress)),drive=Math.sin(Math.PI*clamp01((progress-.25)/.75));
+        if(move==="BREATH"){
+          p.head.rotation.x+=drive*.19-energy*.36;p.jaw.rotation.x+=drive*.58;
+          p.body.rotation.x+=drive*.075;
+          return;
+        }
+        if(move==="TAIL"){
+          const swing=energy*Math.cos(Math.PI*progress);
+          p.tail.rotation.y+=swing*2.15;p.tailTip.rotation.y+=swing*1.10;
+          p.body.rotation.y-=swing*.33;p.head.rotation.y-=swing*.24;return;
+        }
+        if(move==="WINGS"){
+          const slam=energy*Math.cos(Math.PI*progress);
+          p.leftWing.rotation.z-=slam*.92;p.rightWing.rotation.z+=slam*.92;
+          p.head.rotation.x+=drive*.21;return;
+        }
+        if(move==="CLAW"){
+          p.rightArm.rotation.x-=energy*.70;p.rightArm.rotation.z-=drive*.26;
+          p.head.rotation.x+=drive*.22;return;
+        }
       }
     }
     const weaponAction=this.figureAttackType(entry,event);

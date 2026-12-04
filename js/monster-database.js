@@ -14,6 +14,21 @@ export const MONSTERS={
    ]
   }
  },
+ ancient_red_dragon:{id:"ancient_red_dragon",characterId:"ancient_red_dragon",family:"DRAGON",aiProfile:"TERRITORY",
+  habitat:["HIGH_GROUND"],footprint:{width:4,height:4},
+  boss:{rotateParts:true,
+   parts:[
+    {id:"head",name:"龍首",hp:100,cells:[{x:3,y:1},{x:3,y:2}],disableSkills:["red_dragon_breath"]},
+    {id:"wings",name:"雙翼",hp:120,cells:[{x:1,y:0},{x:2,y:0},{x:1,y:3},{x:2,y:3}],disableSkills:["red_dragon_wing"]},
+    {id:"tail",name:"長尾",hp:85,cells:[{x:0,y:1},{x:0,y:2}],disableSkills:["red_dragon_tail"]}
+   ],
+   phases:[
+    {id:"GUARDING",name:"守巢",atOrBelow:1,actions:1,telegraphSkills:["red_dragon_breath","red_dragon_tail"]},
+    {id:"AIRBORNE",name:"振翼",atOrBelow:.68,actions:2,flight:{disabledBy:"wings"},telegraphSkills:["red_dragon_wing","red_dragon_breath","red_dragon_tail"]},
+    {id:"FRENZY",name:"怒焰",atOrBelow:.32,actions:2,telegraphSkills:["red_dragon_tail","red_dragon_breath"]}
+   ]
+  }
+ },
  water_lurker:{
   id:"water_lurker",
   characterId:"water_lurker",
@@ -57,10 +72,14 @@ const bossProfile=(data,footprint)=>{
       (index===0?phase.atOrBelow!==1:phase.atOrBelow>=phases[index-1].atOrBelow)||
       !integer(phase.actions,1,8)||!Array.isArray(phase.telegraphSkills??[])||
       !(phase.telegraphSkills??[]).every(name))throw new Error("INVALID_BOSS_PHASE");
+   const flight=phase.flight;
+   if(flight&&(!name(flight.disabledBy)||!ids.has(flight.disabledBy)))throw new Error("INVALID_BOSS_FLIGHT");
    phaseIds.add(phase.id);return Object.freeze({id:phase.id,name:phase.name,atOrBelow:phase.atOrBelow,
-     actions:phase.actions,telegraphSkills:Object.freeze([...(phase.telegraphSkills??[])])});
+     actions:phase.actions,flight:flight?Object.freeze({disabledBy:flight.disabledBy}):null,telegraphSkills:Object.freeze([...(phase.telegraphSkills??[])])});
  });
- return Object.freeze({parts:Object.freeze(resolvedParts),phases:Object.freeze(resolvedPhases)});
+ if(data.rotateParts===true&&footprint.width!==footprint.height)throw new Error("INVALID_BOSS_ROTATION");
+ return Object.freeze({parts:Object.freeze(resolvedParts),phases:Object.freeze(resolvedPhases),
+   rotateParts:data.rotateParts===true,side:footprint.width});
 };
 
 export const BossEncounter=(()=>{
@@ -73,14 +92,24 @@ export const BossEncounter=(()=>{
  function skillDisabled(unit,id){
    return !!unit?.boss?.profile?.parts.some((part,i)=>unit.boss.parts[i].hp<=0&&part.disableSkills.includes(id));
  }
+ function partPosition(unit,cell){
+   const profile=unit.boss.profile,n=profile.side-1;
+   let {x,y}=cell;
+   if(profile.rotateParts){
+     if(unit.facing==="N")[x,y]=[y,n-x];
+     else if(unit.facing==="S")[x,y]=[n-y,x];
+     else if(unit.facing==="W")[x,y]=[n-x,n-y];
+   }
+   return {x:unit.x+x,y:unit.y+y};
+ }
  function resolvePart(unit,source,targetCell=null){
    const parts=unit?.boss?.profile?.parts??[];
    const position=targetCell??source;
    if(!position||!Number.isInteger(position.x)||!Number.isInteger(position.y))return -1;
-   if(targetCell)return parts.findIndex(part=>part.cells.some(c=>unit.x+c.x===targetCell.x&&unit.y+c.y===targetCell.y));
+   if(targetCell)return parts.findIndex(part=>part.cells.some(c=>{const p=partPosition(unit,c);return p.x===targetCell.x&&p.y===targetCell.y;}));
    let best=-1,distance=Infinity;
    for(let i=0;i<parts.length;i++)for(const cell of parts[i].cells){
-     const d=Math.abs(unit.x+cell.x-position.x)+Math.abs(unit.y+cell.y-position.y);
+     const p=partPosition(unit,cell),d=Math.abs(p.x-position.x)+Math.abs(p.y-position.y);
      if(d<distance){best=i;distance=d;}
    }
    return best;

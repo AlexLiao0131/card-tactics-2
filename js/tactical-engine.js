@@ -132,7 +132,11 @@ export const TacticalEngine=(()=>{
   function setFacing(u,facing){const next=String(facing||"").toUpperCase();if(!u||!FACINGS.includes(next))return null;u.facing=next;return next}
   function rotateFacing(u,steps=1){if(!u)return null;const current=ensureFacing(u),index=FACINGS.indexOf(current),offset=Math.trunc(Number(steps)||0),next=FACINGS[(index+offset%FACINGS.length+FACINGS.length)%FACINGS.length];u.facing=next;return next}
   function facingToward(from,to,fallback=null){if(!from||!to)return fallback;const dx=Number(to.x)-Number(from.x),dy=Number(to.y)-Number(from.y);if(!dx&&!dy)return fallback;if(Math.abs(dx)>Math.abs(dy))return dx>0?"E":"W";if(Math.abs(dy)>Math.abs(dx))return dy>0?"S":"N";if(fallback&&FACINGS.includes(fallback)){if((fallback==="E"&&dx>0)||(fallback==="W"&&dx<0)||(fallback==="S"&&dy>0)||(fallback==="N"&&dy<0))return fallback;}return dy>0?"S":"N";}
-  function faceToward(u,target){if(!u)return null;u.facing=facingToward(u,target,ensureFacing(u));return u.facing}
+  function faceToward(u,target){
+    if(!u)return null;
+    const f=footprintOf(u),center=u.boss?.profile?.rotateParts?{x:u.x+(f.width-1)/2,y:u.y+(f.height-1)/2}:u;
+    u.facing=facingToward(center,target,ensureFacing(u));return u.facing;
+  }
   function relativeArc(defender,source){const facing=ensureFacing(defender),incoming=facingToward(defender,source,facing);if(incoming===facing)return"FRONT";const opposite={N:"S",S:"N",E:"W",W:"E"};return incoming===opposite[facing]?"BACK":"SIDE";}
   function movementLimit(u,key,fallback){
     let value=Number(u?.character?.movementProfile?.[key]??fallback);
@@ -387,7 +391,9 @@ export const TacticalEngine=(()=>{
     if(s.purifiedSlash)return fanTiles(map,actor,center,{length:s.purifiedSlash.length});
     if(s.shape==="LINE")return lineTiles(map,actor,center);
     if(s.fanShot)return fanTiles(map,actor,center,s.fanShot);
-    if(s.areaDamage?.footprint==="FRONT_3")return frontThreeTiles(map,actor,center);
+    const origin=s.areaDamage?.edgeOrigin?targetContactCells(center,actor)[0]||actor:actor;
+    if(s.areaDamage?.fan)return fanTiles(map,origin,center,s.areaDamage.fan);
+    if(s.areaDamage?.footprint==="FRONT_3")return frontThreeTiles(map,origin,center);
     if(s.areaDamage?.footprint==="ADJACENT_8")return aoeTiles(map,center,Number(s.radius||0)*2).filter(t=>Math.max(Math.abs(t.x-center.x),Math.abs(t.y-center.y))<=Number(s.radius||0));
     return aoeTiles(map,center,s.radius||0);
   }

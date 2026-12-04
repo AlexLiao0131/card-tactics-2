@@ -1465,7 +1465,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       return finishActiveSkill(attacker);
     }
 
-    function executeMapSkill(attacker,center,skill){
+    function executeMapSkill(attacker,center,skill,{impactCells=null}={}){
       // Canonical action gate: stale UI button clicks may never cast after commit.
       if(!skill||!canCommitActiveAction(attacker))return false;
       const {map,environmentState}=state();
@@ -1664,7 +1664,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // are crossed. A committed strike spends exactly one weapon enchant.
       const enchantment=skill.shape==="LINE"?globalThis.EffectEngine?.consumeWeaponEnchantment?.(attacker,skill.weapon)||null:null;
       const enchantImpacts=[];
-      const affected=transit?transit.affected:TacticalEngine.areaImpactTiles(map,attacker,center,skill);
+      const affected=transit?transit.affected:(impactCells?impactCells.map(({x,y})=>TacticalEngine.tile(map,x,y)).filter(Boolean):TacticalEngine.areaImpactTiles(map,attacker,center,skill));
       if(skill.shape==="LINE"){
         const hitUnitIds=new Set();
         affected.forEach(tile=>{
@@ -1724,7 +1724,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           // Area magic cannot bypass the ally-facing Holy Wing Wall. Friendlies
           // can still shoot/counter outward through it using the same rule.
           if(globalThis.AngelWingBarrierEngine?.blocksIncoming?.(map,attacker,occupant,skill)||
-             skill.fanShot&&!TacticalEngine.hasLineOfSight(map,attacker,occupant,
+             (skill.fanShot||skill.areaDamage.fan)&&!TacticalEngine.hasLineOfSight(map,attacker,occupant,
                {...skill,target:"ENEMY",targetType:"SINGLE"},environmentState)){
             summary.blocked++;
             globalThis.UnitAnimationEngine?.emitOutcome?.(occupant,"BLOCK");
@@ -1769,7 +1769,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
             result.damage=arrowPhysical+arrowMagic;
             return{absorbed:Number(physical.absorbed||0)+Number(magic.absorbed||0)};
           })():EffectEngine.applyDamage(occupant,occupant.hallucination?hpBefore:result.damage,
-            {source:attacker,damageType:result.type==="MAGIC"?"MAGIC":"PHYSICAL"});
+            {source:attacker,damageType:result.type==="MAGIC"?"MAGIC":"PHYSICAL",targetCell:tile});
           const hpLoss=Math.max(0,hpBefore-occupant.hp);
           summary.hpLoss+=hpLoss;
           if(sanityMisfire&&occupant.team===attacker.team)friendlyHpLoss+=hpLoss;

@@ -142,6 +142,43 @@ function chooseAquaticStance({map,units,unit,environmentState=null}={}){
     {unitId:unit.id,from:before,to:desired}:null;
 }
 
+function syncBossFlight({map,units,unit}){
+  if(!unit?.boss)return null;
+  const s=unit.boss,phase=BossEncounter.phase(unit),v=globalThis.VerticalMobilityEngine,t=globalThis.TacticalEngine;
+  if(!v?.capabilities(unit)?.canFly)return null;
+  const origin=t.tile(map,unit.x,unit.y),current=v.describe(unit,origin).mode;
+  const wantsFlight=!!phase.flight&&!s.parts.some(part=>part.id===phase.flight.disabledBy&&part.hp<=0);
+  const desired=wantsFlight?"FLYING":"GROUND";
+  if(!origin||current===desired)return null;
+  // A landing must be legal for all occupied tiles, not just the anchor.
+  if(desired==="GROUND"){
+    const grounded={...unit,verticalMode:"GROUND",
+      verticalState:{...unit.verticalState,requestedMode:"GROUND",mode:"GROUND"}};
+    if(!t.canOccupyFootprint(map,units,grounded,unit.x,unit.y,{ignoreElevation:true}))return null;
+  }
+  const result=v.setMode(unit,origin,desired);
+  return result.ok&&result.state.mode!==current?result.state.mode:null;
+}
+function bossAreaAim(map,unit,center,skill,environmentState){
+  return !!center&&TacticalEngine.isAreaAimSkill(skill)&&TacticalEngine.canTarget(map,unit,
+    {x:center.x,y:center.y,id:null,alive:true},{...skill,target:"TILE"},environmentState);
+}
+function chooseBossArea({map,units,unit,runtime,environmentState}){
+  const p=BossEncounter.phase(unit),candidates=visibleThreats({map,units,unit,environmentState})
+    .sort((a,b)=>BossEncounter.threat(unit,b)-BossEncounter.threat(unit,a)||String(a.id).localeCompare(String(b.id)));
+  for(const target of candidates)for(const id of p.telegraphSkills){
+    const base=globalThis.SkillDatabase.get(id);
+    if(!TacticalEngine.isAreaAimSkill(base)||!runtime.canUseSkill(unit,base))continue;
+    const skill=runtime.skillForUnit(unit,base);
+    const center=TacticalEngine.targetContactCells(unit,target)
+      .map(cell=>TacticalEngine.tile(map,cell.x,cell.y)).find(cell=>bossAreaAim(map,unit,cell,skill,environmentState));
+    if(!center)continue;
+    const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
+    if(cells.length)return {skill,center,cells,target};
+  }
+  return null;
+}
+
 // A telegraph is an authoritative one-round warning for the actual occupied
 // cell. Normal range/visibility/cost checks run again when it resolves. No
 // target ID survives in the warning, and no skill or mana is spent on wind-up.
@@ -161,11 +198,21 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
     const target=tile&&TacticalEngine.occupantAt(units,warning.x,warning.y);
     const base=globalThis.SkillDatabase.get(warning.skillId);
     const skill=base&&runtime.canUseSkill(unit,base)?runtime.skillForUnit(unit,base):null;
+    if(warning.cells){
+      return skill&&bossAreaAim(map,unit,tile,skill,environmentState)?
+        {type:"AREA",skill,center:tile,warning}:{type:"MISSED",warning};
+    }
     if(target?.alive&&target.team!=="N"&&skill&&!BossEncounter.skillDisabled(unit,base.id)&&
        territoryContains(unit,target)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
        TacticalEngine.canTarget(map,unit,target,skill,environmentState))
       return {type:"ATTACK",skill,target};
     return {type:"MISSED",warning};
+  }
+  const area=chooseBossArea({map,units,unit,runtime,environmentState});
+  if(area){
+    s.warning={x:area.center.x,y:area.center.y,cells:area.cells,skillId:area.skill.id,resolveRound:round+1};
+    TacticalEngine.faceToward(unit,area.center);
+    return {type:"WARNING",warning:s.warning};
   }
   const action=chooseAttack({map,units,unit,runtime,random,environmentState});
   if(!action)return null;
@@ -193,5 +240,5 @@ function finishAction(unit,round,queue){
   if(unit.alive&&unit.boss&&!isUncontrolled(unit)&&!BossEncounter.exhausted(unit,round))queue.push(unit);
 }
 export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,
-  beginAction,planBossAction,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
+  beginAction,planBossAction,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;

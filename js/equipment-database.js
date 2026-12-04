@@ -1,4 +1,6 @@
 export const EQUIPMENT={
+  red_dragon_scales:{id:"red_dragon_scales",name:"玄紅龍鱗",kind:"ARMOR",type:"HEAVY",types:["HEAVY"],element:"FIRE",affixes:[]},
+  red_dragon_natural:{id:"red_dragon_natural",name:"紅龍天生武器",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
   ancient_bark:{id:"ancient_bark",name:"遠古樹皮",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},
   ancient_branch:{id:"ancient_branch",name:"巨木手臂",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
   demon_ember_staff:{"id":"demon_ember_staff","name":"餘燼法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"FIRE","affixes":[]},

@@ -188,7 +188,8 @@ export class ShellUI{
     this.pvp?.suspendForLocalBattle();
     document.body.dataset.battleMode='LOCAL';
     const versus=this.deckReturn==="versusScreen",itemLoadouts=ItemInventoryEngine.loadoutsForDeck(this.deck);
-    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:this.versusMapPreset().id,mapTheme:$("versusMapTheme")?.value||null,...($("versusMapTheme")?.value===VOLCANO.id&&$("bossTrial")?.checked?{bossTrial:true}:{}),seed:globalThis.MapGenerator.randomSeed()}: {})};
+    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:this.versusMapPreset().id,mapTheme:$("versusMapTheme")?.value||null,...($("versusMapTheme")?.value===VOLCANO.id&&$("bossTrial")?.value?
+      {bossTrial:$("bossTrial").value==="TREANT"?true:$("bossTrial").value}:{}),seed:globalThis.MapGenerator.randomSeed()}: {})};
     try{
       if(this.geminiWanted&&versus){
         // Gemini deck selection must finish BEFORE BattleSetupEngine builds Game State.

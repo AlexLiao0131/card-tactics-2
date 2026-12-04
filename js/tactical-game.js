@@ -657,6 +657,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       if(!actor){done();return;}
       if(!actor.alive){processNext();return;}
       dual.beginAction(actor);
+      const stance=dual.syncBossFlight({map,units,unit:actor});
+      if(stance)pushLog(`${actor.character.name} ${stance==="FLYING"?"振翼升空":"落回地面"}。`,"BATTLE",{units:[actor]});
       const bossPlan=()=>dual.planBossAction({map,units,unit:actor,round,runtime:UnitRuntimeEngine,random:Math.random,environmentState});
       const logBossPlan=plan=>{if(plan.type==="WARNING"||plan.type==="MISSED")pushLog(plan.type==="WARNING"?`${actor.character.name} 將在下回合攻擊標記格。`:`${actor.character.name} 的預警攻擊未命中標記格。`,"BATTLE",{units:[actor],cells:[plan.warning]});};
       const stone=dual.tryPickup?.({map,units,unit:actor,environmentState});
@@ -682,6 +684,11 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       if(!actor.boss)dual.finishAction(actor,round,actors);
       const finishBoss=()=>{if(actor.boss)dual.finishAction(actor,round,actors);};
       if(!actor.alive){processNext();return;}
+      if(plan?.type==="AREA"){
+        if(!actionController.executeMapSkill(actor,plan.center,plan.skill,{impactCells:plan.warning.cells}))
+          logBossPlan({type:"MISSED",warning:plan.warning});
+        finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;render();processNext();return;
+      }
       if(plan&&plan.type!=="ATTACK"){logBossPlan(plan);finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;render();processNext();return;}
       if(!attack){finishBoss();actor.moved=true;actor.acted=true;actor.waited=true;
         pushLog(actor.monsterId?`${actor.character.name} 在領地內待命，沒有合法攻擊目標。`:
