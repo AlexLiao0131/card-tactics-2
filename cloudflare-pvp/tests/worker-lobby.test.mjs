@@ -145,3 +145,51 @@ test('racing joins never overwrite the one available second seat',async()=>{
  const state=await(await post(env,`/v1/rooms/${host.code}/session`,{},host.token)).json();
  assert.equal(state.room.seats.filter(Boolean).length,2);
 });
+
+test('room chat only reaches its two authenticated seats without touching battle/storage',async()=>{
+ const {env,rooms}=service();
+ const host=await(await post(env,'/v1/rooms',{name:'Host'})).json();
+ const guest=await(await post(env,`/v1/rooms/${host.code}/join`,{name:'Guest'})).json();
+ const outsider=await(await post(env,'/v1/rooms',{name:'Other room'})).json();
+ const connect=async player=>{
+   const p=`/v1/rooms/${player.code}/ticket`;
+   const t=await(await post(env,p,{},player.token)).json();
+   assert.equal((await socket(env,player.code,t.ticket)).status,101);
+   return rooms.get(`ct2:${player.code}`).ctx.getWebSockets().at(-1);
+ };
+ const firstRoom=rooms.get(`ct2:${host.code}`), wsA=await connect(host), third=await connect(outsider);
+ const send=(ws,id,text,extra={})=>firstRoom.do.webSocketMessage(ws,
+   JSON.stringify({type:'ROOM_CHAT',id,text,...extra}));
+ assert.equal(wsA.sent[0].chatVersion,1);
+ await send(wsA,1,'還沒進房');
+ assert.deepEqual(wsA.sent.at(-1),{type:'ROOM_CHAT_ERROR',id:1,error:'CHAT_PEER_OFFLINE'});
+ const wsB=await connect({...guest,code:host.code});
+
+ // Simulate a hibernation wake before messages: only trusted app attachments remain.
+ firstRoom.do=new PvpRoom(firstRoom.ctx,{});
+ const saved=firstRoom.ctx.storage;
+ const before=structuredClone(saved.data), thirdCount=third.sent.length;
+ let reads=0,writes=0;
+ const get=saved.get.bind(saved), put=saved.put.bind(saved);
+ saved.get=async(...args)=>{reads++;return get(...args);};
+ saved.put=async(...args)=>{writes++;return put(...args);};
+ await send(wsA,2,'  <b>好棋</b>\n🙂  ',{seat:1,room:outsider.code});
+ const frame={type:'ROOM_CHAT',seat:0,text:'<b>好棋</b> 🙂'};
+ assert.deepEqual(wsA.sent.at(-1),{...frame,id:2});
+ assert.deepEqual(wsB.sent.at(-1),frame);
+ assert.equal(third.sent.length,thirdCount);
+ const opponentCount=wsB.sent.length;
+ await send(wsA,3,'洗版');
+ assert.equal(wsA.sent.at(-1).error,'CHAT_RATE_LIMIT');
+ await send(wsA,4,'x'.repeat(161));
+ assert.equal(wsA.sent.at(-1).error,'CHAT_TEXT_INVALID');
+ assert.equal(wsB.sent.length,opponentCount);
+ await send(wsB,1,'你也是');
+ assert.deepEqual(wsA.sent.at(-1),{type:'ROOM_CHAT',seat:1,text:'你也是'});
+ const expired=new Socket();
+ expired.serializeAttachment({seat:0,expiresAt:0});
+ await send(expired,5,'不該出現');
+ assert.equal(expired.sent.at(-1).error,'CHAT_SESSION_EXPIRED');
+ assert.deepEqual(saved.data,before);
+ assert.equal(reads,0);assert.equal(writes,0);
+});

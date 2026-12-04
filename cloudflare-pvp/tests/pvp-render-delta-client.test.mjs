@@ -44,6 +44,15 @@ test('real PvP WebSocket handler reconstructs updates for original 3D UI and req
   p.battleVisible=true;
   await p.connect();
   const socket=FakeSocket.created.at(-1);
+  const chat=[];
+  const pending={envelope:{commandId:'active-battle-command'}};
+  p.receiveChat=packet=>chat.push(packet);
+  p.lastCommand=pending;p.commandInFlight=true;
+  const rejection={type:'ROOM_CHAT_ERROR',id:1,error:'CHAT_RATE_LIMIT'};
+  socket.receive(rejection);
+  assert.deepEqual(chat,[rejection]);
+  assert.equal(p.lastCommand,pending);
+  assert.equal(p.commandInFlight,true);
   const v1=makeFrame(1),v2=makeFrame(2,81),v3=makeFrame(3,45);
   socket.receive(v1);
   socket.receive(createRenderUpdate(v1,v2));
