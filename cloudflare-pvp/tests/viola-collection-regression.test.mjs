@@ -15,7 +15,7 @@ test('Viola is discoverable under its own preparation category and retains its o
   assert.equal(PackDatabase.get(card.pack).name,'黑暗精靈');
   assert.ok(PackDatabase.list().some(group=>group.id===card.pack));
   assert.deepEqual(PackDatabase.cards(card.pack),[card]);
-  assert.deepEqual(PackDatabase.cards('DEMON_SUPPLEMENT').map(c=>c.id),['velsa_card']);
+  assert.deepEqual(PackDatabase.cards('DEMON_SUPPLEMENT').map(c=>c.id),['velsa_card','demon_imp_card','demon_warrior_card','demon_hellhound_card','demon_succubus_card']);
   assert.deepEqual(PackEngine.open('WARLOCK_FIXED').cards,['viola_card']);
   assert.equal(CardDatabase.canPersist(card),true);
 });
