@@ -752,6 +752,8 @@ export function tacticalDebugProjection(game,seat){
         positiveBuffs:engine.effect.positiveBuffChoices(unit),
         ...(unit.team===UNIT_TEAM[seat]?{
           bloodShadowOptions:canonicalBloodShadowTargets(game,unit,engine),
+          bloodMemorySkillIds:unit._bloodAwakened?engine.effect.bloodMemorySkills(unit).map(skill=>skill.id):[],
+          currentForm:engine.unitRuntime.currentForm(unit),
           areaFieldSkills:canonicalAreaFieldSkillOptions(unit,engine)
             .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
             .map(skill=>({id:skill.id,name:skill.name})),
