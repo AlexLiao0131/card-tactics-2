@@ -926,7 +926,12 @@ export class PvpTacticalUI {
           return true;
         }
         return false;
-      }else if(type==='CAST_MAP_SKILL'||type==='ATTACK_ENCHANTED_TERRAIN')
+      }else if(type==='CAST_MAP_SKILL'){
+        // Ordinary tile skills (e.g. a one-cell transit landing) must obey
+        // the exact same Worker-certified mask as the dragged area picker.
+        if(!mapAim?.actionableTiles?.some(t=>t.x===x&&t.y===y))return false;
+        action={type,unitId:choice.unitId,skillId:choice.skillId,x,y};
+      }else if(type==='ATTACK_ENCHANTED_TERRAIN')
         action={type,unitId:choice.unitId,skillId:choice.skillId,x,y};
       else if(type==='CAST_CHARGE'&&unit&&unit.id!==choice.unitId&&(
         choice.chargeTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.seat]:

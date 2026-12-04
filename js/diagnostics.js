@@ -4,7 +4,8 @@
 // Existing developer diagnostics owns both the live timeline and the last-session
 // recovery record. This is observational only: it never mutates Battle/Grid State.
 const MAX=320,SAVED_MAX=200,ROUND_MAX=36,ANNOTATION_MAX=3,STORE_KEY="ct:diagnostics:session:v1",INCIDENT_KEY="ct:diagnostics:incident:v1",PREF_KEY="ct:diagnostics";
-const events=[];
+const events=[],pvpCommandRejections=[];
+const PVP_REJECTION_MAX=32;
 const perfCounters=Object.create(null);
 const now=()=>new Date().toISOString();
 const started=performance.now();
@@ -139,7 +140,7 @@ function store(force=false){
   const ms=Date.now();if(!force&&ms-lastStoredAt<6500)return;
   lastStoredAt=ms;
   const record={schema:2,sessionId,startedAt:new Date(Date.now()-(performance.now()-started)).toISOString(),
-    updatedAt:now(),lifecycle,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),
+    updatedAt:now(),lifecycle,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),pvpCommandRejections,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,gpu:gpuSnapshot()};
   return writeStorage(STORE_KEY,JSON.stringify(record));
 }
@@ -299,9 +300,14 @@ function gpuSnapshot(){return gpuProbe?.snapshot()||{
 function push(type,data={}){
   if(!enabled&&type!=="ERROR"&&type!=="REJECTION")return;
   // Every entry stays compact so keeping the prior session is safe on iPhone.
-  events.push({at:now(),type,data});
+  const entry={at:now(),type,data};
+  if(type==="PVP_COMMAND_REJECTED"){
+    pvpCommandRejections.push(entry);
+    if(pvpCommandRejections.length>PVP_REJECTION_MAX)pvpCommandRejections.shift();
+  }
+  events.push(entry);
   if(events.length>MAX)events.splice(0,events.length-MAX);
-  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE")store(true);
+  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE"||type==="PVP_COMMAND_REJECTED")store(true);
   else store();
 }
 // Annotations are first-class diagnostic evidence, not rolling game events.
@@ -599,6 +605,7 @@ function report(){
     presentation:audit(),storageWarning:storageWarning||null,
     previousSession:previousSession?{status:previousStatus,...previousSession}:null,
     recoveredIncident,
+    pvpCommandRejections,
     recentEvents:events.slice(-MAX)};
   return "CARD TACTICS 2.0 DIAGNOSTICS\n"+JSON.stringify(data,null,2);
 }
@@ -607,7 +614,7 @@ async function copy(){
   try{await navigator.clipboard.writeText(value);return true;}
   catch(_){const ta=document.createElement("textarea");ta.value=value;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();return ok;}
 }
-function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.length=0;battleHistory.length=0;battlePresentationHistory.length=0;lastOnlineBattleLog=[];events.length=0;roundHistory.length=0;tileAnnotations.length=0;hydrologyBalanceHistory.length=0;
+function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.length=0;battleHistory.length=0;battlePresentationHistory.length=0;lastOnlineBattleLog=[];events.length=0;pvpCommandRejections.length=0;roundHistory.length=0;tileAnnotations.length=0;hydrologyBalanceHistory.length=0;
   for(const key of Object.keys(perfCounters))delete perfCounters[key];
   for(const key of Object.keys(perfPeaks))delete perfPeaks[key];
   for(const key of Object.keys(spikeNotifiedAt))delete spikeNotifiedAt[key];
