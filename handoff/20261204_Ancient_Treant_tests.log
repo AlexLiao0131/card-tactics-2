@@ -1,0 +1,1050 @@
+TAP version 13
+# Subtest: encounter is a real noncollectible 2x2 summit or forest creature
+ok 1 - encounter is a real noncollectible 2x2 summit or forest creature
+  ---
+  duration_ms: 10.851989
+  type: 'test'
+  ...
+# Subtest: fire/lightning weakness and dry vs wet ignition use common damage/status system
+ok 2 - fire/lightning weakness and dry vs wet ignition use common damage/status system
+  ---
+  duration_ms: 6.973273
+  type: 'test'
+  ...
+# Subtest: neutral picks up actual stone, spends it on real engagement, cannot throw another
+ok 3 - neutral picks up actual stone, spends it on real engagement, cannot throw another
+  ---
+  duration_ms: 14.945818
+  type: 'test'
+  ...
+# Subtest: kill reward heals only winning team once, grants 0-cost real global combat buff
+ok 4 - kill reward heals only winning team once, grants 0-cost real global combat buff
+  ---
+  duration_ms: 1.912412
+  type: 'test'
+  ...
+# Subtest: Worker accepts and spends actual encounter reward card
+ok 5 - Worker accepts and spends actual encounter reward card
+  ---
+  duration_ms: 1366.466089
+  type: 'test'
+  ...
+# Subtest: Druid natural dominion preserves state, grants only card once, survives shapeshift/death
+ok 6 - Druid natural dominion preserves state, grants only card once, survives shapeshift/death
+  ---
+  duration_ms: 3.649569
+  type: 'test'
+  ...
+# Subtest: Worker actual Druid deployment recruits treant to seat 0, controlled pickup uses official command
+ok 7 - Worker actual Druid deployment recruits treant to seat 0, controlled pickup uses official command
+  ---
+  duration_ms: 1036.543704
+  type: 'test'
+  ...
+# Subtest: Worker actual Druid deployment recruits treant to seat 1, controlled pickup uses official command
+ok 8 - Worker actual Druid deployment recruits treant to seat 1, controlled pickup uses official command
+  ---
+  duration_ms: 643.943639
+  type: 'test'
+  ...
+# Subtest: offline player deployment triggers the same natural dominion
+ok 9 - offline player deployment triggers the same natural dominion
+  ---
+  duration_ms: 1.555321
+  type: 'test'
+  ...
+# Subtest: ordinary enemy card phase deploys druid and recruits with its own hand
+ok 10 - ordinary enemy card phase deploys druid and recruits with its own hand
+  ---
+  duration_ms: 17.615766
+  type: 'test'
+  ...
+# Subtest: regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+ok 11 - regular Moonfire primary hit: 16 MP pays once and exactly 12 astral is credited
+  ---
+  duration_ms: 8.131475
+  type: 'test'
+  ...
+# Subtest: Moonfire used as counterattack ALSO gains astral after paying MP
+ok 12 - Moonfire used as counterattack ALSO gains astral after paying MP
+  ---
+  duration_ms: 5.35693
+  type: 'test'
+  ...
+# Subtest: multi-contact Moonfire credited only once for its single committed cast
+ok 13 - multi-contact Moonfire credited only once for its single committed cast
+  ---
+  duration_ms: 3.516147
+  type: 'test'
+  ...
+# Subtest: miss spends Moonfire MP but grants zero astral
+ok 14 - miss spends Moonfire MP but grants zero astral
+  ---
+  duration_ms: 1.207646
+  type: 'test'
+  ...
+# Subtest: Moonfire against enemy Core gains astral using actual core HP loss
+ok 15 - Moonfire against enemy Core gains astral using actual core HP loss
+  ---
+  duration_ms: 1.60671
+  type: 'test'
+  ...
+# Subtest: two separate Moonfire casts in one engagement each earn their own single credit
+ok 16 - two separate Moonfire casts in one engagement each earn their own single credit
+  ---
+  duration_ms: 1.676394
+  type: 'test'
+  ...
+# Subtest: zero actual Core HP loss never yields free astral charge
+ok 17 - zero actual Core HP loss never yields free astral charge
+  ---
+  duration_ms: 2.244724
+  type: 'test'
+  ...
+# Subtest: 樹皮術為被動、DEF+20%，不增加MDEF或減傷率
+ok 18 - 樹皮術為被動、DEF+20%，不增加MDEF或減傷率
+  ---
+  duration_ms: 1.023357
+  type: 'test'
+  ...
+# Subtest: 四形態全都持有被動，並且沒有重複註冊
+ok 19 - 四形態全都持有被動，並且沒有重複註冊
+  ---
+  duration_ms: 0.249157
+  type: 'test'
+  ...
+# Subtest: 每次建立角色，DEF乘算僅一次；後續Buff同步保留初始DEF
+ok 20 - 每次建立角色，DEF乘算僅一次；後續Buff同步保留初始DEF
+  ---
+  duration_ms: 4.463098
+  type: 'test'
+  ...
+# Subtest: Official card spell remains radius 1 tornado and radius 2 starfall
+ok 21 - Official card spell remains radius 1 tornado and radius 2 starfall
+  ---
+  duration_ms: 1.56138
+  type: 'test'
+  ...
+# Subtest: Druid tornado creates same five connected cells and identical parameters as card
+ok 22 - Druid tornado creates same five connected cells and identical parameters as card
+  ---
+  duration_ms: 1.021875
+  type: 'test'
+  ...
+# Subtest: Tornado instantly damages and throws all five occupied cells through canonical displacement
+ok 23 - Tornado instantly damages and throws all five occupied cells through canonical displacement
+  ---
+  duration_ms: 0.448619
+  type: 'test'
+  ...
+# Subtest: Tornado retains card fire-tornado contact damage instead of substituting generic wind damage
+ok 24 - Tornado retains card fire-tornado contact damage instead of substituting generic wind damage
+  ---
+  duration_ms: 0.252812
+  type: 'test'
+  ...
+# Subtest: Card and druid share exactly one AREA_PUSH reducer and the original EnvironmentRenderer geometry
+ok 25 - Card and druid share exactly one AREA_PUSH reducer and the original EnvironmentRenderer geometry
+  ---
+  duration_ms: 2.285656
+  type: 'test'
+  ...
+# Subtest: Existing environmental round clock is untouched: no extra tornado advancement
+ok 26 - Existing environmental round clock is untouched: no extra tornado advancement
+  ---
+  duration_ms: 0.819499
+  type: 'test'
+  ...
+# Subtest: Druid starfall uses five inner cells versus original card thirteen
+ok 27 - Druid starfall uses five inner cells versus original card thirteen
+  ---
+  duration_ms: 0.108153
+  type: 'test'
+  ...
+# Subtest: Druid starfall gets identical card HEAVY_FIRE, EXPLOSION and IMPACT on reduced inner footprint
+ok 28 - Druid starfall gets identical card HEAVY_FIRE, EXPLOSION and IMPACT on reduced inner footprint
+  ---
+  duration_ms: 0.32363
+  type: 'test'
+  ...
+# Subtest: Druid starfall preserves card outer wave damage, horizontal throw and vertical lift on eight outer cells
+ok 29 - Druid starfall preserves card outer wave damage, horizontal throw and vertical lift on eight outer cells
+  ---
+  duration_ms: 0.545946
+  type: 'test'
+  ...
+# Subtest: Druid starfall core does not double-apply card flat damage
+ok 30 - Druid starfall core does not double-apply card flat damage
+  ---
+  duration_ms: 1.920533
+  type: 'test'
+  ...
+# Subtest: Lunar meteor geometry inherits card timing and visibly spans inner radius plus outer wave
+ok 31 - Lunar meteor geometry inherits card timing and visibly spans inner radius plus outer wave
+  ---
+  duration_ms: 0.532686
+  type: 'test'
+  ...
+# Subtest: Incomplete area-push world is rejected rather than producing harmless decorative tornado
+ok 32 - Incomplete area-push world is rejected rather than producing harmless decorative tornado
+  ---
+  duration_ms: 0.472855
+  type: 'test'
+  ...
+# Subtest: 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+ok 33 - 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+  ---
+  duration_ms: 3.13462
+  type: 'test'
+  ...
+# Subtest: 四形態直接切換技能、行動與 HP 不重置
+ok 34 - 四形態直接切換技能、行動與 HP 不重置
+  ---
+  duration_ms: 8.681827
+  type: 'test'
+  ...
+# Subtest: 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+ok 35 - 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+  ---
+  duration_ms: 1.576824
+  type: 'test'
+  ...
+# Subtest: 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+ok 36 - 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+  ---
+  duration_ms: 0.222366
+  type: 'test'
+  ...
+# Subtest: Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+ok 37 - Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+  ---
+  duration_ms: 0.225561
+  type: 'test'
+  ...
+# Subtest: 豹形態可用揮擊；人、海豹、烏鴉不可用；整備登錄一致
+ok 38 - 豹形態可用揮擊；人、海豹、烏鴉不可用；整備登錄一致
+  ---
+  duration_ms: 0.990648
+  type: 'test'
+  ...
+# Subtest: 揮擊按原有爪擊威力、撕碎 MP、撕咬流血結算
+ok 39 - 揮擊按原有爪擊威力、撕碎 MP、撕咬流血結算
+  ---
+  duration_ms: 0.90545
+  type: 'test'
+  ...
+# Subtest: 八方向範圍固定為自身周圍八格，不包含兩格外
+ok 40 - 八方向範圍固定為自身周圍八格，不包含兩格外
+  ---
+  duration_ms: 0.49614
+  type: 'test'
+  ...
+# Subtest: PVP 正式地格施法驗證接受揮擊並拒絕非法版本
+ok 41 - PVP 正式地格施法驗證接受揮擊並拒絕非法版本
+  ---
+  duration_ms: 5.30414
+  type: 'test'
+  ...
+# Subtest: 共享爪擊 Babylon VFX 已登錄，不新增獨立 VFX 引擎
+ok 42 - 共享爪擊 Babylon VFX 已登錄，不新增獨立 VFX 引擎
+  ---
+  duration_ms: 0.197318
+  type: 'test'
+  ...
+# Subtest: 正式範圍傷害在有效扣血後才施加流血，且不波及隊友或自身
+ok 43 - 正式範圍傷害在有效扣血後才施加流血，且不波及隊友或自身
+  ---
+  duration_ms: 1.232243
+  type: 'test'
+  ...
+# Subtest: PVP 地圖技能能力檢查不引用未定義的揮擊區域變數，避免中斷整個戰棋選單
+ok 44 - PVP 地圖技能能力檢查不引用未定義的揮擊區域變數，避免中斷整個戰棋選單
+  ---
+  duration_ms: 1.164171
+  type: 'test'
+  ...
+# Subtest: eight seeded world phases and compatibility channel
+ok 45 - eight seeded world phases and compatibility channel
+  ---
+  duration_ms: 3.760046
+  type: 'test'
+  ...
+# Subtest: real lunar illumination applies only at night and falls under cloud cover
+ok 46 - real lunar illumination applies only at night and falls under cloud cover
+  ---
+  duration_ms: 0.287135
+  type: 'test'
+  ...
+# Subtest: only approved skills generate astral power, moonlight accelerates and starfall pays once
+ok 47 - only approved skills generate astral power, moonlight accelerates and starfall pays once
+  ---
+  duration_ms: 1.858911
+  type: 'test'
+  ...
+# Subtest: all approved generators and removal of obsolete wrath skill
+ok 48 - all approved generators and removal of obsolete wrath skill
+  ---
+  duration_ms: 0.141244
+  type: 'test'
+  ...
+# Subtest: room-injected environment drives astral gain without browser state or cross-room leakage
+ok 49 - room-injected environment drives astral gain without browser state or cross-room leakage
+  ---
+  duration_ms: 0.403751
+  type: 'test'
+  ...
+# Subtest: same 20-card rule as existing js/deck-engine.js; no shadow copy
+ok 50 - same 20-card rule as existing js/deck-engine.js; no shadow copy
+  ---
+  duration_ms: 2.563235
+  type: 'test'
+  ...
+# Subtest: every officially collectible card passes the same browser and Worker deck intake
+ok 51 - every officially collectible card passes the same browser and Worker deck intake
+  ---
+  duration_ms: 3.582777
+  type: 'test'
+  ...
+# Subtest: lobby room projection never exposes private cards
+ok 52 - lobby room projection never exposes private cards
+  ---
+  duration_ms: 0.805107
+  type: 'test'
+  ...
+# Subtest: two authenticated seats submit independent private decks and reconnect
+ok 53 - two authenticated seats submit independent private decks and reconnect
+  ---
+  duration_ms: 63.092016
+  type: 'test'
+  ...
+# Subtest: changing submitted deck clears prior ready state, but duplicate submit does not
+ok 54 - changing submitted deck clears prior ready state, but duplicate submit does not
+  ---
+  duration_ms: 12.737279
+  type: 'test'
+  ...
+# Subtest: cross-origin decks are denied; gameplay actions remain disabled
+ok 55 - cross-origin decks are denied; gameplay actions remain disabled
+  ---
+  duration_ms: 2.709426
+  type: 'test'
+  ...
+# Subtest: four collectible units, valid twenty-card faction deck, no summon-card leakage
+ok 56 - four collectible units, valid twenty-card faction deck, no summon-card leakage
+  ---
+  duration_ms: 14.418601
+  type: 'test'
+  ...
+# Subtest: warrior damage bonus is conditional, not a persistent stat change; real Viola curse and dispel
+ok 57 - warrior damage bonus is conditional, not a persistent stat change; real Viola curse and dispel
+  ---
+  duration_ms: 53.406482
+  type: 'test'
+  ...
+# Subtest: hellhound threshold uses current HP and current maximum; common bite causes actual bleeding
+ok 58 - hellhound threshold uses current HP and current maximum; common bite causes actual bleeding
+  ---
+  duration_ms: 48.08179
+  type: 'test'
+  ...
+# Subtest: new effect and damage spells are supported by native Worker contracts and reuse VFX routes
+ok 59 - new effect and damage spells are supported by native Worker contracts and reuse VFX routes
+  ---
+  duration_ms: 0.687459
+  type: 'test'
+  ...
+# Subtest: PVP imp curse commits standard debuff and costs mana/action; no repeat action
+ok 60 - PVP imp curse commits standard debuff and costs mana/action; no repeat action
+  ---
+  duration_ms: 1515.955839
+  type: 'test'
+  ...
+# Subtest: PVP succubus charm commits the standard pursuit rule, not a team switch
+ok 61 - PVP succubus charm commits the standard pursuit rule, not a team switch
+  ---
+  duration_ms: 838.064188
+  type: 'test'
+  ...
+# Subtest: PVP succubus weakening curse reduces real attack damage
+ok 62 - PVP succubus weakening curse reduces real attack damage
+  ---
+  duration_ms: 679.951058
+  type: 'test'
+  ...
+# Subtest: PVP warrior and dog run canonical attack/reaction, conditional damage and bleed
+ok 63 - PVP warrior and dog run canonical attack/reaction, conditional damage and bleed
+  ---
+  duration_ms: 1247.872223
+  type: 'test'
+  ...
+# Subtest: PVP fire bolt burns using ordinary water-extinguishable status, not hero hellfire
+ok 64 - PVP fire bolt burns using ordinary water-extinguishable status, not hero hellfire
+  ---
+  duration_ms: 633.899471
+  type: 'test'
+  ...
+# Subtest: PVP can deploy a collectible demon from real hand and pay crystal cost
+ok 65 - PVP can deploy a collectible demon from real hand and pay crystal cost
+  ---
+  duration_ms: 628.837908
+  type: 'test'
+  ...
+# Subtest: ordinary AI reorders a useful curse caster before an already-in-range warrior and selects the curse
+ok 66 - ordinary AI reorders a useful curse caster before an already-in-range warrior and selects the curse
+  ---
+  duration_ms: 12.459969
+  type: 'test'
+  ...
+# Subtest: actual shared quadruped renderer builds canine geometry and articulates the bite jaw
+ok 67 - actual shared quadruped renderer builds canine geometry and articulates the bite jaw
+  ---
+  duration_ms: 46.268729
+  type: 'test'
+  ...
+# Subtest: ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+ok 68 - ready lateral spear aligns on attack; two directly adjacent rear soldiers join with their own skills
+  ---
+  duration_ms: 8.930673
+  type: 'test'
+  ...
+# Subtest: rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+ok 69 - rear support needs direct behind adjacency, same elevation, legal range, readiness and real mana
+  ---
+  duration_ms: 2.952454
+  type: 'test'
+  ...
+# Subtest: single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+ok 70 - single front spear can activate a bow immediately behind, without phantom attack/defense bonus
+  ---
+  duration_ms: 0.696082
+  type: 'test'
+  ...
+# Subtest: mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+ok 71 - mixed strike commits costs once and uses native spear, arrow and magic damage and animation events
+  ---
+  duration_ms: 14.864525
+  type: 'test'
+  ...
+# Subtest: lethal front hit still commits and animates all participants without duplicate damage
+ok 72 - lethal front hit still commits and animates all participants without duplicate damage
+  ---
+  duration_ms: 2.079644
+  type: 'test'
+  ...
+# Subtest: a spent helper or already explicitly committed support cannot be recruited twice
+ok 73 - a spent helper or already explicitly committed support cannot be recruited twice
+  ---
+  duration_ms: 5.781582
+  type: 'test'
+  ...
+# Subtest: a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+ok 74 - a frontal counter can activate mixed rank, but a ranged incoming attack or rear contact cannot
+  ---
+  duration_ms: 0.583943
+  type: 'test'
+  ...
+# Subtest: playback waits on dynamically committed formation helpers rather than just the original engagement pair
+ok 75 - playback waits on dynamically committed formation helpers rather than just the original engagement pair
+  ---
+  duration_ms: 0.442699
+  type: 'test'
+  ...
+# Subtest: PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+ok 76 - PVP real declare/react applies independently typed rear contacts, consumes MP and all actions
+  ---
+  duration_ms: 1317.59564
+  type: 'test'
+  ...
+# Subtest: actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+ok 77 - actual AI prioritizes a spear ahead of rear soldiers and moves into a mixed formation
+  ---
+  duration_ms: 19.17237
+  type: 'test'
+  ...
+# Subtest: humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+not ok 78 - humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+  ---
+  duration_ms: 1.650235
+  type: 'test'
+  location: '/mnt/data/tree_work/cloudflare-pvp/tests/nereia-approved-skills.test.mjs:16:1'
+  failureType: 'testCodeFailure'
+  error: "ENOENT: no such file or directory, open '/mnt/data/tree_work/css/unit-hud.css'"
+  code: 'ENOENT'
+  stack: |-
+    readFileSync (node:fs:442:20)
+    TestContext.<anonymous> (file:///mnt/data/tree_work/cloudflare-pvp/tests/nereia-approved-skills.test.mjs:17:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: queen: exact agreed new skills + 100 blue resource shape
+ok 79 - queen: exact agreed new skills + 100 blue resource shape
+  ---
+  duration_ms: 688.609755
+  type: 'test'
+  ...
+# Subtest: real magic HP loss only spends 10% humidity with 15 maximum
+ok 80 - real magic HP loss only spends 10% humidity with 15 maximum
+  ---
+  duration_ms: 466.938863
+  type: 'test'
+  ...
+# Subtest: rain + deep water recovery accumulates once when invoked, capped at 100
+ok 81 - rain + deep water recovery accumulates once when invoked, capped at 100
+  ---
+  duration_ms: 509.801563
+  type: 'test'
+  ...
+# Subtest: diving hides against surface enemy lock and permits underwater observer
+ok 82 - diving hides against surface enemy lock and permits underwater observer
+  ---
+  duration_ms: 408.257575
+  type: 'test'
+  ...
+# Subtest: submerge is not instant drowning HP damage; water tick applies drowning
+ok 83 - submerge is not instant drowning HP damage; water tick applies drowning
+  ---
+  duration_ms: 405.044066
+  type: 'test'
+  ...
+# Subtest: tsunami front follows actual map & filters non-passable/high terrain
+ok 84 - tsunami front follows actual map & filters non-passable/high terrain
+  ---
+  duration_ms: 0.706888
+  type: 'test'
+  ...
+# Subtest: only enemy is eligible for queen-authored vortex metadata
+ok 85 - only enemy is eligible for queen-authored vortex metadata
+  ---
+  duration_ms: 308.366758
+  type: 'test'
+  ...
+# Subtest: PVP official map command casts queen vortex only on enemies
+ok 86 - PVP official map command casts queen vortex only on enemies
+  ---
+  duration_ms: 392.370644
+  type: 'test'
+  ...
+# Subtest: PVP official directional tsunami creates ally shield and real hydrology change
+ok 87 - PVP official directional tsunami creates ally shield and real hydrology change
+  ---
+  duration_ms: 292.294986
+  type: 'test'
+  ...
+# Subtest: PVP official effect command makes adjacent drowning only after submerge
+ok 88 - PVP official effect command makes adjacent drowning only after submerge
+  ---
+  duration_ms: 392.69896
+  type: 'test'
+  ...
+# Subtest: vortex trapped unit has no active reachable tiles until released
+ok 89 - vortex trapped unit has no active reachable tiles until released
+  ---
+  duration_ms: 451.200657
+  type: 'test'
+  ...
+# Subtest: shoreline drag pulls adjacent land enemy into actual deep water before submerging
+ok 90 - shoreline drag pulls adjacent land enemy into actual deep water before submerging
+  ---
+  duration_ms: 379.549999
+  type: 'test'
+  ...
+# Subtest: headless canonical battle START uses original official CardPhaseEngine
+ok 91 - headless canonical battle START uses original official CardPhaseEngine
+  ---
+  duration_ms: 1008.06923
+  type: 'test'
+  ...
+# Subtest: player-only authoritative deploy persists unit and card/crystals using original engines
+ok 92 - player-only authoritative deploy persists unit and card/crystals using original engines
+  ---
+  duration_ms: 740.107641
+  type: 'test'
+  ...
+# Subtest: deployment in opponent base and forged tactical commands fail
+ok 93 - deployment in opponent base and forged tactical commands fail
+  ---
+  duration_ms: 607.022803
+  type: 'test'
+  ...
+# Subtest: newly deployed units may not move in same turn, and illegal paths do not change unit location
+ok 94 - newly deployed units may not move in same turn, and illegal paths do not change unit location
+  ---
+  duration_ms: 708.998644
+  type: 'test'
+  ...
+# Subtest: original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+ok 95 - original TacticalEngine legal movement is processed through actual BattleEnvironmentController
+  ---
+  duration_ms: 701.729491
+  type: 'test'
+  ...
+# Subtest: seat-filtered headless projection never exposes opponent hand contents
+ok 96 - seat-filtered headless projection never exposes opponent hand contents
+  ---
+  duration_ms: 583.552836
+  type: 'test'
+  ...
+# Subtest: player tactical end starts opponent original card draw/crystal phase and switches command seat
+ok 97 - player tactical end starts opponent original card draw/crystal phase and switches command seat
+  ---
+  duration_ms: 601.264988
+  type: 'test'
+  ...
+# Subtest: opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+ok 98 - opponent deployment, reset timing, and new-unit move prohibition follow official unit rules
+  ---
+  duration_ms: 682.518915
+  type: 'test'
+  ...
+# Subtest: official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+ok 99 - official Core capture engine transfers neutral point and damages enemy Core with stage-defined damage
+  ---
+  duration_ms: 788.212552
+  type: 'test'
+  ...
+# Subtest: official ObjectiveEngine announces victory only when captured Core HP reaches zero
+ok 100 - official ObjectiveEngine announces victory only when captured Core HP reaches zero
+  ---
+  duration_ms: 665.317632
+  type: 'test'
+  ...
+# Subtest: two-player full-round transition restores previous soldiers and persists original weather/hydrology
+ok 101 - two-player full-round transition restores previous soldiers and persists original weather/hydrology
+  ---
+  duration_ms: 653.535593
+  type: 'test'
+  ...
+# Subtest: official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+not ok 102 - official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+  ---
+  duration_ms: 615.139587
+  type: 'test'
+  location: '/mnt/data/tree_work/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:158:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(game.events.some(e=>e.type==='BATTLE'&&e.text.includes('CORE HP')))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/tree_work/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:180:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+ok 103 - native item menu uses original ItemRuntimeEngine and only owns private seat inventory
+  ---
+  duration_ms: 618.300601
+  type: 'test'
+  ...
+# Subtest: item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+ok 104 - item authority rejects forged IDs, out-of-turn and unaudited owned local stash
+  ---
+  duration_ms: 619.016854
+  type: 'test'
+  ...
+# Subtest: native capture command appears only when the official DeploymentEngine certifies the point
+ok 105 - native capture command appears only when the official DeploymentEngine certifies the point
+  ---
+  duration_ms: 592.021386
+  type: 'test'
+  ...
+# Subtest: native-facing turns are settled by official TacticalEngine with seat and input validation
+ok 106 - native-facing turns are settled by official TacticalEngine with seat and input validation
+  ---
+  duration_ms: 522.201906
+  type: 'test'
+  ...
+# Subtest: flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+not ok 107 - flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+  ---
+  duration_ms: 587.316472
+  type: 'test'
+  location: '/mnt/data/tree_work/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///mnt/data/tree_work/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:262:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the server projects canonical skill names, resource labels and certified Core eligibility
+ok 108 - the server projects canonical skill names, resource labels and certified Core eligibility
+  ---
+  duration_ms: 510.65004
+  type: 'test'
+  ...
+# Subtest: official move reachability is projected privately, and the original move can be cancelled once
+ok 109 - official move reachability is projected privately, and the original move can be cancelled once
+  ---
+  duration_ms: 550.931918
+  type: 'test'
+  ...
+# Subtest: facing changes do not discard the server-authoritative pending move cancellation
+ok 110 - facing changes do not discard the server-authoritative pending move cancellation
+  ---
+  duration_ms: 547.471039
+  type: 'test'
+  ...
+# Subtest: tactical seat view projects only actually legal deployment locations and clears after phase
+ok 111 - tactical seat view projects only actually legal deployment locations and clears after phase
+  ---
+  duration_ms: 559.475862
+  type: 'test'
+  ...
+# Subtest: obsolete flight/dive skill entries are removed from canonical data
+ok 112 - obsolete flight/dive skill entries are removed from canonical data
+  ---
+  duration_ms: 1.036187
+  type: 'test'
+  ...
+# Subtest: actual cat stealth commits original EffectEngine effect, consumes action and stays room-serializable
+ok 113 - actual cat stealth commits original EffectEngine effect, consumes action and stays room-serializable
+  ---
+  duration_ms: 1007.863819
+  type: 'test'
+  ...
+# Subtest: angel retains native height control but no wing-control skill
+ok 114 - angel retains native height control but no wing-control skill
+  ---
+  duration_ms: 923.118081
+  type: 'test'
+  ...
+# Subtest: dry ground rejects native diving and any client-forged depth
+ok 115 - dry ground rejects native diving and any client-forged depth
+  ---
+  duration_ms: 791.582552
+  type: 'test'
+  ...
+# Subtest: opponent cannot use another seat self utility, or cast unearned skills
+ok 116 - opponent cannot use another seat self utility, or cast unearned skills
+  ---
+  duration_ms: 737.380467
+  type: 'test'
+  ...
+# Subtest: deep-water native dive and surface use original vertical engine without spending action
+ok 117 - deep-water native dive and surface use original vertical engine without spending action
+  ---
+  duration_ms: 619.467556
+  type: 'test'
+  ...
+# Subtest: four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+ok 118 - four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack
+  ---
+  duration_ms: 4.412031
+  type: 'test'
+  ...
+# Subtest: all four units can occupy dry and water, swim safely and pay ordinary water cost
+ok 119 - all four units can occupy dry and water, swim safely and pay ordinary water cost
+  ---
+  duration_ms: 23.995852
+  type: 'test'
+  ...
+# Subtest: fishman can dive and surface and has two legal trident attacks
+ok 120 - fishman can dive and surface and has two legal trident attacks
+  ---
+  duration_ms: 1.933073
+  type: 'test'
+  ...
+# Subtest: crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+ok 121 - crab armor uses real physical damage reduction and standard heavy displacement; guards allies
+  ---
+  duration_ms: 1.940564
+  type: 'test'
+  ...
+# Subtest: new skills use native server capability contract and reusable VFX recipes
+ok 122 - new skills use native server capability contract and reusable VFX recipes
+  ---
+  duration_ms: 0.701691
+  type: 'test'
+  ...
+# Subtest: PVP sea tide mage creates real water and damage and consumes action/MP
+ok 123 - PVP sea tide mage creates real water and damage and consumes action/MP
+  ---
+  duration_ms: 1188.244264
+  type: 'test'
+  ...
+# Subtest: PVP siren song commits immediate real friendly and enemy effects, MP and turn
+ok 124 - PVP siren song commits immediate real friendly and enemy effects, MP and turn
+  ---
+  duration_ms: 774.135322
+  type: 'test'
+  ...
+# Subtest: PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+ok 125 - PVP siren pursuit spell uses standard status pipeline and cannot be cast twice
+  ---
+  duration_ms: 601.947695
+  type: 'test'
+  ...
+# Subtest: PVP tide whirlpool is a real canonical water effect
+ok 126 - PVP tide whirlpool is a real canonical water effect
+  ---
+  duration_ms: 585.050336
+  type: 'test'
+  ...
+# Subtest: PVP new spearman deploys from real hand and spends three crystals
+ok 127 - PVP new spearman deploys from real hand and spends three crystals
+  ---
+  duration_ms: 532.61436
+  type: 'test'
+  ...
+# Subtest: amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+ok 128 - amphibious shoreline correction preserves real cliffs and ordinary land-unit restrictions
+  ---
+  duration_ms: 0.618836
+  type: 'test'
+  ...
+# PASS 53 character entries including sea, demon and treant units + 37 independent baselines exactly preserved
+# PASS no manually authored HP/ATK/MATK/DEF/MDEF source values remain
+# PASS six-attribute source is deterministic, pure, monotonic, finite for every role
+# PASS new character needs only archetype + sixdims + MOVE, no base-combat authoring
+# PASS unknown archetype fails fast instead of silently guessed role
+# PASS MP, AGI HIT/EVA ratings, LUK CRIT and action speed retain official formulas
+# PASS sixdim Buff is real combat delta, does not scale existing custom role bonus twice
+# PASS flat combat Buff once, derived + flat additive order retained
+# PASS VIT loss clamps current HP; expiration does not heal
+# PASS original Druid permanent Barkskin DEF +20% survives attribute refresh
+# PASS Seraphina 5V awakening changes combat with canonical slope and restores baseline exactly
+# PASS Druid all 4 forms keep exact movement + status adjustment without stacking
+# PASS Magda rage character remains mana disabled with unchanged base stats
+# PASS battle resolution expected damage/hit equality for baseline source values across all pairings
+# PASS PvP factory/singleplayer return exact same resulting derived combat
+# PASSED 15 cases; 37 baseline rows; 1369 pairwise damage checks
+# Subtest: cloudflare-pvp/tests/sixdim-derived-combat.test.mjs
+ok 15 - cloudflare-pvp/tests/sixdim-derived-combat.test.mjs
+  ---
+  duration_ms: 131.71055
+  type: 'test'
+  ...
+# Subtest: Viola is discoverable under its own preparation category and retains its official identity
+ok 130 - Viola is discoverable under its own preparation category and retains its official identity
+  ---
+  duration_ms: 1.866372
+  type: 'test'
+  ...
+# Subtest: Viola deck, preparation entries and PvP validation share the same canonical card
+ok 131 - Viola deck, preparation entries and PvP validation share the same canonical card
+  ---
+  duration_ms: 0.99224
+  type: 'test'
+  ...
+# Subtest: Actual ShellUI tab, card list and preparation renderer include Viola
+ok 132 - Actual ShellUI tab, card list and preparation renderer include Viola
+  ---
+  duration_ms: 2.002067
+  type: 'test'
+  ...
+# Subtest: 正式怪物資料只有一隻、四格，不拆成四個單位
+ok 133 - 正式怪物資料只有一隻、四格，不拆成四個單位
+  ---
+  duration_ms: 1.301518
+  type: 'test'
+  ...
+# Subtest: 至少四個連續合法水格才能生成
+ok 134 - 至少四個連續合法水格才能生成
+  ---
+  duration_ms: 2.483315
+  type: 'test'
+  ...
+# Subtest: 四格其中一格被其他單位佔據，不能從那裡生成
+ok 135 - 四格其中一格被其他單位佔據，不能從那裡生成
+  ---
+  duration_ms: 0.501829
+  type: 'test'
+  ...
+# Subtest: 兩隻四格水怪不會互相重疊
+ok 136 - 兩隻四格水怪不會互相重疊
+  ---
+  duration_ms: 0.598515
+  type: 'test'
+  ...
+# Subtest: 地圖四格任何一格都找到同一個實際單位
+ok 137 - 地圖四格任何一格都找到同一個實際單位
+  ---
+  duration_ms: 0.181354
+  type: 'test'
+  ...
+# Subtest: 四格外圍的距離由真正碰撞格計算，非主座標
+ok 138 - 四格外圍的距離由真正碰撞格計算，非主座標
+  ---
+  duration_ms: 0.27765
+  type: 'test'
+  ...
+# Subtest: 四格移動不能穿牆，不能壓過其他人的一格
+ok 139 - 四格移動不能穿牆，不能壓過其他人的一格
+  ---
+  duration_ms: 0.931469
+  type: 'test'
+  ...
+# Subtest: 合法移動集合所有四格完整可通行，並能由同一 pathTo 邏輯出路徑
+ok 140 - 合法移動集合所有四格完整可通行，並能由同一 pathTo 邏輯出路徑
+  ---
+  duration_ms: 1.612708
+  type: 'test'
+  ...
+# Subtest: 中立 AI 可在一回合行動一次，但不把怪物變成失控莉維亞
+ok 141 - 中立 AI 可在一回合行動一次，但不把怪物變成失控莉維亞
+  ---
+  duration_ms: 0.342007
+  type: 'test'
+  ...
+# Subtest: 龍捲風覆蓋四格時只有一次真正強制位移
+ok 142 - 龍捲風覆蓋四格時只有一次真正強制位移
+  ---
+  duration_ms: 0.645586
+  type: 'test'
+  ...
+# Subtest: 四格中任何一格受到外圈衝擊，仍只計算一次
+ok 143 - 四格中任何一格受到外圈衝擊，仍只計算一次
+  ---
+  duration_ms: 0.442038
+  type: 'test'
+  ...
+# Subtest: 合法水格中四格巨章可由右側邊緣被近戰鎖定，而非只看左上座標
+ok 144 - 合法水格中四格巨章可由右側邊緣被近戰鎖定，而非只看左上座標
+  ---
+  duration_ms: 1.338884
+  type: 'test'
+  ...
+# Subtest: 生成不允許四格中只有一格水深達標，其他三格太淺
+ok 145 - 生成不允許四格中只有一格水深達標，其他三格太淺
+  ---
+  duration_ms: 0.375648
+  type: 'test'
+  ...
+# Subtest: SWIMMING and DIVING preserve one rig, surface and actual water level
+ok 146 - SWIMMING and DIVING preserve one rig, surface and actual water level
+  ---
+  duration_ms: 9.356577
+  type: 'test'
+  ...
+# Subtest: 深潭巨章依自己的實際碰撞高度取得潛水能力，不更改其他角色預設
+ok 147 - 深潭巨章依自己的實際碰撞高度取得潛水能力，不更改其他角色預設
+  ---
+  duration_ms: 0.359544
+  type: 'test'
+  ...
+# Subtest: 共用中立 AI 依正式觸手技能射程選擇浮頭攻擊或安全下潛，四格都需有深度
+ok 148 - 共用中立 AI 依正式觸手技能射程選擇浮頭攻擊或安全下潛，四格都需有深度
+  ---
+  duration_ms: 1.578536
+  type: 'test'
+  ...
+# Subtest: 單機與 PVP 均使用同一中立狀態策略且沒有另造第二套動畫引擎
+ok 149 - 單機與 PVP 均使用同一中立狀態策略且沒有另造第二套動畫引擎
+  ---
+  duration_ms: 1.202168
+  type: 'test'
+  ...
+1..149
+# tests 149
+# suites 0
+# pass 146
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 17016.275368
+
+
+===== BASELINE: original files restored, two failing cases reproduced =====
+TAP version 13
+# Subtest: official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+not ok 1 - official Core damage route uses TacticalActionController and ObjectiveEngine, not fabricated PvP damage
+  ---
+  duration_ms: 794.14537
+  type: 'test'
+  location: '/tmp/treant_baseline/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:158:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(game.events.some(e=>e.type==='BATTLE'&&e.text.includes('CORE HP')))
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/treant_baseline/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:180:9)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+not ok 2 - flying altitude uses official VerticalMobilityEngine range, and stays private to owning seat
+  ---
+  duration_ms: 582.037082
+  type: 'test'
+  location: '/tmp/treant_baseline/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:247:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    1 !== 3
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 3
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///tmp/treant_baseline/cloudflare-pvp/tests/pvp-headless-tactical.test.mjs:262:40)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 0
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1529.923911
+
+
+===== HUD rerun, exact main CSS and index restored =====
+TAP version 13
+# Subtest: humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+ok 1 - humidity HUD has dedicated sea-blue color distinct from MP and uses canonical palette
+  ---
+  duration_ms: 1.60681
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 126.874127

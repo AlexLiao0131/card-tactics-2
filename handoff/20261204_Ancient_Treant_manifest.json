@@ -1,0 +1,170 @@
+{
+  "base": "8e4f4b79dabc1adac8a46f9ba7eb2b1eaff90922",
+  "modified": [
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-presentation.mjs",
+      "originalGitBlob": "eb4893233e1c2c5eefae96e9ae4c2a5694d6d616",
+      "updatedGitBlob": "1497b48936084e4a9362c2902f38b8d554c4014e"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-self-utility.mjs",
+      "originalGitBlob": "c56a3c9a583a8374406275d29d00744b47398a7a",
+      "updatedGitBlob": "df91ce580615ede0bc392e038c1d08fa5dd6344d"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-tactical.mjs",
+      "originalGitBlob": "51bc1cfe0c779e30a1753fcc7ecc0caec1fe0d3a",
+      "updatedGitBlob": "bb48147972217fa1d7915da3ab6e1364ddb58370"
+    },
+    {
+      "path": "cloudflare-pvp/tests/sixdim-derived-combat.test.mjs",
+      "originalGitBlob": "634cceedc748c4ea071802555ace0f26c63eec5f",
+      "updatedGitBlob": "9d58de219a52611d3bd062f5743be4a70a4b3a1f"
+    },
+    {
+      "path": "js/arrow-projectile-vfx.js",
+      "originalGitBlob": "def1b38eeeeeaa477a5811e6d848c28d5749f3b1",
+      "updatedGitBlob": "68686487d9070e6f925c22c2bbe13730f0067011"
+    },
+    {
+      "path": "js/battle-engine.js",
+      "originalGitBlob": "cf32550b12a131c56485e8e3cb8812fa7cd9c925",
+      "updatedGitBlob": "16f309834e80bbb6e10c425a28e971ba56dea087"
+    },
+    {
+      "path": "js/battle-environment-controller.js",
+      "originalGitBlob": "4f22dd59b55a8bda35012e77a90b9a3a639ce453",
+      "updatedGitBlob": "11769152ea50812a6b41510cb361369daa1c1bb0"
+    },
+    {
+      "path": "js/battle-presentation-controller.js",
+      "originalGitBlob": "371f3f093b2c2533490317248c356a7f0b18a2bd",
+      "updatedGitBlob": "87240f57c65d5106f10515e3d6331b48586bed83"
+    },
+    {
+      "path": "js/battle-resolution.js",
+      "originalGitBlob": "98b646eec3b91667a3cd988b9f9ab6b4b287279d",
+      "updatedGitBlob": "6413a59a8556b991c0bb3a0dbfd32ec04d0a38de"
+    },
+    {
+      "path": "js/card-database.js",
+      "originalGitBlob": "1ae4d54d28b82f64e6002c0daa042005c36b58f7",
+      "updatedGitBlob": "a46498768d585b6c6386c7faf9d28f4eceb8fe24"
+    },
+    {
+      "path": "js/card-hand-ui.js",
+      "originalGitBlob": "46a644f63a60956be8d430250155900d4b988a46",
+      "updatedGitBlob": "3ea62675173d235cfe9abee16c688f9472a4b46c"
+    },
+    {
+      "path": "js/card-phase-controller.js",
+      "originalGitBlob": "4d02742deea1982179d4e7e8ac3e7225c5854aeb",
+      "updatedGitBlob": "a234c4c127371cd3d2b1e0b483157575f9c2357b"
+    },
+    {
+      "path": "js/character-database.js",
+      "originalGitBlob": "ea6f96b35216aca4e01202203de2aae83764d59b",
+      "updatedGitBlob": "c9409bb61187e2adb31b02ac2ff3739885dc9777"
+    },
+    {
+      "path": "js/death-lifecycle-engine.js",
+      "originalGitBlob": "822a7c918832e31334d99e6ff929230bf7d8e0bd",
+      "updatedGitBlob": "ef5678726da1307d54739157a9361067dbba765a"
+    },
+    {
+      "path": "js/effect-engine.js",
+      "originalGitBlob": "fe3b0e40155f933e199053fe2ed930601b47374e",
+      "updatedGitBlob": "f280e7dd5598b1b8d4846c4dcec3d1ab558b93e4"
+    },
+    {
+      "path": "js/encounter-reward-engine.js",
+      "originalGitBlob": "156d291b8079aa0590079629b703de51a915ce5e",
+      "updatedGitBlob": "59f659efaaf5ccaab057409f34e98c3a59ec4606"
+    },
+    {
+      "path": "js/environment-engine.js",
+      "originalGitBlob": "15810d728e3587dfbd7a0294a792047e9399de2f",
+      "updatedGitBlob": "7fc1d140f01daa8bd9685b0edb8415aceaa6619b"
+    },
+    {
+      "path": "js/environment-object-engine.js",
+      "originalGitBlob": "65f40566862d997513e3a522d99e906d7426cdec",
+      "updatedGitBlob": "d632a13544d7f7dd831b8f8e6ce510efe99e91a0"
+    },
+    {
+      "path": "js/equipment-database.js",
+      "originalGitBlob": "fba5cec383267789f6ee292cdc043eee96248e66",
+      "updatedGitBlob": "ae916136e897d666f179a2b3fee78d6f24597f8c"
+    },
+    {
+      "path": "js/loadout-database.js",
+      "originalGitBlob": "00230ae21233552fa403ed92d867b8d94a2e7d55",
+      "updatedGitBlob": "777454f917f49ba069a9295ff59c3bdd7b9666f6"
+    },
+    {
+      "path": "js/monster-database.js",
+      "originalGitBlob": "2918bbd5ef543a51b5b27aa33c3529e9dfa63cc9",
+      "updatedGitBlob": "071f0b319f15724ad9f5bda0adf5b9014d698799"
+    },
+    {
+      "path": "js/neutral-actor-engine.js",
+      "originalGitBlob": "19e26cb4c3320b1e1ca1ccbaa60046a822712138",
+      "updatedGitBlob": "c06f05e674b97c58c8b4b1603ba45c5afa52a14d"
+    },
+    {
+      "path": "js/skill-database.js",
+      "originalGitBlob": "35a0455d444a0af60933acf836cd01725b5c05ec",
+      "updatedGitBlob": "56c03e56288caf93e28660dec64d1b14b5e403d4"
+    },
+    {
+      "path": "js/tactical-action-controller.js",
+      "originalGitBlob": "fd4fdd653773050a27e85a9091d1e03a8ec9ec82",
+      "updatedGitBlob": "683474ee450bdf6828f20029a8afce0817f8a800"
+    },
+    {
+      "path": "js/tactical-enemy-controller.js",
+      "originalGitBlob": "a4254e0506e95d00587d1ec5401d7d0242076871",
+      "updatedGitBlob": "cd11d6f0acdfacbcdc36dd50a3671457a007fb95"
+    },
+    {
+      "path": "js/tactical-engine.js",
+      "originalGitBlob": "22531623f0c34cdef1b916fcdac8d0e414e4d878",
+      "updatedGitBlob": "2c5aa8c90b621f41e1978ad27ce09450faeb65f1"
+    },
+    {
+      "path": "js/tactical-game.js",
+      "originalGitBlob": "b550904036eb1e8d055a3cece110c7bee8ca30df",
+      "updatedGitBlob": "93d21126284c20773189d7a1bd773912f26c406e"
+    },
+    {
+      "path": "js/unit-renderer.js",
+      "originalGitBlob": "250a6340f1af4fd642f3d73b1519a2cfa8a6e041",
+      "updatedGitBlob": "761a6d7fce788e9743576438eb165119b728aba9"
+    },
+    {
+      "path": "js/unit-runtime-engine.js",
+      "originalGitBlob": "e224db97918cbab78e772efc6fe3e4f27e17ded1",
+      "updatedGitBlob": "f7260e30cac5f53c5fac6b51aaaaca13d55be49a"
+    },
+    {
+      "path": "js/vfx-database.js",
+      "originalGitBlob": "b07e03aa40ac5bc0009f887d4ff58c8875121aa0",
+      "updatedGitBlob": "c6d72f8d40dca01f79cf9fd1ea3398008c5958dd"
+    },
+    {
+      "path": "js/visual-database.js",
+      "originalGitBlob": "a96b08c8b018a655eff5dc60feece6c745dad183",
+      "updatedGitBlob": "77c68c5e7fc4693a20d43a94fd8201de7ac02f39"
+    }
+  ],
+  "added": [
+    "cloudflare-pvp/tests/ancient-treant.test.mjs"
+  ],
+  "tests": {
+    "total": 149,
+    "passed_after_hud_rerun": 147,
+    "failed_existing_reproduced": 2,
+    "treant_specific_passed": 10,
+    "syntax": 32
+  }
+}
