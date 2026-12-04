@@ -143,6 +143,7 @@ test('real UnitRenderer.updateFrame re-anchors consecutive strike poses instead 
   renderer.applyProcedural=()=>{};renderer.applyColinShieldPose=()=>{};
   renderer.updateAnimationBadge=()=>{};renderer.syncShieldPassengers=()=>{};
   renderer.updateFormMorphs=()=>{};
+  renderer.refreshGroundMarker=()=>{}; // Ground-marker drawing is independent of queued strike anchoring.
   renderer.positionFor=(_entry,e)=>({x:e.x,y:e.z,z:e.y});
   renderer.markerPositionFor=e=>({x:e.x,y:e.z,z:e.y});
   function currentStrike(x){return {event:{type:'UNIT_ANIMATION',sequence:x+1,state:'ATTACK',x,y:0,z:0,unitId:'safiya'},startedAt:0,duration:320};}

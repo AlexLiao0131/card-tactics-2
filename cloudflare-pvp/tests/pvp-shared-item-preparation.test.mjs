@@ -60,7 +60,9 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'BEGIN_BATTLE'},{seat:0}).state;
  const base=state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',x:base.x,y:base.y},{seat:0}).state;
- const soldier=state.units[0];const torch=soldier.inventory.find(p=>p.itemId==='torch');
+ const soldier=state.units.find(u=>u.team==='P'&&u.character.id==='imperial_swordsman');assert.ok(soldier);
+ const currentSoldier=()=>state.units.find(u=>u.id===soldier.id);
+ const torch=soldier.inventory.find(p=>p.itemId==='torch');assert.ok(torch);
  assert.equal(state.activeSeat,1);
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_CARD_PHASE'},{seat:1}).state;
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_TACTICAL_PHASE'},{seat:1}).state;
@@ -68,7 +70,7 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  if(state.phase==='PLAYER_CARD_PHASE')state=pvpAuthoritativeMatchCore.reduce(state,{type:'END_CARD_PHASE'},{seat:0}).state;
  assert.equal(state.battleGroundItems.length,0);
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'DROP_BATTLE_ITEM',unitId:soldier.id,payloadId:torch.id},{seat:0}).state;
- assert.equal(state.units[0].inventory.length,1);
+ assert.equal(currentSoldier().inventory.length,1);
  assert.equal(state.battleGroundItems.length,1);
  assert.equal(state.battleGroundItems[0].id,torch.id);
  const persisted=structuredClone(state);
@@ -76,20 +78,20 @@ test('same original battle item runtime handles authoritative drop, pickup and a
    {code:'NOT_YOUR_TURN'});
  assert.equal(state.battleGroundItems.length,1);
  // A following own-turn item interaction resets the same original runtime counter.
- state.units[0].itemInteractionUsed=0;
+ currentSoldier().itemInteractionUsed=0;
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'PICKUP_BATTLE_ITEM',unitId:soldier.id,groundId:torch.id},{seat:0}).state;
  assert.equal(state.battleGroundItems.length,0);
- assert.deepEqual(state.units[0].inventory.map(p=>p.itemId).sort(),['hp_potion_small','torch']);
+ assert.deepEqual(currentSoldier().inventory.map(p=>p.itemId).sort(),['hp_potion_small','torch']);
  const recipients=state.battlefield.map.tiles.filter(tile=>tile.x>=0&&tile.y>=0&&
    Math.abs(tile.x-base.x)+Math.abs(tile.y-base.y)===1&&tile.terrain!=='WALL');
  assert.ok(recipients.length);
- const ally=structuredClone(state.units[0]);ally.id='fixture_ally';ally.x=recipients[0].x;ally.y=recipients[0].y;
+ const ally=structuredClone(currentSoldier());ally.id='fixture_ally';ally.x=recipients[0].x;ally.y=recipients[0].y;
  ally.inventory=[];ally.itemInteractionUsed=0;
  state.units.push(ally);
- state.units[0].itemInteractionUsed=0;
+ currentSoldier().itemInteractionUsed=0;
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'TRANSFER_BATTLE_ITEM',unitId:soldier.id,payloadId:torch.id,targetUnitId:ally.id},{seat:0}).state;
  assert.deepEqual(state.units.find(u=>u.id===ally.id).inventory.map(p=>p.itemId),['torch']);
- assert.deepEqual(state.units[0].inventory.map(p=>p.itemId),['hp_potion_small']);
+ assert.deepEqual(currentSoldier().inventory.map(p=>p.itemId),['hp_potion_small']);
  assert.equal(state.battleGroundItems.length,0);
  assert.doesNotThrow(()=>structuredClone(state));
  assert.deepEqual(persisted.battleGroundItems.map(x=>x.id),[torch.id]);

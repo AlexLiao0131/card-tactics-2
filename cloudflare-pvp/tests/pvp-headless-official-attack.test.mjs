@@ -20,8 +20,9 @@ function prepare(seed){
   const enemy=game.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
   resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...enemy},1);
   resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},1);
-  const [actor,target]=game.units;
-  for(const unit of game.units){unit.moved=false;unit.acted=false;unit.waited=false;}
+  const actor=game.units.find(u=>u.team==='P'),target=game.units.find(u=>u.team==='E');
+  assert.ok(actor&&target,'both deployed soldiers exist');
+  for(const unit of [actor,target]){unit.moved=false;unit.acted=false;unit.waited=false;}
   const skill=SkillDatabase.get('slash');
   const legal=game.battlefield.map.tiles.find(tile=>{
     const right=TacticalEngine.tile(game.battlefield.map,tile.x+1,tile.y);

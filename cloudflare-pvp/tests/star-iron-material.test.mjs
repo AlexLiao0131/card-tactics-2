@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync,writeFileSync,cpSync,mkdtempSync,rmSync} from 'node:fs';
+import {readFileSync,writeFileSync,cpSync,mkdtempSync,renameSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL,fileURLToPath} from 'node:url';
@@ -13,7 +13,10 @@ try{
   cpSync(here,root,{recursive:true});
   writeFileSync(join(root,'colin-shield-mobility-engine.js'),
     'export const ColinShieldMobilityEngine={shieldOccupied:()=>false};\n');
-  writeFileSync(join(root,'tactical-engine.js'),`export const TacticalEngine={
+  // Keep real facing and contact helpers; only isolate the pre-defense damage input.
+  renameSync(join(root,'tactical-engine.js'),join(root,'tactical-engine-official.js'));
+  writeFileSync(join(root,'tactical-engine.js'),`import {TacticalEngine as OfficialTacticalEngine} from './tactical-engine-official.js';
+  export const TacticalEngine={...OfficialTacticalEngine,
     tile:()=>({terrain:'PLAIN'}),faceToward:()=>{},ensureFacing:()=> 'N',
     canTarget:()=>true,canTraverseElevation:()=>true,
     resolve:(_map,_attacker,_target,skill)=>({result:{hit:skill.forceMiss!==true,

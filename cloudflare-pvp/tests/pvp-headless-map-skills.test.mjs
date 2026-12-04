@@ -141,7 +141,7 @@ test('Velsa dimension collapse uses canonical mana, sanity, hit and crit RNG; no
  const target=legal.find(t=>Math.abs(t.x-2)+Math.abs(t.y-5)<=2);
  assert.ok(target);
  const initial=structuredClone(start);
- const before=initial.units.map(u=>({hp:u.hp,mana:u.mana,sanity:u.resources?.sanity?.value}));
+ const before=Object.fromEntries(initial.units.map(u=>[u.id,{hp:u.hp,mana:u.mana,sanity:u.resources?.sanity?.value}]));
  const originalRandom=Math.random;
  try{
   Math.random=()=>{throw Error('FORBIDDEN_GLOBAL_RANDOM_IN_AUTHORITATIVE_MAP_ATTACK')};
@@ -149,9 +149,9 @@ test('Velsa dimension collapse uses canonical mana, sanity, hit and crit RNG; no
   assert.equal(resolveCanonicalPlayerCommand(a,command('velsa_dimension_collapse',target),0).accepted,true);
   assert.equal(resolveCanonicalPlayerCommand(b,command('velsa_dimension_collapse',target),0).accepted,true);
   assert.deepEqual(a,b,'same state and server seed must have identical damage, RNG and events');
-  assert.ok(a.units.find(u=>u.id==='enemy').hp<before[1].hp);
-  assert.equal(a.units.find(u=>u.id==='caster').mana,before[0].mana-SkillDatabase.get('velsa_dimension_collapse').manaCost);
-  assert.equal(a.units.find(u=>u.id==='caster').resources.sanity.value,before[0].sanity-15);
+  assert.ok(a.units.find(u=>u.id==='enemy').hp<before.enemy.hp);
+  assert.equal(a.units.find(u=>u.id==='caster').mana,before.caster.mana-SkillDatabase.get('velsa_dimension_collapse').manaCost);
+  assert.equal(a.units.find(u=>u.id==='caster').resources.sanity.value,before.caster.sanity-15);
  }finally{Math.random=originalRandom}
 });
 

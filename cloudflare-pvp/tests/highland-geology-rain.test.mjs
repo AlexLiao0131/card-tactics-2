@@ -5,6 +5,7 @@ import '../../js/skill-database.js';
 import {HydrologyEngine as H} from '../../js/hydrology-engine.js';
 import {MapGenerator} from '../../js/map-generator.js';
 import {TacticalEngine as T} from '../../js/tactical-engine.js';
+import {BattleEngine} from '../../js/battle-engine.js';
 import '../../js/mass-flow-engine.js';
 import {EnvironmentResolver as E} from '../../js/environment-resolver.js';
 import '../../js/battle-presentation-controller.js';
@@ -56,7 +57,7 @@ test('relative high-ground bonus uses the same terrain projection for real comba
  const a={id:'a',x:0,y:0,alive:true,team:'P',character:{weapons:{bow:{attackType:'SHOT'}},modifiers:{},passives:[]}},b={id:'b',x:1,y:0,alive:true,team:'E',character:{weapons:{},modifiers:{},passives:[]}};
  const skill={id:'shot',name:'shot',weapon:'bow',attackType:'SHOT',range:{min:1,max:3},target:'ENEMY'};
  const battle=globalThis.BattleEngine;
- globalThis.BattleEngine={calculate:(ac,dc)=>({hit:true,damage:1,accuracy:ac.modifiers.accuracy}),hitChance:(ac)=>ac.modifiers.accuracy,critChance:()=>0};
+ globalThis.BattleEngine={...BattleEngine,calculate:(ac,dc)=>({hit:true,damage:1,accuracy:ac.modifiers.accuracy}),hitChance:(ac)=>ac.modifiers.accuracy,critChance:()=>0};
  try{
   for(const [ha,hb,mat,bonus] of [[1,0,'SOIL',10],[3,5,'ROCK',0],[5,5,'ROCK',0],[-1,-2,'SOIL',10],[5,2,'ROCK',10]]){
    const m=world([tile(0,0,ha,{material:mat}),tile(1,0,hb)]);

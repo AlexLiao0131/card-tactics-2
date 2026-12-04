@@ -47,7 +47,8 @@ test('official viewer-specific presentation hides distant stealthed enemies from
  resolveCanonicalPlayerCommand(game,{type:'END_TACTICAL_PHASE'},0);
  const enemy=game.battlefield.deploymentPoints.find(p=>p.owner==='ENEMY').area[0];
  resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...enemy},1);
- const left=game.units[0],right=game.units[1];
+ const left=game.units.find(u=>u.team==='P'),right=game.units.find(u=>u.team==='E');
+ assert.ok(left&&right,'both deployed soldiers exist');
  withCanonicalEngines(game,engine=>engine.effect.applyStealth(left,{detectionRange:1,source:left}));
  const own=projectCanonicalRendererSnapshot(game,0);
  const hostile=projectCanonicalRendererSnapshot(game,1);

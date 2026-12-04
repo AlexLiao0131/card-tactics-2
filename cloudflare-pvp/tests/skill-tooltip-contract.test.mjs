@@ -10,13 +10,13 @@ const ctx=c=>({resourceRules:CHARACTERS[c]?.resourceRules||{}});
 test('every active, passive and variant has localized non-empty inspection; inspection is read-only',()=>{
   const before=structuredClone({SKILLS,PASSIVES,RESOURCE_PROFILES});
   const owners={};for(const c of Object.values(CHARACTERS))for(const id of [...(c.skills||[]),...(c.passives||[]),...(c.forms?.available||[]).flatMap(f=>[...(c.forms[f]?.skillIds||[]),...(c.forms[f]?.passives||[])])])owners[id]=c;
-  let count=0;
+  const inspected=new Set();
   for(const s of [...Object.values(SKILLS),...Object.values(PASSIVES)]){
     for(const v of [s,...(s.variants||[]).map(v=>D.resolveVariant(s,v.id))]){
-      const d=D.inspect(v,{resourceRules:owners[s.id]?.resourceRules||{}});assert.ok(d.title&&d.description.trim(),s.id);assert.doesNotMatch(text(d),/NaN|undefined|\b(?:FIRE|THUNDER|ATTACK|MAGIC|SELF|ALLY|ENEMY|BUFF|INHERIT|TILE)\b/,s.id);count++;
+      const d=D.inspect(v,{resourceRules:owners[s.id]?.resourceRules||{}});assert.ok(d.title&&d.description.trim(),s.id);assert.doesNotMatch(text(d),/NaN|undefined|\b(?:FIRE|THUNDER|ATTACK|MAGIC|SELF|ALLY|ENEMY|BUFF|INHERIT|TILE)\b/,s.id);inspected.add(v);
     }
   }
-  assert.equal(count,254);assert.deepEqual({SKILLS,PASSIVES,RESOURCE_PROFILES},before);
+  assert.ok(inspected.size>=254,'retain coverage of the original catalog as new skills are added');assert.deepEqual({SKILLS,PASSIVES,RESOURCE_PROFILES},before);
 });
 test('same formal tooltip appears in card detail and direct inspection',()=>{
   const card={type:'CHARACTER',characterId:'livia',name:'莉維亞'};

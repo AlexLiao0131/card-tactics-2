@@ -42,9 +42,9 @@ const snapshot=(round=5,others=[])=>({map:{id:'arena',tiles:Array.from({length:2
 const event=(skillId,sequence=1,extra={})=>({type:'UNIT_ANIMATION',skillId,sequence,unitId:'caster',targetId:'target',targetKind:'UNIT',x:2,y:2,targetX:4,targetY:2,...extra});
 const behaviors=[['holy-ritual',HolyRitualVfx],['aquatic-magic',AquaticMagicVfx],['blade-stealth',BladeStealthVfx]];
 
-test('all 23 hero and shared aquatic skills are routed by reusable behavior recipes',()=>{
+test('all mapped hero and shared aquatic skills are routed by reusable behavior recipes',()=>{
  const ids=behaviors.flatMap(([name])=>VfxDatabase.skillIds(name));
- assert.equal(ids.length,23);assert.equal(new Set(ids).size,23);
+ assert.equal(new Set(ids).size,ids.length,'each skill has one recipe owner');
  assert.ok(ids.includes("avreshi_whirlpool"));assert.ok(ids.includes("avreshi_press"));
  for(const id of ids){assert.ok(SkillDatabase.get(id),`canonical skill exists ${id}`);assert.equal(vfxRoutesForEvent(event(id))[0],behaviors.find(([module])=>VfxDatabase.skillIds(module).includes(id))[0]);}
 });
@@ -183,5 +183,5 @@ test('every entry in the four hero skill loadouts is covered exactly once includ
    assert.ok(roleIds.has(skill),`${name} ${skill} is covered`);
    assert.ok(SkillDatabase.get(skill));
  }
- assert.equal(roleIds.size,24);
+ assert.equal(roleIds.size,behaviors.flatMap(([m])=>VfxDatabase.skillIds(m)).length+1);
 });

@@ -23,11 +23,11 @@ function game(){
  return g;
 }
 function findScenario(rescueMode=false){
- const g=game(),actor=g.units[0],target=g.units[rescueMode?2:1],skill=rescueMode?rescue:assault;
+ const g=game(),actor=g.units.find(u=>u.id==='templar'),target=g.units.find(u=>u.id===(rescueMode?'ally':'target')),skill=rescueMode?rescue:assault;
  // Deterministic seeded map, original TacticalEngine and original
  // approachForSkill select actual legal paths: no invented displacement values.
  const tiles=g.battlefield.map.tiles.filter(t=>globalThis.TERRAINS?.[t.terrain]?.passable);
- const other=g.units[rescueMode?1:2];other.alive=false;
+ const other=g.units.find(u=>u.id===(rescueMode?'target':'ally'));other.alive=false;
  for(const a of tiles){
   actor.x=a.x;actor.y=a.y;
   for(const b of tiles){
@@ -35,7 +35,7 @@ function findScenario(rescueMode=false){
    target.x=b.x;target.y=b.y;
    if(!TacticalEngine.canTarget(g.battlefield.map,actor,target,skill,g.environmentState))continue;
    const attempt=structuredClone(g);
-   const a2=attempt.units[0],t2=attempt.units[rescueMode?2:1];
+   const a2=attempt.units.find(u=>u.id===actor.id),t2=attempt.units.find(u=>u.id===target.id);
    // Set up the same tactical phase, and let the authority decide path legality.
    resolveCanonicalPlayerCommand(attempt,{type:'END_CARD_PHASE'},0);
    try{
