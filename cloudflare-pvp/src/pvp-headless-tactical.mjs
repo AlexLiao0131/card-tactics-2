@@ -104,7 +104,7 @@ function snapshotUnit(u){return {
   shieldPassengerId:u.shieldPassengerId||null,shieldRidingOn:u.shieldRidingOn||null,
   shieldMobilityMode:u.shieldMobilityMode||null,
   hp:u.hp,mana:u.mana,alive:u.alive,moved:u.moved,acted:u.acted,waited:u.waited,
-  facing:u.facing,resources:u.resources
+  facing:u.facing,resources:u.resources,...(u.boss?{footprint:TacticalEngine.footprintOf(u)}:{})
 };}
 function serverCallbacks(game,engine){
   const logs=game.events??=([]);
@@ -222,6 +222,7 @@ function matchObjectiveAuthority(game,hooks){
     onMatchEnd:(result,reason)=>{
       const text=reason==='SURRENDER'
         ?(result==='VICTORY'?'右側玩家投降。':'左側玩家投降。')
+        :reason==='BOSS_DEFEATED'?'遠古紅龍已遭擊殺，屠龍方獲勝。'
         :reason==='BATTLE_EXHAUSTED'?'可作戰兵力和牌已全部耗盡。':null;
       const label=text?text+' ':'';
       for(const viewerTeam of UNIT_TEAM)hooks.pushLog(`${label}對戰結束。`,'SYSTEM',{viewerTeam});

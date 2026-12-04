@@ -9,6 +9,7 @@
  * their exact canonical tactical engines can run on the Worker. Never call it a duel.
  */
 import {createBattleAreaFieldState} from '../../js/battle-area-field-engine.js';
+import { MapGenerator } from '../../js/map-generator.js';
 import { CardDatabase } from '../../js/card-database.js';
 import { createDeckEngine } from '../../js/deck-engine.js';
 import { createCardPhaseEngine } from '../../js/card-phase-engine.js';
@@ -43,7 +44,8 @@ function requireOpening(state) {
     throw new PvpCommandError('BAD_MATCH_STATE');
   }
 }
-export function createOpeningGame({ decks, serverSeed,preparedInventories=null }) {
+export function createOpeningGame({ decks, serverSeed,preparedInventories=null,scenario=null }) {
+  const validatedScenario=MapGenerator.normalizeVolcanoMatch(scenario);
   if (!Array.isArray(decks) || decks.length !== 2) throw new PvpCommandError('TWO_VALID_DECKS_REQUIRED');
   const validated=decks.map(deck=>validateOfficialDeck(deck));
   if (!validated.every(item=>item.valid)) throw new PvpCommandError('TWO_VALID_DECKS_REQUIRED');
@@ -56,7 +58,7 @@ export function createOpeningGame({ decks, serverSeed,preparedInventories=null }
   }
   const state={schema:OPENING_GAME_SCHEMA,stageId:PVP_STAGE_ID,
     // Seed is private until full authoritative battle replay is implemented.
-    randomState:serverSeed>>>0,serverMapSeed:serverSeed>>>0,phase:'OPENING_HAND',pendingSeats:[0,1],
+    randomState:serverSeed>>>0,serverMapSeed:serverSeed>>>0,...(validatedScenario?{scenario:validatedScenario}:{}),phase:'OPENING_HAND',pendingSeats:[0,1],
     cards:[],
     // Seat-specific preparation stays in the authoritative room state; only
     // the canonical deployment engine may materialize item payloads.
@@ -131,7 +133,7 @@ export const openingGameCore = Object.freeze({
         ...cardState.zones.discard,...cardState.zones.graveyard
       ]);
       const world=initializeCanonicalWorld({seed:mapSeed,
-        mapSize:StageDatabase.get(PVP_STAGE_ID).battlefield.defaultSize,decks});
+        mapSize:state.scenario?.mapSize||StageDatabase.get(PVP_STAGE_ID).battlefield.defaultSize,decks,scenario:state.scenario});
       state.battlefield=world.battlefield;
       state.environmentState=world.environmentState;
       state.stageState=world.stageState;

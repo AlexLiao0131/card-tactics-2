@@ -1,4 +1,5 @@
 /* Card Tactics 2.0 — pure lobby state rules (no browser, sockets or Cloudflare API). */
+import { MapGenerator } from "../../js/map-generator.js";
 export const PROTOCOL = 'ct2-lobby-v1';
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 export const ROOM_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
@@ -10,11 +11,12 @@ export function normalizeCode(input) {
 export function normalizeName(input) {
   return String(input ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').slice(0, 24);
 }
-export function createRoom({ code, name, tokenHash, now }) {
+export function createRoom({ code, name, tokenHash, now, scenario=null }) {
+  const validatedScenario=MapGenerator.normalizeVolcanoMatch(scenario);
   if (!normalizeCode(code) || !normalizeName(name) || !tokenHash) throw Error('INVALID_CREATE');
   return {
     version: 1, code, createdAt: now, expiresAt: now + ROOM_LIFETIME_MS,
-    phase: 'LOBBY',
+    phase: 'LOBBY',...(validatedScenario?{scenario:validatedScenario}:{}),
     seats: [
       { name: normalizeName(name), tokenHash, ready: false, deckSubmitted: false },
       null,
@@ -57,7 +59,7 @@ export function markDeckSubmitted(room, seat) {
 }
 export function roomView(room, connections = []) {
   return {
-    protocol: PROTOCOL, code: room.code, version: room.version, phase: room.phase,
+    protocol: PROTOCOL, code: room.code, version: room.version, phase: room.phase,...(room.scenario?{scenario:{...room.scenario}}:{}),
     bothReady: room.seats.every(s => s?.ready === true && s?.deckSubmitted === true),
     // Strictly public lobby-only data; NEVER send secret hashes, decks or enemy hands.
     seats: room.seats.map((seat, i) => seat && ({

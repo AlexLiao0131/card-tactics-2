@@ -113,7 +113,7 @@ export function choosePvpEcology({map,units,stage,createUnit,groups}){
   return best?new Map([[a.id,best[0]],[b.id,best[1]]]):new Map();
 }
 
-export function initializeCanonicalWorld({seed,mapSize,decks}) {
+export function initializeCanonicalWorld({seed,mapSize,decks,scenario=null}) {
   if(!Number.isSafeInteger(seed) || seed<0 || seed>0xffffffff)
     throw new PvpCommandError('SERVER_SEED_REQUIRED');
   const sizes=globalThis.MapGenerator.SIZE_PRESETS;
@@ -127,7 +127,7 @@ export function initializeCanonicalWorld({seed,mapSize,decks}) {
   // Random callback is scoped to this invocation, no Math.random override.
   const rng={value:seed>>>0};
   const setup=BattleSetupEngine.create({stageId:PVP_STAGE_ID,
-    battleSetup:{seed,mapSize,deck:decks[0],enemyDeck:decks[1]},
+    battleSetup:{seed,mapSize,scenario,deck:decks[0],enemyDeck:decks[1]},
     TEAM:{PLAYER:'P',ENEMY:'E'},random:nextRandom(rng),unitRuntime:createUnitRuntimeEngine(),
     selectInitialEcology:choosePvpEcology});
   if(setup?.stage?.generatedBattlefield?.validation!=='PASS' ||

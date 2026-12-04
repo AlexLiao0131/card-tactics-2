@@ -3,6 +3,7 @@
  * commands remain DISABLED by default. PVP_INTERNAL_TACTICAL_TEST is an
  * isolated test switch, not a production-ready 1v1 release.
  */
+import { MapGenerator } from '../../js/map-generator.js';
 import { DurableObject } from 'cloudflare:workers';
 import {
   PROTOCOL, normalizeCode, normalizeName, createRoom,
@@ -76,22 +77,27 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion()}, 200, headers);
+    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion(),...(env.PVP_INTERNAL_TACTICAL_TEST==='true'?{volcanoMatch:true}:{})}, 200, headers);
     if (!path.startsWith('/v1/rooms')) return reject('NOT_FOUND', 404);
     try {
       if (request.method === 'POST' && path === '/v1/rooms') {
         const input = await bodyJson(request);
+        let scenario;
+        try{scenario=MapGenerator.normalizeVolcanoMatch(input.scenario);}
+        catch{return reject('INVALID_VOLCANO_MATCH',400);}
+        // Scenario rooms require the existing authoritative tactical path.
+        if(scenario&&env.PVP_INTERNAL_TACTICAL_TEST!=='true')return reject('VOLCANO_MATCH_UNAVAILABLE',409);
         const name = normalizeName(input.name);
         if (!name) return reject('NAME_REQUIRED');
         for (let attempt = 0; attempt < 5; attempt++) {
           const code = roomCode(), secret = token(), tokenHash = await sha256(secret);
           const stub = env.ROOMS.get(env.ROOMS.idFromName(`ct2:${code}`));
           const response = await stub.fetch('https://room.internal/create', {
-            method: 'POST', body: JSON.stringify({code, name, tokenHash})
+            method: 'POST', body: JSON.stringify({code, name, tokenHash, scenario})
           });
           if (response.status === 409) continue;
           if (!response.ok) return reject('CREATE_FAILED', 503);
-          return json({ok:true, code, token:secret, seat:0, protocol:PROTOCOL}, 201, headers);
+          return json({ok:true, code, token:secret, seat:0, protocol:PROTOCOL,...(scenario?{scenario}:{})}, 201, headers);
         }
         return reject('ROOM_CODE_EXHAUSTED',503);
       }
@@ -193,11 +199,11 @@ export class PvpRoom extends DurableObject {
       return failure('ROOM_EXPIRED',410);
     }
     if (path === '/create' && request.method === 'POST') {
-      const { code, name, tokenHash } = await request.json();
+      const { code, name, tokenHash, scenario } = await request.json();
       let created = null;
       await this.ctx.storage.transaction(async txn => {
         if (await txn.get('room')) return;
-        created = createRoom({ code, name, tokenHash, now });
+        created = createRoom({ code, name, tokenHash, now, scenario });
         await txn.put('room', created);
       });
       if (!created) return failure('ROOM_EXISTS',409);
@@ -473,7 +479,7 @@ export class PvpRoom extends DurableObject {
           if (await txn.get(BATTLE_STORAGE_KEY)) throw Error('BATTLE_ALREADY_INITIALIZED');
           const seed=crypto.getRandomValues(new Uint32Array(1))[0];
           opening=createAuthoritySession({
-            initialState:createOpeningGame({decks,serverSeed:seed,preparedInventories}), core:this.authorityCore()
+            initialState:createOpeningGame({decks,serverSeed:seed,preparedInventories,scenario:latest.scenario}), core:this.authorityCore()
           });
           await txn.put(BATTLE_STORAGE_KEY,opening);
           latest.phase='OPENING_HAND';latest.version++;

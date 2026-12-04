@@ -28,6 +28,10 @@ const fail=code=>{throw new PvpCommandError(code)};
 const exact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&
   Object.keys(o).sort().join('|')===keys.slice().sort().join('|');
 
+export function isScenarioBossTarget(game,unit){
+  return !!unit?.boss&&unit.team==='N'&&!!game.stageState?.bossVictoryEncounter&&
+    unit.encounterId===game.stageState.bossVictoryEncounter&&!unit.hallucination;
+}
 function combatant(game,id,team){return game.units?.find(u=>u.id===id&&u.alive&&u.team===team)||null;}
 /** One direct-target engagement uses the canonical BattleResolution for its
  * COMPLETE result, not only its first damage number. Statuses, inherent
@@ -116,7 +120,9 @@ export function declareCanonicalAttack(game,action,seat,engine,callbacks,checkMa
   if(mirror?.active && mirror.team!==TEAM[seat])
     fail('PERCEPTION_CROSS_WORLD_REACTION_UNAVAILABLE');
   const attacker=combatant(game,action.attackerId,TEAM[seat]);
-  const defender=combatant(game,action.targetId,TEAM[1-seat]);
+  const neutral=combatant(game,action.targetId,'N');
+  const bossTarget=!mirror?.active&&isScenarioBossTarget(game,neutral);
+  const defender=combatant(game,action.targetId,TEAM[1-seat])||(bossTarget?neutral:null);
   if(!attacker||!defender||attacker.acted||attacker.waited)fail('ATTACKER_NOT_AVAILABLE');
   const skill=basicAttackSkill(attacker,action.skillId);
   if(!engine.unitRuntime.canUseSkill(attacker,skill))fail('ATTACK_RESOURCES_UNAVAILABLE');
@@ -132,13 +138,13 @@ export function declareCanonicalAttack(game,action,seat,engine,callbacks,checkMa
     callbacks.pushLog(`${attacker.character.name} 移動後無法完成「${skill.name}」攻擊。`,'SYSTEM');
     return {accepted:true,state:game,movement:approach.movement,attackInterrupted:true};
   }
-  if(mirror?.active){
+  if(mirror?.active||bossTarget){
     // In the official single-player battle, attacking an enemy not controlled
     // by a human uses BattleResolution's default (no deliberate reaction).
     // This invokes that SAME resolution, hooks and death engine on the mirror
     // world. It is not a new hit/guard/counter or damage algorithm.
-    if(!attacker.mirrorOfUnitId || !defender.mirrorOfUnitId && !defender.hallucination ||
-       defender.team!==TEAM[1-seat])
+    if(!bossTarget&&(!attacker.mirrorOfUnitId||!defender.mirrorOfUnitId&&!defender.hallucination||
+       defender.team!==TEAM[1-seat]))
       fail('PERCEPTION_MIRROR_COMBATANT_REQUIRED');
     const autonomous=chooseAutonomousBattleReaction({map:game.battlefield.map,
       units:game.units,attacker,defender,skill,environmentState:game.environmentState,

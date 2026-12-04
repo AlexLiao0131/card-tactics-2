@@ -74,6 +74,9 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
     if(record?.revision===revision&&Array.isArray(record.events)){
       const visible=new Set(snapshot.units.map(u=>u.id));
       const previous=new Set(record.visibleBefore?.[seat]||[]);
+      // A lethal counter still needs its already-visible same-cell lead-in.
+      // Never publish a disappeared living unit's animation or hidden route.
+      const deaths=new Map(record.events.filter(e=>e?.type==='UNIT_ANIMATION'&&e.state==='DEATH'&&Number.isSafeInteger(e.afterSequence)&&previous.has(e.unitId)).map(e=>[e.unitId,e]));
       const safe=[];
       for(const event of record.events){
         if(!event)continue;
@@ -91,7 +94,12 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
            !TacticalEngine.teamCanSee(map,game.units,viewer,
              {x:event.x,y:event.y},game.environmentState))continue;
         // Never reproduce actions first discovered after they happened.
-        if(event.type==='UNIT_ANIMATION'&&event.state!=='DEATH'&&!visible.has(event.unitId))continue;
+        if(event.type==='UNIT_ANIMATION'&&event.state!=='DEATH'&&!visible.has(event.unitId)){
+          const death=deaths.get(event.unitId);
+          if(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
+            !['ATTACK','CAST','PARRY','BLOCK','DODGE','HURT'].includes(event.state)||event.path||
+            (event.targetId&&!previous.has(event.targetId)))continue;
+        }
         const copy={...event};
         if(copy.targetId&&!previous.has(copy.targetId)){
           delete copy.targetId;delete copy.targetX;delete copy.targetY;
@@ -111,6 +119,10 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
               seat===0?'P':'E',point,game.environmentState)))continue;
         }
         safe.push(copy);
+      }
+      const sequences=new Set(safe.filter(e=>e.type==='UNIT_ANIMATION').map(e=>e.sequence));
+      for(const event of safe)if(event.afterSequence!=null&&!sequences.has(event.afterSequence)){
+        delete event.afterSequence;delete event.afterProgress;
       }
       snapshot.presentation.battleEvents=safe;
     }
