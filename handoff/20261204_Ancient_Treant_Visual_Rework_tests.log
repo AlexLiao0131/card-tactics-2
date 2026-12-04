@@ -1,0 +1,316 @@
+TAP version 13
+# Subtest: encounter is a real noncollectible 2x2 summit or forest creature
+ok 1 - encounter is a real noncollectible 2x2 summit or forest creature
+  ---
+  duration_ms: 16.157595
+  type: 'test'
+  ...
+# Subtest: fire/lightning weakness and dry vs wet ignition use common damage/status system
+ok 2 - fire/lightning weakness and dry vs wet ignition use common damage/status system
+  ---
+  duration_ms: 7.684466
+  type: 'test'
+  ...
+# Subtest: neutral picks up actual stone, spends it on real engagement, cannot throw another
+ok 3 - neutral picks up actual stone, spends it on real engagement, cannot throw another
+  ---
+  duration_ms: 13.98474
+  type: 'test'
+  ...
+# Subtest: kill reward heals only winning team once, grants 0-cost real global combat buff
+ok 4 - kill reward heals only winning team once, grants 0-cost real global combat buff
+  ---
+  duration_ms: 1.651226
+  type: 'test'
+  ...
+# Subtest: Worker accepts and spends actual encounter reward card
+ok 5 - Worker accepts and spends actual encounter reward card
+  ---
+  duration_ms: 980.679267
+  type: 'test'
+  ...
+# Subtest: Druid natural dominion preserves state, grants only card once, survives shapeshift/death
+ok 6 - Druid natural dominion preserves state, grants only card once, survives shapeshift/death
+  ---
+  duration_ms: 2.704428
+  type: 'test'
+  ...
+# Subtest: Worker actual Druid deployment recruits treant to seat 0, controlled pickup uses official command
+ok 7 - Worker actual Druid deployment recruits treant to seat 0, controlled pickup uses official command
+  ---
+  duration_ms: 629.74876
+  type: 'test'
+  ...
+# Subtest: Worker actual Druid deployment recruits treant to seat 1, controlled pickup uses official command
+ok 8 - Worker actual Druid deployment recruits treant to seat 1, controlled pickup uses official command
+  ---
+  duration_ms: 509.808079
+  type: 'test'
+  ...
+# Subtest: offline player deployment triggers the same natural dominion
+ok 9 - offline player deployment triggers the same natural dominion
+  ---
+  duration_ms: 1.096147
+  type: 'test'
+  ...
+# Subtest: ordinary enemy card phase deploys druid and recruits with its own hand
+ok 10 - ordinary enemy card phase deploys druid and recruits with its own hand
+  ---
+  duration_ms: 6.245308
+  type: 'test'
+  ...
+# Subtest: 人形 Babylon 實際建立長矛／月冠／羽飾，不會偷偷生成弓、箭袋或側劍
+ok 11 - 人形 Babylon 實際建立長矛／月冠／羽飾，不會偷偷生成弓、箭袋或側劍
+  ---
+  duration_ms: 12.72761
+  type: 'test'
+  ...
+# Subtest: 實際建立獵豹、海豹、烏鴉不同 Babylon mesh，且換形態會切換視覺簽章
+ok 12 - 實際建立獵豹、海豹、烏鴉不同 Babylon mesh，且換形態會切換視覺簽章
+  ---
+  duration_ms: 3.599251
+  type: 'test'
+  ...
+# Subtest: 正式 UnitRenderer.sync 依變身快照移除舊模型、生成新模型與銀白變身特效
+ok 13 - 正式 UnitRenderer.sync 依變身快照移除舊模型、生成新模型與銀白變身特效
+  ---
+  duration_ms: 8.609936
+  type: 'test'
+  ...
+# Subtest: all FIGURE weapons are opt-in; authored bow variants and side arms are preserved
+ok 14 - all FIGURE weapons are opt-in; authored bow variants and side arms are preserved
+  ---
+  duration_ms: 37.969517
+  type: 'test'
+  ...
+# Subtest: Cassandra keeps her actual staff and CAST animation, without invented secondary weapons
+ok 15 - Cassandra keeps her actual staff and CAST animation, without invented secondary weapons
+  ---
+  duration_ms: 0.718436
+  type: 'test'
+  ...
+# Subtest: unspecified optional weapons are absent; specialized holy bow never duplicates the ordinary bow
+ok 16 - unspecified optional weapons are absent; specialized holy bow never duplicates the ordinary bow
+  ---
+  duration_ms: 0.657604
+  type: 'test'
+  ...
+# Subtest: ancient treant builds broad bark geometry and root feet, never human clothing or face
+ok 17 - ancient treant builds broad bark geometry and root feet, never human clothing or face
+  ---
+  duration_ms: 6.603863
+  type: 'test'
+  ...
+# Subtest: treant held boulder follows its new hand and heavy attack animates the real branch pivots
+ok 18 - treant held boulder follows its new hand and heavy attack animates the real branch pivots
+  ---
+  duration_ms: 2.91718
+  type: 'test'
+  ...
+# Subtest: 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+ok 19 - 艾芙蕾希資料庫與裝備依官方 Resolve 建立
+  ---
+  duration_ms: 4.7825
+  type: 'test'
+  ...
+# Subtest: 四形態直接切換技能、行動與 HP 不重置
+ok 20 - 四形態直接切換技能、行動與 HP 不重置
+  ---
+  duration_ms: 6.032328
+  type: 'test'
+  ...
+# Subtest: 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+ok 21 - 月相只加速星能累積，不重複提高月火威力；舊憤怒已移除
+  ---
+  duration_ms: 2.115918
+  type: 'test'
+  ...
+# Subtest: 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+ok 22 - 獵豹感染只經正式狀態效果定義，回春是真正的 HOT
+  ---
+  duration_ms: 0.321075
+  type: 'test'
+  ...
+# Subtest: Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+ok 23 - Babylon 四形態全部有正式外觀定義與原共用 VFX 路由
+  ---
+  duration_ms: 0.34387
+  type: 'test'
+  ...
+# Subtest: closes support overlay before gameplay movement/damage/resources
+ok 24 - closes support overlay before gameplay movement/damage/resources
+  ---
+  duration_ms: 5.360474
+  type: 'test'
+  ...
+# Subtest: rendered postcommit animations gate turn advance, not arbitrary time
+ok 25 - rendered postcommit animations gate turn advance, not arbitrary time
+  ---
+  duration_ms: 0.502039
+  type: 'test'
+  ...
+# Subtest: double clicking confirmation commits exactly once
+ok 26 - double clicking confirmation commits exactly once
+  ---
+  duration_ms: 0.313333
+  type: 'test'
+  ...
+# Subtest: reset cancels pending confirmation without any delayed gameplay
+ok 27 - reset cancels pending confirmation without any delayed gameplay
+  ---
+  duration_ms: 0.241855
+  type: 'test'
+  ...
+# Subtest: reset cancels a committed pending animation without advancing a stale turn
+ok 28 - reset cancels a committed pending animation without advancing a stale turn
+  ---
+  duration_ms: 0.343098
+  type: 'test'
+  ...
+# Subtest: no visual events: completion is released after one postcommit render
+ok 29 - no visual events: completion is released after one postcommit render
+  ---
+  duration_ms: 0.26429
+  type: 'test'
+  ...
+# Subtest: failed resolution is not treated as successful combat or auto-end
+ok 30 - failed resolution is not treated as successful combat or auto-end
+  ---
+  duration_ms: 0.33019
+  type: 'test'
+  ...
+# Subtest: throw during commit releases playback lock for recovery
+ok 31 - throw during commit releases playback lock for recovery
+  ---
+  duration_ms: 0.30443
+  type: 'test'
+  ...
+# Subtest: production UI delegates confirm to the frame playback gate, not immediate resolve
+ok 32 - production UI delegates confirm to the frame playback gate, not immediate resolve
+  ---
+  duration_ms: 2.919844
+  type: 'test'
+  ...
+# Subtest: PvP engagement route remains authoritative and untouched
+ok 33 - PvP engagement route remains authoritative and untouched
+  ---
+  duration_ms: 1.744727
+  type: 'test'
+  ...
+# Subtest: one changed elevation rebuilds only the conservative two-cell halo, equals full cold geometry and retains unaffected registry identity
+ok 34 - one changed elevation rebuilds only the conservative two-cell halo, equals full cold geometry and retains unaffected registry identity
+  ---
+  duration_ms: 323.205975
+  type: 'test'
+  ...
+# Subtest: material-only change outside changed height halo recolors cached geometry exactly and preserves its revision
+ok 35 - material-only change outside changed height halo recolors cached geometry exactly and preserves its revision
+  ---
+  duration_ms: 143.672187
+  type: 'test'
+  ...
+# Subtest: minimum elevation change invalidates boundary wall footprints and cliff topology crossing matches cold build
+ok 36 - minimum elevation change invalidates boundary wall footprints and cliff topology crossing matches cold build
+  ---
+  duration_ms: 145.997071
+  type: 'test'
+  ...
+# Subtest: GPU wind batches update only a mutable clock at animation time, not CPU vertices or buffers
+ok 37 - GPU wind batches update only a mutable clock at animation time, not CPU vertices or buffers
+  ---
+  duration_ms: 0.635591
+  type: 'test'
+  ...
+# Subtest: GPU leaf attributes encode the original transformed, weighted displacement including default bush amplitude
+ok 38 - GPU leaf attributes encode the original transformed, weighted displacement including default bush amplitude
+  ---
+  duration_ms: 0.206723
+  type: 'test'
+  ...
+# Subtest: grass animation uses clock only on GPU path, with calm state resetting the bend
+ok 39 - grass animation uses clock only on GPU path, with calm state resetting the bend
+  ---
+  duration_ms: 0.334266
+  type: 'test'
+  ...
+# Subtest: single shadow target caches static frames, refreshes idle moving casters at 30 Hz and full-rate combat, invalidates on camera and snapshot changes
+ok 40 - single shadow target caches static frames, refreshes idle moving casters at 30 Hz and full-rate combat, invalidates on camera and snapshot changes
+  ---
+  duration_ms: 0.473165
+  type: 'test'
+  ...
+# Subtest: UnitRenderer owns the actual octopus mesh, one unit / one root, five articulated existing tentacles
+ok 41 - UnitRenderer owns the actual octopus mesh, one unit / one root, five articulated existing tentacles
+  ---
+  duration_ms: 9.288972
+  type: 'test'
+  ...
+# Subtest: four directions smoothly rotate the very same visible rig around the center
+ok 42 - four directions smoothly rotate the very same visible rig around the center
+  ---
+  duration_ms: 4.740266
+  type: 'test'
+  ...
+# Subtest: real WALK uses original path and arrives at official footprint center
+ok 43 - real WALK uses original path and arrives at official footprint center
+  ---
+  duration_ms: 1.950088
+  type: 'test'
+  ...
+# Subtest: fire-enchanted sword follows interpolated weapon position instead of committed destination
+ok 44 - fire-enchanted sword follows interpolated weapon position instead of committed destination
+  ---
+  duration_ms: 2.78476
+  type: 'test'
+  ...
+# Subtest: thunder bow uses real bow pivot, including arm pose and rotation
+ok 45 - thunder bow uses real bow pivot, including arm pose and rotation
+  ---
+  duration_ms: 1.34953
+  type: 'test'
+  ...
+# Subtest: billboard fallback follows animated figure root rather than final snapshot tile
+ok 46 - billboard fallback follows animated figure root rather than final snapshot tile
+  ---
+  duration_ms: 0.295998
+  type: 'test'
+  ...
+# Subtest: no visible rendered unit cannot display enchant at destination
+ok 47 - no visible rendered unit cannot display enchant at destination
+  ---
+  duration_ms: 0.243819
+  type: 'test'
+  ...
+# Subtest: dispel removes live aura and prevents ghost after movement
+ok 48 - dispel removes live aura and prevents ghost after movement
+  ---
+  duration_ms: 0.33061
+  type: 'test'
+  ...
+# Subtest: existing authoritative event routing does not duplicate enchant skill effect
+ok 49 - existing authoritative event routing does not duplicate enchant skill effect
+  ---
+  duration_ms: 1.048424
+  type: 'test'
+  ...
+# Subtest: sword and bow enchantments on one actor bind independently to their corresponding hands
+ok 50 - sword and bow enchantments on one actor bind independently to their corresponding hands
+  ---
+  duration_ms: 0.325362
+  type: 'test'
+  ...
+# Subtest: a fresh game-state sync during an in-progress walk cannot snap the enchant to destination
+ok 51 - a fresh game-state sync during an in-progress walk cannot snap the enchant to destination
+  ---
+  duration_ms: 0.309568
+  type: 'test'
+  ...
+1..51
+# tests 51
+# suites 0
+# pass 51
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2438.139306
