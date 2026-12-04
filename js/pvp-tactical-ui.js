@@ -11,7 +11,7 @@ import './card-phase-controller.js';
 import { SkillDatabase } from './skill-database.js';
 import { TacticalEngine } from './tactical-engine.js';
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from './coordinate-system.js';
-import { BattleCommandMenuUI, battleCommandEntries, battleSkillCategory, battleSkillButtonLabel, battleItemMenuEntries, enchantmentRecipientGroups, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from './battle-command-menu-ui.js';
+import { BattleCommandMenuUI, battleCommandEntries, battleSkillCategory, battleSkillsForMenu, battleSkillButtonLabel, battleItemMenuEntries, enchantmentRecipientGroups, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from './battle-command-menu-ui.js';
 
 const GAME_PHASES=new Set(['BATTLEFIELD_READY','PLAYER_CARD_PHASE','PLAYER_TACTICAL_PHASE',
   'ENEMY_CARD_PHASE','ENEMY_TACTICAL_PHASE','PVP_REACTION_PENDING','MATCH_ENDED']);
@@ -233,8 +233,7 @@ export class PvpTacticalUI {
     const reachable=new Set(unit&&!unit.moved&&!unit.acted&&!unit.waited
       ?(unit.reachableTiles||[]).map(t=>`${t.x},${t.y}`):[]);
     const aim=unit&&this.mode!=='SELECT'&&this.target?.skillId
-      ?(unit.aimOptions||[]).find(entry=>entry.type===this.mode&&
-        entry.skillId===this.target.skillId):null;
+      ?this.activeSkillAim(unit,this.mode,this.target.skillId):null;
     // Both sets are certified by the same Worker that accepts the command.
     // targetRange is the original native preview; attackable is legal contact.
     const skill=knownSkill(this.target?.skillId);
@@ -420,6 +419,42 @@ export class PvpTacticalUI {
     this.areaAim=TacticalEngine.defaultAreaAim({...actor,facing:actor?.facing||facing},legal,footprint);
     return this.areaAim;
   }
+  certifiedEntityChoices(unit,mode,skillId){
+    const rows=mode==='CAST_BLOOD_SHADOW'?unit?.bloodShadowOptions:
+      mode==='SELECT_TRANSPORT_TARGET'?unit?.transportOptions:null;
+    return (rows||[]).filter(row=>row.skillId===skillId);
+  }
+  activeSkillAim(unit,mode,skillId){
+    const projected=unit.aimOptions?.find(entry=>entry.type===mode&&entry.skillId===skillId);
+    if(projected)return projected;
+    if(mode==='CAST_TRANSPORT'){
+      const choice=unit.transportOptions?.find(row=>row.skillId===skillId&&row.targetId===this.target?.targetId);
+      const tiles=choice?.landingTiles;
+      return Array.isArray(tiles)?{type:mode,skillId,tiles,actionableTiles:tiles}:null;
+    }
+    if(!['CAST_BLOOD_SHADOW','SELECT_TRANSPORT_TARGET'].includes(mode))return null;
+    const ids=new Set(this.certifiedEntityChoices(unit,mode,skillId).map(row=>row.targetId));
+    const tiles=(this.match?.view?.units||[]).filter(target=>target.alive!==false&&ids.has(target.id))
+      .map(({x,y})=>({x,y}));
+    return {type:mode,skillId,tiles,actionableTiles:tiles};
+  }
+  collectSkillRows(unit,mode,render){
+    const rows=[];
+    render((label,callback,options={})=>rows.push({label,callback,options}));
+    const order=new Map(battleSkillsForMenu(unit.skillCatalog||[],{mode}).map((skill,index)=>[skill.id,index]));
+    const rank=row=>order.get(row.options.skill?.id)??Infinity;
+    rows.sort((a,b)=>rank(a)-rank(b));
+    for(const row of rows)this.add(row.label,row.callback,row.options);
+  }
+  addEntitySkillRows(unit,mode,choices,add){
+    const skills=new Map((unit.skillCatalog||[]).map(skill=>[skill.id,skill]));
+    for(const skillId of new Set((choices||[]).map(choice=>choice.skillId))){
+      const skill=skills.get(skillId)||knownSkill(skillId);
+      if(!skill)continue;
+      add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
+        ()=>this.targetAction(mode,{unitId:unit.id,skillId}),{skill,disabled:skill.usable===false});
+    }
+  }
   targetAction(type,payload){
     this.target={type,...payload};this.mode=type;this.areaAim=null;this.update();
     this.refreshNativePresentation();
@@ -546,82 +581,82 @@ export class PvpTacticalUI {
       if(this.request({type,unitId:u,...payload})){this.cancelTarget();this.update();}
     };
     const tile=(type,payload)=>()=>this.targetAction(type,{unitId:u,...payload});
-    // Magic and SPECIAL enemy-target attacks stay in the official special
-    // category. They are never guessed to be ordinary physical attacks.
-    for(const skill of supportedSkillsForSection(unit,'special'))
-      this.add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
-        tile('DECLARE_ATTACK',{skillId:skill.id}),{skill,disabled:skill.usable===false});
-    for(const skill of (unit.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='special'))this.add(
-      battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
-      skill.target==='SELF'
-        ?(TacticalEngine.isFixedAreaSkill(knownSkill(skill.id))?tile('CAST_EFFECT_SKILL',{skillId:skill.id,effectTarget:'SELF'}):direct('CAST_EFFECT_SKILL',{skillId:skill.id,targetId:u}))
-        :tile('CAST_EFFECT_SKILL',{skillId:skill.id,effectTarget:skill.target}),
-      {skill,disabled:skill.usable===false});
-    for(const skill of unit.selfUtilitySkills||[])this.add(
-      `${skill.name}`,direct('CAST_SELF_UTILITY',
-        {skillId:skill.id,variantId:skill.variantId}),
-      {skill,disabled:skill.usable===false});
-    // Like the original TacticalGame special-menu: show each enchantment
-    // SKILL once. Its official variants and then recipient/weapon candidates
-    // are separate selection steps; no direct CAST command at this level.
-    const enchantOptions=unit.enchantmentOptions||[];
-    const enchantSkillIds=[...new Set(enchantOptions.map(option=>option.skillId))];
-    for(const skillId of enchantSkillIds){
-      const skill=knownSkill(skillId)||unit.skillCatalog?.find(entry=>entry.id===skillId);
-      this.add(skill?.name||enchantOptions.find(entry=>entry.skillId===skillId)?.skillName||skillId,
-        ()=>this.beginEnchantment(unit,skillId),{skill});
-    }
-    for(const entry of unit.pickpocketOptions||[])this.add(
-      `${entry.skillName} → ${entry.targetName}`,
-      direct('CAST_PICKPOCKET',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
-    for(const entry of unit.bloodShadowOptions||[])this.add(`${entry.skillName} → ${entry.targetName}`,
-      direct('CAST_BLOOD_SHADOW',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
-    for(const skill of unit.bloodBurstSkills||[])
-      this.add(skill.name,direct('CAST_BLOOD_BURST',{skillId:skill.id}),{skill});
-    for(const skill of unit.areaFieldSkills||[])
-      this.add(skill.name,tile('CAST_AREA_FIELD',{skillId:skill.id}),{skill});
-    for(const skill of unit.mapSkills||[]){
-      if(skill.category==='ATTACK'||(knownSkill(skill.id)?.dispelConstruct&&
-        (unit.effectSkills||[]).some(other=>other.id===skill.id)))continue;
-      this.add(skill.name,tile('CAST_MAP_SKILL',{skillId:skill.id}),{skill});
-    }
-    for(const choice of unit.chargeOptions||[]){
-      if(choice.target!=='ALLY')continue;
-      this.add(choice.name,tile('CAST_CHARGE',{skillId:choice.skillId,
-        variantId:choice.variantId,chargeTarget:'ALLY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
-    }
-    for(const entry of (unit.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='special'))
-      this.add(`${entry.skillName} → ${entry.targetName}`,
-        tile('CAST_TRANSPORT',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
-    for(const skill of unit.perceptionSkills||[])
-      this.add(skill.name,tile('CAST_PERCEPTION',{skillId:skill.id}),{skill});
-    for(const skill of unit.enchantedTerrainSkills||[])
-      this.add(`地形｜${skill.name}`,tile('ATTACK_ENCHANTED_TERRAIN',{skillId:skill.id}),{skill});
-    // Native/Gemini draws the complete SkillDatabase list, including skills
-    // whose target or resource condition is not met. PvP must not silently hide
-    // those official loadout entries behind the current command-option filter.
-    // Only server-certified action options above are clickable. This fallback
-    // deliberately does NOT manufacture a new PvP execution route.
-    const surfaced=new Set([
-      ...supportedSkillsForSection(unit,'special').map(entry=>entry.id),
-      ...(unit.effectSkills||[]).map(entry=>entry.id),
-      ...(unit.selfUtilitySkills||[]).map(entry=>entry.id),
-      ...(unit.enchantmentOptions||[]).map(entry=>entry.skillId),
-      ...(unit.pickpocketOptions||[]).map(entry=>entry.skillId),
-      ...(unit.bloodShadowOptions||[]).map(entry=>entry.skillId),
-      ...(unit.bloodBurstSkills||[]).map(entry=>entry.id),
-      ...(unit.areaFieldSkills||[]).map(entry=>entry.id),
-      ...(unit.mapSkills||[]).filter(entry=>entry.category!=='ATTACK').map(entry=>entry.id),
-      ...(unit.chargeOptions||[]).filter(entry=>entry.target==='ALLY').map(entry=>entry.skillId),
-      ...(unit.transportOptions||[]).map(entry=>entry.skillId),
-      ...(unit.perceptionSkills||[]).map(entry=>entry.id),
-      ...(unit.enchantedTerrainSkills||[]).map(entry=>entry.id)
-    ]);
-    for(const skill of unit.skillCatalog||[]){
-      if(battleSkillCategory(knownSkill(skill.id))!=='special'||surfaced.has(skill.id))continue;
-      this.add(`${skill.name}｜${skill.usable===false?'條件不足':'目前無合法操作目標／待確認 PVP 接線'}`,
-        ()=>{}, {skill,disabled:true});
-    }
+    this.collectSkillRows(unit,'special-menu',add=>{
+      // Magic and SPECIAL enemy-target attacks stay in the official special
+      // category. They are never guessed to be ordinary physical attacks.
+      for(const skill of supportedSkillsForSection(unit,'special'))
+        add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
+          tile('DECLARE_ATTACK',{skillId:skill.id}),{skill,disabled:skill.usable===false});
+      for(const skill of (unit.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='special'))add(
+        battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
+        skill.target==='SELF'
+          ?(TacticalEngine.isFixedAreaSkill(knownSkill(skill.id))?tile('CAST_EFFECT_SKILL',{skillId:skill.id,effectTarget:'SELF'}):direct('CAST_EFFECT_SKILL',{skillId:skill.id,targetId:u}))
+          :tile('CAST_EFFECT_SKILL',{skillId:skill.id,effectTarget:skill.target}),
+        {skill,disabled:skill.usable===false});
+      for(const skill of unit.selfUtilitySkills||[])add(
+        `${skill.name}`,direct('CAST_SELF_UTILITY',
+          {skillId:skill.id,variantId:skill.variantId}),
+        {skill,disabled:skill.usable===false});
+      // Like the original TacticalGame special-menu: show each enchantment
+      // SKILL once. Its official variants and then recipient/weapon candidates
+      // are separate selection steps; no direct CAST command at this level.
+      const enchantOptions=unit.enchantmentOptions||[];
+      const enchantSkillIds=[...new Set(enchantOptions.map(option=>option.skillId))];
+      for(const skillId of enchantSkillIds){
+        const skill=knownSkill(skillId)||unit.skillCatalog?.find(entry=>entry.id===skillId);
+        add(skill?.name||enchantOptions.find(entry=>entry.skillId===skillId)?.skillName||skillId,
+          ()=>this.beginEnchantment(unit,skillId),{skill});
+      }
+      for(const entry of unit.pickpocketOptions||[])add(
+        `${entry.skillName} → ${entry.targetName}`,
+        direct('CAST_PICKPOCKET',{skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
+      this.addEntitySkillRows(unit,'CAST_BLOOD_SHADOW',unit.bloodShadowOptions,add);
+      for(const skill of unit.bloodBurstSkills||[])
+        add(skill.name,direct('CAST_BLOOD_BURST',{skillId:skill.id}),{skill});
+      for(const skill of unit.areaFieldSkills||[])
+        add(skill.name,tile('CAST_AREA_FIELD',{skillId:skill.id}),{skill});
+      for(const skill of unit.mapSkills||[]){
+        if(skill.category==='ATTACK'||(knownSkill(skill.id)?.dispelConstruct&&
+          (unit.effectSkills||[]).some(other=>other.id===skill.id)))continue;
+        add(skill.name,tile('CAST_MAP_SKILL',{skillId:skill.id}),{skill});
+      }
+      for(const choice of unit.chargeOptions||[]){
+        if(choice.target!=='ALLY')continue;
+        add(choice.name,tile('CAST_CHARGE',{skillId:choice.skillId,
+          variantId:choice.variantId,chargeTarget:'ALLY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
+      }
+      this.addEntitySkillRows(unit,'SELECT_TRANSPORT_TARGET',
+        unit.transportOptions?.filter(s=>battleSkillCategory(knownSkill(s.skillId))==='special'),add);
+      for(const skill of unit.perceptionSkills||[])
+        add(skill.name,tile('CAST_PERCEPTION',{skillId:skill.id}),{skill});
+      for(const skill of unit.enchantedTerrainSkills||[])
+        add(`地形｜${skill.name}`,tile('ATTACK_ENCHANTED_TERRAIN',{skillId:skill.id}),{skill});
+      // Native/Gemini draws the complete SkillDatabase list, including skills
+      // whose target or resource condition is not met. PvP must not silently hide
+      // those official loadout entries behind the current command-option filter.
+      // Only server-certified action options above are clickable. This fallback
+      // deliberately does NOT manufacture a new PvP execution route.
+      const surfaced=new Set([
+        ...supportedSkillsForSection(unit,'special').map(entry=>entry.id),
+        ...(unit.effectSkills||[]).map(entry=>entry.id),
+        ...(unit.selfUtilitySkills||[]).map(entry=>entry.id),
+        ...(unit.enchantmentOptions||[]).map(entry=>entry.skillId),
+        ...(unit.pickpocketOptions||[]).map(entry=>entry.skillId),
+        ...(unit.bloodShadowOptions||[]).map(entry=>entry.skillId),
+        ...(unit.bloodBurstSkills||[]).map(entry=>entry.id),
+        ...(unit.areaFieldSkills||[]).map(entry=>entry.id),
+        ...(unit.mapSkills||[]).filter(entry=>entry.category!=='ATTACK').map(entry=>entry.id),
+        ...(unit.chargeOptions||[]).filter(entry=>entry.target==='ALLY').map(entry=>entry.skillId),
+        ...(unit.transportOptions||[]).map(entry=>entry.skillId),
+        ...(unit.perceptionSkills||[]).map(entry=>entry.id),
+        ...(unit.enchantedTerrainSkills||[]).map(entry=>entry.id)
+      ]);
+      for(const skill of unit.skillCatalog||[]){
+        if(battleSkillCategory(knownSkill(skill.id))!=='special'||surfaced.has(skill.id))continue;
+        add(`${skill.name}｜${skill.usable===false?'條件不足':'目前無合法操作目標／待確認 PVP 接線'}`,
+          ()=>{}, {skill,disabled:true});
+      }
+    });
     this.menuBack();
   }
   enchantmentChoices(unit,skillId,variantId=undefined){
@@ -792,39 +827,39 @@ export class PvpTacticalUI {
     }
     if(this.menu==='attack'){
       this.menuUI.close(()=>{this.menuUI.clear();this.menu='closed';});
-      for(const skill of supportedSkillsForSection(actor,'attack'))
-        this.add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
-          ()=>this.targetAction('DECLARE_ATTACK',{unitId:actor.id,skillId:skill.id}),{skill,disabled:skill.usable===false});
-      for(const skill of (actor.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='attack'))
-        this.add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
-          ()=>this.targetAction('CAST_EFFECT_SKILL',{unitId:actor.id,skillId:skill.id,effectTarget:skill.target}),
-          {skill,disabled:skill.usable===false});
-      for(const entry of (actor.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='attack'))
-        this.add(`${entry.skillName} → ${entry.targetName}`,
-          ()=>this.targetAction('CAST_TRANSPORT',
-            {unitId:actor.id,skillId:entry.skillId,targetId:entry.targetId}),{skill:knownSkill(entry.skillId)});
-      for(const choice of actor.chargeOptions||[]){
-        if(choice.target!=='ENEMY')continue;
-        this.add(choice.name,()=>this.targetAction('CAST_CHARGE',
-          {unitId:actor.id,skillId:choice.skillId,variantId:choice.variantId,chargeTarget:'ENEMY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
-      }
-      for(const skill of actor.mapSkills||[]){
-        if(skill.category!=='ATTACK')continue;
-        this.add(skill.name,()=>this.targetAction('CAST_MAP_SKILL',
-          {unitId:actor.id,skillId:skill.id}),{skill});
-      }
-      const surfaced=new Set([
-        ...supportedSkillsForSection(actor,'attack').map(entry=>entry.id),
-        ...(actor.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='attack').map(s=>s.id),
-        ...(actor.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='attack').map(s=>s.skillId),
-        ...(actor.chargeOptions||[]).filter(entry=>entry.target==='ENEMY').map(entry=>entry.skillId),
-        ...(actor.mapSkills||[]).filter(entry=>entry.category==='ATTACK').map(entry=>entry.id)
-      ]);
-      for(const skill of actor.skillCatalog||[]){
-        if(skill.category!=='ATTACK'||surfaced.has(skill.id))continue;
-        this.add(`${skill.name}｜${skill.usable===false?'條件不足':'目前無合法操作目標／待確認 PVP 接線'}`,
-          ()=>{}, {skill,disabled:true});
-      }
+      this.collectSkillRows(actor,'attack-menu',add=>{
+        for(const skill of supportedSkillsForSection(actor,'attack'))
+          add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
+            ()=>this.targetAction('DECLARE_ATTACK',{unitId:actor.id,skillId:skill.id}),{skill,disabled:skill.usable===false});
+        for(const skill of (actor.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='attack'))
+          add(battleSkillButtonLabel(skill,skill.range,skill.resourceLabel),
+            ()=>this.targetAction('CAST_EFFECT_SKILL',{unitId:actor.id,skillId:skill.id,effectTarget:skill.target}),
+            {skill,disabled:skill.usable===false});
+        this.addEntitySkillRows(actor,'SELECT_TRANSPORT_TARGET',
+          actor.transportOptions?.filter(s=>battleSkillCategory(knownSkill(s.skillId))==='attack'),add);
+        for(const choice of actor.chargeOptions||[]){
+          if(choice.target!=='ENEMY')continue;
+          add(choice.name,()=>this.targetAction('CAST_CHARGE',
+            {unitId:actor.id,skillId:choice.skillId,variantId:choice.variantId,chargeTarget:'ENEMY'}),{skill:SkillDatabase.resolveVariant(knownSkill(choice.skillId),choice.variantId)});
+        }
+        for(const skill of actor.mapSkills||[]){
+          if(skill.category!=='ATTACK')continue;
+          add(skill.name,()=>this.targetAction('CAST_MAP_SKILL',
+            {unitId:actor.id,skillId:skill.id}),{skill});
+        }
+        const surfaced=new Set([
+          ...supportedSkillsForSection(actor,'attack').map(entry=>entry.id),
+          ...(actor.effectSkills||[]).filter(s=>battleSkillCategory(knownSkill(s.id))==='attack').map(s=>s.id),
+          ...(actor.transportOptions||[]).filter(s=>battleSkillCategory(knownSkill(s.skillId))==='attack').map(s=>s.skillId),
+          ...(actor.chargeOptions||[]).filter(entry=>entry.target==='ENEMY').map(entry=>entry.skillId),
+          ...(actor.mapSkills||[]).filter(entry=>entry.category==='ATTACK').map(entry=>entry.id)
+        ]);
+        for(const skill of actor.skillCatalog||[]){
+          if(skill.category!=='ATTACK'||surfaced.has(skill.id))continue;
+          add(`${skill.name}｜${skill.usable===false?'條件不足':'目前無合法操作目標／待確認 PVP 接線'}`,
+            ()=>{}, {skill,disabled:true});
+        }
+      });
       this.menuBack();return;
     }
     if(this.menu==='items'||this.menu==='item-manage'){
@@ -949,8 +984,20 @@ export class PvpTacticalUI {
           variantId:choice.variantId,targetId:unit.id};
       else if(type==='CAST_PERCEPTION'&&unit&&unit.team!==UNIT_TEAM[this.seat])
         action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id};
-      else if(type==='CAST_TRANSPORT')
+      else if(type==='CAST_BLOOD_SHADOW'||type==='SELECT_TRANSPORT_TARGET'){
+        const actor=this.selectedUnit();
+        if(!actor||actor.id!==choice.unitId||!unit||
+          !this.certifiedEntityChoices(actor,type,choice.skillId).some(row=>row.targetId===unit.id))return false;
+        if(type==='SELECT_TRANSPORT_TARGET'){
+          this.targetAction('CAST_TRANSPORT',{unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id});
+          return true;
+        }
+        action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id};
+      }else if(type==='CAST_TRANSPORT'){
+        const actor=this.selectedUnit(), landing=actor&&this.activeSkillAim(actor,type,choice.skillId);
+        if(landing&&!landing.actionableTiles.some(t=>t.x===x&&t.y===y))return false;
         action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:choice.targetId,x,y};
+      }
     }
     if(action){
       const sent=this.request(action);
