@@ -107,3 +107,22 @@ for(const [label,x] of [['visible',4],['outside vision via eagle',10]])test(`Oph
  assert.equal(pvp.choices.includes('EVADE'),shared.choices.includes('EVADE'));
  assert.equal(!!pvp.forecast,knows,'a hidden attacker does not expose an HP/damage forecast');
 });
+
+test('active forecast is private, contact-gated and read-only on the canonical combat model',()=>{
+ const g=game();
+ const {active,victim,skill}=combatants(g,'imperial_hammer','smash');
+ const unseen=UnitRuntimeEngine.create({id:'unseen-foe',team:'E',characterId:'imperial_swordsman',
+   x:g.battlefield.map.width-2,y:g.battlefield.map.height-2,map:g.battlefield.map,cores:g.battlefield.cores});
+ assert.ok(unseen);g.units.push(unseen);
+ const before=[active.x,active.y,active.hp,active.mana,active.acted,g.randomState,victim.hp];
+ const view=tacticalDebugProjection(g,0);
+ const contacts=view.units.find(u=>u.id===active.id).aimOptions.find(s=>s.type==='DECLARE_ATTACK'&&s.skillId===skill.id);
+ assert.ok(contacts?.attackForecasts?.[victim.id]);
+ assert.equal(contacts.attackForecasts[victim.id].hp,victim.hp);
+ assert.equal(contacts.attackForecasts[victim.id].hpAfterNormal,Math.max(0,victim.hp-contacts.attackForecasts[victim.id].normalDamage));
+ assert.equal(contacts.attackForecasts[victim.id].defenseMethods,undefined);
+ assert.equal(contacts.attackForecasts[unseen.id],undefined);
+ const opposing=tacticalDebugProjection(g,1).units.find(u=>u.id===active.id);
+ assert.equal(opposing?.aimOptions,undefined);
+ assert.deepEqual([active.x,active.y,active.hp,active.mana,active.acted,g.randomState,victim.hp],before);
+});

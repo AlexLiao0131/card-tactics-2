@@ -9,8 +9,10 @@ const monster=load('../../js/monster-database.js');
 const presentation=load('../../js/battle-presentation-controller.js');
 test('PVP 使用既有 EncounterEngine 水域生態生成，不用客戶端偽造四格怪物',()=>{
   const setup=load('../../js/battle-setup-engine.js');
-  assert.match(setup,/EncounterEngine\.spawnInitial\(encounterState,\{map,units,createUnit\}\)/);
-  assert.match(load('../src/pvp-canonical-setup.mjs'),/BattleSetupEngine\.create\(/);
+  const pvpSetup=load('../src/pvp-canonical-setup.mjs');
+  assert.match(setup,/EncounterEngine\.spawnInitial\(encounterState,\{map,units,createUnit,stage,selectInitialEcology\}\)/);
+  assert.match(pvpSetup,/BattleSetupEngine\.create\(/);
+  assert.match(pvpSetup,/selectInitialEcology:choosePvpEcology/);
   assert.doesNotMatch(tac,/EncounterEngine\.(?:create|spawnInitial)\(/);
   assert.match(tac,/MonsterDatabase\.forCharacter\(action\.characterId\)/);
   assert.match(tac,/TacticalEngine\.occupiedCells\(created\)/);

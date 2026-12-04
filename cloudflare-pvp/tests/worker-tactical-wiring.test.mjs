@@ -759,3 +759,54 @@ test('inventory claims fail closed outside gated PvP test rooms',async()=>{
  const allowed=await post(service.env,`/v1/rooms/${a.code}/deck`,{cards},a.token);
  assert.equal(allowed.status,200);
 });
+
+test('authenticated player can surrender off-turn; both seats see their outcome and retries never settle twice',async()=>{
+ const game=await createReadyRoom(true);
+ const {room,ws}=game;
+ await prepare(game);
+ const initial=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ assert.equal(initial.state.activeSeat,0);
+ const forged=await send(room,ws[1],{type:'SURRENDER',winner:'ENEMY'});
+ assert.equal(forged.state.revision,initial.revision);
+ assert.equal(ws[1].sent.at(-1).error,'SURRENDER_NOT_ALLOWED');
+ const stale=await send(room,ws[1],{type:'SURRENDER'},initial.revision-1);
+ assert.equal(stale.state.revision,initial.revision);
+ assert.equal(ws[1].sent.at(-1).error,'STALE_REVISION');
+ const result=await send(room,ws[1],{type:'SURRENDER'});
+ assert.equal(result.state.state.phase,'MATCH_ENDED');
+ assert.equal(result.state.state.activeSeat,null);
+ assert.equal(result.state.state.matchEndReason,'SURRENDER');
+ assert.equal((await room.ctx.storage.get('room')).phase,'MATCH_ENDED');
+ assert.deepEqual(ws[0].sent.findLast(x=>x.type==='MATCH_STATE').match.view.matchOutcome,{result:'VICTORY',reason:'SURRENDER'});
+ assert.deepEqual(ws[1].sent.findLast(x=>x.type==='MATCH_STATE').match.view.matchOutcome,{result:'DEFEAT',reason:'SURRENDER'});
+ const replay=await send(room,ws[1],{type:'SURRENDER'},initial.revision,result.envelope.commandId);
+ assert.equal(replay.state.revision,result.state.revision);
+ assert.equal(ws[1].sent.at(-1).duplicate,true);
+ const replacement=await send(room,ws[0],{type:'SURRENDER'});
+ assert.equal(replacement.state.revision,result.state.revision);
+});
+
+test('no army is not a loss if hand or deck remains; fully exhausted side loses on canonical phase boundary',async()=>{
+ const game=await createReadyRoom(true),{room,ws}=game;
+ await prepare(game);
+ const begin=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ const key='authoritative-battle-session';
+ // Neither side starts with a unit; keep a revival card in hand. Even if it
+ // cannot be used on this board at this moment it is not treated as empty.
+ begin.state.cards[0].zones.deck=[];
+ begin.state.cards[0].zones.hand=['resurrection_card'];
+ await room.ctx.storage.put(key,begin);
+ const continuing=(await send(room,ws[0],{type:'END_CARD_PHASE'})).state;
+ assert.notEqual(continuing.state.phase,'MATCH_ENDED');
+ continuing.state.phase='PLAYER_CARD_PHASE';
+ continuing.state.activeSeat=0;
+ continuing.state.cards[0].zones.hand=[];
+ continuing.state.cards[0].active=true;
+ await room.ctx.storage.put(key,continuing);
+ const exhausted=(await send(room,ws[0],{type:'END_CARD_PHASE'})).state;
+ assert.equal(exhausted.state.phase,'MATCH_ENDED');
+ assert.deepEqual(ws[0].sent.findLast(x=>x.type==='MATCH_STATE').match.view.matchOutcome,
+   {result:'DEFEAT',reason:'BATTLE_EXHAUSTED'});
+ assert.deepEqual(ws[1].sent.findLast(x=>x.type==='MATCH_STATE').match.view.matchOutcome,
+   {result:'VICTORY',reason:'BATTLE_EXHAUSTED'});
+});

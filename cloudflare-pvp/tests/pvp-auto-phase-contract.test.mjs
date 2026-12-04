@@ -11,14 +11,23 @@ import {addReserve} from './fixtures/reserve-actor.mjs';
 const deck=Array(20).fill('imperial_swordsman_card');
 function ready(){let g=createOpeningGame({decks:[deck,deck],serverSeed:99348});for(const seat of [0,1])g=openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat}).state;return g;}
 function act(s,seat,action){return commitAuthorityCommand({session:s,seat,core:experimentalTacticalCore,envelope:{protocol:PVP_COMMAND_PROTOCOL,baseRevision:s.revision,commandId:`auto_phase_${s.revision+1}_0001`,action}});}
-test('empty deck uses official skip crystal rule, and empty army does not create automatic infinite rounds',()=>{
+test('empty deck uses official skip crystal rule without defeating a side that still has a living troop',()=>{
  const g=ready();g.cards[0].zones.hand=[];g.cards[0].zones.deck=[];
+ addReserve(g,'P');
  const n=g.cards[0].turnsStarted;
  const s=act(createAuthoritySession({initialState:g,core:experimentalTacticalCore}),0,{type:'BEGIN_BATTLE'}).nextSession;
  assert.equal(s.state.phase,'PLAYER_TACTICAL_PHASE');assert.equal(s.state.round,1);assert.equal(s.state.activeSeat,0);
  assert.equal(s.state.cards[0].turnsStarted,n);assert.equal(s.state.cards[0].crystals,s.state.cards[0].startingCrystals);assert.equal(s.state.cards[0].active,false);
  const next=act(s,0,{type:'END_TACTICAL_PHASE'}).nextSession;
  assert.equal(next.state.phase,'ENEMY_CARD_PHASE');
+});
+test('both completely exhausted sides settle once as a draw, not an automatic turn loop',()=>{
+ const g=ready();for(const side of g.cards){side.zones.hand=[];side.zones.deck=[];}
+ const s=act(createAuthoritySession({initialState:g,core:experimentalTacticalCore}),0,{type:'BEGIN_BATTLE'}).nextSession;
+ assert.equal(s.state.phase,'MATCH_ENDED');assert.equal(s.state.activeSeat,null);
+ for(const seat of [0,1])assert.deepEqual(projectAuthoritySession(s,seat,experimentalTacticalCore).view.matchOutcome,
+   {result:'DRAW',reason:'BATTLE_EXHAUSTED'});
+ assert.deepEqual(settleCanonicalPhases(s.state),[]);
 });
 test('auto progression waits for unresolved choice and moves only after every real actor finishes',()=>{
  const g=ready();beginCanonicalPlayerCardPhase(g);resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);

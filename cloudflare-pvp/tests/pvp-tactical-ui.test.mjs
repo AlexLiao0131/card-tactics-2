@@ -680,3 +680,50 @@ test('space fold submits only a Worker-certified destination, never a range-only
   assert.deepEqual(f.commands,[{type:'CAST_MAP_SKILL',unitId:actor.id,skillId:spell,...legal}]);
  }finally{f.restore();}
 });
+
+test('PVP active attack uses authoritative preview with a cancelable pre-commit step',()=>{
+ const f=fixture();
+ try{
+  const foe={...soldier,id:'foe',team:'E',x:4,y:3};
+  const forecasts={foe:{hit:89,normalDamage:33}};
+  const actor={...soldier,aimOptions:[
+    {type:'DECLARE_ATTACK',skillId:'slash',tiles:[foe],actionableTiles:[foe],attackForecasts:forecasts}
+  ]};
+  let shown,act;
+  f.ui.renderOfficialEngagement=(model,onAction)=>{shown=model;act=onAction;};
+  f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',51,[actor,foe]));
+  clickActor(f,actor);
+  f.ui.targetAction('DECLARE_ATTACK',{unitId:actor.id,skillId:'slash'});
+  assert.equal(f.ui.tilePicked({seat:0,x:foe.x,y:foe.y}),true);
+  assert.deepEqual(f.commands,[]);
+  assert.equal(shown.mode,'support-select');assert.deepEqual(shown.forecast,forecasts.foe);
+  assert.equal(act('BACK_SUPPORT'),true);
+  assert.deepEqual(f.commands,[]);
+  f.ui.tilePicked({seat:0,x:foe.x,y:foe.y});
+  assert.equal(act('CONFIRM_ENGAGEMENT'),true);
+  assert.deepEqual(f.commands,[{type:'DECLARE_ATTACK',attackerId:actor.id,targetId:foe.id,skillId:'slash'}]);
+ }finally{f.restore();}
+});
+
+test('PVP reaction zoom waits for matching snapshot, ignores hidden units and deduplicates menu updates',()=>{
+ const f=fixture();
+ try{
+  const frames=[],cancels=[];
+  const actor={...soldier,id:'only-visible',renderZ:3};
+  const hidden={...soldier,id:'unseen',team:'E',x:3,y:3,renderZ:20};
+  const snap={revision:50,units:[actor,hidden]};
+  const m=game(0,'PVP_REACTION_PENDING',51,[actor]);
+  m.view.pendingAttack={attackerId:hidden.id,defenderId:actor.id,skillId:'slash'};
+  f.ui.receiveMatch(m);
+  const camera={focusEngagement:(points,key)=>(frames.push({points,key}),true),cancelEngagementFocus:r=>cancels.push(r)};
+  const renderer={camera,lastState:snap};f.ui.bridge={renderer};
+  assert.equal(f.ui.syncEngagementFocus(renderer,snap),false);
+  snap.revision=51;
+  assert.equal(f.ui.syncEngagementFocus(renderer,snap),true);
+  assert.deepEqual(frames[0].points,[actor]);
+  assert.equal(f.ui.syncEngagementFocus(renderer,snap),true);
+  assert.equal(frames.length,1);
+  f.ui.setPresented(false);
+  assert.deepEqual(cancels,['PVP_BATTLE_HIDDEN']);
+ }finally{f.restore();}
+});
