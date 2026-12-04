@@ -18,6 +18,7 @@ function create(ctx){
       ...(TerrainMaterial.bedComposition(tile)?{hydrologyBedMaterial:tile.hydrologyBedMaterial||TerrainMaterial.bedLabel(tile),hydrologyBedComposition:{...TerrainMaterial.bedComposition(tile)},soilCapacity:Number(globalThis.HydrologyEngine?.soilCapacity?.(tile)??0)}:{}),snowDepth:Number(tile?.snowDepth||0),iceThickness:Number(tile?.iceThickness||0),flowX:Number(tile?.flowX||0),flowY:Number(tile?.flowY||0),flowSpeed:Number(tile?.flowSpeed||0),river:!!tile?.river,ford:!!tile?.ford,
       hydrologySource:tile?.hydrologySource===true,hydrologySourceDisabled:tile?.hydrologySourceDisabled===true,hydrologySourceInflow:Number(tile?.hydrologySourceInflow||0),hydrologyRequestedSourceInflow:Number(tile?.hydrologyRequestedSourceInflow||0),
       hydrologyEdgeOutflows:edgeOutflows,hydrologyEdgeDischarge:edgeDischarge,hydrologyCascadeToX:tile?.hydrologyCascadeToX??null,hydrologyCascadeToY:tile?.hydrologyCascadeToY??null,hydrologyCascadeDrop:Number(tile?.hydrologyCascadeDrop||0),hydrologyChannelBaseElevation:tile?.hydrologyChannelBaseElevation??null,
+      ...(tile?.basalt?{basalt:true}:{}),...(tile?.lavaDepth>0?{lavaDepth:tile.lavaDepth}:{}),
       ...(tile?.dryTerrain?{dryTerrain:tile.dryTerrain}:{})
     };
   }
@@ -195,6 +196,7 @@ function create(ctx){
       manaWell:(s.map.manaWells||[]).some(w=>w.x===tile.x&&w.y===tile.y&&w.team===viewerTeam),
       spatialDistortion:(s.map.spatialDistortions||[]).some(d=>Number(d.expireRound)>Number(s.round||0)&&d.cells.some(c=>c.x===tile.x&&c.y===tile.y)),reachable:reachable.has(tile.x+","+tile.y),targetRange:targetRange.includes(tile),attackable,deployable,inspected:!!(s.inspectedTile&&s.inspectedTile.x===tile.x&&s.inspectedTile.y===tile.y),effects:effects.map(effect=>effect.type),effectDetails:effects.map(effect=>({
       type:String(effect?.type||""),
+      ...(effect?.source==="VOLCANIC_ASH"?{source:effect.source}:{}),
       intensity:effect?.intensity==null?null:Number(effect.intensity),
       duration:effect?.duration==null?null:Number(effect.duration),
       visionBlock:effect?.visionBlock===true,

@@ -159,7 +159,7 @@ function applyCandidate(map,state,candidate,events){
   for(const p of flow.cells||flow.path||[]){const t=tileAt(map,p.x,p.y);if(!t)continue;const bucket=riskBucket(t,kind);bucket.warningTurn=null;bucket.cooldownUntil=turn+CFG.NATURAL_FLOW_COOLDOWN_TURNS;}
   if(kind==="SNOW")events.push(MassFlowEngine.event(flow,{source,damage:16+flow.mass*18,forceDistance:Math.max(1,Math.min(3,Math.ceil(flow.mass/1.4)))}));
   else if(kind==="SOIL")events.push(MassFlowEngine.event(flow,{source,damage:12+flow.mass*20,forceDistance:Math.max(1,Math.min(3,Math.ceil(flow.mass/1.2))),extra:{terrainEvolution:terrain}}));
-  else events.push(MassFlowEngine.event(flow,{source,damage:20+flow.mass*24,forceDistance:Math.max(1,Math.min(4,Math.ceil(flow.mass/1.1))),extra:{terrainEvolution:terrain}}));
+  else events.push(MassFlowEngine.rockfallEvent(flow,{source,terrainEvolution:terrain}));
 }
 function resolve(map,state,{source="ENVIRONMENT_TICK"}={}){
   const started=globalThis.performance?.now?.()??0;

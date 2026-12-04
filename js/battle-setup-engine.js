@@ -1,3 +1,4 @@
+import {VOLCANO} from "./map-database.js";
 export const BattleSetupEngine=(()=>{
   function hashSeed(seed){
     let h=2166136261>>>0;
@@ -116,6 +117,7 @@ export const BattleSetupEngine=(()=>{
       const generated=MapGenerator.generateVersus({
         size:battleSetup?.mapSize||stage.battlefield.defaultSize||"MEDIUM",
         seed:battleSetup?.seed,
+        theme:battleSetup?.mapTheme??stage.battlefield.theme??null,
         coreRules:stage.coreRules||{},
         // Explicit test-only constraint; normal battles retain natural chance.
         springMode:battleSetup?.hydrologyTest===true?battleSetup?.springMode:"RANDOM"
@@ -125,6 +127,10 @@ export const BattleSetupEngine=(()=>{
       stage.cores=generated.cores;
       stage.deploymentPoints=generated.deploymentPoints;
       stage.generatedBattlefield=generated.meta;
+      if(generated.meta.theme===VOLCANO.id){
+        stage.environment={...stage.environment,...VOLCANO.openingEnvironment};
+        stage.naturalEcology=VOLCANO.naturalEcology;
+      }
 
       if(battleSetup&&!battleSetup.seed)battleSetup.seed=generated.meta.seed;
       if(battleSetup&&!battleSetup.mapSize)battleSetup.mapSize=generated.meta.size;
@@ -242,7 +248,7 @@ export const BattleSetupEngine=(()=>{
     );
 
     const encounterState=globalThis.EncounterEngine?.create?.(
-      stage.encounters||[]
+      stage.encounters||[],{naturalEcology:stage.naturalEcology!==false}
     )||null;
 
     if(encounterState){

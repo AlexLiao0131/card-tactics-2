@@ -1393,6 +1393,14 @@ export class VisualSurfaceResolver{
         color=mixColor(color,SILT_BANK,.56*smooth01((wet-.38)/.62));
       }
     }
+    if(tile.basalt&&TerrainMaterial.isRock(tile))color=mixColor(color,[.13,.12,.15],.66);
+    if(Number(tile.lavaDepth)>0){
+      const heat=clamp01(Number(tile.lavaDepth)*2.5);
+      // Existing surface vertices, no extra draw call per cell. The crust-dark
+      // rim keeps a shallow tongue distinct from its brighter liquid center.
+      const edge=smooth01(Math.max(Math.abs(ox),Math.abs(oz))*2);
+      return mixColor(color,mixColor([.91,.15,.02],[1,.66,.12],heat),.95-.28*edge);
+    }
     return color;
   }
 

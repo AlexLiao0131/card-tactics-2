@@ -273,7 +273,25 @@ function create(ctx){
   const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜水體雷電傳導 ${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被水體雷電傳導擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"ELECTRIFIED",source:"ENVIRONMENT",origin:electric.origin||null});}return dealt;
  }
  function applyBoilingHazard(unit,effects,reason){if(!unit?.alive)return 0;const s=state(),tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(!HydrologyEngine.isWater(tile))return 0;const boiling=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BOILING);if(!boiling||!effectContacts(unit,tile,boiling))return 0;const damage=Math.max(0,Number(boiling.damage||EnvironmentEngine.HAZARD?.BOILING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜沸騰水域 ${dealt} 火焰傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被沸騰水域煮倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BOILING",source:"ENVIRONMENT",heat:boiling.heat||1});}return dealt;}
- function applyFireHazard(unit,effects,reason){const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);if(!burning||!unit?.alive)return 0;const tile=tileFor(unit);if(!effectContacts(unit,tile,burning))return 0;const damage=Math.max(0,Number(burning.damage||EnvironmentEngine.HAZARD?.BURNING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"FIRE",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜燃燒傷害 ${dealt}｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被環境火焰擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BURNING",source:"ENVIRONMENT"});}return dealt;}
+ function applyFireHazard(unit,effects,reason){
+  if(!unit?.alive)return 0;
+  const s=state(),tile=tileFor(unit);
+  const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);
+  const lava=s.map.volcano&&(TacticalEngine.occupiedCells(unit)||[]).some(cell=>{
+    const surface=TacticalEngine.tile(s.map,cell.x,cell.y),depth=Number(surface?.lavaDepth||0);
+    return depth>0&&profileContacts(unit,surface,"SURFACE_FLOW",{verticalHeight:depth});
+  });
+  if(!lava&&(!burning||!effectContacts(unit,tile,burning)))return 0;
+  const name=lava?"熔岩":"燃燒",damage=Math.max(0,Number((!lava&&burning?.damage)||EnvironmentEngine.HAZARD?.BURNING_DAMAGE||0));
+  if(damage<=0)return 0;
+  const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"FIRE",map:s.map,environmentState:s.environmentState})?.hpLoss??damage;
+  ctx.pushLog(`${unit.character.name} ${reason}｜${name}傷害 ${dealt}｜HP ${unit.hp}。`,"BATTLE",lava?{units:[unit]}:undefined);
+  if(unit.hp<=0&&unit.alive){
+    unit.alive=false;ctx.pushLog(`${unit.character.name} 被環境${lava?name:"火焰"}擊倒。`,"BATTLE",lava?{units:[unit]}:undefined);
+    ctx.handleDefeated(unit,null,{type:lava?"VOLCANIC_LAVA":"BURNING",source:"ENVIRONMENT"});
+  }
+  return dealt;
+ }
  // Reactions are applied through the same EffectEngine BURN status and the
  // EnvironmentEngine fire-heat budget, whether the contact came from weather,
  // true water depth, or a skill. Only the Hydrology layer owns surface water.
@@ -678,6 +696,9 @@ function create(ctx){
   else if(event.type==="FREEZE_PULSE")ctx.pushLog(`🧊 低溫使 ${event.changedTiles||0} 格水面結冰／增厚｜最大冰厚 ${Number(event.maxIce||0).toFixed(2)}。`,"SYSTEM",{public:true});
   else if(event.type==="SNOW_THAW")ctx.pushLog(`融雪｜${event.changedTiles||0} 格積雪減少｜回流水量 ${Number(event.meltVolume||0).toFixed(2)}。`,"DETAIL",{public:true});
   else if(event.type==="ICE_THAW")ctx.pushLog(`解凍｜${event.changedTiles||0} 格冰面變薄。`,"DETAIL",{public:true});
+  else if(event.type==="VOLCANIC_ERUPTION_WARNING")ctx.pushLog(`⚠️ 火山活動升高｜下次環境更新將噴發，小心中央山坡。`,"SYSTEM",{public:true});
+  else if(event.type==="VOLCANIC_ERUPTION")ctx.pushLog(`🌋 火山噴發｜${event.vents.length} 個噴發口釋出熔岩與火山灰。`,"SYSTEM",{public:true});
+  else if(event.type==="VOLCANIC_LAVA_BALANCE")ctx.pushLog(`熔岩｜流動 ${event.transferred.toFixed(3)}｜凝固 ${event.cells} 格／${event.solidified.toFixed(3)}｜剩餘 ${event.after.toFixed(3)}｜差額 ${event.residual.toFixed(3)}`,"DETAIL",{public:true});
   else if(event.type==="MASS_FLOW_WARNING"){const label=event.material==="SNOW"?"雪崩":event.material==="SOIL"?"土石流":"山崩";ctx.pushLog(`⚠️ (${event.x},${event.y}) 坡面出現${label}失穩徵兆｜若條件持續，下一個環境回合可能崩落。`,"SYSTEM",{cells:[{x:event.x,y:event.y}]});}
   else if(event.type==="SEDIMENT_SETTLED")ctx.pushLog(`(${event.x},${event.y}) 泥沙沉積｜河床抬升 ${Number(event.amount||0).toFixed(4)}。`,"DETAIL",{cells:[{x:event.x,y:event.y}]});
   else if(event.type==="WATER_TURBIDITY_CHANGED")ctx.pushLog(`(${event.x},${event.y}) 水體受到${event.material==="SOIL"?"泥砂":"碎石"}混入，水色變混濁。`,"DETAIL",{cells:[{x:event.x,y:event.y}]});

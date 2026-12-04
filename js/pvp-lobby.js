@@ -300,6 +300,9 @@ export class PvpLobbyController {
     this.refreshRoom();
   }
   openLobby(){
+    if($("versusMode"))$("versusMode").value="PVP";
+    if($("versusPartner"))$("versusPartner").value="PLAYER";
+    this.shell.updateVersusMeta?.();
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
     this.battleVisible=false;

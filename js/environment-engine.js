@@ -1,3 +1,4 @@
+import {VOLCANO} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 export const EnvironmentEngine=(()=>{
   const ELEMENT={NONE:"NONE",GRASS:"GRASS",WATER:"WATER",STONE:"STONE"};
@@ -489,7 +490,7 @@ export const EnvironmentEngine=(()=>{
     for(const entry of existing){
       const intensity=Number(entry.effect.intensity||.6)*.58*rainFactor;if(intensity<.14)continue;
       const x=entry.x+dx*driftSteps,y=entry.y+dy*driftSteps;if(!tileAt(map,x,y))continue;
-      addSmoke(state,x,y,{intensity,duration:2,source:"DRIFT"});drifted++;
+      addSmoke(state,x,y,{intensity,duration:2,source:entry.effect.source==="VOLCANIC_ASH"?"VOLCANIC_ASH":"DRIFT"});drifted++;
     }
     for(const {x,y,fire} of fires){
       const heavy=fire.type===EFFECT.FIRE_TORNADO||fire.fireIntensity==="HEAVY",base=(heavy?1.35:.9)*rainFactor;if(base<.12)continue;
@@ -796,6 +797,42 @@ export const EnvironmentEngine=(()=>{
     if(globalThis.EnvironmentResolver&&events.some(event=>String(event?.reason||event?.source||"").includes("TORNADO_WIND")))events.push(...EnvironmentResolver.resolve(map,state,{source:"TORNADO_WIND"}));
     recordDestroyedObjects(state,events);return events;
   }
+  function advanceVolcano(map,state,turn,events){
+    const volcano=map.volcano;if(!volcano)return;
+    const due=volcano.nextEruption,erupt=turn===due,warning=turn===due-1;
+    const canEnter=t=>t?.volcanic===true;
+    const mass=globalThis.MassFlowEngine,flowFor=t=>mass.trace(map,t,"ROCK",VOLCANO.rockRelease,{canEnter});
+    const wind=windAt(state),wet=precipitationAt(state).type!==PRECIPITATION.NONE;
+    for(const vent of volcano.vents){
+      const tile=tileAt(map,vent.x,vent.y);if(!tile)continue;
+      if(warning){
+        const flow=flowFor(tile);
+        if(flow?.path.length>1)events.push(mass.event(flow,{type:"MASS_FLOW_WARNING",source:"VOLCANIC_ERUPTION"}));
+      }
+      if(!erupt)continue;
+      const flow=flowFor(tile);
+      if(flow?.path.length>1){
+        const result=mass.apply(map,flow,{events,source:"VOLCANIC_ERUPTION",canEnter});
+        if(result.changed&&flow.mass>0){
+          // Use the existing rockfall damage and displacement curve.
+          events.push(mass.rockfallEvent(flow,{source:"VOLCANIC_ERUPTION",terrainEvolution:result}));
+        }
+      }
+      for(let distance=0;distance<=VOLCANO.ashReach;distance++){
+        if(distance>0&&!wind.x&&!wind.y)break;
+        const x=vent.x+wind.x*distance,y=vent.y+wind.y*distance;
+        if(!tileAt(map,x,y))break;
+        addSmoke(state,x,y,{intensity:VOLCANO.ashIntensity*VOLCANO.ashDecay**distance*(wet?.55:1),
+          source:"VOLCANIC_ASH"});
+      }
+    }
+    if(warning)events.push({type:"VOLCANIC_ERUPTION_WARNING",turn,eruptionTurn:due,vents:volcano.vents.map(v=>({...v}))});
+    if(erupt){
+      volcano.nextEruption+=VOLCANO.period;
+      events.push({type:"VOLCANIC_ERUPTION",turn,nextEruption:volcano.nextEruption,vents:volcano.vents.map(v=>({...v}))});
+    }
+    mass.advanceMolten(map,VOLCANO,{events,inflow:erupt?VOLCANO.pulseVolume:0,wet});
+  }
   function advanceEnvironmentTurn(map,state){
     if(!map||!state)return[];const events=[];ensureClimate(state);
     const waterBefore=HydrologyEngine.waterInventory(map,state);
@@ -826,6 +863,7 @@ export const EnvironmentEngine=(()=>{
       advanceTornadoes(map,state,events);advanceWhirlpools(map,state,events);windDrivenWaterEvents(map,state,events);
       resolveStandingWaterFire(map,state,events,{source:"TORNADO_AND_FLOW_CONTACT"});
       events.push(...spreadFire(map,state));globalThis.EnvironmentObjectEngine?.tickBurning?.(map,state,events);advanceSmoke(map,state,events);recordDestroyedObjects(state,events);
+      advanceVolcano(map,state,environmentTurn,events);
       HydrologyEngine.endEnvironmentTurn(map,{events,source:"ENVIRONMENT_TURN"});
       const physicalStep=events[events.length-1];
       if(wasReceding&&!HydrologyEngine.sourceRecessionActive(map))

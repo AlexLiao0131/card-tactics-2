@@ -1,3 +1,4 @@
+import {VOLCANO} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 const BED_MATERIALS=TerrainMaterial.bedMaterials;
 export const MapGenerator=(()=>{
@@ -1407,7 +1408,59 @@ export const MapGenerator=(()=>{
 
   function stats(map){const e=map.tiles.map(t=>Number(t.elevation||0));return{minElevation:Math.min(...e),maxElevation:Math.max(...e),waterTiles:map.tiles.filter(t=>t.waterDepth>0).length,riverTiles:map.tiles.filter(t=>t.river).length,fordTiles:map.tiles.filter(t=>t.ford).length,forestTiles:map.tiles.filter(t=>t.terrain==="FOREST").length,highGroundTiles:map.tiles.filter(t=>Number(t.elevation||0)>=2).length};}
 
-  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM"}={}){
+  function finalizeObjectives(map,baseInfo,capturePoints,coreRules,objects=[]){
+    const hp=Math.max(1,Number(coreRules.hp??600)),shield=Math.max(0,Number(coreRules.shield??0)),defense=Math.max(0,Number(coreRules.defense??0));
+    const cores=[
+      {id:"player_core",name:"我方 Core",owner:"PLAYER",x:baseInfo.playerCore.x,y:baseInfo.playerCore.y,hp,maxHp:hp,shield,maxShield:shield,defense},
+      {id:"enemy_core",name:"敵方 Core",owner:"ENEMY",x:baseInfo.enemyCore.x,y:baseInfo.enemyCore.y,hp,maxHp:hp,shield,maxShield:shield,defense}
+    ];
+    map.objects=[...cores.map(c=>({id:`${c.id}_object`,x:c.x,y:c.y,type:"CORE",environment:"STONE",destructible:false,blocksMovement:true})),...objects];
+    const deploymentPoints=[{id:"player_base",name:"我方本陣",owner:"PLAYER",capturable:false,captureTiles:[],area:baseArea(map,"PLAYER",baseInfo)},...capturePoints,{id:"enemy_base",name:"敵方本陣",owner:"ENEMY",capturable:false,captureTiles:[],area:baseArea(map,"ENEMY",baseInfo)}];
+    return {cores,deploymentPoints};
+  }
+
+  // Authored terrain variant, not a transformation of a live river watershed.
+  // A flat 4×4 summit is reserved for future encounters. Outer roads are outside
+  // the active cone, and both sides climb the same cardinal elevation steps.
+  function generateVolcano({seed=randomSeed(),coreRules={}}={}){
+    const cfg=preset(VOLCANO.size),resolvedSeed=Number(seed)>>>0;
+    const map={id:`generated_volcano_${resolvedSeed}`,name:VOLCANO.label,width:cfg.width,height:cfg.height,seed:resolvedSeed,size:cfg.id,generated:true,tiles:[],objects:[]};
+    const span=VOLCANO.summitSpan,left=(cfg.width-span)/2,top=(cfg.height-span)/2,right=left+span-1,bottom=top+span-1;
+    const border=2, summitHeight=top-border-1;
+    const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`),offset=rng()<.5?0:span-1;
+    const vents=[{x:left+offset,y:top-1},{x:right-offset,y:bottom+1}];
+    for(let y=0;y<cfg.height;y++)for(let x=0;x<cfg.width;x++){
+      const dx=Math.max(0,left-x,x-right),dy=Math.max(0,top-y,y-bottom);
+      const elevation=Math.max(0,summitHeight-Math.max(dx,dy));
+      const summit=dx===0&&dy===0,volcanic=elevation>0&&!summit;
+      const basalt=elevation>0;
+      map.tiles.push({x,y,terrain:basalt?"HIGH_GROUND":"PLAIN",elevation,waterDepth:0,waterSurfaceZ:null,
+        ...(basalt?{basalt:true}:{}),...(volcanic?{volcanic:true}:{})});
+    }
+    map.volcano={vents,nextEruption:VOLCANO.firstEruption};
+    const protectedKeys=new Set(),baseInfo=carveBaseZones(map,protectedKeys);
+    const lanes=[border,cfg.height-1-border];
+    // Positions derived from the cone and perimeter. The two outposts, each
+    // on a different safe approach, use the usual capture/deploy area rules.
+    const capturePoints=lanes.map((y,i)=>{
+      const tiles=zoneTiles(map,left+1,i===0?y-1:y);
+      return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
+        captureTiles:tiles.map(({x,y})=>({x,y})),area:areaAround(map,tiles,1)};
+    });
+    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules);
+    const perimeter=lanes.map(y=>Array.from({length:map.width-2},(_,i)=>({x:i+1,y})));
+    const summit=zoneTiles(map,left,top,span,span);
+    if(perimeter.some(route=>route.some(p=>tileAt(map,p.x,p.y).volcanic))||
+      cores.some(start=>!deploymentPoints.filter(p=>p.capturable).every(p=>p.captureTiles.some(end=>hasPath(map,map.objects,start,end))))||
+      cores.some(start=>!summit.every(end=>hasPath(map,map.objects,start,end))))
+      throw new Error("Volcano battlefield validation failed");
+    return {map,cores,deploymentPoints,meta:{generated:true,seed:resolvedSeed,size:cfg.id,label:VOLCANO.label,
+      width:map.width,height:map.height,theme:VOLCANO.id,routes:lanes.length,validation:"PASS",...stats(map)}};
+  }
+
+  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null}={}){
+    if(theme===VOLCANO.id)return generateVolcano({seed,coreRules});
+    if(theme!=null)throw new Error(`Unknown battlefield theme: ${theme}`);
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0,rand=createRandom(resolvedSeed),map={id:`generated_versus_${cfg.id.toLowerCase()}_${resolvedSeed}`,name:`Generated ${cfg.label}`,width:cfg.width,height:cfg.height,tiles:[],objects:[],generated:true,seed:resolvedSeed,size:cfg.id};
     for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)map.tiles.push({x,y,terrain:"PLAIN",elevation:0,waterDepth:0,waterSurfaceZ:null});
     applyTerrain(map,elevationField(map.width,map.height,cfg,rand));
@@ -1422,13 +1475,7 @@ export const MapGenerator=(()=>{
     const naturalOutcropTiles=exposeNaturalOutcrops(map,protectedKeys);
     authorBedComposition(map);
 
-    const hp=Math.max(1,Number(coreRules.hp??600)),shield=Math.max(0,Number(coreRules.shield??0)),defense=Math.max(0,Number(coreRules.defense??0));
-    const cores=[
-      {id:"player_core",name:"我方 Core",owner:"PLAYER",x:baseInfo.playerCore.x,y:baseInfo.playerCore.y,hp,maxHp:hp,shield,maxShield:shield,defense},
-      {id:"enemy_core",name:"敵方 Core",owner:"ENEMY",x:baseInfo.enemyCore.x,y:baseInfo.enemyCore.y,hp,maxHp:hp,shield,maxShield:shield,defense}
-    ];
-    map.objects=[{id:"player_core_object",x:baseInfo.playerCore.x,y:baseInfo.playerCore.y,type:"CORE",environment:"STONE",destructible:false,blocksMovement:true},{id:"enemy_core_object",x:baseInfo.enemyCore.x,y:baseInfo.enemyCore.y,type:"CORE",environment:"STONE",destructible:false,blocksMovement:true},...(river.sourceObjects||[]),...rocks];
-    const deploymentPoints=[{id:"player_base",name:"我方本陣",owner:"PLAYER",capturable:false,captureTiles:[],area:baseArea(map,"PLAYER",baseInfo)},...capturePoints,{id:"enemy_base",name:"敵方本陣",owner:"ENEMY",capturable:false,captureTiles:[],area:baseArea(map,"ENEMY",baseInfo)}];
+    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules,[...(river.sourceObjects||[]),...rocks]);
 
     const validation=validateBattlefield(map,[...(river.sourceObjects||[]),...rocks],cores,capturePoints,routes,river);
     if(!validation.ok)throw new Error(`Generated battlefield validation failed: ${validation.errors.join(",")}`);

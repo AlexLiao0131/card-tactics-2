@@ -1,3 +1,4 @@
+import {VOLCANO} from "./map-database.js";
 import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-ground-ring";
 const $=id=>document.getElementById(id);
 export class ShellUI{
@@ -25,7 +26,9 @@ export class ShellUI{
     geminiButton.textContent="VS Gemini｜AI 指揮官";geminiButton.onclick=()=>{this.geminiWanted=true;this.openDeck({from:"versusScreen",deploy:true})};
     $("versusAi").insertAdjacentElement("afterend",geminiButton);
     $("versusPvp").onclick=()=>this.pvp?.openLobby();
-    $("versusMapSize").onchange=()=>this.updateVersusMeta();
+    for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize"]){
+      if($(id))$(id).onchange=()=>this.updateVersusMeta();
+    }
     $("deckBack").onclick=()=>this.show(this.deckReturn);
     $("autoDeck").onclick=()=>this.replaceDeck(globalThis.DeckEngine.autoBuild(this.activeGroup));
     $("applyDeck").onclick=()=>{if(!this.validDeck())return;globalThis.DeckEngine.setActive(this.deck);this.renderDeck()};
@@ -185,7 +188,7 @@ export class ShellUI{
     this.pvp?.suspendForLocalBattle();
     document.body.dataset.battleMode='LOCAL';
     const versus=this.deckReturn==="versusScreen",itemLoadouts=ItemInventoryEngine.loadoutsForDeck(this.deck);
-    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:$("versusMapSize").value||"MEDIUM",seed:globalThis.MapGenerator.randomSeed()}: {})};
+    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:this.versusMapPreset().id,mapTheme:$("versusMapTheme")?.value||null,seed:globalThis.MapGenerator.randomSeed()}: {})};
     try{
       if(this.geminiWanted&&versus){
         // Gemini deck selection must finish BEFORE BattleSetupEngine builds Game State.
@@ -201,7 +204,26 @@ export class ShellUI{
       alert(`無法開始對戰：${String(error?.message||error).slice(0,180)}`);
     }finally{this.startingBattle=false;}
   }
-  updateVersusMeta(){const p=globalThis.MapGenerator?.preset?.($("versusMapSize").value);$("versusMapMeta").textContent=p?`${p.label}｜${p.width} × ${p.height}｜對戰專用程序生成地圖`:""}
+  versusMapPreset(){return globalThis.MapGenerator.preset($("versusMapTheme")?.value===VOLCANO.id?VOLCANO.size:$("versusMapSize").value);}
+  updateVersusMeta(){
+    const pve=$("versusMode")?.value==="PVE",player=$("versusPartner")?.value==="PLAYER";
+    const local=!pve&&!player,volcano=$("versusMapTheme")?.value===VOLCANO.id;
+    const p=this.versusMapPreset();
+    const online=globalThis.MapGenerator.preset(globalThis.StageDatabase.get("versus_core_battle").battlefield.defaultSize);
+    if($("versusMapThemeRow")){
+      $("versusMapThemeRow").style.display=local?"":"none";
+      $("versusMapSizeRow").style.display=local&&!volcano?"":"none";
+      $("versusFixedMapRow").style.display=local?"none":"";
+      $("versusFixedMap").options[0].textContent=pve?"火山副本（開發中）":`自然地形｜${online.label} ${online.width} × ${online.height}`;
+      for(const id of ["versusAi","versusGemini","versusPvp"]){
+        if($(id))$(id).style.display=(id==="versusPvp"?!pve&&player:local)?"":"none";
+      }
+      $("versusPvp").hidden=pve||!player;
+    }
+    $("versusMapSize").disabled=!local||volcano;
+    $("versusMapMeta").textContent=pve?"合作副本尚未開放。":player?"現行連線房間使用伺服器的標準戰場。":
+      `${p.label}｜${p.width} × ${p.height}｜${volcano?"火山環境試玩，沿用 Core 勝負規則":"對戰專用程序生成地圖"}`;
+  }
   renderShop(){document.querySelectorAll("[data-shop-mode]").forEach(b=>b.classList.toggle("active",b.dataset.shopMode===this.shopMode));if(this.shopMode==="ITEM"){this.renderItemShop();return}this.renderPackShop();}
   renderPackShop(){const products=globalThis.PackDatabase.products?.({season:"TEST_SEASON"})||globalThis.PackDatabase.list?.()||[];$("shopSubtitle").textContent="卡包測試介面";$("shopResultTitle").textContent="開包結果";$("shopTabs").hidden=false;$("shopTabs").innerHTML=products.map(p=>`<button class="pack-tab ${p.id===this.activeShopPack?"active":""}" data-shop="${p.id}">${p.name}</button>`).join("");document.querySelectorAll("[data-shop]").forEach(b=>b.onclick=()=>{this.activeShopPack=b.dataset.shop;this.renderShop()});const pack=globalThis.PackDatabase.product?.(this.activeShopPack)||products[0];if(!pack){$("shopPackInfo").innerHTML="<p>目前沒有卡包資料。</p>";return}this.activeShopPack=pack.id;$("shopPackInfo").innerHTML=`<h3>${pack.name}</h3><p>${pack.description||""}</p><button id="testOpenPack" class="deploy-button">測試開包</button>`;$("shopResults").classList.add("collection-grid");$("shopResults").innerHTML="";$("testOpenPack").onclick=()=>{const opened=globalThis.PackEngine.open(pack.id);$("shopResults").innerHTML=opened.ok?opened.cards.map(id=>{const card=globalThis.CardDatabase.get(id);return`<button type="button" data-card-preview="${card.id}" class="collection-entry collection-entry--result">${this.collectionFace(card,"pack")}</button>` }).join(""):`<div class="deck-empty">${opened.reason}</div>`;$("shopResults").querySelectorAll("[data-card-preview]").forEach(b=>b.addEventListener("click",()=>this.openCardPreview(b.dataset.cardPreview,{allowAdd:false})))}}
   renderItemShop(){$("shopResults").classList.remove("collection-grid");$("shopSubtitle").textContent=`道具商店｜Gold ${ItemInventoryEngine.gold()} G`;$("shopResultTitle").textContent="道具倉庫";$("shopTabs").hidden=true;$("shopPackInfo").innerHTML=`<h3>道具商店</h3><div class="item-shop-grid">${ItemDatabase.shopList().map(item=>`<button type="button" class="item-shop-card" data-buy-item="${item.id}"><strong>${item.name}</strong><span>${item.shop.buyPrice} G</span><small>${item.description}</small></button>`).join("")}</div>`;$("shopResults").innerHTML=ItemDatabase.list().map(item=>`<div class="shop-stash-row"><span>${item.name}</span><strong>×${ItemInventoryEngine.stashCount(item.id)}</strong></div>`).join("");document.querySelectorAll("[data-buy-item]").forEach(b=>b.onclick=()=>{const result=ItemInventoryEngine.buy(b.dataset.buyItem,1);if(!result.ok){alert(result.reason==="NOT_ENOUGH_GOLD"?"Gold 不足。":"購買失敗。");return}this.renderItemShop()})}

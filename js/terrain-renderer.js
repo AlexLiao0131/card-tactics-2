@@ -520,7 +520,7 @@ export class TerrainRenderer{
     return [tile.x,tile.y,String(tile.terrain||""),String(tile.dryTerrain||""),
       String(tile.material||""),TerrainMaterial.bedSignature(tile),Number(tile.soilCapacity??0),Math.max(0,Number(tile.waterDepth||0)),
       this.surfaceResolver.waterSurfaceOf(tile),
-      Math.max(0,Number(tile.soilMoisture||0)),tile.fogged?1:0].join(":");
+      Math.max(0,Number(tile.soilMoisture||0)),tile.fogged?1:0,tile.basalt?1:0,Number(tile.lavaDepth||0)].join(":");
   }
 
   // Rendering samples neighbouring tiles for shore/mud/biome blending. The

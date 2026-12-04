@@ -46,15 +46,15 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   // Head is in the existing elevation units, not a second velocity simulation.
   // Gravity adds head, the existing material transport and surface friction spend it.
   // A stopped flow can still deposit laterally, but cannot manufacture a new path.
-  function trace(map,start,material,initialMass,{maxSteps=CFG.MAX_STEPS}={}){
-    material=normalizedMaterial(material);if(!map||!flowPassable(start))return null;
+  function trace(map,start,material,initialMass,{maxSteps=CFG.MAX_STEPS,canEnter=flowPassable}={}){
+    material=normalizedMaterial(material);if(!map||!flowPassable(start)||!canEnter(start))return null;
     const cfg=CFG[material]||CFG.SOIL,visited=new Set([key(start.x,start.y)]);
     const baseMass=Math.max(0,Number(initialMass||0));
     const path=[{x:start.x,y:start.y,elevation:elevation(start),drop:0,pickup:0,resistance:Number(globalThis.EnvironmentObjectEngine?.flowResistanceAt?.(map,start)||0),head:0}];
     let current=start,carried=baseMass,head=0,heading=null;
     for(let i=0;i<Math.min(CFG.MAX_STEPS,Math.max(1,Math.trunc(Number(maxSteps)||CFG.MAX_STEPS)));i++){
       const candidates=DIRS.map(([dx,dy])=>{
-        const t=tileAt(map,current.x+dx,current.y+dy);if(!flowPassable(t)||visited.has(key(t.x,t.y)))return null;
+        const t=tileAt(map,current.x+dx,current.y+dy);if(!flowPassable(t)||!canEnter(t)||visited.has(key(t.x,t.y)))return null;
         const drop=elevation(current)-elevation(t),resistance=Math.max(0,Number(globalThis.EnvironmentObjectEngine?.flowResistanceAt?.(map,t)||0));
         const friction=Number(t.surfaceFriction??globalThis.EnvironmentResolver?.surfaceFriction?.({},t)??1);
         const loss=Math.max(0,friction)*(1-cfg.pickup)+resistance*CFG.OBJECT_RESISTANCE_FACTOR;
@@ -83,7 +83,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     for(let i=0,left=total-result.reduce((a,b)=>a+b,0);i<left;i++)result[order[i%order.length].i]++;
     return result;
   }
-  function depositPlan(map,flow,total,records,{snowLayer=false}={}){
+  function depositPlan(map,flow,total,records,{snowLayer=false,canEnter=flowPassable}={}){
     const path=flow.path,keys=new Set(path.map(p=>key(p.x,p.y))),n=path.length;
     const weights=path.map((p,i)=>{const t=i/(n-1);return t>=(snowLayer?.55:.30)?Math.pow(t,snowLayer?2.2:1.8):0;});
     const amounts=allocate(total,weights);
@@ -96,7 +96,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       // neighbouring cells, never up the incoming channel or through walls.
       if(i===n-1||p.drop<=CFG.MIN_DROP||p.drop<(prev?.drop||0)){
         for(const [dx,dy] of DIRS){
-          const t=tileAt(map,p.x+dx,p.y+dy);if(!flowPassable(t)||keys.has(key(t.x,t.y)))continue;
+          const t=tileAt(map,p.x+dx,p.y+dy);if(!flowPassable(t)||!canEnter(t)||keys.has(key(t.x,t.y)))continue;
           if(prev&&dx*(p.x-prev.x)+dy*(p.y-prev.y)<0)continue;
           if(height(t)<=height(center)+volume(amount))options.push(t);
         }
@@ -164,7 +164,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     tile.massFlowResidue=clean(Number(tile.massFlowResidue||0)+impact);
     markTerrainChange(tile,before,events,source,material);
   }
-  function evolveGround(map,flow,{events=[],source="MASS_FLOW"}={}){
+  function evolveGround(map,flow,{events=[],source="MASS_FLOW",canEnter=flowPassable}={}){
     const path=flow.path,records=new Map(),rock=flow.material!==MATERIAL.SOIL;
     let total=0;
     for(let i=0;i<path.length;i++){
@@ -183,7 +183,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       const first=records.get(key(path[0].x,path[0].y)),t=first.tile,low=elevation(t)-volume(first.erosion);
       const threshold=globalThis.EnvironmentResolver?.CFG?.ROCK_FAILURE_MIN_DROP??1;
       for(const [dx,dy] of DIRS){
-        const n=tileAt(map,t.x+dx,t.y+dy),k=n&&key(n.x,n.y);if(!flowPassable(n)||records.has(k)||!TerrainMaterial.isRock(n))continue;
+        const n=tileAt(map,t.x+dx,t.y+dy),k=n&&key(n.x,n.y);if(!flowPassable(n)||!canEnter(n)||records.has(k)||!TerrainMaterial.isRock(n))continue;
         const before=elevation(n)-elevation(t),after=elevation(n)-low;
         if(before>threshold||after<=threshold)continue;
         const available=rockMass(n,map),cohesion=Math.max(0,Math.min(1,Number(n.rockCohesion??globalThis.EnvironmentResolver?.CFG?.ROCK_BASE_COHESION??.78)));
@@ -191,7 +191,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
         records.set(k,{tile:n,erosion,deposit:0,at:0,rockBefore:available});total+=erosion;
       }
     }
-    depositPlan(map,flow,total,records);
+    depositPlan(map,flow,total,records,{canEnter});
     let elevationChanges=0,terrainChanges=0,totalDeposit=0,totalSuspended=0;
     for(const r of records.values()){
       const {tile}=r,before=elevation(tile),beforeTerrain=tile.terrain,erosion=volume(r.erosion),gross=volume(r.deposit);
@@ -239,17 +239,69 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     flow.mass=volume(total);events.push({type:"MASS_FLOW_SNOW_REDISTRIBUTED",material:MATERIAL.SNOW,source,tiles:flow.cells.length,snowChanges,mass:flow.mass,path:flow.path.map(p=>({...p})),cells:flow.cells.map(p=>({...p}))});
     return{changed:snowChanges>0,snowChanges};
   }
-  function apply(map,flow,{events=[],source="MASS_FLOW"}={}){
+  function apply(map,flow,{events=[],source="MASS_FLOW",canEnter=flowPassable}={}){
     if(!flow||flow.path?.length<2)return{changed:false};
-    const terrain=flow.material===MATERIAL.SNOW?evolveSnow(map,flow,{events,source}):evolveGround(map,flow,{events,source});
+    const terrain=flow.material===MATERIAL.SNOW?evolveSnow(map,flow,{events,source}):evolveGround(map,flow,{events,source,canEnter});
     const objects=globalThis.EnvironmentObjectEngine?.resolveMassFlow?.(map,flow,{events,source})||{affected:0,moved:0,destroyed:0};
     return{...terrain,objects,changed:!!terrain.changed||objects.affected>0};
+  }
+
+  function advanceMolten(map,rules,{events=[],inflow=0,wet=false}={}){
+    if(!map.volcano)return events;
+    const source="VOLCANIC_LAVA",allowed=t=>flowPassable(t)&&t.volcanic===true;
+    const tiles=map.tiles.filter(allowed),byKey=new Map(tiles.map(t=>[key(t.x,t.y),t]));
+    // Existing volumes on terrain changed to a wall still solidify in place.
+    const occupied=map.tiles.filter(t=>allowed(t)||units(t.lavaDepth)>0);
+    const stores=new Map(occupied.map(t=>[t,units(t.lavaDepth)]));
+    const before=[...stores.values()].reduce((a,b)=>a+b,0);
+    const delta=new Map(),add=(t,value)=>delta.set(t,(delta.get(t)||0)+value);
+    let injected=0,transferred=0,solidified=0,cells=0;
+    for(const vent of map.volcano.vents){
+      const t=byKey.get(key(vent.x,vent.y));
+      if(t&&inflow>0){stores.set(t,stores.get(t)+inflow);injected+=inflow;}
+    }
+    for(const t of tiles){
+      const amount=stores.get(t);if(amount<=0)continue;
+      const head=elevation(t)+volume(amount);
+      const receivers=DIRS.map(([dx,dy])=>byKey.get(key(t.x+dx,t.y+dy))).filter(Boolean)
+        .map(to=>({to,capacity:units(Math.max(0,head-elevation(to)-volume(stores.get(to)))/2)}))
+        .filter(e=>e.capacity>0);
+      const budget=Math.min(receivers.reduce((total,e)=>total+e.capacity,0),
+        Math.floor(amount*rules.transferNumerator/rules.transferDenominator));
+      const shares=allocate(budget,receivers.map(e=>e.capacity));
+      for(let index=0;index<shares.length;index++)if(shares[index]>0){
+        add(t,-shares[index]);add(receivers[index].to,shares[index]);transferred+=shares[index];
+      }
+    }
+    for(const [t,amount] of stores){
+      const molten=amount+(delta.get(t)||0);if(!molten)continue;
+      const crust=Math.min(molten,wet||globalThis.HydrologyEngine.isWater(t)?rules.wetCrust:rules.ambientCrust);
+      const remainder=molten-crust;
+      if(remainder>0)t.lavaDepth=volume(remainder);else delete t.lavaDepth;
+      if(crust>0){
+        if(!t.basalt){globalThis.HydrologyEngine.setGroundMaterial(t,"ROCK",events,source);t.basalt=true;}
+        const prior=elevation(t),next=prior+volume(crust);
+        events.push(...globalThis.HydrologyEngine.deformTerrain(map,t.x,t.y,{setElevation:next,source}));
+        solidified+=crust;cells++;
+      }
+    }
+    if(injected||before){
+      const after=occupied.reduce((sum,t)=>sum+units(t.lavaDepth),0);
+      events.push({type:"VOLCANIC_LAVA_BALANCE",source,injected:volume(injected),transferred:volume(transferred),
+        solidified:volume(solidified),before:volume(before),after:volume(after),residual:volume(before+injected-solidified-after),cells});
+    }
+    return events;
   }
 
   function event(flow,{type="MASS_FLOW",source="STABILITY_FAILURE",damage=0,forceDistance=1,contactProfile="SURFACE_FLOW",extra={}}={}){
     return{type,material:flow.material,x:flow.path[0]?.x,y:flow.path[0]?.y,source,path:flow.path.map(p=>({...p})),cells:(flow.cells||flow.path).map(p=>({...p})),mass:clean(flow.mass),damage:Math.max(0,Math.round(Number(damage||0))),forceDistance:Math.max(0,Math.round(Number(forceDistance||0))),contactProfile,...extra};
   }
 
-  return Object.freeze({MATERIAL,CFG,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
+  function rockfallEvent(flow,{source,terrainEvolution}={}){
+    return event(flow,{source,damage:20+flow.mass*24,forceDistance:Math.max(1,Math.min(4,Math.ceil(flow.mass/1.1))),
+      extra:terrainEvolution?{terrainEvolution}:{}});
+  }
+
+  return Object.freeze({MATERIAL,CFG,advanceMolten,rockfallEvent,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
 })();
 globalThis.MassFlowEngine=MassFlowEngine;
