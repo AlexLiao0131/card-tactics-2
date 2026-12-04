@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Card Tactics 2.0｜莉維亞 Babylon V18 現成網格改造測試</title>
+<title>Card Tactics 2.0｜莉維亞 Babylon V19 定位與避碰測試</title>
 <link rel="stylesheet" href="../css/app.css" />
 <link rel="stylesheet" href="../css/unit-hud.css" />
 <link rel="stylesheet" href="../css/unit-inspector.css" />
@@ -28,7 +28,7 @@
 const params=new URLSearchParams(location.search);const legacy=params.get('legacy')==='1';
 const reference=params.get('model')!=='native'&&(params.get('model')==='reference'||params.get('motion')!=='v13');
 if(!legacy&&reference){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{globalThis.LiviaGLTFLoaderError=e.message;document.getElementById('turnStatus').textContent=e.message;});}
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-v18-design').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261204-v19-sockets').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
 </body>
 </html>

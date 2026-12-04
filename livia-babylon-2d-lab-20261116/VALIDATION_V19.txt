@@ -1,0 +1,56 @@
+{
+  "realAccessoryVertices": {
+    "sheath": 170,
+    "quiver": 428
+  },
+  "realAccessoryEnvelope": "ALL vertices enclosed",
+  "fixtureMount": {
+    "before": 2.4715645477111843,
+    "after": 0,
+    "movedAfter": 0,
+    "impossible": "reported"
+  },
+  "fixtureBraid": {
+    "segments": 4,
+    "collisions": [],
+    "impossible": [
+      0,
+      1,
+      2,
+      3
+    ]
+  },
+  "fitBody": "mock indexed vertices and joint weights PASS",
+  "capeSourceTriangles": 84,
+  "capeSubdividedTriangles": 1344,
+  "retarget": "unchanged",
+  "colorTargets": {
+    "hair": [
+      89,
+      54,
+      38
+    ],
+    "leather": [
+      52,
+      38,
+      32
+    ],
+    "graphite": [
+      84,
+      74,
+      74
+    ],
+    "ivory": [
+      221,
+      194,
+      175
+    ],
+    "navy": [
+      51,
+      58,
+      78
+    ]
+  },
+  "syntax": "PASS"
+}
+Measured attachment surface offset + cape paired-layer projection fixtures: PASS
