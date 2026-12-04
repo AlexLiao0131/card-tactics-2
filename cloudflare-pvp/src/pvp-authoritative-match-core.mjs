@@ -22,6 +22,9 @@ export const pvpAuthoritativeMatchCore=Object.freeze({
     if (!isBattle(state)) throw new PvpCommandError('CANONICAL_WORLD_REQUIRED');
     return experimentalTacticalCore.activeSeat(state);
   },
+  canActOutOfTurn(state,action,{seat}) {
+    return isBattle(state)&&experimentalTacticalCore.canActOutOfTurn(state,action,{seat});
+  },
   reduce(state,action,{seat,revision}) {
     if (isOpening(state)) return openingGameCore.reduce(state,action,{seat,revision});
     if (!isBattle(state)) throw new PvpCommandError('CANONICAL_WORLD_REQUIRED');

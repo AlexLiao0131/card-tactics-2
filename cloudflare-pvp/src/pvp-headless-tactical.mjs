@@ -96,6 +96,7 @@ function canonicalCoreAttackSkills(unit,engine,{usableOnly=true}={}){
 function officialSkillView(unit,skill,engine){
   const range=TacticalEngine.range(skill);
   return {id:skill.id,name:skill.name,range:{min:range.min,max:range.max},
+    ...(skill.variantId?{variantId:skill.variantId}:{}),
     resourceLabel:engine.unitRuntime.resourceLabel(unit,skill)};
 }
 function snapshotUnit(u){return {
@@ -202,6 +203,8 @@ function serverCallbacks(game,engine){
   return {damageUnitFlat,handleDefeated,stageEvent,pushLog,random:engine.random};
 }
 // Official objectives are the sole Core victory authority for all actions.
+const PVP_SURRENDER_PHASES=new Set(['BATTLEFIELD_READY',...CARD_PHASE,...TACTICAL_PHASE,'PVP_REACTION_PENDING']);
+const canSurrenderBattle=game=>PVP_SURRENDER_PHASES.has(game?.phase)&&!game.matchResult;
 function matchObjectiveAuthority(game,hooks){
   const stage=StageDatabase.get(game.stageId);
   stage.cores=game.battlefield.cores;
@@ -210,9 +213,33 @@ function matchObjectiveAuthority(game,hooks){
     cores:game.battlefield.cores,round:game.round,cardState:game.cards[0],
     enemyCardState:game.cards[1],matchResult:game.matchResult});
   const objective=BattleObjectiveController.create({state:getState,
-    setMatchResult:result=>{game.matchResult=result;game.phase='MATCH_ENDED';game.activeSeat=null;},
-    onMatchEnd:result=>hooks.pushLog(`Match ended: ${result}`,'SYSTEM')});
-  return {stage,getState,objective,checkMatchEnd:()=>game.perceptionState?.session?.active?false:objective.checkMatchEnd()};
+    setMatchResult:(result,reason)=>{
+      game.matchResult=result;game.matchEndReason=reason||'CORE_DESTROYED';
+      game.phase='MATCH_ENDED';game.activeSeat=null;
+      game.pendingAttack=null;game.pendingBloodMemoryChoice=null;
+      game.pendingEnchantmentFollowup=null;game.pendingMove=null;
+    },
+    onMatchEnd:(result,reason)=>{
+      const text=reason==='SURRENDER'
+        ?(result==='VICTORY'?'右側玩家投降。':'左側玩家投降。')
+        :reason==='BATTLE_EXHAUSTED'?'可作戰兵力和牌已全部耗盡。':null;
+      const label=text?text+' ':'';
+      for(const viewerTeam of UNIT_TEAM)hooks.pushLog(`${label}對戰結束。`,'SYSTEM',{viewerTeam});
+    }});
+  function checkMatchEnd(){
+    if(game.perceptionState?.session?.active)return false;
+    if(objective.checkMatchEnd())return true;
+    // Do not resolve exhaustion inside a pending reaction, unfinished movement,
+    // or while a persistent field could still act for an otherwise empty side.
+    if(game.phase==='BATTLEFIELD_READY'||pendingPhaseDecision(game))return false;
+    const ctx={...objective.objectiveContext(),
+      hasPendingRecovery:owner=>[...(game.fieldState?.persistentAreas||[]),...(game.fieldState?.sanctuaries||[])]
+        .some(field=>field.team===UNIT_TEAM[OWNER.indexOf(owner)])};
+    const left=globalThis.ObjectiveEngine.exhausted(ctx,'PLAYER');
+    const right=globalThis.ObjectiveEngine.exhausted(ctx,'ENEMY');
+    return (left||right)?objective.finishMatch(left&&right?'DRAW':left?'DEFEAT':'VICTORY','BATTLE_EXHAUSTED'):false;
+  }
+  return {stage,getState,objective,checkMatchEnd};
 }
 /** Only a verified authoritative server may start. Never accept seed/maps from clients. */
 export function beginCanonicalPlayerCardPhase(game){
@@ -243,8 +270,11 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     // Viewing/rotating the moved actor is NOT a tactical commitment.
     // Preserve the official pending-move origin until an actual action
     // commits it, or until CANCEL_MOVE explicitly restores it.
-    if(game.pendingMove&& !['CANCEL_MOVE','ROTATE_UNIT','ADJUST_FLIGHT_ALTITUDE','ADJUST_DIVE_MODE'].includes(action?.type))
+    if(game.pendingMove&& !['CANCEL_MOVE','ROTATE_UNIT','ADJUST_FLIGHT_ALTITUDE','ADJUST_DIVE_MODE'].includes(action?.type)){
+      globalThis.BattleEnvironmentController.commitAlchemyHarvest(
+        game.units.find(unit=>unit.id===game.pendingMove.unitId));
       game.pendingMove=null;
+    }
     if(action?.type==='CANCEL_MOVE'){
       if(game.phase!==TACTICAL_PHASE[seat]||
          !sameKeys(action,['type','unitId'])||typeof action.unitId!=='string')
@@ -517,6 +547,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       unit.moved=true;
       // As in the local game, an interrupted/forced movement is committed.
       game.pendingMove=unit.alive&&movement?.completed===true&&!consumedWell?initial:null;
+      if(!game.pendingMove)globalThis.BattleEnvironmentController.commitAlchemyHarvest(unit);
       return {accepted:true,state:game,movement};
     }
     if(action?.type==='END_TACTICAL_PHASE'){
@@ -739,6 +770,10 @@ export function tacticalDebugProjection(game,seat){
     // that a deployed Worker is older than the canonical tactical projection.
     return {tacticalProjectionContract:'CT2_NATIVE_TACTICAL_V4',
       phase:game.phase,activeSeat:game.activeSeat,round:game.round,battleLog,
+      canSurrender:canSurrenderBattle(game),
+      matchOutcome:game.matchResult?{
+        result:game.matchResult==='DRAW'?'DRAW':((game.matchResult==='VICTORY')===(seat===0)?'VICTORY':'DEFEAT'),
+        reason:game.matchEndReason||'CORE_DESTROYED'}:null,
        // Authenticated seat's official current deployable tiles.
        deployableTiles:game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
          ?projectLegalDeploymentTiles(game,seat):[],
@@ -765,7 +800,7 @@ export function tacticalDebugProjection(game,seat){
             .map(skill=>({id:skill.id,name:skill.name})),
           mapSkills:canonicalImmediateMapSkillOptions(unit,engine)
             .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
-            .map(skill=>({id:skill.id,name:skill.name,category:skill.category})),
+            .map(skill=>({...officialSkillView(unit,skill,engine),category:skill.category})),
           bloodBurstSkills:canonicalBloodBurstSkills(unit,engine,game.units,{map:world.map,environmentState:game.environmentState})
             .map(skill=>({id:skill.id,name:skill.name})),
            // Full official loadout catalog for the same native skill menu as
@@ -888,7 +923,22 @@ export const experimentalTacticalCore=Object.freeze({
     if(game.phase==='BATTLEFIELD_READY')return 0;
     return game.activeSeat===0||game.activeSeat===1?game.activeSeat:null;
   },
+  canActOutOfTurn(game,action,{seat}){
+    return [0,1].includes(seat)&&action?.type==='SURRENDER'&&canSurrenderBattle(game);
+  },
   reduce(game,action,{seat,revision}) {
+    if(action?.type==='SURRENDER'){
+      if(![0,1].includes(seat)||!sameKeys(action,['type'])||!canSurrenderBattle(game))
+        fail('SURRENDER_NOT_ALLOWED');
+      return withCanonicalEngines(game,engine=>{
+        if(game.perceptionState?.session?.active)
+          createCanonicalPerception(game,engine).end(game.perceptionState.session.team);
+        matchObjectiveAuthority(game,serverCallbacks(game,engine)).objective
+          .finishMatch(seat===0?'DEFEAT':'VICTORY','SURRENDER');
+        game.lastPresentation={revision:Number.isSafeInteger(revision)?revision+1:null,events:[]};
+        return {accepted:true,state:game};
+      });
+    }
     if(game.phase==='BATTLEFIELD_READY'){
       if(seat!==0||!sameKeys(action,['type'])||action.type!=='BEGIN_BATTLE')
         fail('BATTLE_NOT_STARTED');
@@ -919,7 +969,11 @@ export const experimentalTacticalCore=Object.freeze({
         :resolveCanonicalPlayerCommand(game,action,seat);
       visuals?.observe?.({units:toVisual()});
       if(result?.accepted===true){
+        // Check even for an action whose original resolver has no terminal
+        // hook, then again after end-of-turn events and automatic draws.
+        withCanonicalEngines(game,engine=>matchObjectiveAuthority(game,serverCallbacks(game,engine)).checkMatchEnd());
         result.autoTransitions=settleCanonicalPhases(game,{onTransition:()=>visuals?.observe?.({units:toVisual()})});
+        withCanonicalEngines(game,engine=>matchObjectiveAuthority(game,serverCallbacks(game,engine)).checkMatchEnd());
       }
       game.lastPresentation={revision:Number.isSafeInteger(revision)?revision+1:null,
         events:visuals?.drain?.()||[],visibleBefore:initialVisibility};

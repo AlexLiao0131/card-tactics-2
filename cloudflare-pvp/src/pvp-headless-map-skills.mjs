@@ -13,6 +13,7 @@ import {EnvironmentEngine} from '../../js/environment-engine.js';
 import '../../js/tactical-action-controller.js';
 import {PvpCommandError} from '../../shared/pvp-command-contract.mjs';
 import {createCanonicalEnvironmentController} from './pvp-environment-controller.mjs';
+import {canonicalAlchemyVariants} from './pvp-headless-effect-skills.mjs';
 import {createCanonicalAreaFields} from './pvp-field-controller.mjs';
 
 const TEAM=['P','E'];
@@ -95,6 +96,12 @@ export function isCanonicalRangerVolleySkill(skill){
     !skill.sanctuary&&!skill.smokeField&&!skill.terrainTargeting&&!skill.areaDamage;
 }
 export function isCanonicalImmediateMapSkill(skill){
+  if(skill?.alchemyCast)
+    return skill.category==='MAGIC'&&skill.target==='TILE'&&skill.targetType==='AOE'&&
+      (skill.alchemyCast.mode==='TERRAIN'
+        ?!!skill.alchemyTerrain||!!skill.variants?.length
+        :skill.alchemyCast.mode==='BASIC'&&skill.areaDamage?.mode==='MAGIC_POWER'&&
+         skill.areaDamage.relation==='ENEMY'&&(!!skill.materialCost||!!skill.variants?.length));
   if(skill?.dispelConstruct===AngelWingBarrierEngine.TYPE)
     return skill.category==='MAGIC'&&skill.target==='ENEMY'&&
       skill.dispelChoice==='POSITIVE'&&Number(skill.power||0)===0&&
@@ -180,18 +187,23 @@ export function isCanonicalImmediateMapSkill(skill){
 }
 export function canonicalImmediateMapSkillOptions(unit,engine){
   if(!unit?.alive||unit.acted||unit.waited)return[];
-  return SkillDatabase.list(engine.effect.skillIds(unit)).map(s=>engine.unitRuntime.skillForUnit(unit,s)).filter(isCanonicalImmediateMapSkill);
+  return SkillDatabase.list(engine.effect.skillIds(unit)).flatMap(skill=>
+    skill.alchemyCast&&isCanonicalImmediateMapSkill(skill)
+      ?canonicalAlchemyVariants(unit,engine,skill):[engine.unitRuntime.skillForUnit(unit,skill)]
+  ).filter(isCanonicalImmediateMapSkill);
 }
 
 export function castCanonicalMapSkill(game,action,seat,engine,hooks,checkMatchEnd){
   if(game.phase!==PHASE[seat]||game.activeSeat!==seat)fail('NOT_TACTICAL_TURN');
-  if(!exact(action,['type','unitId','skillId','x','y'])||action.type!=='CAST_MAP_SKILL'||
+  const fields=['type','unitId','skillId','x','y'];
+  if(!(exact(action,fields)||(exact(action,[...fields,'variantId'])&&
+      typeof action.variantId==='string'&&action.variantId.length>0))||action.type!=='CAST_MAP_SKILL'||
      ![action.unitId,action.skillId].every(v=>typeof v==='string'&&v.length>0)||
      !Number.isSafeInteger(action.x)||!Number.isSafeInteger(action.y))
     fail('INVALID_MAP_SKILL_COMMAND');
   const caster=game.units.find(u=>u.id===action.unitId&&u.team===TEAM[seat]&&u.alive);
   if(!caster||caster.acted||caster.waited)fail('MAP_SKILL_ACTOR_UNAVAILABLE');
-  const skill=canonicalImmediateMapSkillOptions(caster,engine).find(s=>s.id===action.skillId);
+  const skill=canonicalImmediateMapSkillOptions(caster,engine).find(s=>s.id===action.skillId&&s.variantId===action.variantId);
   if(!skill)fail('FULL_SKILL_ORCHESTRATION_REQUIRED');
   if(!engine.unitRuntime.canUseSkill(caster,skill))fail('SKILL_RESOURCES_UNAVAILABLE');
   const environment=createCanonicalEnvironmentController(game,hooks);

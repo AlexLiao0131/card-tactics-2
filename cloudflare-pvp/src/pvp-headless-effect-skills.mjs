@@ -49,7 +49,7 @@ export function isCanonicalDirectEffectSkill(skill){
       (skill.stance&&!stance)||skill.areaDamage||skill.terrainTargeting||skill.highDimensional||
       skill.hydrologyFlood||skill.waterContact||skill.relationEffects||
       skill.postEffects?.length||skill.afterUseEffects?.length||
-      skill.statusEffects?.length||skill.variants?.length||
+      skill.statusEffects?.length||(skill.variants?.length&&skill.alchemyCast?.mode!=='BASIC')||
       (skill.affixes?.length&&!skill.targeting?.requiresObservationNetwork&&!stance))
     return false;
   return true;
@@ -115,16 +115,29 @@ export function isCanonicalAllySwapSkill(skill){
     !skill.bloodShadow&&!skill.postEffects?.length&&!skill.statusEffects?.length&&
     !skill.variants?.length;
 }
+/** Expand only recipes this actor knows using the same per-unit variant
+ * filtering and merge that the single-player skills menu uses. */
+export function canonicalAlchemyVariants(unit,engine,base){
+  const live=engine.unitRuntime.skillForUnit(unit,base);
+  if(!Array.isArray(base.variants))return [live];
+  return (live?.variants||[]).map(v=>engine.unitRuntime.skillForUnit(
+    unit,SkillDatabase.resolveVariant(live,v.id)));
+}
+
 export function canonicalDirectEffectSkillOptions(unit,engine){
   if(!unit?.alive)return[];
   const ids=engine.effect.skillIds?.(unit)||unit.character?.skills||[];
-  return SkillDatabase.list(ids).filter(skill=>isCanonicalDirectEffectSkill(skill)||isCanonicalSelfChannelSkill(skill)||isCanonicalSelfDanceSkill(skill)||isCanonicalSubmergeSkill(skill)||isCanonicalAllySwapSkill(skill));
+  return SkillDatabase.list(ids).flatMap(skill=>skill.alchemyCast&&isCanonicalDirectEffectSkill(skill)
+    ?canonicalAlchemyVariants(unit,engine,skill).filter(isCanonicalDirectEffectSkill):[skill]
+  ).filter(skill=>isCanonicalDirectEffectSkill(skill)||isCanonicalSelfChannelSkill(skill)||isCanonicalSelfDanceSkill(skill)||isCanonicalSubmergeSkill(skill)||isCanonicalAllySwapSkill(skill));
 }
 
 export function castCanonicalDirectEffectSkill(game,action,seat,engine,hooks,checkMatchEnd){
   if(game.phase!==PHASE[seat]||game.activeSeat!==seat)fail('NOT_TACTICAL_TURN');
-  if(!(exact(action,['type','unitId','targetId','skillId'])||
-       exact(action,['type','unitId','targetId','skillId','buffId']))||
+  const baseKeys=['type','unitId','targetId','skillId'];
+  const variantKeys=[...baseKeys,'variantId'];
+  if(!(exact(action,baseKeys)||exact(action,[...baseKeys,'buffId'])||
+       (exact(action,variantKeys)&&typeof action.variantId==='string'&&action.variantId.length>0))||
       action.type!=='CAST_EFFECT_SKILL'||
       ![action.unitId,action.targetId,action.skillId].every(s=>typeof s==='string'&&s.length>0))
     fail('INVALID_EFFECT_SKILL_COMMAND');
@@ -132,7 +145,7 @@ export function castCanonicalDirectEffectSkill(game,action,seat,engine,hooks,che
   const target=game.units.find(u=>u.id===action.targetId&&u.alive);
   if(!caster||caster.acted||caster.waited)fail('CASTER_NOT_AVAILABLE');
   if(!target)fail('EFFECT_TARGET_NOT_AVAILABLE');
-  const skill=canonicalDirectEffectSkillOptions(caster,engine).find(s=>s.id===action.skillId);
+  const skill=canonicalDirectEffectSkillOptions(caster,engine).find(s=>s.id===action.skillId&&s.variantId===action.variantId);
   if(!skill)fail('FULL_SKILL_ORCHESTRATION_REQUIRED');
   const selfDance=isCanonicalSelfDanceSkill(skill);
   // Reject foreign target IDs BEFORE automatic approach commits any movement.
@@ -142,7 +155,7 @@ export function castCanonicalDirectEffectSkill(game,action,seat,engine,hooks,che
        typeof action.buffId!=='string'||!action.buffId||
        !engine.effect.positiveBuffChoices(target).some(buff=>buff.id===action.buffId))
       fail('INVALID_POSITIVE_BUFF_CHOICE');
-  }else if(!exact(action,['type','unitId','targetId','skillId']))fail('EXTRA_EFFECT_SKILL_FIELDS');
+  }else if(!exact(action,skill.variantId?variantKeys:baseKeys))fail('EXTRA_EFFECT_SKILL_FIELDS');
   // Target relationship, height, line of sight, range and special visibility
   // are evaluated by the same TacticalEngine as the browser game.
   if(!engine.unitRuntime.canUseSkill(caster,skill))fail('SKILL_RESOURCES_UNAVAILABLE');
@@ -177,6 +190,8 @@ export function castCanonicalDirectEffectSkill(game,action,seat,engine,hooks,che
     setSelectedSkillVariant:()=>{},setMode:()=>{},render:()=>{},
     pushLog:hooks.pushLog
   });
+  const rejection=actionController.alchemyEffectRejection(skill,target);
+  if(rejection)fail(rejection);
   if((isCanonicalSubmergeSkill(skill)||isCanonicalAllySwapSkill(skill)
         ?actionController.executeUtilitySkill(caster,target,skill)
         :isCanonicalSelfChannelSkill(skill)

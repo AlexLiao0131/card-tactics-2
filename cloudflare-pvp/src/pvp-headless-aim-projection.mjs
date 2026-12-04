@@ -4,6 +4,7 @@
  * reveal a target whose identity the official perception engine conceals.
  */
 import {TacticalEngine} from '../../js/tactical-engine.js';
+import {officialEngagementForecast} from '../../js/battle-engagement-forecast.js';
 import {BattleCoreCaptureController} from '../../js/battle-core-capture-controller.js';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {StageDatabase} from '../../js/stage-database.js';
@@ -50,21 +51,39 @@ export function projectCanonicalAimOptions(game,seat,unit,engine,{coreAttackSkil
     lineTiles:(u,tile)=>TacticalEngine.lineTiles(map,u,tile)
   });
   const options=[];
-  const push=(type,skill,tiles,{targetUnits=false,tileAction=false,planned=false,includeCore=false}={})=>{
+  const push=(type,skill,tiles,{targetUnits=false,tileAction=false,planned=false,includeCore=false,forecast=false}={})=>{
     if(!skill||!engine.unitRuntime.canUseSkill(unit,skill))return;
     const ranged=coordinates(tiles),inside=new Set(ranged.map(t=>`${t.x},${t.y}`));
-    const legalUnits=targetUnits?visible.filter(other=>
-      (planned?!!canonicalTargetPlan(game,unit,other,skill,engine,{planner:controller}):
-        TacticalEngine.canTarget(map,unit,other,skill,environmentState))&&
-      inside.has(`${other.x},${other.y}`)):[];
+    const records=[];
+    for(const other of targetUnits?visible:[]){
+      if(!inside.has(`${other.x},${other.y}`))continue;
+      const plan=planned?canonicalTargetPlan(game,unit,other,skill,engine,{planner:controller}):null;
+      if(planned?!plan:!TacticalEngine.canTarget(map,unit,other,skill,environmentState))continue;
+      records.push({other,plan});
+    }
+    const legalUnits=records.map(record=>record.other);
     const legal=tileAction?ranged:coordinates(legalUnits);
     if(includeCore&&coreTarget&&inside.has(`${coreTarget.x},${coreTarget.y}`)&&
         canonicalTargetPlan(game,unit,coreTarget,skill,engine,{extraTargets:[coreTarget]}))
       legal.push({x:coreTarget.x,y:coreTarget.y});
-    const aim={type,skillId:skill.id,tiles:ranged,actionableTiles:legal};
+    const aim={type,skillId:skill.id,...(skill.variantId?{variantId:skill.variantId}:{}),tiles:ranged,actionableTiles:legal};
     if(targetUnits&&opticalCandidates.length){
       const legalIds=new Set(legalUnits.map(other=>other.id));
       aim.opticallyHiddenUnitIds=opticalCandidates.filter(id=>!legalIds.has(id));
+    }
+    if(forecast){
+      // Export only values rendered by the active-attack card. Defense methods
+      // are the defending seat's choices and are not needed by this presenter.
+      aim.attackForecasts=Object.fromEntries(records.filter(({other})=>other.team===TEAM[1-seat])
+        .flatMap(({other,plan})=>{
+          const attacker=plan?.path?.length?{...unit,x:plan.x,y:plan.y,moved:true}:unit;
+          const row=officialEngagementForecast({map,attacker,defender:other,skill,units:visible,
+            environmentState,unitRuntime:engine.unitRuntime,resolution:engine.battleResolution});
+          if(!row)return [];
+          const {hit,crit,hp,maxHp,hpAfterNormal,normalDamage,criticalDamage,formationCount,note}=row;
+          return [[other.id,{hit,crit,hp,maxHp,hpAfterNormal,normalDamage,criticalDamage,
+            formationCount,formationRear:row.formationRear.map(()=>true),note}]];
+        }));
     }
     options.push(aim);return aim;
   };
@@ -74,12 +93,17 @@ export function projectCanonicalAimOptions(game,seat,unit,engine,{coreAttackSkil
   const currentOrigin={...unit,moved:true};
   for(const skill of canonicalDirectAttackSkillOptions(unit))
     push('DECLARE_ATTACK',skill,controller.targetRangeTiles(unit,skill),
-      {targetUnits:true,planned:true,includeCore:coreSkills.has(skill.id)});
+      {targetUnits:true,planned:true,includeCore:coreSkills.has(skill.id),forecast:true});
   for(const skill of canonicalDirectEffectSkillOptions(unit,engine)){
     if(skill.target==='SELF'){if(TacticalEngine.isFixedAreaSkill(skill)){const p=controller.previewSkillArea(unit,skill);const aim=push('CAST_EFFECT_SKILL',skill,p?.tiles||[]);if(aim)aim.fixedArea=coordinates(p?.tiles);}continue;}
     const aim=push('CAST_EFFECT_SKILL',skill,controller.targetRangeTiles(unit,skill),
       {targetUnits:true,planned:true});
     if(!aim)continue;
+    if(skill.alchemyCast?.mode==='BASIC'){
+      const legalTargets=new Set(visible.filter(other=>!controller.alchemyEffectRejection(skill,other))
+        .map(other=>`${other.x},${other.y}`));
+      aim.actionableTiles=aim.actionableTiles.filter(t=>legalTargets.has(`${t.x},${t.y}`));
+    }
     // The same counterspell can target a visible enemy Buff or an existing
     // Holy Wing Wall without manufacturing a parallel damage rule.
     if(skill.dispelChoice==='POSITIVE'){
@@ -95,8 +119,17 @@ export function projectCanonicalAimOptions(game,seat,unit,engine,{coreAttackSkil
       aim.actionableTiles=[...new Map([...aim.actionableTiles,...walls].map(t=>[key(t),t])).values()];
     }
   }
+  // A terrain recipe may only use visible occupancy for its mask; otherwise a
+  // blocked hole in the preview reveals an unidentified enemy. Commit still
+  // validates the true map and actual occupants before consuming the rune.
+  const visibleTerrainController=unit.character?.alchemyHarvest===true?
+    globalThis.TacticalActionController.create({
+      actionState:()=>({map,units:visible,environmentState}),
+      unitAt:(x,y)=>visible.find(other=>other.occupiesTile!==false&&other.x===x&&other.y===y)||null,
+    }):null;
   for(const skill of canonicalImmediateMapSkillOptions(unit,engine)){
-    const aim=push('CAST_MAP_SKILL',skill,controller.mapTargetTiles(unit,skill),{tileAction:true});
+    const planner=skill.alchemyCast?.mode==='TERRAIN'&&visibleTerrainController||controller;
+    const aim=push('CAST_MAP_SKILL',skill,planner.mapTargetTiles(unit,skill),{tileAction:true});
     if(aim&&TacticalEngine.isAreaAimSkill(skill)){
       aim.areaFootprints=Object.fromEntries(aim.actionableTiles.map(t=>[`${t.x},${t.y}`,coordinates(controller.aimedAreaTiles(unit,skill,t,{legalTiles:aim.actionableTiles}))]));
     }else if(aim&&TacticalEngine.isFixedAreaSkill(skill))aim.fixedArea=coordinates(controller.previewSkillArea(unit,skill)?.tiles);

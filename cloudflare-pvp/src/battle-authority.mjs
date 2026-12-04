@@ -66,7 +66,9 @@ export function commitAuthorityCommand({session, seat, envelope, core}) {
       acceptedRevision:receipt.acceptedRevision, currentRevision:session.revision}};
   }
   if (incoming.baseRevision !== session.revision) throw new PvpCommandError('STALE_REVISION');
-  if (core.activeSeat(session.state) !== seat) throw new PvpCommandError('NOT_YOUR_TURN');
+  if (core.activeSeat(session.state) !== seat &&
+      core.canActOutOfTurn?.(session.state,incoming.action,{seat})!==true)
+    throw new PvpCommandError('NOT_YOUR_TURN');
 
   // This is a draft: game core cannot change the durable authoritative state
   // if it throws or rejects an illegal action.
