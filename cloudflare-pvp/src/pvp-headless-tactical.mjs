@@ -561,13 +561,22 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         createCanonicalPerception(game,engine).end('E');
         const berserkActors=NeutralActorEngine.availableActors(game.units,game.round);
         for(const neutral of berserkActors){
+          if(!neutral.alive)continue;
+          NeutralActorEngine.beginAction(neutral);
+          const finishNeutral=()=>{
+            if(neutral.boss)NeutralActorEngine.finishAction(neutral,game.round,berserkActors);
+            else NeutralActorEngine.markActed(neutral,game.round);
+          };
+          const bossPlan=()=>NeutralActorEngine.planBossAction({map:game.battlefield.map,units:game.units,
+            unit:neutral,round:game.round,runtime:engine.unitRuntime,random:engine.random,environmentState:game.environmentState});
           const waterMode=NeutralActorEngine.chooseAquaticStance?.({
             map:game.battlefield.map,units:game.units,unit:neutral,
             environmentState:game.environmentState});
           if(waterMode)hooks.pushLog(`${neutral.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
           const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
-          if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
-          let action=NeutralActorEngine.chooseAttack({map:game.battlefield.map,
+          if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
+          let plan=bossPlan();
+          let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,
             units:game.units,unit:neutral,runtime:engine.unitRuntime,
             random:engine.random,environmentState:game.environmentState});
           if(!action){
@@ -590,12 +599,21 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
                 environmentState:game.environmentState});
               if(afterMove)hooks.pushLog(`${neutral.character.name} ${afterMove.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
               const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
-              if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
-              action=NeutralActorEngine.chooseAttack({
+              if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
+              plan=bossPlan();
+              action=neutral.boss?plan:NeutralActorEngine.chooseAttack({
                 map:game.battlefield.map,units:game.units,unit:neutral,
                 runtime:engine.unitRuntime,random:engine.random,
                 environmentState:game.environmentState});
             }
+          }
+          if(plan&&plan.type!=="ATTACK"){
+            if(plan.type==="WARNING"||plan.type==="MISSED")hooks.pushLog(plan.type==="WARNING"?
+              `${neutral.character.name} 將在下回合攻擊標記格。`:`${neutral.character.name} 的預警攻擊未命中標記格。`,
+              'BATTLE',{units:[neutral],cells:[plan.warning],combat:true});
+            finishNeutral();
+            neutral.moved=true;neutral.acted=true;neutral.waited=true;
+            continue;
           }
           if(action){
             // A berserk neutral is autonomous; defend with the same official
@@ -614,7 +632,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
                 onDefeated:hooks.handleDefeated});
             hooks.pushLog(neutral.monsterId?`${neutral.character.name} 使用 ${action.skill.name} 發動攻擊。`:`${neutral.character.name} 高維失控，敵我不分地發動攻擊。`,'BATTLE');
           }else hooks.pushLog(neutral.monsterId?`${neutral.character.name} 本回合沒有合法攻擊目標。`:`${neutral.character.name} 高維失控，但沒有合法可攻擊目標。`,'BATTLE');
-          NeutralActorEngine.markActed(neutral,game.round);neutral.moved=true;neutral.acted=true;neutral.waited=true;
+          finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;
           if(matchObjectiveAuthority(game,hooks).checkMatchEnd())return{accepted:true,state:game};
         }
         // The PvP coordinator explicitly supports a cross-round berserk Livia.
