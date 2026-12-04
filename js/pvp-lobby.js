@@ -14,8 +14,16 @@ import { PvpTacticalUI } from './pvp-tactical-ui.js';
 import { PvpBattleRenderBridge } from './pvp-battle-render-bridge.js';
 import { applyRenderUpdate } from './pvp-render-delta.js';
 import { presentBattleOverview, presentBattleWeather } from './battle-ui.js';
+import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, normalizePvpRoomChat } from '../shared/pvp-room-chat.mjs';
 
 const $=id=>document.getElementById(id);
+const CHAT_LOCAL_LIMIT=40;
+const CHAT_ERRORS={
+  CHAT_SESSION_EXPIRED:'房間聊天已過期，請重新連線。',
+  CHAT_TEXT_INVALID:'請輸入 160 字以內的訊息。',
+  CHAT_RATE_LIMIT:'發得太快了，等一下再送。',
+  CHAT_PEER_OFFLINE:'對手不在線，訊息未送出。'
+};
 const SESSION_KEY='ct2:pvp-lobby-session:v1';
 const GAME_PHASES=new Set(['BATTLEFIELD_READY','PLAYER_CARD_PHASE','PLAYER_TACTICAL_PHASE',
   'ENEMY_CARD_PHASE','ENEMY_TACTICAL_PHASE','PVP_REACTION_PENDING','MATCH_ENDED']);
@@ -65,6 +73,12 @@ export class PvpLobbyController {
     this.renderBaseline=null;
     this.renderResyncPending=false;
     this.renderFailureRevisions=new Map();
+    this.chatDialog=null;
+    this.chatAvailable=false;
+    this.chatUnread=false;
+    this.chatPending=null;
+    this.chatSequence=0;
+    this.chatTimeout=null;
   }
   isBattleActive(){return !!(this.session&&this.battleVisible);}
   isConnected(){return this.socket?.readyState===WebSocket.OPEN;}
@@ -95,7 +109,118 @@ export class PvpLobbyController {
       return body;
     }finally{clearTimeout(timeout);}
   }
+  bindChat(){
+    const dialog=$('pvpRoomChat');
+    if(!dialog||this.chatDialog)return;
+    this.chatDialog=dialog;
+    const input=$('pvpChatText');
+    input.maxLength=PVP_ROOM_CHAT_MAX_LENGTH;
+    $('pvpLobbyChat').onclick=()=>this.openChat();
+    $('pvpChatClose').onclick=()=>this.closeChat();
+    $('pvpChatForm').onsubmit=event=>{
+      event.preventDefault();
+      if(this.chatComposing||event.isComposing)return;
+      this.sendChat(input.value,{draft:input.value});
+    };
+    input.oncompositionstart=()=>{this.chatComposing=true;};
+    input.oncompositionend=()=>{this.chatComposing=false;};
+    for(const button of $('pvpChatQuick').querySelectorAll('button'))
+      button.onclick=()=>this.sendChat(button.textContent);
+    const viewport=globalThis.visualViewport;
+    const adjust=()=>{
+      if(!dialog.open||!viewport)return;
+      const bottom=Math.max(0,globalThis.innerHeight-(viewport.height+viewport.offsetTop));
+      dialog.style.setProperty('--pvp-chat-ime', bottom+'px');
+      dialog.style.setProperty('--pvp-chat-viewport', viewport.height+'px');
+    };
+    this.adjustChatViewport=adjust;
+    viewport?.addEventListener('resize',adjust);
+    viewport?.addEventListener('scroll',adjust);
+    dialog.addEventListener('close',()=>{this.chatComposing=false;});
+  }
+  openChat(){
+    const dialog=this.chatDialog;
+    if(!this.session||!dialog||dialog.open)return;
+    dialog.showModal();
+    this.chatUnread=false;this.refreshChat();
+    this.adjustChatViewport?.();
+    const log=$('pvpChatLog');log.scrollTop=log.scrollHeight;
+  }
+  closeChat(){
+    const dialog=this.chatDialog;
+    if(dialog?.open)dialog.close();
+    this.chatComposing=false;
+  }
+  refreshChat({message}={}){
+    if(!this.chatDialog)return;
+    const battleButton=$('pvpBattleChat'),lobbyButton=$('pvpLobbyChat');
+    if(battleButton)battleButton.hidden=!this.session||!this.battleVisible;
+    for(const button of [lobbyButton,battleButton]){
+      if(button)button.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
+    }
+    const summary=this.shell.battleOptions?.querySelector('summary');
+    if(summary){
+      const unread=this.battleVisible&&this.chatUnread;
+      summary.dataset.chatUnread=String(unread);
+      summary.setAttribute('aria-label',unread?'戰場選單，房間聊天有新訊息':'戰場選單');
+    }
+    const online=this.session&&this.isConnected();
+    const peerOnline=online&&this.room?.seats?.[1-this.session.seat]?.online===true;
+    $('pvpChatText').disabled=!peerOnline||!this.chatAvailable;
+    $('pvpChatSend').disabled=$('pvpChatText').disabled||!!this.chatPending;
+    for(const button of $('pvpChatQuick').querySelectorAll('button'))button.disabled=$('pvpChatSend').disabled;
+    $('pvpChatStatus').textContent=message??(!online?'尚未連上房間。':
+      !this.chatAvailable?'等待房間確認（若未恢復，可能是 Worker 尚未更新）。':
+      !peerOnline?'等待對手連線。':this.chatPending?'傳送中…':'');
+  }
+  clearChatPending(){
+    clearTimeout(this.chatTimeout);this.chatTimeout=null;this.chatPending=null;
+  }
+  sendChat(raw,{draft=null}={}){
+    if(!this.session||!this.chatAvailable||!this.isConnected()||this.chatPending||
+      this.room?.seats?.[1-this.session.seat]?.online!==true)return false;
+    const text=normalizePvpRoomChat(raw);
+    if(!text){this.refreshChat({message:CHAT_ERRORS.CHAT_TEXT_INVALID});return false;}
+    const id=++this.chatSequence;
+    try{this.socket.send(JSON.stringify({type:'ROOM_CHAT',id,text}));}
+    catch{this.refreshChat({message:'訊息未送出，請重試。'});return false;}
+    this.chatPending={id,draft};
+    this.chatTimeout=setTimeout(()=>{
+      this.clearChatPending();
+      this.refreshChat({message:'未收到送達確認，請查看聊天紀錄後再試。'});
+    },5000);
+    this.refreshChat();
+    return true;
+  }
+  receiveChat(packet){
+    const dialog=this.chatDialog;
+    if(!this.session||!this.chatAvailable||!dialog)return;
+    const log=$('pvpChatLog');
+    if(packet.type==='ROOM_CHAT_ERROR'){
+      if(this.chatPending?.id!==packet.id)return;
+      this.clearChatPending();
+      this.refreshChat({message:CHAT_ERRORS[packet.error]||'訊息未送出。'});
+      return;
+    }
+    const text=normalizePvpRoomChat(packet.text);
+    if(!text||![0,1].includes(packet.seat))return;
+    const mine=packet.seat===this.session.seat;
+    const shouldScroll=mine||log.scrollHeight-log.scrollTop-log.clientHeight<=24;
+    const row=document.createElement('p'),author=document.createElement('b');
+    author.textContent=mine?'你':this.room?.seats?.[packet.seat]?.name||'對手';
+    row.append(author,document.createTextNode('：'+text));log.append(row);
+    while(log.childElementCount>CHAT_LOCAL_LIMIT)log.firstElementChild.remove();
+    if(dialog.open&&shouldScroll)log.scrollTop=log.scrollHeight;
+    if(mine&&this.chatPending?.id===packet.id){
+      const input=$('pvpChatText');
+      if(this.chatPending.draft===input.value)input.value='';
+      this.clearChatPending();
+    }
+    if(!mine&&!dialog.open)this.chatUnread=true;
+    this.refreshChat();
+  }
   bind(){
+    this.bindChat();
     $('createRoom').onclick=()=>this.createRoom();
     $('joinRoom').onclick=()=>this.joinRoom();
     $('pvpRoomBack').onclick=()=>this.leaveLobby();
@@ -132,6 +257,7 @@ export class PvpLobbyController {
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
     this.battleVisible=false;
+    this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
     this.shell.show('pvpRoomScreen');
@@ -146,6 +272,7 @@ export class PvpLobbyController {
     // packets continue to be received without stealing the native battle UI.
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
     this.shell.show('versusScreen');
@@ -158,6 +285,7 @@ export class PvpLobbyController {
     delete document.body.dataset.pvpPhase;
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
   }
@@ -190,6 +318,9 @@ export class PvpLobbyController {
     this.closeSocket();
     this.tacticalUI?.close();this.tacticalUI=null;
     this.battleUI?.leaveOnline?.();
+    this.closeChat();
+    this.chatUnread=false;
+    if(this.chatDialog){$('pvpChatLog').replaceChildren();$('pvpChatText').value='';}
     this.session=value;
     this.room=null;this.match=null;
     this.readyToBattle=false;this.battleVisible=false;
@@ -205,6 +336,7 @@ export class PvpLobbyController {
     clearTimeout(this.reconnectTimer);this.reconnectTimer=null;
     const previous=this.socket;
     this.socket=null;
+    this.chatAvailable=false;this.clearChatPending();this.refreshChat();
     if(previous){
       previous.onopen=previous.onmessage=previous.onerror=previous.onclose=null;
       try{previous.close(1000,'CLOSED');}catch{}
@@ -242,6 +374,7 @@ export class PvpLobbyController {
     finally{$('joinRoom').disabled=false;}
   }
   refreshRoom(){
+    this.refreshChat();
     $('setupView').hidden=!!this.session;
     $('roomView').hidden=!this.session;
     if(!this.session)return;
@@ -377,6 +510,7 @@ export class PvpLobbyController {
     document.body.dataset.battleMode='PVP';
     this.syncNativeCards();
     this.shell.show('battleScreen');
+    this.refreshChat();
     this.syncMatchCoreHud();
     this.tacticalUI?.setPresented(true);
     if(this.pendingRender){
@@ -483,8 +617,13 @@ export class PvpLobbyController {
         try{packet=JSON.parse(event.data);}catch{return;}
         if(!packet||typeof packet!=='object')return;
         if(packet.type==='ROOM_STATE'||packet.type==='WELCOME'){
-          if(packet.room?.code===session.code){this.room=packet.room;this.refreshRoom();}
+          if(packet.room?.code===session.code){
+            if(packet.type==='WELCOME'&&packet.seat===session.seat)
+              this.chatAvailable=packet.chatVersion===PVP_ROOM_CHAT_VERSION;
+            this.room=packet.room;this.refreshRoom();
+          }
         }
+        if(packet.type==='ROOM_CHAT'||packet.type==='ROOM_CHAT_ERROR'){this.receiveChat(packet);return;}
         if(packet.type==='MATCH_STATE')this.displayMatch(packet.match);
         if(packet.type==='PVP_RENDER_SNAPSHOT'||packet.type==='PVP_RENDER_DELTA'){
           // Decode against the authenticated seat stream, never local game rules.
@@ -533,6 +672,7 @@ export class PvpLobbyController {
       socket.onclose=event=>{
         if(socket!==this.socket||!this.session)return;
         this.socket=null;
+        this.chatAvailable=false;this.clearChatPending();
         this.refreshRoom();
         this.tacticalUI?.update();this.syncNativeCards();
         if(event.code===4002){this.status('房間已過期，請重新建立。',true);return;}
