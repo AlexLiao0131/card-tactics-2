@@ -71,7 +71,8 @@ for(const [id,releaseId] of [['angel_lift_drop','angel_drop_enemy'],['angel_carr
   assert.equal(skill.utilityAction.releaseSkillId,releaseId);
   assert.equal(release.utilityAction.type,'RELEASE_CARRIED');
   const projection=tacticalDebugProjection(game,0);
-  assert.ok(projection.units.find(u=>u.id===actor.id).transportOptions.some(s=>s.skillId===id&&s.targetId===passenger.id));
+  const projected=projection.units.find(u=>u.id===actor.id).transportOptions.find(s=>s.skillId===id&&s.targetId===passenger.id);
+  assert.ok(projected.landingTiles.some(tile=>tile.x===dest.x&&tile.y===dest.y));
   const response=resolveCanonicalPlayerCommand(game,{type:'CAST_TRANSPORT',unitId:actor.id,skillId:id,targetId:passenger.id,x:dest.x,y:dest.y},0);
   assert.equal(response.accepted,true);
   assert.equal(actor.acted,true);assert.equal(actor.waited,true);

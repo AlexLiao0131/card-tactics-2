@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PvpTacticalUI} from '../../js/pvp-tactical-ui.js';
-import {BattleCommandMenuUI} from '../../js/battle-command-menu-ui.js';
+import {BattleCommandMenuUI,battleSkillsForMenu} from '../../js/battle-command-menu-ui.js';
+import {SkillDatabase} from '../../js/skill-database.js';
 
 function element(tag='div'){
   const classes=new Set();
@@ -202,25 +203,56 @@ test('native special commands handle enchant, terrain, shadow, burst, area field
     const caster={...soldier,enchantmentOptions:[{skillId:'elemental_enchant',skillName:'火元素',variantId:'ENCHANT_FIRE',
       targetId:'unit1',targetName:'自己',weaponSlot:'sword',weaponName:'劍'}],
       enchantedTerrainSkills:[{id:'slash',name:'斬擊'}],
-      bloodShadowOptions:[{skillId:'seraphina_blood_drain',skillName:'血影瞬襲',targetId:'enemy',targetName:'敵軍'}],
+      bloodShadowOptions:[{skillId:'seraphina_blood_drain',skillName:'血影瞬襲',targetId:'enemy',targetName:'敵軍'},
+        {skillId:'seraphina_blood_drain',skillName:'血影瞬襲',targetId:'enemy2',targetName:'另一敵軍'}],
       bloodBurstSkills:[{id:'seraphina_blood_burst',name:'血爆'}],areaFieldSkills:[{id:'saint_sanctuary',name:'聖域'}],
       perceptionSkills:[{id:'velsa_cognitive_corruption',name:'認知污染'}],
-      transportOptions:[{skillId:'angel_carry_ally',skillName:'空運',targetId:'ally',targetName:'友軍'}],aimOptions:[{type:'CAST_AREA_FIELD',skillId:'saint_sanctuary',fixedArea:[{x:2,y:3}]}]};
+      transportOptions:[{skillId:'angel_carry_ally',skillName:'空運',targetId:'ally',targetName:'友軍',landingTiles:[{x:6,y:3}]}],aimOptions:[{type:'CAST_AREA_FIELD',skillId:'saint_sanctuary',fixedArea:[{x:2,y:3}]}]};
     const enemy={...soldier,id:'enemy',team:'E',x:5,y:3};
-    f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',11,[caster,enemy]));clickActor(f);
+    const ally={...soldier,id:'ally',x:3,y:4}, enemy2={...enemy,id:'enemy2',x:5,y:4};
+    f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',11,[caster,enemy,enemy2,ally]));clickActor(f);
     f.click('魔法／特殊技能');f.click('元素附魔');f.click('火元素');
     assert.ok(f.root.children.some(x=>x.textContent==='自己'));f.click('　⚔ 劍｜確認附魔');
-    f.click('魔法／特殊技能');f.click('血影瞬襲 → 敵軍');
+    f.click('魔法／特殊技能');
+    assert.equal(f.root.children.filter(x=>x.textContent==='血影瞬襲').length,1);
+    f.click('血影瞬襲');assert.equal(f.commands.length,1,'skill selection does not cast');
+    assert.equal(f.ui.tilePicked({seat:0,x:3,y:4}),false,'cannot target ally');
+    f.ui.tilePicked({seat:0,x:5,y:3});
+    assert.deepEqual(f.commands.at(-1),{type:'CAST_BLOOD_SHADOW',unitId:'unit1',skillId:'seraphina_blood_drain',targetId:'enemy'});
     f.click('魔法／特殊技能');f.click('血爆');
     f.click('魔法／特殊技能');f.click('聖域');f.click('確認聖域｜影響 1 格');
     f.click('魔法／特殊技能');f.click('地形｜斬擊');f.ui.tilePicked({seat:0,x:4,y:3});
     f.click('魔法／特殊技能');f.click('認知污染');f.ui.tilePicked({seat:0,x:5,y:3});
-    f.click('魔法／特殊技能');f.click('空運 → 友軍');f.ui.tilePicked({seat:0,x:6,y:3});
+    f.click('魔法／特殊技能');f.click('空運友軍');
+    assert.equal(f.ui.tilePicked({seat:0,x:5,y:3}),false,'cannot pick a non-authorized passenger');
+    f.ui.tilePicked({seat:0,x:3,y:4});assert.equal(f.commands.length,6,'passenger choice does not submit');
+    assert.equal(f.ui.tilePicked({seat:0,x:5,y:4}),false,'not a certified landing');
+    f.ui.tilePicked({seat:0,x:6,y:3});
     assert.deepEqual(f.commands.map(c=>c.type),['CAST_ENCHANTMENT','CAST_BLOOD_SHADOW',
       'CAST_BLOOD_BURST','CAST_AREA_FIELD','ATTACK_ENCHANTED_TERRAIN','CAST_PERCEPTION','CAST_TRANSPORT']);
     assert.deepEqual(f.commands[0],{type:'CAST_ENCHANTMENT',unitId:'unit1',skillId:'elemental_enchant',
       variantId:'ENCHANT_FIRE',targetId:'unit1',weaponSlot:'sword'});
     assert.deepEqual(f.commands.at(-1),{type:'CAST_TRANSPORT',unitId:'unit1',skillId:'angel_carry_ally',targetId:'ally',x:6,y:3});
+  }finally{f.restore()}
+});
+test('Angel PvP skill rows follow solo roster order, and multiple passengers do not duplicate a row',()=>{
+  const f=fixture();try{
+    const skills=SkillDatabase.list(['angel_lift_drop','angel_bow_shot','angel_heal','angel_holy_arrow_rain','angel_carry_ally','angel_holy_wing_barrier']);
+    const actor={...soldier,skillCatalog:skills,attackSkills:[SkillDatabase.get('angel_bow_shot')],
+      effectSkills:[SkillDatabase.get('angel_heal')],
+      mapSkills:SkillDatabase.list(['angel_holy_wing_barrier','angel_holy_arrow_rain']),
+      transportOptions:[
+        {skillId:'angel_lift_drop',targetId:'enemy'},
+        {skillId:'angel_carry_ally',targetId:'ally1'},
+        {skillId:'angel_carry_ally',targetId:'ally2'}
+      ]};
+    f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',12,[actor]));clickActor(f);
+    const registered=()=>f.root.children.map(x=>BattleCommandMenuUI.skillRegistry.get(x)?.id).filter(Boolean);
+    f.click('攻擊');
+    assert.deepEqual(registered(),battleSkillsForMenu(skills,{mode:'attack-menu'}).map(s=>s.id));
+    f.click('返回');f.click('魔法／特殊技能');
+    assert.deepEqual(registered(),battleSkillsForMenu(skills,{mode:'special-menu'}).map(s=>s.id));
+    assert.equal(f.root.children.filter(x=>x.textContent==='空運友軍').length,1);
   }finally{f.restore()}
 });
 test('pending enchantment only offers original weapon followup and finish',()=>{
