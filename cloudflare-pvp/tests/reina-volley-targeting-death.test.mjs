@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {TacticalEngine} from '../../js/tactical-engine.js';
+import {renderBattleSkillAim,battleAreaAimLabel} from '../../js/battle-command-menu-ui.js';
 const src=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
 
 function pickerFixture(){
@@ -114,6 +115,7 @@ function runActualVolleyMenu(aim,{legal=true,usable=true}={}){
     commandMenuUI:{heading:label=>actions.push({label,informational:true})},
     addActionButton:(label,onClick,disabled=false)=>actions.push({label,onClick,disabled})};
   const cache=source.slice(source.indexOf('  function areaAimData('),source.indexOf('  function presentationState()'));
+  Object.assign(ctx,{renderBattleSkillAim,battleAreaAimLabel,flowAdd:(label,fn,{disabled=false}={})=>ctx.addActionButton(label,fn,disabled)});
   vm.runInNewContext(cache+'\nfunction run(){\n'+source.slice(start,end)+'\n};run()',ctx);
   return {actions,calls,getAim:()=>ctx.pendingAreaAim,invalidate:()=>{legal=false;}};
 }
@@ -188,6 +190,7 @@ test('local aim drag caches canonical legal tiles and footprints, reuses menu, a
    TacticalEngine:{...TacticalEngine,isAreaAimSkill:()=>true},actionController:{aimedAreaTiles:(_u,_s,t)=>{counts.footprints++;return [t]}},mapTargetTiles:()=>{counts.legal++;return legal;},canUseSkill:()=>true,
    render:()=>counts.render++,executeMapSkill:(_a,t)=>cast.push(t),backFromTargeting:()=>{},commandMenuUI:{heading(){}},
    addActionButton:(label,fn)=>{const b={textContent:label,onClick:fn};buttons.push(b);return b;},CardTacticsRenderer:{queueAreaAim:data=>queued.push(data)}};
+ Object.assign(ctx,{renderBattleSkillAim,battleAreaAimLabel,flowAdd:(label,fn,{disabled=false}={})=>ctx.addActionButton(label,fn,disabled)});
  vm.createContext(ctx);vm.runInContext(cache+'\n'+move+'\nfunction run(){\n'+source.slice(start,end)+'\n};run()',ctx);
  const button=buttons[0];assert.equal(counts.legal,1);assert.equal(ctx.pendingAreaAim.x,3);
  for(let i=0;i<30;i++){ctx.aimBattleTile(4,1);ctx.aimBattleTile(5,1);ctx.aimBattleTile(3,1);}

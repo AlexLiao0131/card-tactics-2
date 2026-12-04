@@ -255,6 +255,29 @@ test('Angel PvP skill rows follow solo roster order, and multiple passengers do 
     assert.equal(f.root.children.filter(x=>x.textContent==='空運友軍').length,1);
   }finally{f.restore()}
 });
+test('charge variants open from one official row, and only the chosen authorized target commits',()=>{
+  const f=fixture();try{
+    const charge=SkillDatabase.get('templar_charge');
+    const assault=SkillDatabase.resolveVariant(charge,'CHARGE_ASSAULT');
+    const rescue=SkillDatabase.resolveVariant(charge,'CHARGE_RESCUE');
+    const actor={...soldier,attackSkills:[],skillCatalog:[charge],chargeOptions:[
+      {skillId:charge.id,variantId:assault.variantId,name:assault.name,target:'ENEMY'},
+      {skillId:charge.id,variantId:rescue.variantId,name:rescue.name,target:'ALLY'}]};
+    const enemy={...soldier,id:'enemy',team:'E',x:5,y:3};
+    f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',14,[actor,enemy]));clickActor(f);
+    f.click('攻擊');
+    assert.equal(f.root.children.filter(x=>x.textContent===charge.name).length,1);
+    f.click(charge.name);
+    assert.ok(f.button(assault.name));assert.ok(f.button(rescue.name));
+    assert.deepEqual(f.commands,[]);
+    f.click('返回');assert.ok(f.button(charge.name));
+    f.click(charge.name);f.click(assault.name);
+    assert.deepEqual(f.commands,[]);
+    f.ui.tilePicked({seat:0,x:5,y:3});
+    assert.deepEqual(f.commands,[{type:'CAST_CHARGE',unitId:actor.id,skillId:charge.id,
+      variantId:assault.variantId,targetId:enemy.id}]);
+  }finally{f.restore()}
+});
 test('pending enchantment only offers original weapon followup and finish',()=>{
   const f=fixture();try{
     const actor={...soldier,attackSkills:[{id:'black_slash',name:'黑劍',weaponSlot:'sword'},

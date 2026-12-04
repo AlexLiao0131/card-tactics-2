@@ -178,14 +178,19 @@ test('preparation item consumed by thief is reconciled only to the actual origin
   assert.equal(p.own.matchGold,RewardDatabase.killGold(target));
   assert.equal(e.own.matchGold,0);
 });
-test('original native battle skillBar submits only skill, actor and authoritative victim IDs',()=>{
+test('original skill panel sends pickpocket only after choosing a certified map target',()=>{
   const ui=Object.create(PvpTacticalUI.prototype),found=[],sent=[];
-  ui.menuBack=()=>{};ui.add=(name,callback)=>found.push({name,callback});
+  const actor={id:'thief',team:'P',pickpocketOptions:[{skillId:skill.id,skillName:skill.name,
+    targetId:'victim',targetName:'帝國弓手'}]};
+  ui.seat=0;ui.mode='SELECT';ui.menu='special';ui.add=(name,callback)=>found.push({name,callback});
+  ui.match={view:{activeSeat:0,phase:'PLAYER_TACTICAL_PHASE',units:[actor,
+    {id:'victim',team:'E',x:1,y:1},{id:'not-approved',team:'E',x:1,y:2}]}};
+  ui.selectedUnit=()=>actor;ui.isConnected=()=>true;ui.refreshNativePresentation=()=>{};
   ui.request=cmd=>{sent.push(cmd);return true};ui.cancelTarget=()=>{};ui.update=()=>{};
-  ui.renderSpecial({id:'thief',pickpocketOptions:[{skillId:skill.id,skillName:skill.name,
-    targetId:'victim',targetName:'帝國弓手'}]});
-  const choice=found.find(x=>x.name.includes('妙手空空'));
-  assert.ok(choice);choice.callback();
-  assert.deepEqual(sent,[{type:'CAST_PICKPOCKET',unitId:'thief',
-    skillId:skill.id,targetId:'victim'}]);
+  ui.renderSkillFlow(actor,'special-menu');
+  const choice=found.find(x=>x.name.includes('妙手空空'));assert.ok(choice);choice.callback();
+  assert.deepEqual(sent,[]);
+  assert.equal(ui.tilePicked({seat:0,x:1,y:2}),false);
+  assert.equal(ui.tilePicked({seat:0,x:1,y:1}),true);
+  assert.deepEqual(sent,[{type:'CAST_PICKPOCKET',unitId:'thief',skillId:skill.id,targetId:'victim'}]);
 });
