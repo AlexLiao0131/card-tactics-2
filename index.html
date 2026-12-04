@@ -70,7 +70,7 @@
         <button id="pvpResumeBattle" class="deploy-button" type="button" hidden>返回全畫面對戰</button>
         <button id="submitDeck" type="button" hidden disabled>提交出擊牌組</button>
         <div id="bothReady" class="minor-info">等待雙方準備</div>
-        <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="retryRoom" type="button">重新連線</button><button id="exitRoom" type="button">離開房間</button></div>
+        <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="pvpLobbyChat" type="button" aria-haspopup="dialog">房間聊天</button><button id="retryRoom" type="button">重新連線</button><button id="exitRoom" type="button">離開房間</button></div>
       </section>
       <p id="lobbyStatus" role="status" aria-live="polite" class="minor-info">尚未連線</p>
     </div>
@@ -126,6 +126,21 @@
 
   <script src="https://cdn.babylonjs.com/babylon.js"></script>
   <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+  <dialog id="pvpRoomChat" class="pvp-room-chat" aria-labelledby="pvpRoomChatTitle">
+    <div class="pvp-chat-inner">
+      <header><h2 id="pvpRoomChatTitle">房間聊天</h2><button id="pvpChatClose" type="button" autofocus>關閉</button></header>
+      <p class="minor-info">同房兩人可見，不保存聊天紀錄。</p>
+      <div id="pvpChatLog" class="pvp-chat-log" role="log" aria-label="房間訊息" tabindex="0"></div>
+      <p id="pvpChatStatus" class="minor-info" role="status"></p>
+      <div id="pvpChatQuick" class="pvp-chat-quick" aria-label="快速訊息">
+        <button type="button">好棋！</button><button type="button">等我一下</button><button type="button">這局有意思</button>
+      </div>
+      <form id="pvpChatForm" class="pvp-chat-form">
+        <input id="pvpChatText" type="text" enterkeyhint="send" autocomplete="off" placeholder="輸入訊息" aria-label="聊天訊息">
+        <button id="pvpChatSend" type="submit">送出</button>
+      </form>
+    </div>
+  </dialog>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>
