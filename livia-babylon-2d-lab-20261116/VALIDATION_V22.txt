@@ -1,0 +1,15 @@
+Node syntax: PASS; V21 regression: PASS
+{
+  "sheathFrames": 180,
+  "orientationChanges": 0,
+  "maxAnchorError": 4.965068306494546e-16,
+  "syntheticSheathCollisionFrames": 90,
+  "braidFrames": 240,
+  "maxBraidAngularSpeedDegPerSecond": 180.00000000009277,
+  "maxBraidLengthError": 1.3877787807814457e-16,
+  "quiverProjectionTest": {
+    "minDepth": -0.14400000000000002,
+    "required": -0.144
+  },
+  "limits": "Actual native sheath vertices; simulated motion/obstacles and cape triangle. No Babylon render or Safari execution."
+}
