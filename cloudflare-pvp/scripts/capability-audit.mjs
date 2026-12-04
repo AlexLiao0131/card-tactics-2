@@ -63,7 +63,7 @@ function routeRows(skill){
   // Probes answer only whether a command family recognizes the skill's shape.
   // Resources/target prerequisites are supplied, never treated as parity evidence.
   const engine={effect:{skillIds:()=>[skill.id],bloodBurstCenters:()=>[{}]},
-    unitRuntime:{canUseSkill:()=>true}};
+    unitRuntime:{canUseSkill:()=>true,skillForUnit:(unit,skill)=>skill}};
   const routes=[];
   const add=(command,ok)=>{if(ok)routes.push(command);};
   add('DECLARE_ATTACK',isCanonicalDirectAttackSkill(skill));
@@ -83,6 +83,8 @@ function routeRows(skill){
     if(isCanonicalChargeVariant(skill,v))commands.push('CAST_CHARGE');
     if(isCanonicalEnchantmentSkill(v))commands.push('CAST_ENCHANTMENT');
     if(routes.includes('CAST_SELF_UTILITY'))commands.push('CAST_SELF_UTILITY');
+    if(v?.alchemyCast&&isCanonicalDirectEffectSkill(v))commands.push('CAST_EFFECT_SKILL');
+    if(v?.alchemyCast&&isCanonicalImmediateMapSkill(v))commands.push('CAST_MAP_SKILL');
     return {id,commands};
   });
   add('CAST_ENCHANTMENT',!variants.length&&isCanonicalEnchantmentSkill(skill));
