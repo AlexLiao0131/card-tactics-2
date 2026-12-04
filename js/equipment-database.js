@@ -1,4 +1,10 @@
 export const EQUIPMENT={
+  demon_ember_staff:{"id":"demon_ember_staff","name":"餘燼法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"FIRE","affixes":[]},
+  demon_war_axe:{"id":"demon_war_axe","name":"魔族戰斧","kind":"WEAPON","weaponKind":"AXE","attackType":"SLASH","element":"NONE","affixes":[],"materialId":"COMMON_METAL"},
+  demon_hound_fangs:{"id":"demon_hound_fangs","name":"地獄犬獠牙","kind":"WEAPON","weaponKind":"FANGS","attackType":"PIERCE","element":"NONE","affixes":[]},
+  demon_charm_staff:{"id":"demon_charm_staff","name":"魅惑法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"DARK","affixes":[]},
+  demon_warrior_armor:{"id":"demon_warrior_armor","name":"魔族戰甲","kind":"ARMOR","type":"MEDIUM","types":["MEDIUM"],"element":"NONE","affixes":[]},
+  demon_hound_hide:{"id":"demon_hound_hide","name":"地獄犬外皮","kind":"ARMOR","type":"LIGHT","types":["LIGHT"],"element":"NONE","affixes":[]},
   viola_staff:{id:"viola_staff",name:"月蝕法杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[]},
   felguard_axe:{id:"felguard_axe",name:"惡魔巨斧",kind:"WEAPON",weaponKind:"AXE",attackType:"SLASH",element:"NONE",materialId:"COMMON_METAL",affixes:[]},
   avreshi_moon_spear:{id:"avreshi_moon_spear",name:"月林祭司長矛",kind:"WEAPON",weaponKind:"POLEARM",attackType:"PIERCE",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45}},

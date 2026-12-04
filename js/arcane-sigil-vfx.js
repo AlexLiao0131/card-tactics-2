@@ -62,6 +62,7 @@ export class ArcaneSigilVfx{
       bright:this.material('cassandra-bright',[.88,.65,1],.95),
       cyan:this.material('cassandra-mana-flame',[.16,.61,1],.93),
       gold:this.material('cassandra-ward-fracture',[1,.72,.32],.87),
+      ember:this.material('arcane-fire-bolt',[1,.30,.08],.94),
       alchemyGlass:this.material('alchemy-vial-glass',[.75,.94,.95],.27),
       alchemyMetal:this.material('alchemy-vial-metal',[.72,.60,.39],.90),
       alchemyCore:this.material('alchemy-runic-ink',[.25,.17,.34],.86),
@@ -145,10 +146,11 @@ export class ArcaneSigilVfx{
     effect.sourceSigil=this.rune(root,'cassandra-caster-runic-ring',.84,'bright',8);
     effect.sourceSigil.rotation.x=PI/2;
     if(kind==='BOLT'){
-      effect.orb=this.sphere(root,'arcane-bolt',.28,'cyan');
-      effect.orbCore=this.sphere(root,'arcane-bolt-core',.12,'bright');
-      effect.trails=Array.from({length:3},(_,i)=>this.sphere(root,`arcane-bolt-trail-${i}`,.15-i*.025,'cyan'));
-      effect.targetSigils=[this.rune(impact,'arcane-bolt-impact',.90,'cyan',6)];
+      const fire=String(event.audio?.element||'').toUpperCase()==='FIRE',color=fire?'ember':'cyan',core=fire?'gold':'bright';
+      effect.orb=this.sphere(root,'arcane-bolt',.28,color);
+      effect.orbCore=this.sphere(root,'arcane-bolt-core',.12,core);
+      effect.trails=Array.from({length:3},(_,i)=>this.sphere(root,`arcane-bolt-trail-${i}`,.15-i*.025,color));
+      effect.targetSigils=[this.rune(impact,'arcane-bolt-impact',.90,color,6)];
       effect.targetSigils[0].rotation.x=PI/2;
     }else if(kind==='ANALYZE'){
       const second=this.rune(root,'cassandra-analysis-hex',.62,'violet',6);

@@ -6,7 +6,7 @@
  */
 const defs={
   'dance-magic':{
-    roles:{SWORD:['safiya_sword_dance','safiya_sword_attack'],CHARM:['safiya_enchantment_dance','sea_siren_lure'],
+    roles:{SWORD:['safiya_sword_dance','safiya_sword_attack'],CHARM:['safiya_enchantment_dance','sea_siren_lure','demon_seduction'],
       INSPIRE:['safiya_inspiring_dance'],PURIFY:['safiya_purifying_dance'],
       DEATH:['safiya_dance_of_death'],OCEAN:['nereia_ocean_song','sea_siren_song'],HYMN:['angel_hymn']},
     events:[],legacy:'dancerSongVfx'},
@@ -27,12 +27,12 @@ const defs={
   'projectile':{roles:{},events:[],legacy:'arrowProjectileVfx',genericProjectile:true},
   'fire-impact':{roles:{},events:['FIRE_BOW_EXPLOSION'],legacy:'fireBowExplosionVfx'},
   'dimensional':{
-    roles:{BOLT:['velsa_arcane_bolt'],SOUL_DRAIN:['viola_soul_drain'],HELLFIRE:['viola_hellfire'],FIRE_RAIN:['viola_firestorm'],HARVEST:['viola_soul_harvest'],CORRUPTION:['velsa_cognitive_corruption','viola_weakness_curse','viola_blood_curse','viola_slow_curse'],
+    roles:{BOLT:['velsa_arcane_bolt','demon_dark_bolt'],SOUL_DRAIN:['viola_soul_drain'],HELLFIRE:['viola_hellfire'],FIRE_RAIN:['viola_firestorm'],HARVEST:['viola_soul_harvest'],CORRUPTION:['velsa_cognitive_corruption','viola_weakness_curse','viola_blood_curse','viola_slow_curse','demon_imp_hex','demon_enfeeble'],
       FOLD:['velsa_space_fold'],COLLAPSE:['velsa_dimension_collapse'],
       BREAKDOWN:['velsa_existence_breakdown']},events:['VELSA_BACKLASH','SOUL_RETURN'],
     status:{RESOURCE_CHARACTER:'velsa',HELLFIRE:'HELLFIRE_BURN'},legacy:'velsaDimensionalVfx'},
   'arcane':{
-    roles:{BOLT:['magic_bolt'],ANALYZE:['cassandra_magic_bolt'],MANA_BURN:['cassandra_fire_burst'],
+    roles:{BOLT:['magic_bolt','demon_ember_bolt'],ANALYZE:['cassandra_magic_bolt'],MANA_BURN:['cassandra_fire_burst'],
       DISPEL:['cassandra_frost'],DISSOLVE:['cassandra_dissolve'],
       ALCHEMY_MANA:['alchemy_mana_stone'],ALCHEMY_HEAL:['alchemy_healing_potion'],
       ALCHEMY_POWER:['alchemy_power_potion'],ALCHEMY_SWIFT:['alchemy_swiftness_potion'],ALCHEMY_BREATH:['alchemy_underwater_breathing_potion'],ALCHEMY_SHELL:['alchemy_hard_shell_potion'],
@@ -76,7 +76,7 @@ const defs={
       TORNADO:['avreshi_tornado'],LIGHTNING:['avreshi_lightning'],
       METEOR:['avreshi_starfall'],REJUVENATION:['avreshi_rejuvenation'],
       SPEAR_THRUST:['avreshi_spear_thrust'],SPEAR_THROW:['avreshi_spear_throw'],
-      POUNCE:['avreshi_pounce'],BITE:['avreshi_bite'],
+      POUNCE:['avreshi_pounce'],BITE:['avreshi_bite','demon_hound_bite'],
       CLAW:['avreshi_claw'],SHRED:['avreshi_shred','avreshi_swipe'],HIDE:['avreshi_hide']},
     events:[],status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},
   'blood-ritual':{

@@ -107,6 +107,34 @@
       const activeSkills=actor=>ctx.skillList(actor).flatMap(s=>s.variants?.length&&globalThis.SkillDatabase?.resolveVariant?
         s.variants.map(v=>globalThis.SkillDatabase.resolveVariant(s,v.id)).filter(Boolean):[s])
         .map(s=>globalThis.UnitRuntimeEngine?.skillForUnit?.(actor,s)||s).filter(s=>ctx.canUseSkill(actor,s));
+      // Score a curse using the same live combat forecast as the warrior's
+      // next attack. Only already visible targets and ready, legal allies can
+      // contribute; the speculative status never touches Game State.
+      function curseAssistValue(actor,target,skill){
+        if(target?.team===actor.team||!ctx.aiForecast)return 0;
+        const tags=new Set((skill.effects||[]).filter(e=>e.classification==='NEGATIVE').flatMap(e=>e.tags||[]));
+        if(!tags.size)return 0;
+        const old=target.effects||[],fresh=[...tags].filter(tag=>!old.some(e=>e.classification==='NEGATIVE'&&(e.remaining==null||e.remaining>0)&&e.tags?.includes(tag)));
+        if(!fresh.length)return 0;
+        const w=ctx.state(),projected={...target,effects:[...old,{classification:'NEGATIVE',tags:fresh,remaining:1}]};
+        let extra=0;
+        for(const ally of w.units){
+          if(!ally.alive||ally.id===actor.id||ally.team!==actor.team||ally.acted||ally.waited)continue;
+          const rules=(globalThis.SkillDatabase?.passiveList(ally.character?.passives)||[]).flatMap(p=>p.targetDamageRules||[]);
+          if(!rules.some(r=>fresh.includes(r.requiresEffectTag)))continue;
+          if(!TacticalEngine.actorCanTrackTarget(w.map,w.units,ally,target,w.environmentState||null,w))continue;
+          let best=0;
+          for(const a of activeSkills(ally)){
+            if(a.category!=='ATTACK'||a.target!=='ENEMY'||ctx.targetType(a)!=='SINGLE'||!TacticalEngine.canTarget(w.map,ally,target,a,w.environmentState))continue;
+            const before=ctx.aiForecast(ally,target,a),after=ctx.aiForecast(ally,projected,a);
+            if(!before||!after)continue;
+            const expected=f=>f.hit/100*((1-f.crit/100)*Math.min(perceivedHP(target),f.normalDamage)+f.crit/100*Math.min(perceivedHP(target),f.criticalDamage));
+            best=Math.max(best,expected(after)-expected(before));
+          }
+          extra+=best;
+        }
+        return extra/maxHP(target);
+      }
       function healthValue(actor,target,skill){
         const hp=maxHP(target),missing=Math.max(0,hp-perceivedHP(target)),effects=target.effects||[];
         const relation=target.id===actor.id?"SELF":target.team===actor.team?"ALLY":"ENEMY";
@@ -223,7 +251,7 @@
           const targets=skill.target==="SELF"?[actor]:skill.target==="ALLY"?allies:skill.target==="ENEMY"?foes:[...allies,...foes];
           for(const target of targets){
             if(!TacticalEngine.canTarget(map,actor,target,skill,w.environmentState))continue;
-            const value=healthValue(actor,target,skill);
+            const value=healthValue(actor,target,skill)+curseAssistValue(actor,target,skill);
             const buffId=skill.dispelChoice==="POSITIVE"?globalThis.EffectEngine?.positiveBuffChoices?.(target)?.[0]?.id:null;
             if(skill.dispelChoice==="POSITIVE"&&!buffId)continue;
             add(skill,target,value,{buffId});
@@ -840,6 +868,15 @@
           const rearActors=enemies.filter(u=>spearActors.some(front=>TacticalEngine.formationRearSkill?.(u,TacticalEngine.formationRule(front))));
           if(spearActors.length&&rearActors.length){
             const members=new Set([...spearActors,...rearActors]),ordered=[...spearActors,...rearActors];
+            let i=0;for(let j=0;j<enemies.length;j++)if(members.has(enemies[j]))enemies[j]=ordered[i++];
+          }
+          // Curse casters act before nearby curse-dependent attackers when
+          // the actual board offers a legal, useful curse this turn. Keep
+          // all unrelated slots (including the Imperial formation) intact.
+          const hunters=enemies.filter(u=>!u.acted&&!u.waited&&(globalThis.SkillDatabase?.passiveList(u.character?.passives)||[]).some(p=>(p.targetDamageRules||[]).some(r=>r.requiresEffectTag)));
+          const casters=hunters.length?enemies.filter(u=>!u.acted&&!u.waited&&!hunters.includes(u)&&activeSkills(u).some(s=>(s.effects||[]).some(e=>e.tags?.length)&&visibleEnemies(u).some(t=>TacticalEngine.canTarget(state.map,u,t,s,state.environmentState)&&curseAssistValue(u,t,s)>0))):[];
+          if(casters.length&&hunters.length){
+            const members=new Set([...casters,...hunters]),ordered=[...casters,...hunters];
             let i=0;for(let j=0;j<enemies.length;j++)if(members.has(enemies[j]))enemies[j]=ordered[i++];
           }
           const neutrals=(ctx.turnActors?.(NEUTRAL)||ctx.living(NEUTRAL));

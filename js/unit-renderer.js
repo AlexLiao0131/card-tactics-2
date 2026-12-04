@@ -2427,7 +2427,7 @@ export class UnitRenderer{
    *  Rendering only; no shape-specific movement or gameplay calculations.
    */
   createQuadruped(unit,definition){
-    const shape=definition?.quadruped||{},seal=shape.species==='SEAL';
+    const shape=definition?.quadruped||{},seal=shape.species==='SEAL',hound=shape.species==='HOUND';
     const height=Math.max(.50,Number(definition.height||.98));
     const scale=height/(seal?.82:.98),colors=shape.colors||{};
     const root=new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
@@ -2485,13 +2485,13 @@ export class UnitRenderer{
       add('cat-chest',quadParts.body,light,[0,-.01,.39],[.52,.54,.50]);
       add('cat-neck',quadParts.body,fur,[0,.075,.42],[.40,.52,.36]);
       part('jaw',0,-.17,.19,quadParts.head);
-      add('cat-head',quadParts.head,fur,[0,0,0],[.46,.42,.50]);
+      add('cat-head',quadParts.head,fur,[0,0,0],hound?[.48,.45,.59]:[.46,.42,.50]);
       add('cat-brow',quadParts.head,fur,[0,.15,.20],[.41,.17,.36]);
-      add('cat-jaw',quadParts.jaw,light,[0,-.05,.04],[.34,.12,.31]);
-      add('cat-muzzle',quadParts.head,light,[0,-.12,.28],[.31,.19,.27]);
-      add('cat-nose',quadParts.head,nose,[0,-.12,.44],[.12,.09,.09]);
+      add('cat-jaw',quadParts.jaw,light,[0,-.05,hound?.14:.04],hound?[.32,.14,.50]:[.34,.12,.31]);
+      add('cat-muzzle',quadParts.head,light,[0,-.12,hound?.39:.28],hound?[.33,.22,.50]:[.31,.19,.27]);
+      add('cat-nose',quadParts.head,nose,[0,-.12,hound?.65:.44],[.12,.09,.09]);
       for(const sign of [-1,1]){
-        add(`cat-ear-${sign}`,quadParts.head,fur,[sign*.29,.30,-.07],[.19,.25,.14]);
+        add(`cat-ear-${sign}`,quadParts.head,fur,[sign*(hound?.22:.29),hound?.37:.30,-.07],hound?[.15,.43,.17]:[.19,.25,.14],hound?[0,0,sign*-.21]:null);
         add(`cat-eye-${sign}`,quadParts.head,eye,[sign*.18,.10,.31],[.105,.085,.04]);
         add(`cat-tear-${sign}`,quadParts.head,dark,[sign*.195,-.035,.34],[.046,.18,.036],
           [0,0,sign*.10]);
@@ -2507,13 +2507,14 @@ export class UnitRenderer{
           add(`cat-paw-${z}-${sign}`,ankle,light,[0,-.09,.075],[.26,.12,.33]);
         }
       }
-      for(let i=0;i<16;i++){
+      for(let i=0;i<(hound?0:16);i++){
         const z=-.40+(i%8)*.115,sign=i<8?-1:1;
         const x=sign*(.27+((i*3)%4)*.017),y=.07+(i%3)*.05;
         add(`cat-spot-${i}`,quadParts.body,dark,[x,y,z],[.095,.07,.09]);
       }
-      for(let i=0;i<5;i++)add(`cat-tail-${i}`,quadParts.tail,i%2?fur:dark,
-        [0,.025+i*.024,-.12-i*.17],[.16,.14,.27],[i*.09,0,0]);
+      for(let i=0;i<(hound?4:5);i++)add(`cat-tail-${i}`,quadParts.tail,hound?fur:i%2?fur:dark,
+        [0,.025+i*(hound?.055:.024),-.12-i*.17],hound?[.20-i*.025,.16-i*.02,.28]:[.16,.14,.27],[i*.09,0,0]);
+      if(hound)for(let i=0;i<5;i++)add(`hound-ridge-${i}`,quadParts.body,dark,[0,.28,-.37+i*.17],[.14,.29,.18],[.25,0,0]);
     }
     return{root,meshes,quadParts,kind:'QUADRUPED',height,lift:Number(definition.lift||0)};
   }
@@ -3396,7 +3397,7 @@ export class UnitRenderer{
       if(p.jaw)p.jaw.rotation.x+=Math.sin(Math.PI*clamp01((t-.40)/.46))*.60;
       entry.root.position.y+=flight*.28;
       advance(launch*.70);
-    }else if(skill==='avreshi_bite'){
+    }else if(skill==='avreshi_bite'||event?.audio?.weaponKind==='FANGS'){
       const snap=Math.sin(Math.PI*clamp01((t-.24)/.55));
       if(p.body)p.body.rotation.x+=pulse*.10;
       if(p.head){p.head.rotation.x+=Math.sin(Math.PI*clamp01(t/.30))*.22-snap*.50;p.head.position.z+=snap*.09;}

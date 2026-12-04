@@ -1,4 +1,8 @@
 export const CARDS={
+  demon_imp_card:{"id":"demon_imp_card","name":"小惡魔","type":"CHARACTER","characterId":"demon_imp","loadoutId":"demon_imp_default","faction":"DEMON","unitType":"UNIT","cost":2,"pack":"DEMON_SUPPLEMENT"},
+  demon_warrior_card:{"id":"demon_warrior_card","name":"惡魔戰士","type":"CHARACTER","characterId":"demon_warrior","loadoutId":"demon_warrior_default","faction":"DEMON","unitType":"UNIT","cost":3,"pack":"DEMON_SUPPLEMENT"},
+  demon_hellhound_card:{"id":"demon_hellhound_card","name":"地獄犬","type":"CHARACTER","characterId":"demon_hellhound","loadoutId":"demon_hellhound_default","faction":"DEMON","unitType":"UNIT","cost":3,"pack":"DEMON_SUPPLEMENT"},
+  demon_succubus_card:{"id":"demon_succubus_card","name":"魅魔","type":"CHARACTER","characterId":"demon_succubus","loadoutId":"demon_succubus_default","faction":"DEMON","unitType":"UNIT","cost":4,"pack":"DEMON_SUPPLEMENT"},
   viola_card:{id:"viola_card",name:"薇奧菈・月蝕",type:"CHARACTER",characterId:"viola",loadoutId:"viola_default",faction:"DEMON",unitType:"HERO",cost:6,pack:"WARLOCK_SUPPLEMENT"},
   felguard_card:{id:"felguard_card",name:"惡魔衛士",type:"CHARACTER",characterId:"felguard",loadoutId:"felguard_default",faction:"DEMON",unitType:"UNIT",cost:3,availability:"BATTLE_ONLY",acquisition:"GENERATED",lifetime:"BATTLE",collectible:false,handSizeExempt:true,mulliganEligible:false},
   safiya_card:{id:"safiya_card",name:"薩菲雅・夜紗",type:"CHARACTER",characterId:"safiya",

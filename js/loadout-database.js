@@ -1,4 +1,8 @@
 export const LOADOUTS={
+  demon_imp_default:{"id":"demon_imp_default","characterId":"demon_imp","armorId":"no_armor","weaponIds":{"staff":"demon_ember_staff"},"skillIds":["demon_ember_bolt","demon_imp_hex"]},
+  demon_warrior_default:{"id":"demon_warrior_default","characterId":"demon_warrior","armorId":"demon_warrior_armor","weaponIds":{"axe":"demon_war_axe"},"skillIds":["demon_axe_strike"]},
+  demon_hellhound_default:{"id":"demon_hellhound_default","characterId":"demon_hellhound","armorId":"demon_hound_hide","weaponIds":{"bite":"demon_hound_fangs"},"skillIds":["demon_hound_bite"]},
+  demon_succubus_default:{"id":"demon_succubus_default","characterId":"demon_succubus","armorId":"mage_cloth","weaponIds":{"staff":"demon_charm_staff"},"skillIds":["demon_dark_bolt","demon_seduction","demon_enfeeble"]},
   viola_default:{id:"viola_default",characterId:"viola",armorId:"mage_cloth",weaponIds:{staff:"viola_staff"},skillIds:["viola_soul_drain","viola_hellfire","viola_firestorm","viola_soul_harvest","viola_weakness_curse","viola_blood_curse","viola_slow_curse"],generatedCardsOnDeploy:["felguard_card","felguard_card"]},
   felguard_default:{id:"felguard_default",characterId:"felguard",armorId:"imperial_heavy_armor",weaponIds:{axe:"felguard_axe"},skillIds:["felguard_cleave","felguard_armor_break"]},
   safiya_default:{id:"safiya_default",characterId:"safiya",armorId:"livia_light_armor",
