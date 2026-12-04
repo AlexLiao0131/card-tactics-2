@@ -40,11 +40,11 @@ class StandardMaterial {
   constructor(name){this.name=name;this.diffuseColor=new Color3();this.emissiveColor=new Color3();this.specularColor=new Color3();}
   dispose(){}
 }
-const create=(name,params,world)=>new Mesh(name,world);
+const create=(name,params,world)=>{const m=new Mesh(name,world);m.primitiveParams=params;return m;};
 globalThis.BABYLON={Vector3,Color3,Mesh,TransformNode,StandardMaterial,MeshBuilder:{
   CreateSphere:create,CreateBox:create,CreateCylinder:create,CreateTorus:create,
   CreateLines:create,CreateTube:create,CreatePlane:create,CreateCapsule:create},
-  VertexData:class {static ComputeNormals(){}applyToMesh(){}},
+  VertexData:class {static ComputeNormals(){}applyToMesh(mesh){mesh.geometry={positions:this.positions,indices:this.indices};}},
 };
 const newScene=()=>{scene={meshes:[],transformNodes:[]};return scene;};
 const makeRenderer=()=>{
@@ -188,4 +188,51 @@ test('unspecified optional weapons are absent; specialized holy bow never duplic
   next.renderer.createFigure({id:'holy',visualId:'holy-regression'},{...def,figure:{bow:true,holyBow:true}});
   assert(next.world.meshes.some(m=>m.name.startsWith('figure-holy-bow-')));
   assert(!next.world.meshes.some(m=>m.name.startsWith('figure-bow-')));
+});
+
+
+test('ancient treant builds broad bark geometry and root feet, never human clothing or face',()=>{
+  const {renderer,world}=makeRenderer(),unit={id:'treant-model',visualId:'ancient_treant_default'};
+  const definition=renderer.battleVisual(unit),entry=renderer.createFigure(unit,definition);
+  const sources=entry.meshes,names=sources.map(m=>m.name);
+  assert.equal(definition.figure.cape,false);
+  assert.equal(entry.height,4);
+  assert(!names.some(n=>n.startsWith('figure-')),'no human primitives, including default cape or hair');
+  for(const part of ['trunk-base','trunk-chest','crown-branch','eye-socket','eye-glow','forearm','foot-root','back-branch'])
+    assert(names.some(n=>n.startsWith('treant-'+part)),part);
+  const geometry=sources.filter(m=>m.geometry);
+  assert(geometry.length>=55);
+  const verts=geometry.flatMap(m=>{
+    const xyz=m.geometry.positions,base=m.parent.position;
+    assert.equal(xyz.length%3,0);
+    assert(xyz.every(Number.isFinite));
+    assert(m.geometry.indices.every(i=>Number.isInteger(i)&&i>=0&&i<xyz.length/3));
+    return Array.from({length:xyz.length/3},(_,i)=>[xyz[i*3]+base.x,xyz[i*3+1]+base.y,xyz[i*3+2]+base.z]);
+  });
+  const width=Math.max(...verts.map(v=>v[0]))-Math.min(...verts.map(v=>v[0]));
+  const height=Math.max(...verts.map(v=>v[1]))-Math.min(...verts.map(v=>v[1]));
+  assert(width>=3.3&&width<=4.3,`width ${width}`);assert(height>=4&&height<=4.8,`height ${height}`);
+  assert.equal(sources.find(m=>m.name.startsWith('treant-forearm-r-')).parent,entry.figureParts.rightArm);
+  assert.equal(sources.find(m=>m.name.startsWith('treant-foot-root-l-')).parent,entry.figureParts.leftLeg);
+  assert(sources.find(m=>m.name.startsWith('treant-eye-glow-')).material.emissiveColor.x>0);
+  assert.equal(world.meshes.filter(m=>m.name.startsWith('figure-cloak-')).length,0);
+});
+
+test('treant held boulder follows its new hand and heavy attack animates the real branch pivots',()=>{
+  const {renderer}=makeRenderer();renderer.formMorphs=new Map();renderer.formMorphReceipts=new Set();renderer.updateVerticalCue=()=>{};renderer.syncNightReadability=()=>{};
+  const unit={id:'treant',visualId:'ancient_treant_default',characterId:'ancient_treant',team:'NEUTRAL',alive:true,x:2,y:2,z:0,renderZ:0,footprint:{width:2,height:2},facing:'E',heldObjectType:'BOULDER'};
+  renderer.sync({units:[unit]},[]);
+  const entry=renderer.entries.get(unit.id),rock=entry.heldBoulder;
+  assert(rock&&rock.enabled);assert.equal(rock.parent,entry.figureParts.rightArm);
+  assert(Math.abs(rock.position.y+.82*entry.height/1.74)<1e-8);
+  for(const skillId of ['treant_smash','treant_boulder_throw']){
+    renderer.resetPose(entry,unit);
+    const before=entry.root.position.clone();
+    assert(renderer.applyFigureAttack(entry,unit,{skillId,facing:'E'},.48));
+    assert(entry.figureParts.rightArm.rotation.x<-.7);assert.deepEqual(entry.root.position,before);
+  }
+  renderer.resetPose(entry,unit);
+  assert.equal(entry.figureParts.rightArm.rotation.x,0);
+  renderer.sync({units:[{...unit,heldObjectType:null}]},[]);assert.equal(rock.enabled,false);
+  renderer.sync({units:[unit]},[]);assert.equal(entry.heldBoulder,rock);assert.equal(rock.enabled,true);
 });
