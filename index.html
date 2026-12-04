@@ -39,7 +39,7 @@
   <section id="versusScreen" class="game-screen shell-screen">
     <div class="shell-panel">
       <header><div><h2>對戰</h2><p>選擇玩法、對象和戰場。</p></div><button data-back="menuScreen">返回</button></header>
-      <label class="field-row"><span>玩法</span><select id="versusMode"><option value="PVP">PVP 對戰模式</option><option value="PVE">PVE 合作模式</option></select></label>
+      <label class="field-row"><span>玩法</span><select id="versusMode"><option value="PVP">PVP 對戰模式</option><option value="PVPVE">PVPVE 火山屠龍戰</option><option value="PVE">PVE 合作模式</option></select></label>
       <label class="field-row"><span>對象</span><select id="versusPartner"><option value="AI">AI</option><option value="PLAYER">玩家</option></select></label>
       <label class="field-row" id="versusMapThemeRow"><span>地圖</span><select id="versusMapTheme"><option value="">自然地形</option><option value="VOLCANO">火山熔岩（環境試玩）</option></select></label>
       <label class="field-row" id="versusMapSizeRow"><span>地圖尺寸</span><select id="versusMapSize"><option value="SMALL">小型 14 × 10</option><option value="MEDIUM" selected>中型 20 × 14</option><option value="LARGE">大型 26 × 18</option><option value="XLARGE">超大型 32 × 22</option></select></label>
@@ -74,7 +74,7 @@
         <button id="pvpPrepareDeck" class="deploy-button" type="button">使用正式出擊整備畫面選擇 20 張牌</button>
         <button id="pvpResumeBattle" class="deploy-button" type="button" hidden>返回全畫面對戰</button>
         <button id="submitDeck" type="button" hidden disabled>提交出擊牌組</button>
-        <div id="bothReady" class="minor-info">等待雙方準備</div>
+        <div id="pvpRoomScenario" class="minor-info" hidden></div><div id="bothReady" class="minor-info">等待雙方準備</div>
         <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="pvpLobbyChat" type="button" aria-haspopup="dialog">房間聊天</button><button id="retryRoom" type="button">重新連線</button><button id="exitRoom" type="button">離開房間</button></div>
       </section>
       <p id="lobbyStatus" role="status" aria-live="polite" class="minor-info">尚未連線</p>
