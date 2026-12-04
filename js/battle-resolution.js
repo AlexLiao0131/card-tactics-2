@@ -561,9 +561,18 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         TacticalEngine.canTarget(c.map,a.actor,unit,{...skill,target:"ALLY"},c.environmentState||null)):[];
       const redirected=isPrimary?primaryRedirect:potentialFriends.length?
         potentialFriends[Math.min(potentialFriends.length-1,Math.floor(random()*potentialFriends.length))]:null;
+      const thrownObject=skill.carriedObjectType?globalThis.EnvironmentObjectEngine?.carriedObjects?.(c.map,a.actor.id)?.find(o=>EnvironmentObjectEngine.normalizeType(o.type)===skill.carriedObjectType):null;
+      if(skill.carriedObjectType&&(!thrownObject||!TacticalEngine.canTarget(c.map,a.actor,a.target,skill,c.environmentState)))continue;
       bloodRuntime?.beginBloodTransaction?.(a.actor);
       const spent=a.formationCommit?a.formationCommit.spent:followup?{cost:0,resources:{}}:hooks.consumeSkill?.(a.actor,skill);
       if(spent===null){bloodRuntime?.endBloodTransaction?.(a.actor);continue;}
+      if(thrownObject){
+        const events=[],landing={x:a.target.x,y:a.target.y};
+        // The original boulder is committed exactly once, even on a miss.
+        EnvironmentObjectEngine.releaseObject(c.map,thrownObject,landing.x,landing.y,{events,reason:"OBJECT_THROW"});
+        EnvironmentObjectEngine.destroy(c.map,thrownObject,{events,reason:"OBJECT_IMPACT",debris:.55,preserveTerrain:true});
+        globalThis.UnitAnimationEngine?.emitPresentation?.("OBJECT_THROW",{unitId:a.actor.id,x:a.actor.x,y:a.actor.y,targetId:a.target.id,targetX:landing.x,targetY:landing.y,objectId:thrownObject.id,objectType:skill.carriedObjectType});
+      }
       // Consume analysis once at formal attack commitment, before accuracy,
       // defense, shield and critical calculations (also on a MISS).
       if(skill.analysisStatusId&&Number.isFinite(Number(skill.analysisPower))&&
@@ -929,6 +938,12 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         const e={...publishedAction,astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
           vengeanceMultiplier:sealMultiplier,formationCount,formationRearCount,formationParticipantIds,formationEnchantments};
         e.statusEffects=applyStatuses(e);
+        if(result.hit&&result.damage>0&&action.target.hp>0){
+          for(const element of new Set([result.el,skill.element==="INHERIT"?attackWeaponFor(action.actor,skill)?.element:skill.element,resolved.enchantment?.element])){
+            const ignition=globalThis.EffectEngine?.elementalContact?.(action.target,{element,source:action.actor,map:c.map,environmentState:c.environmentState,random});
+            if(ignition?.applied)e.statusEffects.push({effect:ignition.effect,result:ignition});
+          }
+        }
         // Mana drain reads the target's real remaining MP and only follows
         // actual HP loss. A fully blocking shield never loses mana.
         if(result.hit&&result.damage>0&&skill.manaBurn){

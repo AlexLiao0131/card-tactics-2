@@ -270,10 +270,10 @@ function create(ctx){
  function applyElectricHazard(unit,effects,reason){
   const electric=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.ELECTRIFIED);if(!electric||!unit?.alive)return 0;const tile=tileFor(unit);if(!effectContacts(unit,tile,electric))return 0;const hitIds=Array.isArray(electric.damagedUnitIds)?electric.damagedUnitIds:(electric.damagedUnitIds=[]);if(hitIds.includes(String(unit.id)))return 0;hitIds.push(String(unit.id));const damage=Math.max(0,Number(electric.damage||EnvironmentEngine.HAZARD?.ELECTRIC_DAMAGE||0));if(damage<=0)return 0;
   const protection=globalThis.ItemRuntimeEngine?.resolveTrigger?.(unit,"ELECTRIC_DAMAGE",{damage,reason,electric});if(protection?.preventDamage){ctx.pushLog(`${unit.character.name}｜${protection.item?.name||"防雷道具"} 自動觸發，防止 ${damage} 雷電傷害。`,"SYSTEM",{units:[unit]});return 0;}
-  const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜水體雷電傳導 ${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被水體雷電傳導擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"ELECTRIFIED",source:"ENVIRONMENT",origin:electric.origin||null});}return dealt;
+  const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜水體雷電傳導 ${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被水體雷電傳導擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"ELECTRIFIED",source:"ENVIRONMENT",origin:electric.origin||null});}return dealt;
  }
  function applyBoilingHazard(unit,effects,reason){if(!unit?.alive)return 0;const s=state(),tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(!HydrologyEngine.isWater(tile))return 0;const boiling=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BOILING);if(!boiling||!effectContacts(unit,tile,boiling))return 0;const damage=Math.max(0,Number(boiling.damage||EnvironmentEngine.HAZARD?.BOILING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜沸騰水域 ${dealt} 火焰傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被沸騰水域煮倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BOILING",source:"ENVIRONMENT",heat:boiling.heat||1});}return dealt;}
- function applyFireHazard(unit,effects,reason){const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);if(!burning||!unit?.alive)return 0;const tile=tileFor(unit);if(!effectContacts(unit,tile,burning))return 0;const damage=Math.max(0,Number(burning.damage||EnvironmentEngine.HAZARD?.BURNING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"FIRE"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜燃燒傷害 ${dealt}｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被環境火焰擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BURNING",source:"ENVIRONMENT"});}return dealt;}
+ function applyFireHazard(unit,effects,reason){const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);if(!burning||!unit?.alive)return 0;const tile=tileFor(unit);if(!effectContacts(unit,tile,burning))return 0;const damage=Math.max(0,Number(burning.damage||EnvironmentEngine.HAZARD?.BURNING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"FIRE",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜燃燒傷害 ${dealt}｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被環境火焰擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BURNING",source:"ENVIRONMENT"});}return dealt;}
  // Reactions are applied through the same EffectEngine BURN status and the
  // EnvironmentEngine fire-heat budget, whether the contact came from weather,
  // true water depth, or a skill. Only the Hydrology layer owns surface water.
@@ -553,6 +553,18 @@ function create(ctx){
    const wetEvents=[];
    for(const unit of (s.units||[]).filter(unit=>unit?.alive))applyEnvironmentHazardToUnit(unit,{reason,waterTrigger:"TICK",waterReactionEvents:wetEvents});
    settleUnitWetEvents(wetEvents,"角色燃燒與積水交換");
+   if(!EnvironmentEngine.isRain(s.environmentState)){
+     const fireEvents=[];
+     for(const unit of s.units||[]){
+       if(!unit.alive||!globalThis.EffectEngine?.hasEffect?.(unit,"BURN")||!SkillDatabase.passiveList(unit.character?.passives||[]).some(p=>p.elementIgnition))continue;
+       for(const p of TacticalEngine.occupiedCells(unit)){
+         const tile=TacticalEngine.tile(s.map,p.x,p.y);if(!tile||HydrologyEngine.isWater(tile)||EnvironmentEngine.isBurning(s.environmentState,p.x,p.y))continue;
+         if(tile.terrain!=="FOREST"&&!globalThis.EnvironmentObjectEngine?.flammableAt?.(s.map,p.x,p.y))continue;
+         fireEvents.push(...EnvironmentEngine.apply({map:s.map,state:s.environmentState,x:p.x,y:p.y,forces:["FIRE"]}));
+       }
+     }
+     if(fireEvents.length){fireEvents.forEach(logEnvironmentEvent);resolveEnvironmentEvents(fireEvents,{reason:"燃燒單位引燃植被"});}
+   }
    for(const unit of (s.units||[]).filter(unit=>unit?.alive))applyCurrentToUnit(unit,{reason:"暴漲水流"});
    // One humidity update per environmental step; real hydrology depth + climate.
    for(const unit of (s.units||[]).filter(unit=>unit?.alive)){
@@ -608,7 +620,7 @@ function create(ctx){
     const names=(event.riskReasons||[]).map(r=>r==="METAL"?"金屬裝備":r==="WATER"?"水域":"樹木／森林"),damage=Number(event.damage||0);
     const protection=globalThis.ItemRuntimeEngine?.resolveTrigger?.(unit,"LIGHTNING_DAMAGE",{damage,event});
     if(protection?.preventDamage)ctx.pushLog(`⚡ ${unit.character.name} 的 ${protection.item?.name||"防雷道具"} 自動觸發，防止 ${damage} 落雷傷害。`,"SYSTEM",{units:[unit]});
-    else{const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER"})?.hpLoss??damage;ctx.pushLog(`⚡ 落雷擊中 ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}${names.length?`｜高風險：${names.join("＋")}`:""}。`,"BATTLE",{units:[unit]});if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.handleDefeated(unit,null,{type:"LIGHTNING"});}}
+    else{const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`⚡ 落雷擊中 ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}${names.length?`｜高風險：${names.join("＋")}`:""}。`,"BATTLE",{units:[unit]});if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.handleDefeated(unit,null,{type:"LIGHTNING"});}}
     if(EnvironmentEngine.isConductive(s.map,s.environmentState,event.x,event.y)){const conduction=[];EnvironmentEngine.conductThunder(s.map,s.environmentState,event.x,event.y,conduction,{damagedUnitIds:[unit.id]});conduction.forEach(logEnvironmentEvent);resolveEnvironmentEvents(conduction,{reason:"雷雨落雷引發水體傳導"});}
   }
  }

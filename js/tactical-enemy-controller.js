@@ -173,7 +173,18 @@
         const status=(skill.statusEffects||[]).filter(e=>!(target.effects||[]).some(a=>a.id===e.id)).reduce((n,e)=>n+Number(e.chance??100)/100,0);
         const heal=skill.damageRecovery?.healRatio?Math.min(Math.max(0,maxHP(actor)-actor.hp),expected*skill.damageRecovery.healRatio)/maxHP(actor):0;
         const mana=Number(globalThis.UnitRuntimeEngine?.skillManaCost?.(actor,skill)??skill.manaCost??0)/Math.max(1,Number(actor.maxMana||actor.mana||1));
-        return Math.max(.0001,expected/maxHP(target)+kill+heal+status/4-counterRisk*(1-kill)/2-mana/8);
+        // The encounter reward is worth competing for, especially if a kill is legal now.
+        const rewards=target.team==="N"?(globalThis.MonsterDatabase?.get(target.monsterId)?.encounterRewards||[]):[];
+        const roster=ctx.state().units.filter(u=>u.alive&&u.team===actor.team);
+        let rewardValue=0;
+        for(const r of rewards){
+          if(r.type==="TEAM_RECOVERY")rewardValue+=roster.reduce((sum,u)=>sum+Math.min(Number(r.hpRatio||0),Math.max(0,maxHP(u)-u.hp)/maxHP(u))+Math.min(Number(r.manaRatio||0),Math.max(0,Number(u.maxMana||0)-Number(u.mana||0))/Math.max(1,Number(u.maxMana||0))),0);
+          if(r.type==="BATTLE_CARD"){
+            const card=globalThis.CardDatabase?.get(r.cardId),m=card?.effect?.buff?.modifiers?.combatStatMultipliers;
+            if(m)rewardValue+=roster.length*Object.values(m).reduce((sum,n)=>sum+Math.max(0,Number(n)-1),0)/Object.keys(m).length;
+          }
+        }
+        return Math.max(.0001,expected/maxHP(target)+kill*(1+rewardValue)+heal+status/4-counterRisk*(1-kill)/2-mana/8);
       }
       function supportChoices(actor,skills,foes){
         if(!ctx.aiExecuteSkill)return[];
@@ -244,6 +255,7 @@
               const tile=own,wet=globalThis.HydrologyEngine?.waterDepth?.(tile)>0;
               if(!usedFree.get(actor.id)?.size&&current!==form&&((wet&&form==="SEAL")||(!wet&&current==="SEAL"&&form==="HUMAN")))add(skill,actor,1,{free:true});
             }else if(utility==="SET_VERTICAL_MODE"&&skill.target==="SELF"&&skill.utilityAction.mode==="SWIMMING"&&actor.verticalState?.mode==="DIVING"&&foes.length&&!usedFree.get(actor.id)?.size)add(skill,actor,1,{free:true});
+            else if(utility==="PICKUP_ENV_OBJECT"&&foes.length&&!foes.some(t=>TacticalEngine.distanceBetween(actor,t)<=1))add(skill,actor,.35);
             else if(utility==="ENTER_STEALTH"&&foes.length&&!globalThis.EffectEngine?.isStealthed?.(actor))add(skill,actor,.3);
             continue;
           }
@@ -768,6 +780,7 @@
             const rain=playable.find(c=>c.effect?.type==="WEATHER"&&c.effect.weather==="HEAVY_RAIN");
             if(rain&&!rejected.has(rain.id)&&w.environmentState&&w.environmentState.weather!=="HEAVY_RAIN"&&roster.filter(waterUser).length>known.filter(waterUser).length)
               picks.push({kind:"WEATHER",card:rain,label:`施放 ${rain.name}`});
+            for(const card of playable.filter(c=>c.effect?.type==="TEAM_BUFF"&&!rejected.has(c.id)))if(roster.length&&known.length)picks.push({kind:"TEAM_BUFF",card,label:`施放 ${card.name}`});
             return [...picks,{kind:"END",label:"保留水晶並結束卡牌階段"}];
           }
           const out=[],tiles=measured("enemyAI.deploymentTiles",()=>deploymentTiles());
@@ -786,6 +799,7 @@
           const candidateGroups=playable.map(card=>{
             if(CardDatabase.isCharacter(card))return sortedTiles.map(tile=>({kind:"DEPLOY",card,tile,
               label:`${card.name}｜${card.unitType}｜${card.cost} 水晶｜部署 (${tile.x},${tile.y})` }));
+            if(card.effect?.type==="TEAM_BUFF"&&!rejected.has(card.id)&&state.units.some(u=>u.alive&&u.team===ctx.TEAM.ENEMY))return[{kind:"TEAM_BUFF",card,label:`施放 ${card.name}｜全軍強化`}];
             if(CardDatabase.isSpell(card)&&card.effect?.type==="WEATHER"&&
               state.environmentState&&EnvironmentEngine.WEATHER?.[card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather])
               return[{kind:"WEATHER",card,label:`施放 ${card.name}｜${card.cost} 水晶｜改變天氣`}];
@@ -800,13 +814,18 @@
           const choices=cardActions();
           const picked=ctx.aiExecuteSkill?null:await geminiPick("ENEMY_CARD",choices);
           if(marker!==generation)return;
-          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="WEATHER")||choices[choices.length-1];
+          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="TEAM_BUFF")||choices.find(a=>a.kind==="WEATHER")||choices[choices.length-1];
           const action=picked||fallback;
           if(action.kind==="END"){
             CardPhaseEngine.end(cards);showStep("CARD_END","敵方結束卡牌階段");afterStep(done,350);return;
           }
           const card=action.card;
           if(!CardPhaseEngine.canPlay(cards,card)){afterStep(decide,0);return;}
+          if(action.kind==="TEAM_BUFF"){
+            if(!globalThis.CardPhaseController?.applyTeamBuff?.({card,cardState:cards,units:state.units,team:ctx.TEAM.ENEMY,pushLog:ctx.pushLog}))rejected.add(card.id);
+            else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
+            afterStep(decide,0);return;
+          }
           if(action.kind==="WEATHER"){
             const requested=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather;
             if(!state.environmentState||!EnvironmentEngine.WEATHER?.[requested]){rejected.add(card.id);afterStep(decide,0);return;}
@@ -826,6 +845,7 @@
           state.units.push(unit);ctx.onUnitCreated?.(unit);
           ctx.pushLog(`敵方使用「${card.name}」部署至 (${tile.x},${tile.y})｜本回合待命｜消耗 ${card.cost} 水晶。`,"SYSTEM",{units:[unit]});
           ctx.applyEnvironmentHazardToUnit(unit,{reason:"部署進入環境",waterTrigger:"ENTER"});
+          globalThis.EncounterRewardEngine?.resolveDominion?.(unit,state.units,{enemyCardState:()=>cards,pushLog:ctx.pushLog});
           showStep("DEPLOY",`${card.name} 部署 → (${tile.x},${tile.y})｜本回合待命`,{cardId:card.id,unitId:unit.id});
           afterStep(decide,550);
         };

@@ -753,6 +753,7 @@ export const TacticalEngine=(()=>{
   }
   function canTarget(m,u,target,s,environmentState=null,trace=null){
     if(!u?.alive||!target?.alive)return reject(trace,"ACTOR_OR_TARGET_DEAD");
+    if(s?.carriedObjectType&&!globalThis.EnvironmentObjectEngine?.carriedObjects?.(m,u.id)?.some(o=>globalThis.EnvironmentObjectEngine.normalizeType(o.type)===s.carriedObjectType))return reject(trace,"CARRIED_OBJECT_REQUIRED");
     const sources=occupiedCells(u),destinations=occupiedCells(target);
     return sources.some(source=>destinations.some(destination=>
       canTargetSingle(m,source.x===u.x&&source.y===u.y?u:{...u,...source},

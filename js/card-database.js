@@ -45,6 +45,7 @@ export const CARDS={
   elf_guard_card:{id:"elf_guard_card",name:"精靈衛士",type:"CHARACTER",characterId:"elf_guard",loadoutId:"elf_guard_default",faction:"ELF_EMPIRE",unitType:"UNIT",cost:4},
   elf_priest_card:{id:"elf_priest_card",name:"精靈祭司",type:"CHARACTER",characterId:"elf_priest",loadoutId:"elf_priest_default",faction:"ELF_EMPIRE",unitType:"UNIT",cost:4},
 
+  ancient_tree_heart_card:{id:"ancient_tree_heart_card",name:"古樹之心・大地恩賜",description:"遠古樹人的討伐獎勵。全體友軍物攻、魔攻、物防、魔防提高20%，持續3個完整回合。僅限本場戰鬥。",type:"SPELL",spellType:"TACTICAL",faction:"MONSTER",cost:0,acquisition:"ENCOUNTER",lifetime:"BATTLE",collectible:false,availability:"BATTLE_ONLY",source:"ENCOUNTER",effect:{type:"TEAM_BUFF",buff:{id:"ANCIENT_TREE_BLESSING",name:"大地恩賜",classification:"POSITIVE",duration:3,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{combatStatMultipliers:{atk:1.2,matk:1.2,def:1.2,mdef:1.2}}}}},
   flood_card:{id:"flood_card",name:"洪水術",type:"SPELL",spellType:"TACTICAL",faction:"MONSTER",cost:4,acquisition:"ENCOUNTER",lifetime:"BATTLE",collectible:false,availability:"BATTLE_ONLY",source:"ENCOUNTER",effect:{type:"HYDROLOGY_FLOOD",radius:2,surfaceRise:1}},
 
   ophi_card:{id:"ophi_card",name:"奧菲",type:"CHARACTER",characterId:"ophi",loadoutId:"ophi_default",faction:"ELVEN",unitType:"HERO",cost:6,pack:"OPHI_SUPPLEMENT"},

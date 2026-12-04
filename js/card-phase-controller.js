@@ -8,7 +8,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   // fail closed until their canonical reducer is implemented.
   function commandKind(card){
     if(!CardDatabase.isSpell(card))return null;
-    if(card.effect?.type==="WEATHER"||card.effect?.type==="STEAL_HAND")return "INSTANT";
+    if(["WEATHER","STEAL_HAND","TEAM_BUFF"].includes(card.effect?.type))return "INSTANT";
     if(TARGETED_SPELL_EFFECTS.has(card.effect?.type))return "TARGETED";
     return null;
   }
@@ -30,6 +30,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     const c=s?.cardState;if(!c||s.matchResult||(c.mulliganAvailable&&!c.mulliganDone))return false;
     return !c.zones.hand.some(id=>canResolveInWorld(s,CardDatabase.get(id),options));
   }
+ function applyTeamBuff({card,cardState,units,team,pushLog}){
+    if(card?.effect?.type!=="TEAM_BUFF"||!CardPhaseEngine.commit(cardState,card))return false;
+    const source={id:"CARD_SOURCE",team};
+    for(const target of units||[])if(target.alive&&target.team===team)EffectEngine.apply({source,target,effect:{type:"BUFF",...card.effect.buff}});
+    pushLog?.(`施放「${card.name}」｜全軍獲得 ${card.effect.buff.name}。`,"SYSTEM");return true;
+ }
  function create(ctx){
   function cardFailure(card,reason,position=null){
     globalThis.CardTacticsDiagnostics?.gameAction?.("CARD_FAILURE",{
@@ -72,6 +78,10 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     const s=state();if(resolvingPresentation||s.phase!==PHASE.CARD)return cardFailure(CardDatabase.get(cardId),"NOT_CARD_PHASE");const card=CardDatabase.get(cardId);if(!canResolve(card))return cardFailure(card,"CARD_NOT_PLAYABLE_RESOURCE_OR_TARGET");
     if(CardDatabase.isCharacter(card)){ctx.setPendingCard(card);ctx.pushLog(`選擇 ${card.name}，請在亮起的我方部署區手動選擇出生格。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
     if(!CardDatabase.isSpell(card))return false;
+    if(card.effect?.type==="TEAM_BUFF"){
+      if(!applyTeamBuff({card,cardState:s.cardState,units:s.units,team:TEAM.PLAYER,pushLog:ctx.pushLog}))return false;
+      ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+    }
     if(card.effect?.type==="STEAL_HAND"){
       const opponent=s.enemyCardState?.zones?.hand;
       if(!Array.isArray(opponent)||opponent.length===0)return cardFailure(card,"ENEMY_HAND_EMPTY");
@@ -223,5 +233,5 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,applyTeamBuff,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();

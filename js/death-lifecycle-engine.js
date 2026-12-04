@@ -16,6 +16,10 @@ export const DeathLifecycleEngine=(()=>{
       const scope=finalizationScope();
       if(scope.has(unit.id))return false;
       scope.add(unit.id);
+      const map=unit._runtimeMap,objects=globalThis.EnvironmentObjectEngine;
+      if(map&&objects)for(const object of objects.carriedObjects(map,unit.id)){
+        objects.releaseObject(map,object,unit.x,unit.y,{reason:"CARRIER_DEFEATED"});
+      }
       // Serialized guard: worker contexts are recreated for each command.
       if(unit.summonerId&&!unit.summonerDeathReturned){
         unit.summonerDeathReturned=true;
@@ -47,7 +51,7 @@ export const DeathLifecycleEngine=(()=>{
       }
 
       if(ctx.allowRewards?.()!==false&&globalThis.EncounterRewardEngine?.resolveDefeat){
-        EncounterRewardEngine.resolveDefeat(unit,source,cause,{pushLog:ctx.pushLog,...ctx.encounterRewardContext?.(unit,source,cause)});
+        EncounterRewardEngine.resolveDefeat(unit,source,cause,{units:ctx.units?.()||[],pushLog:ctx.pushLog,...ctx.encounterRewardContext?.(unit,source,cause)});
       }
 
       if(ctx.allowRewards?.()!==false&&globalThis.RewardEngine?.resolveDefeat){

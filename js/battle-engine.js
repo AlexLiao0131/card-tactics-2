@@ -94,6 +94,8 @@ export const BattleEngine=(()=>{
         const wanted=String(rule?.attackClass||"ANY").toUpperCase();
         if(wanted!=="ANY"&&wanted!==cls)continue;
         if(Array.isArray(rule?.attackTypes)&&!rule.attackTypes.includes(type))continue;
+        const element=s?.element==="INHERIT"?w?.element:s?.element;
+        if(Array.isArray(rule?.elements)&&!rule.elements.includes(element))continue;
         const value=Number(rule?.multiplier??1);if(!Number.isFinite(value)||value<0)continue;
         multiplier*=value;applied.push({passiveId:passive.id,rule:{...rule},multiplier:value});
       }

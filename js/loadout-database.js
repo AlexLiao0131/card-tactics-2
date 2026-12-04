@@ -51,6 +51,7 @@ export const LOADOUTS={
   church_saint_default:{id:"church_saint_default",characterId:"church_saint",armorId:"church_saint_vestment",weaponIds:{staff:"church_royal_saint_staff"},skillIds:["saint_judgement","saint_hero_heal","saint_hero_dispel","saint_hero_blessing","saint_sanctuary"]},
 
   seraphina_default:{id:"seraphina_default",characterId:"seraphina",armorId:"livia_light_armor",weaponIds:{rapier:"seraphina_rapier"},skillIds:["seraphina_rending_claw","seraphina_blood_drain","seraphina_blood_burst","seraphina_regeneration"]},
+  ancient_treant_default:{id:"ancient_treant_default",characterId:"ancient_treant",armorId:"ancient_bark",weaponIds:{branch:"ancient_branch"},skillIds:["treant_smash","treant_boulder_throw","treant_root_snare","treant_pickup"]},
   water_lurker_default:{id:"water_lurker_default",characterId:"water_lurker",armorId:"natural_hide",weaponIds:{claw:"forest_claw"},skillIds:["water_tentacle","claw"]},
   sea_merfolk_spearman_default:{id:"sea_merfolk_spearman_default",characterId:"sea_merfolk_spearman",armorId:"sea_militia_scale",weaponIds:{trident:"sea_militia_trident"},skillIds:["sea_trident_thrust","sea_trident_throw"]},
   sea_crab_guard_default:{id:"sea_crab_guard_default",characterId:"sea_crab_guard",armorId:"sea_crab_shell",weaponIds:{claw:"sea_crab_pincer"},skillIds:["sea_pincer_crush"]},

@@ -645,6 +645,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       const actor=actors.shift();
       if(!actor){enemyController?.runPhase();return;}
       if(!actor.alive){processNext();return;}
+      const stone=dual.tryPickup?.({map,units,unit:actor,environmentState});
+      if(stone){dual.markActed(actor,round);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
       let attack=dual.chooseAttack({map,units,unit:actor,runtime:UnitRuntimeEngine,
         random:Math.random,environmentState});
       if(!attack){
@@ -655,6 +657,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         if(actor.alive){
           const waterMode=dual.chooseAquaticStance?.({map,units,unit:actor,environmentState});
           if(waterMode)pushLog(`${actor.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'SYSTEM');
+          const picked=dual.tryPickup?.({map,units,unit:actor,environmentState});
+          if(picked){dual.markActed(actor,round);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
           attack=dual.chooseAttack({map,units,unit:actor,
             runtime:UnitRuntimeEngine,random:Math.random,environmentState});
         }
@@ -662,11 +666,11 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       dual.markActed(actor,round);
       if(!actor.alive){processNext();return;}
       if(!attack){actor.moved=true;actor.acted=true;actor.waited=true;
-        pushLog(actor.monsterId?`${actor.character.name} 在水域巡游，沒有合法攻擊目標。`:
+        pushLog(actor.monsterId?`${actor.character.name} 在領地內待命，沒有合法攻擊目標。`:
           `${actor.character.name} 高維失控，本次未找到可攻擊的合法目標。`,"BATTLE");
         processNext();return;}
       const {skill,target}=attack;
-      pushLog(actor.monsterId?`${actor.character.name} 揮動觸手攻擊 ${target.character.name}。`:
+      pushLog(actor.monsterId?`${actor.character.name} 使用 ${skill.name} 攻擊 ${target.character.name}。`:
         `${actor.character.name} 高維失控，敵我不分地攻擊 ${target.character.name}。`,"BATTLE");
       if(target.team===TEAM.PLAYER){
         pendingEnemyAttack={attacker:actor,defender:target,skill};
@@ -1364,7 +1368,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   if(!window.BattlePresentationController?.create)throw new Error("BattlePresentationController is not loaded.");presentationController=window.BattlePresentationController.create({TEAM,PHASE,state:presentationState,targetType,targetableEntities,targetRangeTiles,mapTargetTiles:wingTargetTiles,environmentTargetTiles,unitAt:presentationUnitAt,coreAt:presentationCoreAt,effectiveSkill});
   if(!window.BattleObjectiveController?.create)throw new Error("BattleObjectiveController is not loaded.");objectiveController=window.BattleObjectiveController.create({state:()=>({stage,stageState,round,units,cores,cardState,enemyCardState,matchResult}),setMatchResult:value=>{matchResult=value;phase=PHASE.ENDED;},onMatchEnd:value=>{clearSelection();clearEnemyReaction();pushLog(`Round ${round}｜${value}｜關卡目標已${value==="VICTORY"?"達成":"失敗"}。`,"SYSTEM");}});
   if(!window.EncounterRewardEngine?.create)throw new Error("EncounterRewardEngine is not loaded.");encounterRewards=window.EncounterRewardEngine.create({playerCardState:()=>cardState,pushLog});
-  if(!window.DeathLifecycleEngine?.create)throw new Error("DeathLifecycleEngine is not loaded.");deathLifecycle=window.DeathLifecycleEngine.create({stageEvent,units:()=>units,cardStateFor:unit=>unit.team===TEAM.PLAYER?(perceptionState.session?.defeatCards?.[0]||cardState):unit.team===TEAM.ENEMY?(perceptionState.session?.defeatCards?.[1]||enemyCardState):null,deathScope:()=>perceptionState.session,allowRewards:()=>!perceptionState.session?.active,pushLog,onDefeated:unit=>{if(unit.team===TEAM.ENEMY)encounterRewards.onDefeated(unit);},onFinalized:()=>checkMatchEnd()});
+  if(!window.DeathLifecycleEngine?.create)throw new Error("DeathLifecycleEngine is not loaded.");deathLifecycle=window.DeathLifecycleEngine.create({stageEvent,units:()=>units,cardStateFor:unit=>unit.team===TEAM.PLAYER?(perceptionState.session?.defeatCards?.[0]||cardState):unit.team===TEAM.ENEMY?(perceptionState.session?.defeatCards?.[1]||enemyCardState):null,deathScope:()=>perceptionState.session,allowRewards:()=>!perceptionState.session?.active,pushLog,encounterRewardContext:()=>({playerCardState:()=>cardState,enemyCardState:()=>enemyCardState}),onDefeated:()=>{},onFinalized:()=>checkMatchEnd()});
   if(!window.BattleCoreCaptureController?.create)throw new Error("BattleCoreCaptureController is not loaded.");coreCaptureController=window.BattleCoreCaptureController.create({TEAM,state:()=>({stage,units,cores}),pushLog,checkMatchEnd,commitPendingMove:unit=>commitPendingMove(unit),stageEvent,onCaptureComplete:()=>{mode="inspect";if(!maybeAutoEndPlayerTurn()){window.dispatchEvent(new CustomEvent("cardtactics:state"));render();}}});
   if(!window.BattleEnvironmentController?.create)throw new Error("BattleEnvironmentController is not loaded.");environmentController=window.BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState}),living,pushLog,handleDefeated,stageEvent,damageUnitFlat});
   if(!window.TacticalEnemyController?.create)throw new Error("TacticalEnemyController is not loaded.");enemyController=window.TacticalEnemyController.create(battleContext);

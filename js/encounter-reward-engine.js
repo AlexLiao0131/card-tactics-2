@@ -2,7 +2,15 @@ export const EncounterRewardEngine=(()=>{
   function roll(reward,rng=Math.random){const chance=Math.max(0,Math.min(1,Number(reward?.chance??1)));return chance>=1||rng()<chance;}
   function resolveCardStateForSource(source,playerCardState,enemyCardState){if(source?.team==="E")return enemyCardState?.()||globalThis.CardTacticsRuntime?.getEnemyCardState?.()||null;if(source?.team==="P")return playerCardState?.()||globalThis.CardTacticsRuntime?.getCardState?.()||null;return null;}
   function grantCardToState(state,cardId,count=1,pushLog){const card=CardDatabase.get(cardId);if(!state?.zones?.hand||!card||!CardDatabase.isBattleOnly(card))return 0;const n=Math.max(0,Math.floor(Number(count||0)));for(let i=0;i<n;i++)state.zones.hand.push(card.id);if(n)pushLog?.(`遭遇獎勵｜獲得「${card.name}」×${n}（僅限本場戰鬥）。`,"SYSTEM");return n;}
-  function resolveDefeat(unit,source,cause,{playerCardState,enemyCardState,pushLog,rng=Math.random}={}){if(!unit||unit._encounterRewardResolved)return[];const monster=MonsterDatabase.forCharacter(unit?.character?.id);if(!monster)return[];unit._encounterRewardResolved=true;const state=resolveCardStateForSource(source,playerCardState,enemyCardState);if(!state){pushLog?.(`${unit.character.name} 已被擊敗，但擊殺來源不是 PLAYER／ENEMY，遭遇卡不會錯發給任何一方。`,"DETAIL");return[];}const granted=[];for(const reward of monster.encounterRewards){if(reward.type!=="BATTLE_CARD"||!roll(reward,rng))continue;const count=Math.max(1,Math.floor(Number(reward.count||1))),amount=grantCardToState(state,reward.cardId,count,pushLog);if(amount)granted.push({type:reward.type,cardId:reward.cardId,count:amount,monsterId:monster.id,sourceTeam:source?.team||null});}return granted;}
+  function resolveDefeat(unit,source,cause,{playerCardState,enemyCardState,units=[],pushLog,rng=Math.random}={}){if(!unit||unit._encounterRewardResolved)return[];const monster=MonsterDatabase.forCharacter(unit?.character?.id);if(!monster)return[];unit._encounterRewardResolved=true;const state=resolveCardStateForSource(source,playerCardState,enemyCardState);if(!state){pushLog?.(`${unit.character.name} 已被擊敗，但擊殺來源不是 PLAYER／ENEMY，遭遇卡不會錯發給任何一方。`,"DETAIL");return[];}const granted=[];for(const reward of monster.encounterRewards){if(!roll(reward,rng))continue;if(reward.type==="TEAM_RECOVERY"){
+      for(const ally of units.filter(u=>u.alive&&u.team===source.team)){
+        const hp=globalThis.EffectEngine?.heal?.(ally,Number(ally.character.combat.hp)*Number(reward.hpRatio||0))||0;
+        const mp=globalThis.UnitRuntimeEngine?.restoreMana?.(ally,Number(ally.maxMana||0)*Number(reward.manaRatio||0))||0;
+        if(hp>0)globalThis.UnitAnimationEngine?.emitHealingOverTime?.(ally,hp);
+        pushLog?.(`遭遇獎勵｜${ally.character.name}｜HP +${hp}｜MP +${mp}`,"SYSTEM");
+      }
+      granted.push({type:reward.type,monsterId:monster.id,sourceTeam:source.team});continue;
+    }if(reward.type!=="BATTLE_CARD")continue;const count=Math.max(1,Math.floor(Number(reward.count||1))),amount=grantCardToState(state,reward.cardId,count,pushLog);if(amount)granted.push({type:reward.type,cardId:reward.cardId,count:amount,monsterId:monster.id,sourceTeam:source?.team||null});}return granted;}
 
   function dominionRules(source){
     const passives=globalThis.SkillDatabase?.passiveList?.(source?.character?.passives)||[];
@@ -30,6 +38,8 @@ export const EncounterRewardEngine=(()=>{
         target.faction=source.character?.faction||source.faction||target.faction;
         target.controlledBy=source.id;
         target.encounterAI="CONTROLLED";
+        // Territorial restrictions belong to neutral AI, not player-owned units.
+        delete target.encounterTerritory;
         target._encounterDominionResolvedBy=source.id;
         const granted=[];
         if(rule.grantEncounterRewards!==false&&state){

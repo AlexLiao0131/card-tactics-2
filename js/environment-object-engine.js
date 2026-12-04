@@ -185,12 +185,12 @@ export const EnvironmentObjectEngine=(()=>{
     sortObjects(map);touchPlantObservation(map);return object;
   }
 
-  function destroy(map,object,{events=[],reason="DESTROYED",debris=0}={}){
+  function destroy(map,object,{events=[],reason="DESTROYED",debris=0,preserveTerrain=false}={}){
     if(!object||object.destroyed)return false;object.destroyed=true;touchPlantObservation(map);
     const type=normalizeType(object.type);
     const tile=globalThis.HydrologyEngine?.tileAt?.(map,object.x,object.y)||map?.tiles?.find(t=>t.x===object.x&&t.y===object.y);
     if(tile&&debris>0)tile.debrisMass=clean(Number(tile.debrisMass||0)+debris);
-    if(tile&&object.breaksIntoTerrain){const from=tile.terrain;tile.terrain=object.breaksIntoTerrain;if(from!==tile.terrain)events.push({type:"TERRAIN_CHANGED",x:tile.x,y:tile.y,from,to:tile.terrain,source:reason,objectId:object.id});}
+    if(tile&&!preserveTerrain&&object.breaksIntoTerrain){const from=tile.terrain;tile.terrain=object.breaksIntoTerrain;if(from!==tile.terrain)events.push({type:"TERRAIN_CHANGED",x:tile.x,y:tile.y,from,to:tile.terrain,source:reason,objectId:object.id});}
     events.push({type:"ENV_OBJECT_DESTROYED",objectId:object.id,objectType:type,x:object.x,y:object.y,reason,debris:clean(debris)});
     if(type===TYPE.SPRING&&globalThis.HydrologyEngine?.deactivateSource){
       globalThis.HydrologyEngine.deactivateSource(map,Number(object.hydrologySourceX??object.x),Number(object.hydrologySourceY??object.y),{events,reason:"SPRING_DESTROYED",objectId:object.id});
@@ -272,6 +272,20 @@ export const EnvironmentObjectEngine=(()=>{
     sortObjects(map);touchPlantObservation(map);return object;
   }
 
+  function adjacentCarryCandidate(map,unit,objectType,{allow=()=>true}={}){
+    const tactical=globalThis.TacticalEngine;
+    if(!map||!unit?.alive||!tactical?.occupiedCells||!tactical?.canTraverseElevation||carriedObjects(map,unit.id).length)return null;
+    const cells=tactical.occupiedCells(unit);
+    return (map.objects||[]).filter(o=>!o.destroyed&&!o.carriedBy&&normalizeType(o.type)===normalizeType(objectType)&&allow(o)&&cells.some(c=>
+      Math.abs(c.x-o.x)+Math.abs(c.y-o.y)===1&&tactical.canTraverseElevation(tactical.tile(map,c.x,c.y),tactical.tile(map,o.x,o.y),unit)))
+      .sort((a,b)=>String(a.id).localeCompare(String(b.id)))[0]||null;
+  }
+  function pickupAdjacentObject(map,unit,objectType,options={}){
+    const object=adjacentCarryCandidate(map,unit,objectType,options);if(!object)return null;
+    if(!carryObject(map,object,unit.id,{events:options.events||[],reason:"UNIT_PICKUP"}))return null;
+    globalThis.UnitAnimationEngine?.emitPresentation?.("OBJECT_PICKUP",{unitId:unit.id,x:object.x,y:object.y,objectId:object.id,objectType:normalizeType(object.type)});
+    return object;
+  }
   function releaseObject(map,object,x,y,{events=[],reason="RELEASED"}={}){
     if(!map||!object||object.destroyed)return null;hydrate(object);
     const carrierId=object.carriedBy?String(object.carriedBy):null;object.x=Number(x);object.y=Number(y);delete object.carriedBy;if(object.carriedBlocksMovement!=null){object.blocksMovement=object.carriedBlocksMovement===true;delete object.carriedBlocksMovement;}
@@ -346,7 +360,7 @@ export const EnvironmentObjectEngine=(()=>{
 
   return Object.freeze({
     TYPE,PROFILES,normalizeType,profile,isEnvironmentObject,hydrate,initializeMap,seedTerrainObjects,
-    activeObjectsAt,spawn,transform,destroy,fellTree,uprootTree,moveObject,carriedObjects,carryObject,releaseObject,applyDamage,burnAt,applyForces,tickBurning,
+    activeObjectsAt,spawn,transform,destroy,fellTree,uprootTree,moveObject,carriedObjects,carryObject,adjacentCarryCandidate,pickupAdjacentObject,releaseObject,applyDamage,burnAt,applyForces,tickBurning,
     rootStrengthAt,erosionResistanceAt,flowResistanceAt,flammableAt,windResistance,resolveWindAt,resolveWind,resolveMassFlow,sortObjects
   });
 })();

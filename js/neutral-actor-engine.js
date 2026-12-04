@@ -11,6 +11,19 @@ const isAutonomousNeutral=unit=>unit?.team==='N'&&
   (isUncontrolled(unit)||!!MonsterDatabase.get(unit.monsterId)||
     !!MonsterDatabase.forCharacter(unit?.character?.id));
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+function territoryContains(unit,point){const t=unit?.encounterTerritory;return !t||Math.abs(t.x-point.x)+Math.abs(t.y-point.y)<=t.radius;}
+function visibleThreats({map,units,unit,environmentState=null}){
+  return (units||[]).filter(other=>other?.alive&&other.team!=="N"&&other.occupiesTile!==false&&territoryContains(unit,other)&&(!globalThis.TacticalEngine?.actorCanTrackTarget||TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,{map,units,environmentState})));
+}
+function nearbyRocks(map,unit){
+  const cells=globalThis.TacticalEngine?.occupiedCells?.(unit)||[unit];
+  return (map?.objects||[]).filter(o=>!o.destroyed&&!o.carriedBy&&globalThis.EnvironmentObjectEngine?.normalizeType?.(o.type)==="BOULDER"&&territoryContains(unit,o)).map(object=>({object,distance:Math.min(...cells.map(c=>Math.abs(c.x-object.x)+Math.abs(c.y-object.y)))})).sort((a,b)=>a.distance-b.distance||String(a.object.id).localeCompare(String(b.object.id)));
+}
+function tryPickup({map,units,unit,environmentState=null}={}){
+  if(!isAutonomousNeutral(unit)||!unit.alive||!MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER"))return null;
+  const threats=visibleThreats({map,units,unit,environmentState});if(!threats.length||threats.some(t=>TacticalEngine.distanceBetween(unit,t)<=1))return null;
+  return globalThis.EnvironmentObjectEngine?.pickupAdjacentObject?.(map,unit,"BOULDER",{allow:object=>territoryContains(unit,object)})||null;
+}
 function chooseAttack({map,units,unit,runtime,random=Math.random,environmentState=null}={}){
   if(!isAutonomousNeutral(unit)||!unit.alive)return null;
   const skills=(unit.character?.skills||[]).map(id=>globalThis.SkillDatabase?.get?.(id)).filter(s=>
@@ -20,7 +33,7 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
   for(const skill of skills){
     const active=runtime.skillForUnit(unit,skill);
     for(const target of units||[]){
-      if(!target.alive||target.id===unit.id||target.team==='N')continue;
+      if(!target.alive||target.id===unit.id||target.team==='N'||!territoryContains(unit,target))continue;
       if(globalThis.TacticalEngine?.canTarget?.(map,unit,target,active,environmentState)&&
         (!globalThis.TacticalEngine.actorCanTrackTarget||
           globalThis.TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState,{map,units,environmentState})))
@@ -28,6 +41,11 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
     }
   }
   if(!valid.length)return null;
+  if(MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER")){
+    // Melee contact takes priority; otherwise spend the actually held stone.
+    valid.sort((a,b)=>Number(b.skill.range?.max===1)-Number(a.skill.range?.max===1)||Number(!!b.skill.carriedObjectType)-Number(!!a.skill.carriedObjectType)||Number(a.target.hp)-Number(b.target.hp)||String(a.target.id).localeCompare(String(b.target.id)));
+    return valid[0];
+  }
   if(unit.controlOverride?.behavior==='PREDATOR'){
     // Ferality hunts the wounded. All candidates already passed canonical LOS,
     // range, and public identity. Former allies are not exempt.
@@ -50,9 +68,20 @@ function chooseMove({map,units,unit,random=Math.random,environmentState=null}={}
   const tactical=globalThis.TacticalEngine;
   if(!tactical?.reachable||!tactical?.pathTo)return[];
   const observers=(units||[]).filter(other=>other?.alive&&other.id!==unit.id&&
-    other.team!=='N'&&other.occupiesTile!==false&&
+    other.team!=='N'&&other.occupiesTile!==false&&territoryContains(unit,other)&&
     (!tactical.actorCanTrackTarget||tactical.actorCanTrackTarget(map,units,unit,other,environmentState)));
   if(!observers.length)return[];
+  if(MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER")&&!globalThis.EnvironmentObjectEngine?.carriedObjects?.(map,unit.id)?.length){
+    const rocks=nearbyRocks(map,unit),reachable=tactical.reachable(map,units,unit),options=[];
+    for(const [key,cost] of reachable){const [x,y]=key.split(",").map(Number);if(!territoryContains(unit,{x,y}))continue;
+      const probe={...unit,x,y};for(const r of nearbyRocks(map,probe)){
+        if(r.distance!==1||!tactical.occupiedCells(probe).some(c=>Math.abs(c.x-r.object.x)+Math.abs(c.y-r.object.y)===1&&tactical.canTraverseElevation(tactical.tile(map,c.x,c.y),tactical.tile(map,r.object.x,r.object.y),probe)))continue;
+        options.push({x,y,cost,rock:r.object.id});
+      }
+    }
+    options.sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x||String(a.rock).localeCompare(String(b.rock)));
+    if(options.length){const landing=options[0];return tactical.pathTo(map,units,unit,landing.x,landing.y)||[];}
+  }
   const target=unit.controlOverride?.behavior==='PREDATOR'?observers.slice().sort((a,b)=>
     Number((b.effects||[]).some(e=>e.id==='BLEEDING'||e.id==='BLEED'))-
     Number((a.effects||[]).some(e=>e.id==='BLEEDING'||e.id==='BLEED'))||
@@ -61,7 +90,7 @@ function chooseMove({map,units,unit,random=Math.random,environmentState=null}={}
   const locations=[...tactical.reachable(map,units,unit)].map(([key,cost])=>{
     const [x,y]=key.split(',').map(Number);
     return{x,y,cost,distance:tactical.distanceBetween?.({...unit,x,y},target)??Math.abs(x-target.x)+Math.abs(y-target.y)};
-  }).filter(cell=>cell.distance<(tactical.distanceBetween?.(unit,target)??Math.abs(target.x-unit.x)+Math.abs(target.y-unit.y)));
+  }).filter(cell=>territoryContains(unit,cell)&&cell.distance<(tactical.distanceBetween?.(unit,target)??Math.abs(target.x-unit.x)+Math.abs(target.y-unit.y)));
   if(!locations.length)return[];
   const best=Math.min(...locations.map(v=>v.distance));
   const eligible=locations.filter(v=>v.distance===best);
@@ -113,5 +142,5 @@ function availableActors(units,round){
 function markActed(unit,round){if(!isAutonomousNeutral(unit))return false;
   if(isUncontrolled(unit))unit.controlOverride.actionDoneRound=round;
   else unit.neutralActionRound=round;return true;}
-export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,chooseAquaticStance,availableActors,markActed,isUncontrolled,isAutonomousNeutral});
+export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,availableActors,markActed,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;

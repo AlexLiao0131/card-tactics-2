@@ -136,7 +136,21 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     return{damage:remaining,absorbed,bloodAbsorbed,shieldHp:shieldHp(unit)};
   }
-  function applyDamage(target,amount,{source=null,kind="EXTERNAL",charge="DIRECT",damageType="PHYSICAL",unresistable=false}={}){
+  function elementalContact(target,{element,source=null,map=null,environmentState=null,random:roll=random}={}){
+    if(!target?.alive||Number(target.hp)<=0||!element||state(target).some(isBurnStatus))return null;
+    const rules=(globalThis.SkillDatabase?.passiveList?.(target.character?.passives)||[]).map(p=>p.elementIgnition).filter(Boolean);
+    for(const rule of rules){
+      let chance=Number(rule[element]||0);if(chance<=0)continue;
+      const worldMap=map||target._runtimeMap,tiles=globalThis.TacticalEngine?.occupiedCells?.(target)||[target];
+      const wet=globalThis.EnvironmentEngine?.isRain?.(environmentState)||tiles.some(p=>{const t=worldMap?.tiles?.find(t=>t.x===p.x&&t.y===p.y);const hydrology=globalThis.HydrologyEngine,capacity=hydrology?.soilCapacity?.(t)||0;return Number(t?.waterDepth||0)>0||capacity>0&&(hydrology.soilMoisture(t)/capacity)>.5;});
+      if(wet)chance*=Number(rule.wetMultiplier??1);
+      if(chance<1&&roll()>=chance)continue;
+      const result=apply({source:source||target,target,effect:{type:"DAMAGE_OVER_TIME",id:"BURN",name:"燃燒",classification:"NEGATIVE",element:"FIRE",amount:Number(rule.amount),duration:Number(rule.duration)}});
+      if(result?.applied)return result;
+    }
+    return null;
+  }
+  function applyDamage(target,amount,{source=null,kind="EXTERNAL",charge="DIRECT",damageType="PHYSICAL",unresistable=false,map=null,environmentState=null}={}){
     const hpBefore=Math.max(0,Number(target?.hp||0));
     if(!target||!target.alive)return{damage:0,absorbed:0,bloodAbsorbed:0,hpLoss:0};
     if(isInvulnerable(target))return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),invulnerable:true};
@@ -149,6 +163,12 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),elementWard:elementalProtection.id};
     if(damageType==="MAGIC"&&kind!=="INTERNAL"&&underSanctuary(target))
       return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),sanctuaryImmune:true};
+    // Direct combat has already applied the element rule in BattleEngine.
+    // Explicit environmental FIRE/THUNDER is raw and must apply it once here.
+    if(kind!=="INTERNAL"&&!unresistable&&["FIRE","THUNDER"].includes(damageType)){
+      const rules=(globalThis.SkillDatabase?.passiveList?.(target.character?.passives)||[]).flatMap(p=>p.damageTakenRules||[]);
+      for(const rule of rules)if(rule.elements?.includes(damageType)&&!rule.attackTypes&&!rule.attackClass)amount*=Number(rule.multiplier??1);
+    }
     const cloak=damageType==="MAGIC"&&kind!=="INTERNAL"
       ?globalThis.UnitTraitEngine?.resistMagic?.(target,amount,{random,unresistable})
       :null;
@@ -165,6 +185,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       if(credit>0)UnitRuntimeEngine.changeBlood(source,credit);
     }
     if(hpLoss>0)globalThis.UnitRuntimeEngine?.onRageDamage?.(source,target,hpLoss,{charge,kind});
+    if(hpLoss>0&&kind!=="INTERNAL"&&["FIRE","THUNDER"].includes(damageType))elementalContact(target,{element:damageType,source,map,environmentState});
     return{...shield,hpLoss,damage:hpLoss};
   }
   function damage(unit,amount,options){const result=applyDamage(unit,amount,options);if(unit?.hp<=0)unit.alive=false;return result.hpLoss;}
@@ -283,7 +304,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     unit.character.attributes=clone(unit._effectBaseAttributes);
     unit.character.modifiers=clone(unit._effectBaseModifiers);
     let damageTakenMultiplier=1,damageDealtMultiplier=1,guardMultiplier=1,moveEffectDelta=0;
-    let waterMagicPowerMultiplier=1,maxHpMultiplier=1;
+    let waterMagicPowerMultiplier=1,maxHpMultiplier=1;const combatStatMultipliers={atk:1,matk:1,def:1,mdef:1};
     for(const e of state(unit)){
       // Once the physical shield becomes a boat/sled/passenger platform it
       // cannot simultaneously provide the full-shield defensive stance buff.
@@ -293,6 +314,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       if(e.type==="ATTRIBUTE_MODIFIER")for(const [k,v] of Object.entries(e.values||{}))unit.character.attributes[k]=Number(unit.character.attributes[k]||0)+Number(v||0);
       const m=e.modifiers||{};
       if(Number.isFinite(m.maxHpMultiplier))maxHpMultiplier*=Math.max(0,m.maxHpMultiplier);
+      for(const key of Object.keys(combatStatMultipliers)){const value=m.combatStatMultipliers?.[key];if(Number.isFinite(value)&&value>=0)combatStatMultipliers[key]*=value;}
       for(const key of ["atk","matk","def","mdef","move"])if(m[key]!=null){
         unit.character.combat[key]=Number(unit.character.combat[key]||0)+Number(m[key]);
         if(key==="move")moveEffectDelta+=Number(m[key]);
@@ -349,6 +371,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     const completeBonus=globalThis.UnitTraitEngine?.statBonus?.(unit)||0;
     if(completeBonus>0)for(const key of ["atk","matk","def","mdef"])
       unit.character.combat[key]=Math.round(Number(unit.character.combat[key]||0)*(1+completeBonus));
+    for(const [key,multiplier] of Object.entries(combatStatMultipliers))if(multiplier!==1)unit.character.combat[key]=Math.round(Number(unit.character.combat[key]||0)*multiplier);
     unit.character.modifiers.damageTakenMultiplier=damageTakenMultiplier;
     unit.character.modifiers.damageDealtMultiplier=damageDealtMultiplier;
     unit.character.modifiers.waterMagicPowerMultiplier=waterMagicPowerMultiplier;
@@ -589,8 +612,15 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     return pulse;
   }
-  function tick(unit,{units=[]}={}){
+  function tick(unit,{units=[],map=unit?._runtimeMap}={}){
     const events=[];
+    if(unit?.alive)for(const passive of globalThis.SkillDatabase?.passiveList?.(unit.character?.passives)||[]){
+      const rule=passive.terrainRegeneration;if(!rule||rule.blockedStatus&&state(unit).some(e=>matchesNamedStatus(e,rule.blockedStatus)))continue;
+      const cells=globalThis.TacticalEngine?.occupiedCells?.(unit)||[unit];
+      if(cells.some(p=>rule.terrains?.includes(map?.tiles?.find(t=>t.x===p.x&&t.y===p.y)?.terrain))){
+        const amount=heal(unit,Math.round(maxHp(unit)*Number(rule.maxHpRatio||0)));if(amount>0){globalThis.UnitAnimationEngine?.emitHealingOverTime?.(unit,amount);events.push({type:"HEAL_OVER_TIME",effectId:passive.id,amount});}
+      }
+    }
     for(const effect of [...state(unit)]){
       if(effect.type==="HEALING_CHANNEL"){
         const radius=Math.max(0,Number(effect.radius||0));
@@ -707,7 +737,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

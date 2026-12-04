@@ -1,4 +1,6 @@
 export const EQUIPMENT={
+  ancient_bark:{id:"ancient_bark",name:"遠古樹皮",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},
+  ancient_branch:{id:"ancient_branch",name:"巨木手臂",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
   demon_ember_staff:{"id":"demon_ember_staff","name":"餘燼法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"FIRE","affixes":[]},
   demon_war_axe:{"id":"demon_war_axe","name":"魔族戰斧","kind":"WEAPON","weaponKind":"AXE","attackType":"SLASH","element":"NONE","affixes":[],"materialId":"COMMON_METAL"},
   demon_hound_fangs:{"id":"demon_hound_fangs","name":"地獄犬獠牙","kind":"WEAPON","weaponKind":"FANGS","attackType":"PIERCE","element":"NONE","affixes":[]},

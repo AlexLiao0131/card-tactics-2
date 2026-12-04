@@ -3,6 +3,10 @@ const BLEEDING_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"BLEEDING",name:
 const POISON_THROW_TOTAL_DAMAGE=18; // Existing poison knife bonus, distributed over its newly specified 3 ticks.
 const POISON_THROW_DURATION=3;
 export const SKILLS={
+  treant_pickup:{id:"treant_pickup",name:"拾取巨石",category:"SPECIAL",power:0,manaCost:0,range:{min:0,max:0},target:"SELF",support:false,utilityAction:{type:"PICKUP_ENV_OBJECT",objectType:"BOULDER",consumeTurn:true},description:"拾起占格相鄰且高差可及的一顆實體巨石，消耗本次行動；已持有巨石時不可使用。"},
+  treant_smash:{id:"treant_smash",name:"巨木重擊",category:"ATTACK",weapon:"branch",power:1,range:{min:1,max:1},attackType:"STRIKE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:1}],description:"揮動巨木手臂重擊敵人並擊退一格。"},
+  treant_boulder_throw:{id:"treant_boulder_throw",name:"巨石投擲",category:"ATTACK",weapon:"branch",power:1.25,range:{min:2,max:5},attackType:"STRIKE",attackClass:"RANGED",trajectory:"ARC",element:"NONE",target:"ENEMY",support:false,carriedObjectType:"BOULDER",postEffects:[{type:"KNOCKBACK",distance:1}],description:"投擲已拾取的實體巨石，造成鈍擊傷害並擊退一格；巨石落地碎裂。"},
+  treant_root_snare:{id:"treant_root_snare",name:"根鬚纏繞",category:"ATTACK",weapon:"branch",power:.60,range:{min:1,max:2},attackType:"STRIKE",element:"NATURE",target:"ENEMY",support:false,statusEffects:[{type:"BUFF",id:"TREANT_ROOT_SNARE",name:"根鬚纏繞",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",movementRules:{immobilized:true},chance:100}],description:"以根鬚纏住敵人，命中造成傷害時限制移動一回合。"},
   demon_ember_bolt:{"id":"demon_ember_bolt","name":"火彈","description":"發射火彈，命中並造成傷害時使目標燃燒，每回合8點傷害，持續2回合。","category":"MAGIC","weapon":"staff","attackType":"MAGIC","element":"FIRE","target":"ENEMY","targetType":"SINGLE","range":{"min":2,"max":3},"support":false,"power":0.85,"manaCost":10,"statusEffects":[{"type":"BURN","id":"BURN","amount":8,"duration":2,"chance":100}]},
   demon_imp_hex:{"id":"demon_imp_hex","name":"小惡魔詛咒","description":"詛咒敵人，使其物防與魔防降低6，持續2回合。","category":"MAGIC","power":0,"manaCost":10,"range":{"min":1,"max":3},"target":"ENEMY","targetType":"SINGLE","support":false,"effects":[{"type":"BUFF","id":"CURSE_IMP_HEX","name":"小惡魔詛咒","classification":"NEGATIVE","duration":2,"durationClock":"FULL_FUTURE_ROUNDS","tags":["CURSE"],"modifiers":{"mdef":-6,"def":-6}}]},
   demon_axe_strike:{"id":"demon_axe_strike","name":"戰斧劈斬","description":"以戰斧斬擊敵人。","category":"ATTACK","weapon":"axe","attackType":"SLASH","element":"INHERIT","target":"ENEMY","targetType":"SINGLE","range":{"min":1,"max":1},"support":false,"power":1,"manaCost":0,"attackClass":"MELEE"},
@@ -252,6 +256,8 @@ export const SKILLS={
   velsa_existence_breakdown:{id:"velsa_existence_breakdown",description:"以強力暗屬性魔法攻擊敵人。",name:"存在崩解",category:"MAGIC",weapon:"staff",power:1.75,manaCost:55,resourceCosts:{sanity:20},range:{min:2,max:5},attackType:"MAGIC",element:"DARK",speed:-20,target:"ENEMY",support:false,highDimensional:true,affixes:["HIGH_DIMENSION","SANITY_SCALING","EXISTENCE_BREAKDOWN"]}
 };
 export const PASSIVES={
+  ANCIENT_BARK:{id:"ANCIENT_BARK",name:"古樹之軀",category:"PASSIVE",description:"火與雷傷害提高50%，自然傷害減半；穿刺、射擊、鈍擊減傷30%、40%、20%。雷擊有機率引燃樹身，潮濕降低起火機率。",damageTakenRules:[{elements:["FIRE","THUNDER"],multiplier:1.5},{elements:["NATURE"],multiplier:.5},{attackTypes:["PIERCE"],multiplier:.7},{attackTypes:["SHOT"],multiplier:.6},{attackTypes:["STRIKE"],multiplier:.8}],elementIgnition:{FIRE:1,THUNDER:.5,duration:3,amount:12,wetMultiplier:.25},physicalDefenseBonusRatio:.15},
+  ANCIENT_ROOTS:{id:"ANCIENT_ROOTS",name:"大地滋養",category:"PASSIVE",description:"在森林中每回合恢復5%最大生命；燃燒時停止恢復。免疫擊退。",terrainRegeneration:{terrains:["FOREST"],maxHpRatio:.05,blockedStatus:"BURN"},immunities:["KNOCKBACK"]},
   DEMON_CURSE_HUNTER:{"id":"DEMON_CURSE_HUNTER","name":"詛咒獵殺","category":"PASSIVE","description":"對帶有詛咒的敵人發動近戰武器攻擊時，直接物理傷害提高25%。","targetDamageRules":[{"skillCategory":"ATTACK","attackClass":"MELEE","requiresEffectTag":"CURSE","multiplier":1.25}]},
   DEMON_BLOOD_SCENT:{"id":"DEMON_BLOOD_SCENT","name":"血腥追獵","category":"PASSIVE","description":"撕咬生命不高於35%的敵人時，直接物理傷害提高25%。","targetDamageRules":[{"skillCategory":"ATTACK","attackClass":"MELEE","maxTargetHpRatio":0.35,"multiplier":1.25}]},
   DEMON_SUMMON:{id:"DEMON_SUMMON",name:"惡魔召喚",category:"PASSIVE",description:"首次部署後，手牌獲得兩張惡魔衛士卡。"},
@@ -301,6 +307,7 @@ export const PASSIVES={
     description:"背刺、雙匕首命中、主動迴避及擊殺累積獸化；獸化提高近戰傷害。滿值解鎖獵食狂舞，施放後才會暴走。"},
   CAT_OPENING_STEALTH:{id:"CAT_OPENING_STEALTH",name:"夜行潛伏",category:"PASSIVE",description:"部署時進入潛行。出手或被近距離偵測時暴露，仍會受到範圍攻擊。",openingEffects:[{id:"STEALTH",type:"STEALTH",classification:"POSITIVE",detectionRange:1}]},
 
+  AVRESHI_NATURE_DOMINION:{id:"AVRESHI_NATURE_DOMINION",name:"自然共鳴",category:"PASSIVE",description:"部署時使現存的中立遠古樹人加入我方，並取得古樹之心。不觸發討伐回復。已歸屬的樹人不會被再次招募。",encounterDominion:{monsterIds:["ancient_treant"],fromTeams:["N"],grantEncounterRewards:true}},
   AVRESHI_BARKSKIN:{id:"AVRESHI_BARKSKIN",name:"樹皮術",category:"PASSIVE",description:"所有形態的物理防禦提高。",physicalDefenseBonusRatio:.20},
   ELVEN_PATHFINDER:{id:"ELVEN_PATHFINDER",name:"山林之民",category:"PASSIVE",description:"忽略森林及山地的額外移動成本。",terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"]},
   FOREST_LANGUAGE:{id:"FOREST_LANGUAGE",name:"森語",category:"PASSIVE",description:"存活的樹木與灌木提供周圍視野並揭露潛行敵人，不需連接或靠近奧菲。",observationNetworks:[{tag:"PLANT",objectTypes:["TREE","BUSH"],connectivity:"INDEPENDENT",nodeVisionRange:1,nodeDistance:"CHEBYSHEV",ignoreEnvironmentBlockers:true,revealStealth:true}]},

@@ -1100,6 +1100,14 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     function executeUtilitySkill(attacker,target,skill){
       const {map,units}=state(),action=skill?.utilityAction;if(!action)return skillFailure(attacker,skill,"NO_UTILITY_ACTION",target);
       if(!ctx.canUseSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
+      if(action.type==="PICKUP_ENV_OBJECT"){
+        const engine=globalThis.EnvironmentObjectEngine;
+        if(target?.id!==attacker.id||!engine?.adjacentCarryCandidate?.(map,attacker,action.objectType))return skillFailure(attacker,skill,"PICKUP_OBJECT_UNAVAILABLE",target);
+        if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
+        if(!engine.pickupAdjacentObject(map,attacker,action.objectType))throw new Error("PICKUP_VALIDATED_BUT_COMMIT_FAILED");
+        ctx.pushLog(`${attacker.character.name} 拾起巨石。`,"BATTLE",{units:[attacker]});
+        return finishActiveSkill(attacker);
+      }
       if(action.type==="ENCHANT_WEAPON")return beginEnchantment(attacker,skill);
       if(action.type==="SHAPESHIFT"){
         const runtime=globalThis.UnitRuntimeEngine;
@@ -1780,6 +1788,9 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
             // This is a BLOCK result, never an invented zero-damage hit.
             summary.blocked++;
             globalThis.UnitAnimationEngine?.emitOutcome?.(occupant,"BLOCK");
+          }
+          if(hpLoss>0&&occupant.hp>0){
+            for(const element of new Set([result.el,skill.element,fanEnchantment?.element]))EffectEngine.elementalContact?.(occupant,{element,source:attacker,map,environmentState,random:ctx.random||Math.random});
           }
           if(hpLoss>0&&occupant.hp>0&&Array.isArray(skill.statusEffects)){
             for(const status of skill.statusEffects){

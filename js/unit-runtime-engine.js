@@ -619,6 +619,8 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     if(skill?.approach&&unit?.moved)return false;
     if(skill?.sanctuary&&faithValue(unit)===unit?.resources?.faith?.max)skill={...skill,manaCost:0};
     const req=skill?.requirements||{};
+    if(skill?.utilityAction?.type==="PICKUP_ENV_OBJECT"&&!globalThis.EnvironmentObjectEngine?.adjacentCarryCandidate?.(world?.map||unit?._runtimeMap,unit,skill.utilityAction.objectType))return false;
+    if(skill?.carriedObjectType&&!globalThis.EnvironmentObjectEngine?.carriedObjects?.(world?.map||unit?._runtimeMap,unit.id)?.some(o=>EnvironmentObjectEngine.normalizeType(o.type)===skill.carriedObjectType))return false;
     if(req.carrying===true&&!unit?.carryingUnitId)return false;
     if(req.notCarrying===true&&!!unit?.carryingUnitId)return false;
     if(req.notMoved===true&&!!unit?.moved)return false;

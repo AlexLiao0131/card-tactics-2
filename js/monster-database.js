@@ -1,4 +1,5 @@
 export const MONSTERS={
+ ancient_treant:{id:"ancient_treant",characterId:"ancient_treant",family:"PLANT",aiProfile:"TERRITORY",habitat:["FOREST","PLAIN","HIGH_GROUND","MUD"],traits:["BOULDER_CARRIER"],footprint:{width:2,height:2},spawnRule:{landmark:"SUMMIT_OR_FOREST",count:1,territoryRadius:5,preferNearbyObject:"BOULDER"},encounterRewards:[{type:"TEAM_RECOVERY",hpRatio:.30,manaRatio:.20},{type:"BATTLE_CARD",cardId:"ancient_tree_heart_card",count:1,chance:1}]},
  water_lurker:{
   id:"water_lurker",
   characterId:"water_lurker",
@@ -30,7 +31,32 @@ export const EncounterEngine=(()=>{
  function objectBlocks(map,t){return(map?.objects||[]).some(o=>!o.destroyed&&o.blocksMovement&&o.x===t.x&&o.y===t.y)}
  // The authoritative footprint is the same data TacticalEngine uses for all movement and combat.
  function spawnFootprint(m,x,y){const cells=[];for(let dx=0;dx<m.footprint.width;dx++)for(let dy=0;dy<m.footprint.height;dy++)cells.push({x:x+dx,y:y+dy});return cells}
+ // Compute plateau components once per encounter query, not once per candidate.
+ function summitKeys(map){
+   const at=new Map((map?.tiles||[]).map(t=>[key(t.x,t.y),t])),visited=new Set(),summits=new Set();
+   const dry=t=>t&&Number(t.waterDepth||0)<=0&&t.terrain!=="WALL";
+   for(const [k,t] of at){if(visited.has(k)||!dry(t))continue;
+     const h=Number(t.elevation||0),q=[t];visited.add(k);let drop=false,higher=false;
+     for(let i=0;i<q.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+       const nk=key(q[i].x+dx,q[i].y+dy),n=at.get(nk);if(!n)continue;
+       const z=Number(n.elevation||0);if(z>h)higher=true;else if(z<h)drop=true;
+       else if(dry(n)&&!visited.has(nk)){visited.add(nk);q.push(n);}
+     }
+     if(drop&&!higher)for(const p of q)summits.add(key(p.x,p.y));
+   }
+   return {at,summits};
+ }
+ function landmarkMatches(map,monster,spawn,x,y){
+   if(spawn?.landmark!=="SUMMIT_OR_FOREST")return true;
+   const {at,summits}=spawn._landmarks||summitKeys(map),cells=spawnFootprint(monster,x,y).map(p=>at.get(key(p.x,p.y)));
+   if(cells.some(t=>!t||t.core||t.captureZone||t.mountainRamp||t.river||Number(t.waterDepth||0)>0))return false;
+   const h=Number(cells[0].elevation||0);
+   if(cells.some(t=>Number(t.elevation||0)!==h))return false;
+   if(cells.filter(t=>t.terrain==="FOREST").length>=Math.ceil(cells.length/2))return true;
+   return cells.every(t=>summits.has(key(t.x,t.y)));
+ }
  function footprintSpawnLegal({map,units,monster,spawn,x,y}){
+   if(!landmarkMatches(map,monster,spawn,x,y))return false;
    const cells=spawnFootprint(monster,x,y);
    return cells.every(cell=>{
      const tile=globalThis.HydrologyEngine?.tileAt?.(map,cell.x,cell.y)||map?.tiles?.find(t=>t.x===cell.x&&t.y===cell.y);
@@ -44,6 +70,10 @@ export const EncounterEngine=(()=>{
    const candidates=(explicit.length?explicit:map?.tiles||[]).filter(tile=>
      footprintSpawnLegal({map,units,monster,spawn,x:tile.x,y:tile.y}));
    candidates.sort((a,b)=>{
+     if(spawn?.preferNearbyObject){
+       const dist=t=>Math.min(Infinity,...(map?.objects||[]).filter(o=>!o.destroyed&&!o.carriedBy&&globalThis.EnvironmentObjectEngine?.normalizeType?.(o.type)===spawn.preferNearbyObject).map(o=>Math.min(...spawnFootprint(monster,t.x,t.y).map(p=>Math.abs(p.x-o.x)+Math.abs(p.y-o.y)))));
+       const da=dist(a),db=dist(b);if(da!==db)return da<db?-1:1;
+     }
      if(spawn?.preferDeepest){
        const depth=point=>Math.min(...spawnFootprint(monster,point.x,point.y).map(p=>
          Number(globalThis.HydrologyEngine?.waterDepth?.(globalThis.HydrologyEngine?.tileAt?.(map,p.x,p.y)||map?.tiles?.find(t=>t.x===p.x&&t.y===p.y))||0)));
@@ -59,7 +89,7 @@ export const EncounterEngine=(()=>{
  function triggerMatches(t,e){if(!t||!e||t.type!==e.type)return false;return Object.entries(t).every(([k,v])=>k==="type"||e[k]===v)}
  function conditionMatches(c,{map,units,event}={}){if(!c)return true;if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
  function nextUnitId(state,d,units){const base=`n_${d.id}`;let id;do{id=`${base}_${state.nextSerial++}`}while((units||[]).some(u=>u.id===id));return id}
- function spawnDefinition(state,d,{map,units,createUnit,pushLog,event}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const c=chooseSpawnTiles({map,units,monster:m,spawn:d.spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn:d.spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
+ function spawnDefinition(state,d,{map,units,createUnit,pushLog,event}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const spawn=d.spawn?.landmark==="SUMMIT_OR_FOREST"?{...d.spawn,_landmarks:summitKeys(map)}:d.spawn;const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
  function trigger(state,event,ctx={}){
    if(!state)return[];
    if(!ctx.map||!Array.isArray(ctx.units))throw new Error("ENCOUNTER_WORLD_REQUIRED");

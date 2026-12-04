@@ -73,6 +73,16 @@ export class ArrowProjectileVfx{
     this.mapId=mapId;this.lastRound=round;
     const now=performance.now();
     for(const event of events||[]){
+      if(event?.type==='OBJECT_THROW'&&event.objectType==='BOULDER'){
+        const unit=this.unit(snapshot,event.unitId),x=Number(event.targetX),y=Number(event.targetY);
+        if(!unit||event.targetX==null||event.targetY==null||!Number.isFinite(x)||!Number.isFinite(y))continue;
+        const token=`${mapId}:${event.sequence}:${event.unitId}:boulder`;if(this.seen.has(token))continue;
+        this.seen.add(token);if(this.seen.size>160)this.seen.delete(this.seen.values().next().value);
+        const f=unit.footprint||{},from=new BABYLON.Vector3((Number(event.x)+(Number(f.width||1)-1)/2)*TILE_SIZE,Number(unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+2.1,(Number(event.y)+(Number(f.height||1)-1)/2)*TILE_SIZE),to=this.impact(snapshot,x,y);
+        const root=new BABYLON.TransformNode(`boulder-flight-${token}`,this.scene);
+        const stone=this.mesh(root,BABYLON.MeshBuilder.CreateSphere(`boulder-${token}`,{diameter:.95,segments:5},this.scene),this.material('stone',[.43,.42,.37]));stone.scaling.set(1.0,.83,.92);
+        root.setEnabled(false);this.active.push({root,from,to,started:now+180,duration:Math.max(430,Math.min(950,420+BABYLON.Vector3.Distance(from,to)*50)),sourceId:String(unit.id),targetX:x,targetY:y,boulder:true});continue;
+      }
       if(!isBowProjectileEvent(event))continue;
       const sourceIds=Array.isArray(event.projectileSources)&&event.projectileSources.length
         ?event.projectileSources:[event.unitId];
@@ -122,10 +132,10 @@ export class ArrowProjectileVfx{
       if(p>=1){a.root.dispose?.(false,false);this.active.splice(i,1);continue;}
       const t=clamp(p),from=a.from,to=a.to;
       const control=from.add(to).scale(.5);
-      control.y=Math.max(from.y,to.y)+Math.min(1.2,.24+BABYLON.Vector3.Distance(from,to)*.13);
+      control.y=Math.max(from.y,to.y)+(a.boulder?Math.min(3.6,1+BABYLON.Vector3.Distance(from,to)*.25):Math.min(1.2,.24+BABYLON.Vector3.Distance(from,to)*.13));
       const curve=u=>BABYLON.Vector3.Lerp(BABYLON.Vector3.Lerp(from,control,u),BABYLON.Vector3.Lerp(control,to,u),u);
       const pos=curve(t),ahead=curve(Math.min(1,t+.018));
-      a.root.setEnabled(true);a.root.position.copyFrom(pos);a.root.lookAt(ahead);
+      a.root.setEnabled(true);a.root.position.copyFrom(pos);if(a.boulder)a.root.rotation.set(t*8,t*3,t*4);else a.root.lookAt(ahead);
     }
   }
   clear(){for(const entry of this.active)entry.root.dispose?.(false,false);this.active.length=0;this.seen.clear();}

@@ -52,20 +52,20 @@ avreshi:{id:"avreshi",name:"艾芙蕾希・月痕",title:"月林祭司",race:"EL
   attributes:{str:13,agi:18,int:20,wil:20,vit:14,luk:16},
   combat:{move:5},statAdjustments:{hp:13,atk:14,matk:-5,def:6,mdef:-5},
   resourceRules:{mana:true,astralPower:{}},terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"],
-  passives:["ELVEN_PATHFINDER","AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN"],
+  passives:["ELVEN_PATHFINDER","AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN","AVRESHI_NATURE_DOMINION"],
   forms:{default:"HUMAN",available:["HUMAN","CHEETAH","SEAL","RAVEN"],
     HUMAN:{name:"人形態",visualId:"avreshi_human",skillIds:['avreshi_moonfire', 'avreshi_tornado', 'avreshi_lightning', 'avreshi_rejuvenation', 'avreshi_starfall', 'avreshi_spear_throw', 'avreshi_spear_thrust', 'avreshi_to_human', 'avreshi_to_cheetah', 'avreshi_to_seal', 'avreshi_to_raven'],
-      terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"],passives:["ELVEN_PATHFINDER","AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN"],movementMode:"GROUND"},
+      terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"],passives:["ELVEN_PATHFINDER","AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN","AVRESHI_NATURE_DOMINION"],movementMode:"GROUND"},
     CHEETAH:{name:"獵豹形態",visualId:"avreshi_cheetah",skillIds:['avreshi_pounce', 'avreshi_bite', 'avreshi_claw', 'avreshi_shred', 'avreshi_swipe', 'avreshi_hide', 'avreshi_to_human', 'avreshi_to_cheetah', 'avreshi_to_seal', 'avreshi_to_raven'],
-      terrainTraits:["FOREST_WALK"],passives:["AVRESHI_NATURE_STRIKE","FELINE_NIGHT_VISION","AVRESHI_WOUND_INFECTION","AVRESHI_BARKSKIN"],
+      terrainTraits:["FOREST_WALK"],passives:["AVRESHI_NATURE_STRIKE","FELINE_NIGHT_VISION","AVRESHI_WOUND_INFECTION","AVRESHI_BARKSKIN","AVRESHI_NATURE_DOMINION"],
       movementMode:"GROUND",movementModifier:1,autostealth:true},
     SEAL:{name:"海豹形態",visualId:"avreshi_seal",skillIds:['avreshi_dive', 'avreshi_surface', 'avreshi_carry', 'avreshi_release', 'avreshi_whirlpool', 'avreshi_press', 'avreshi_to_human', 'avreshi_to_cheetah', 'avreshi_to_seal', 'avreshi_to_raven'],
-      terrainTraits:["AQUATIC","AMPHIBIOUS","DIVING"],passives:["AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN"],
+      terrainTraits:["AQUATIC","AMPHIBIOUS","DIVING"],passives:["AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN","AVRESHI_NATURE_DOMINION"],
       movementMode:"SWIMMING",movementModifier:-2,
       verticalMobility:{modes:["SWIMMING","DIVING"],canDive:true,surfaceImmersion:.65,diveDepth:1.5,maxDiveDepth:6},
       transport:{capacityClass:"MEDIUM"}},
     RAVEN:{name:"烏鴉形態",visualId:"avreshi_raven",skillIds:['avreshi_share_vision', 'avreshi_item_delivery', 'avreshi_to_human', 'avreshi_to_cheetah', 'avreshi_to_seal', 'avreshi_to_raven'],
-      terrainTraits:["FLYING"],passives:["AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN"],
+      terrainTraits:["FLYING"],passives:["AVRESHI_NATURE_STRIKE","AVRESHI_BARKSKIN","AVRESHI_NATURE_DOMINION"],
       movementMode:"FLYING",movementModifier:2,
       verticalMobility:{defaultMode:"FLYING",modes:["FLYING"],canFly:true,flightAltitude:3,maxFlightAltitude:6,visionRangePerAltitude:1},
       cargo:{capacity:1,payloadTypes:["ITEM"]},inventorySlots:1}
@@ -90,6 +90,7 @@ church_saint:{id:"church_saint",visualId:"church_saint_default",name:"伊莉絲�
 
 seraphina:{id:"seraphina",name:"瑟拉菲娜",race:"ANCIENT_HUMAN",traits:["VAMPIRE"],faction:"VAMPIRE",visualId:"seraphina_default",archetype:"BLOOD_DUELIST_EVASION_TANK",genetics:{grade:"IMPERFECT_ANCIENT_HUMAN",restoredGrade:"5V",trigger:"BLOOD"},attributes:{str:18,agi:19,int:17,wil:16,vit:15,luk:14},combat:{move:5},statAdjustments:{hp:5,atk:6,matk:-1,def:1,mdef:0},modifiers:{evasion:20,crit:5,speed:10},resourceRules:{mana:true,blood:{label:"血能",max:100,initial:0,naturalRecovery:0}},passives:["PATIENT","NIGHT_VEIL"],lore:{genetics:"IMPERFECT_ANCIENT_HUMAN",role:"細劍閃避坦／血術決鬥者",notes:"遠古人類病患。直接HP傷害的30%及流血DOT實際HP傷害的15%轉換血能；每次技能最多獲得35點，滿100點覺醒5V；攻擊、血盾及血液記憶共用血能。"}},
 
+ancient_treant:{id:"ancient_treant",name:"遠古樹人",visualId:"ancient_treant_default",race:"PLANT_MONSTER",faction:"MONSTER",archetype:"DEFENDER",footprint:{width:2,height:2},collision:{height:2},attributes:{str:18,agi:6,int:8,wil:15,vit:19,luk:8},combat:{move:2},statProfile:"BOSS",displacement:{weightClass:"HEAVY"},passives:["ANCIENT_BARK","ANCIENT_ROOTS"],terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"]},
 water_lurker:{id:"water_lurker",name:"深潭巨章",visualId:"water_lurker_default",footprint:{width:2,height:2},collision:{height:1},race:"AQUATIC_MONSTER",faction:"MONSTER",archetype:"MELEE",attributes:{str:15,agi:10,int:8,wil:12,vit:17,luk:8},combat:{move:3},statAdjustments:{hp:0,atk:0,matk:0,def:0,mdef:0},statProfile:'BOSS',displacement:{weightClass:"HEAVY"},terrainTraits:["AQUATIC"],verticalMobility:{defaultMode:"SWIMMING",modes:["SWIMMING","DIVING"],surfaceImmersion:1,diveDepth:1.5,maxDiveDepth:4}},
 
 sea_merfolk_spearman:{id:"sea_merfolk_spearman",name:"魚人槍兵",visualId:"sea_merfolk_spearman_default",race:"AQUATIC",faction:"SEA_WORLD",archetype:"MELEE",attributes:{str:12,agi:10,int:5,wil:9,vit:12,luk:7},combat:{move:4},terrainTraits:["AQUATIC","AMPHIBIOUS","DIVING"],movementProfile:{waterCost:1},verticalMobility:{modes:["SWIMMING","DIVING"],canDive:true,surfaceImmersion:.7,diveDepth:1.5,maxDiveDepth:4},resourceRules:{mana:false},passives:["SEA_AMPHIBIOUS","ABYSSAL_NIGHT_VISION"],lore:{role:"兩棲前線槍兵",notes:"可在陸地作戰，深入水中迂迴敵人。"}},

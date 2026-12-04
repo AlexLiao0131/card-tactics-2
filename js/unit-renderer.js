@@ -1192,6 +1192,16 @@ export class UnitRenderer{
         sphere(`${name}-ear-${side}`,size*.19,material.gold,[x+side*size*.39,y+size*.27,z],[.72,.72,.38],6,part);
     };
 
+    if(figure.treeBark){
+      // Branches and leaf clusters attach to the shared articulated head/body.
+      for(const side of [-1,1]){
+        cylinder(`treant-branch-${side}`,.46,.05,.13,material.leather,[side*.23,1.78,-.07],[0,0,side*-.60],5,"head");
+        cylinder(`treant-shoulder-${side}`,.46,.06,.18,material.leather,[side*.35,1.43,-.09],[.1,0,side*-.95],5,"body");
+        sphere(`treant-leaves-${side}`,.42,material.hair,[side*.32,1.96,-.12],[1.15,.65,1],6,"head");
+        sphere(`treant-shoulder-leaves-${side}`,.35,material.hair,[side*.42,1.55,-.1],[1,.55,1],6,"body");
+        for(let i=0;i<3;i++)box(`treant-bark-${side}-${i}`,[.055,.26,.07],material.leatherDark,[side*(.09+i*.065),1.08+i*.06,.16],[0,0,side*.16],"body");
+      }
+    }
     // Head: keep the face simple, spend geometry on silhouette instead of features.
     sphere("figure-head",.33,material.skin,[0,1.54,.015],[.92,1.02,.88],6,"head");
     sphere("figure-hair-cap",.36,material.hair,[0,1.615,-.025],[1.03,.78,.98],6,"head");
@@ -2842,7 +2852,8 @@ export class UnitRenderer{
       return new BABYLON.Vector3((Number(point.x)+(f.width-1)/2)*TILE_SIZE,
         this.aquaticMonsterRig.surfaceY(unit,point),(Number(point.y)+(f.height-1)/2)*TILE_SIZE);
     }
-    const x=Number(point?.x||0)*TILE_SIZE,z=Number(point?.y||0)*TILE_SIZE;
+    const footprint=entry.lastUnit?.footprint||point?.footprint||{};
+    const x=(Number(point?.x||0)+(Math.max(1,Number(footprint.width)||1)-1)/2)*TILE_SIZE,z=(Number(point?.y||0)+(Math.max(1,Number(footprint.height)||1)-1)/2)*TILE_SIZE;
     const baseY=Number(point?.renderZ??point?.z??0)*ELEVATION_HEIGHT,lift=Number(entry.lift||0);
     const y=entry.kind==="CAPSULE"?baseY+entry.height/2+lift:baseY+lift;
     return new BABYLON.Vector3(x,y,z);
@@ -3844,6 +3855,13 @@ export class UnitRenderer{
       if(!entry)entry=this.createEntry(unit,definition,signature);
       entry.lastUnit={...unit};
       entry.definition=definition;
+      if(definition?.figure?.treeBark){
+        if(unit.heldObjectType==="BOULDER"&&!entry.heldBoulder){
+          const rock=BABYLON.MeshBuilder.CreateSphere(`held-boulder-${unit.id}`,{diameter:.95,segments:5},this.scene);
+          rock.parent=entry.figureParts?.rightArm||entry.root;rock.position.set(.10,-.76,.53);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
+        }
+        entry.heldBoulder?.setEnabled(unit.heldObjectType==="BOULDER");
+      }
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.syncEntry(entry,unit);
       this.applyFacing(entry,unit,definition,null,"IDLE");
 
