@@ -932,7 +932,7 @@ export class PvpTacticalUI {
     const mapAim=this.selectedUnit()?.aimOptions?.find(a=>a.type===type&&a.skillId===choice?.skillId&&
       (a.variantId??null)===(choice?.variantId??null));
     const hidden=new Set(mapAim?.opticallyHiddenUnitIds||[]);
-    const unit=v.units?.find(candidate=>candidate.x===x&&candidate.y===y&&candidate.alive!==false&&!hidden.has(candidate.id));
+    const unit=v.units?.find(candidate=>(candidate.footprint?TacticalEngine.occupiesCell(candidate,x,y):candidate.x===x&&candidate.y===y)&&candidate.alive!==false&&!hidden.has(candidate.id));
     const draggable=type==='CAST_MAP_SKILL'&&(!!mapAim?.areaFootprints||TacticalEngine.isAreaAimSkill(chosenSkill(choice)));
     if(aimOnly&&!draggable)return false;
     if(choice?.skillId&&(mapAim?.fixedArea||TacticalEngine.isFixedAreaSkill(chosenSkill(choice))))return false;

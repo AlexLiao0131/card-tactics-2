@@ -490,6 +490,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // environment propagation remain outside the attack credit owner.
     const astralHitGranted=new Set();
     let ganfanFirstStrikeCommitted=false,ganfanParryResolved=false,defensiveGanfanChecked=false;
+    let primaryAnimationSequence=null;
     let evasiveCounterChecked=false,evasiveCounterSucceeded=true;
     // Backward shooting is an attack ability, not an initiator-only movement.
     // Queue one authoritative landing for each actually executed action,
@@ -685,8 +686,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
             if(roll<chance){
               // The attacker really initiated its counter; MP and enchantment
               // have already been consumed. No hit/status/post-effect gets through.
-              globalThis.UnitAnimationEngine?.emitAction?.(a.actor,a.target,skill,{role:"COUNTER"});
-              globalThis.UnitAnimationEngine?.emitOutcome?.(a.target,"PARRY");
+              const counterVisual=globalThis.UnitAnimationEngine?.emitAction?.(a.actor,a.target,skill,{role:"COUNTER",
+                ...(Number.isSafeInteger(primaryAnimationSequence)?{afterSequence:primaryAnimationSequence,afterProgress:1}:{})});
+              globalThis.UnitAnimationEngine?.emitOutcome?.(a.target,"PARRY",{action:counterVisual,defenseMethod:"PARRY",skillId:"ganfan"});
               globalThis.UnitAnimationEngine?.emitPresentation?.("LIVIA_GANFAN_PARRY",{
                 unitId:a.target.id,sourceId:a.actor.id,x:a.target.x,y:a.target.y,
                 targetX:a.actor.x,targetY:a.actor.y,skillId:"ganfan"});
@@ -726,8 +728,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           // One defense commitment. No follow-up if the incoming attack is not parried.
           hooks.consumeSkill?.(action.target,guardSkill);
           if(Number.isFinite(chance)&&roll<chance){
-            globalThis.UnitAnimationEngine?.emitAction?.(action.actor,action.target,skill,{role:action.role});
-            globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,"PARRY");
+            const incomingVisual=globalThis.UnitAnimationEngine?.emitAction?.(action.actor,action.target,skill,{role:action.role});
+            globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,"PARRY",{action:incomingVisual,defenseMethod:"PARRY",skillId:"ganfan"});
             globalThis.UnitAnimationEngine?.emitPresentation?.("LIVIA_GANFAN_PARRY",{
               unitId:action.target.id,sourceId:action.actor.id,x:action.target.x,y:action.target.y,
               targetX:action.actor.x,targetY:action.actor.y,skillId:"ganfan"});
@@ -824,7 +826,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           duelActive:hasDuel(c,action.actor,action.target,skill),hitCount:hitCount,blinkCombo:blinkCombo,
           backstepLanding:plannedBackstep?{x:plannedBackstep.x,y:plannedBackstep.y,
             z:Number(plannedBackstep.elevation||0)}:null})):null;
-        if(visualEvent)contactVisualEvent=visualEvent;
+        if(visualEvent){
+          contactVisualEvent=visualEvent;
+          if(isPrimary&&Number.isSafeInteger(visualEvent.sequence))primaryAnimationSequence=visualEvent.sequence;
+          else if(a.role==="COUNTER"&&Number.isSafeInteger(primaryAnimationSequence)){
+            visualEvent.afterSequence=primaryAnimationSequence;visualEvent.afterProgress=1;
+          }
+        }
         const hallucinationHit=action.target?.hallucination===true&&original.hit;
         const hpBefore=Math.max(0,Number(action.target.hp||0));
         const executionLine=skill?.rageExecution===true&&original.hit&&
@@ -893,12 +901,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           globalThis.UnitRuntimeEngine?.onFeralityEvade?.(action.target);
         if(action.misfire)friendlyHpLoss+=result.damage;
         if(!result.hit)stampContact(globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,
-          !action.misfire&&c.reaction?.type==="EVADE"&&result.evadeOutcome==="MISS"?"DODGE":"MISS"),contactVisualEvent,hitIndex,hitCount);
+          !action.misfire&&c.reaction?.type==="EVADE"&&result.evadeOutcome==="MISS"?"DODGE":"MISS",{action:contactVisualEvent,index:hitIndex,count:hitCount}),contactVisualEvent,hitIndex,hitCount);
         else if(resolved.defense?.triggered&&resolved.defense.success!==false&&Number(resolved.defense.damageMultiplier)<1){
           const swordCounterParry=resolved.defense.method?.method==="PARRY"&&
             SkillDatabase.passiveList(action.target.character?.passives||[])
               .some(p=>p.counterOnDefense?.methods?.includes("PARRY"));
-          const outcomeEvent=globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,swordCounterParry?"PARRY":"BLOCK");
+          const outcomeEvent=globalThis.UnitAnimationEngine?.emitOutcome?.(action.target,swordCounterParry?"PARRY":"BLOCK",
+            {action:contactVisualEvent,index:hitIndex,count:hitCount,defenseMethod:resolved.defense.method?.method});
           if(outcomeEvent?.type==="UNIT_FLOAT_TEXT")outcomeEvent.audioDefense=resolved.defense.method?.method==="PARRY"?"PARRY":"BLOCK";
           stampContact(outcomeEvent,contactVisualEvent,hitIndex,hitCount);
         }
@@ -930,8 +939,10 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           action.target.alive=false;
           if(!action.misfire&&result.damage>0)globalThis.UnitRuntimeEngine?.onFeralityKill?.(action.actor,action.target);
           hooks.onDefeated?.(action.target,action.actor,skill);
+          globalThis.UnitAnimationEngine?.markDeathContact?.(action.target,contactVisualEvent,hitIndex,hitCount);
         }
-        else if(result.hit&&result.damage>0)globalThis.UnitAnimationEngine?.emitHit?.(action.target,{sourceId:action.actor.id,skillId:skill?.id||null,damage:result.damage});
+        else if(result.hit&&result.damage>0)globalThis.UnitAnimationEngine?.emitHit?.(action.target,{sourceId:action.actor.id,skillId:skill?.id||null,damage:result.damage,
+          ...(globalThis.UnitAnimationEngine?.contactLink?.(contactVisualEvent,hitIndex,hitCount)||{})});
         if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[])EffectEngine.apply({source:action.target,target:action.target,effect});
         const refund=globalThis.UnitRuntimeEngine?.criticalManaRefund?.(action.actor,skill,spent,result.crit)??0;
         const {formationCommit:committedFormation,...publishedAction}=action;

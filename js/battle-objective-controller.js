@@ -24,8 +24,12 @@ function create(ctx){
    const s=ctx.state();
    if(s.matchResult)return true;
    const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
-   if(!result.ended)return false;
-   return finishMatch(result.result);
+   if(result.ended)return finishMatch(result.result);
+   const goal=s.stageState?.bossVictoryEncounter;
+   if(!goal)return false;
+   const fallen=s.units.find(u=>u.encounterId===goal&&u.boss&&!u.alive&&u.hp<=0&&!u.hallucination);
+   const winner=fallen?.boss.defeatedBy;
+   return (winner==="P"||winner==="E")?finishMatch(winner==="P"?"VICTORY":"DEFEAT","BOSS_DEFEATED"):false;
  }
  return Object.freeze({hasPendingReinforcement,activeObjectives,objectiveContext,checkMatchEnd,finishMatch});
 }

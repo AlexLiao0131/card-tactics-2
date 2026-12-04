@@ -1422,8 +1422,17 @@ export const MapGenerator=(()=>{
   // Authored terrain variant, not a transformation of a live river watershed.
   // A flat 4×4 summit is reserved for future encounters. Outer roads are outside
   // the active cone, and both sides climb the same cardinal elevation steps.
-  function generateVolcano({seed=randomSeed(),coreRules={}}={}){
-    const cfg=preset(VOLCANO.size),resolvedSeed=Number(seed)>>>0;
+  // The public rule accepts only legitimate volcano sizes, never client
+  // dimensions, terrain, seed, victory or boss parameters.
+  function normalizeVolcanoMatch(value){
+    if(value==null)return null;
+    if(typeof value!=="object"||Array.isArray(value)||Object.keys(value).sort().join(",")!=="mapSize,mode"||
+       value.mode!=="PVPVE"||!Object.hasOwn(SIZE_PRESETS,value.mapSize)||!supportsLargeScenario(SIZE_PRESETS[value.mapSize]))
+      throw new Error("INVALID_VOLCANO_MATCH");
+    return {mode:"PVPVE",mapSize:value.mapSize};
+  }
+  function generateVolcano({seed=randomSeed(),coreRules={},size=VOLCANO.size}={}){
+    const cfg=preset(size),resolvedSeed=Number(seed)>>>0;
     const map={id:`generated_volcano_${resolvedSeed}`,name:VOLCANO.label,width:cfg.width,height:cfg.height,seed:resolvedSeed,size:cfg.id,generated:true,tiles:[],objects:[]};
     const span=VOLCANO.summitSpan,left=(cfg.width-span)/2,top=(cfg.height-span)/2,right=left+span-1,bottom=top+span-1;
     const border=2, summitHeight=top-border-1;
@@ -1458,7 +1467,9 @@ export const MapGenerator=(()=>{
       width:map.width,height:map.height,theme:VOLCANO.id,routes:lanes.length,validation:"PASS",...stats(map)}};
   }
 
-  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null}={}){
+  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null,scenario=null}={}){
+    const volcanicMatch=normalizeVolcanoMatch(scenario);
+    if(volcanicMatch)return generateVolcano({seed,coreRules,size:volcanicMatch.mapSize});
     if(theme===VOLCANO.id)return generateVolcano({seed,coreRules});
     if(theme!=null)throw new Error(`Unknown battlefield theme: ${theme}`);
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0,rand=createRandom(resolvedSeed),map={id:`generated_versus_${cfg.id.toLowerCase()}_${resolvedSeed}`,name:`Generated ${cfg.label}`,width:cfg.width,height:cfg.height,tiles:[],objects:[],generated:true,seed:resolvedSeed,size:cfg.id};
@@ -1489,6 +1500,6 @@ export const MapGenerator=(()=>{
     return Number.isSafeInteger(map?.width)&&Number.isSafeInteger(map.height)&&
       map.width>=SIZE_PRESETS.LARGE.width&&map.height>=SIZE_PRESETS.LARGE.height;
   }
-  return Object.freeze({SIZE_PRESETS,preset,randomSeed,generateVersus,validateBattlefield,supportsLargeScenario});
+  return Object.freeze({SIZE_PRESETS,preset,randomSeed,generateVersus,validateBattlefield,supportsLargeScenario,normalizeVolcanoMatch});
 })();
 globalThis.MapGenerator=MapGenerator;

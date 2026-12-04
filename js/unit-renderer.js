@@ -3,7 +3,7 @@ import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-syst
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
 const FACING_ANGLE=Object.freeze({S:0,E:Math.PI/2,N:Math.PI,W:-Math.PI/2});
 const FACING_VECTOR=Object.freeze({N:{x:0,z:-1},E:{x:1,z:0},S:{x:0,z:1},W:{x:-1,z:0}});
-const DEBUG_MIN_DURATION=Object.freeze({WALK:360,ATTACK:620,CAST:760,HURT:520,DEATH:1050});
+const DEBUG_MIN_DURATION=Object.freeze({WALK:360,ATTACK:620,CAST:760,HURT:520,DODGE:520,PARRY:520,BLOCK:520,DEATH:1050});
 // Display geometry only. All HP, team, footprint and position data come from
 // the authorized snapshot and existing facing marker. No gameplay parameters.
 const GROUND_RING=Object.freeze({segments:48,lift:.045,outer:[.334,.36],hp:[.255,.31]});
@@ -1002,7 +1002,8 @@ export class UnitRenderer{
     makePart("rightLeg",woody?[.23,.69,0]:[.115,.82,0]);
     makePart("bow",[-.46,.96,.18]);
     makePart("quiver",[.275,1.48,-.225]);
-    makePart("sword",[.30,.90,-.03]);
+    makePart("sword",figure.sideSword?[.27,.95,-.03]:[.30,.90,-.03]);
+    if(figure.sideSword)makePart("sheath",[.30,.90,-.03]);
     makePart("weapon",[.30,.90,.02]);
     makePart("leftWeapon",[-.30,.80,.05]);
     makePart("rightWeapon",[.30,.80,.05]);
@@ -2136,12 +2137,15 @@ export class UnitRenderer{
 
     // Side sword and pommel, kept simple because it is secondary equipment.
     if(figure.sideSword===true){
-      box("figure-side-sword",[.065,.66,.055],material.dark,[.345,.59,-.045],[0,0,-.13],"sword");
+      box("figure-side-sheath",[.065,.66,.055],material.dark,[.345,.59,-.045],[0,0,-.13],"sheath");
+      // The blade lies inside its sheath at rest. During combat its hilt
+      // pivot moves to the already-authored right-hand grip.
+      box("figure-side-sword-blade",[.042,.60,.024],material.dark,[.345,.59,-.045],[0,0,-.13],"sword");
       box("figure-side-guard",[.15,.035,.065],material.metal,[.30,.88,-.035],[0,0,-.13],"sword");
       cylinder("figure-side-pommel",.12,.055,.055,material.leather,[.27,.95,-.03],[0,0,-.13],6,"sword");
       if(figure.sideSwordDetail){
-        box("figure-side-sheath-band-a",[.090,.035,.075],material.metal,[.35,.70,-.04],[0,0,-.13],"sword");
-        box("figure-side-sheath-band-b",[.090,.035,.075],material.metal,[.38,.44,-.05],[0,0,-.13],"sword");
+        box("figure-side-sheath-band-a",[.090,.035,.075],material.metal,[.35,.70,-.04],[0,0,-.13],"sheath");
+        box("figure-side-sheath-band-b",[.090,.035,.075],material.metal,[.38,.44,-.05],[0,0,-.13],"sheath");
         sphere("figure-side-pommel-gem",.055,material.gem,[.255,1.02,-.025],[.75,.75,.50],6,"sword");
       }
     }
@@ -2957,19 +2961,27 @@ export class UnitRenderer{
     // discovery. Only play actions for units already visible in the preceding
     // published scene and still visible now. A newly revealed unit starts at
     // its current snapshot pose; it must not replay its unseen enemy turn.
-    // Visible deaths are the exception: their unit has already left the alive
-    // snapshot, but the last visible figure must finish its death animation.
+    // Preserve the visible, same-cell combat sequence that precedes a linked
+    // lethal contact (including a counter later killed by Ganfan). Do not
+    // replay a hidden unit's route or an attack from an undisclosed tile.
+    const deaths=new Map((events||[]).filter(e=>e?.type==="UNIT_ANIMATION"&&e.state==="DEATH"&&Number.isSafeInteger(e.afterSequence)).map(e=>[String(e.unitId),e]));
     for(const event of events||[]){
       if(event?.type!=="UNIT_ANIMATION"||!event.unitId)continue;
       const id=String(event.unitId);
       if(!previouslyRenderedIds.has(id))continue;
-      if(!visibleIds.has(id)&&event.state!=="DEATH")continue;
+      if(!visibleIds.has(id)&&event.state!=="DEATH"){
+        const death=deaths.get(id);
+        if(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
+          !["ATTACK","CAST","PARRY","BLOCK","DODGE","HURT"].includes(event.state)||event.path||
+          (event.targetId&&!previouslyRenderedIds.has(String(event.targetId))))continue;
+      }
       const queue=this.animationQueues.get(id)||[];
       // The same committed event can be offered again on a render retry.
       // A repeated sequence must not extend an active movement or replay it.
       if(Number.isSafeInteger(event.sequence)&&
          (this.activeAnimations.get(id)?.event?.sequence===event.sequence||queue.some(e=>e.sequence===event.sequence)))continue;
-      if(event.state==="DEATH")queue.splice(0);
+      if(event.state==="DEATH"&&!Number.isSafeInteger(event.afterSequence))queue.splice(0);
+      if(queue.some(e=>e.state==="DEATH"))continue;
       queue.push({...event});
       this.animationQueues.set(id,queue);
     }
@@ -2990,6 +3002,18 @@ export class UnitRenderer{
     if(this.activeAnimations.has(id))return this.activeAnimations.get(id);
     const queue=this.animationQueues.get(id)||[];
     if(!queue.length)return null;
+    const next=queue[0];
+    if(Number.isSafeInteger(next.afterSequence)&&next.afterSequence<next.sequence){
+      for(const active of this.activeAnimations.values()){
+        if(active.event.sequence!==next.afterSequence)continue;
+        if((now-active.startedAt)/active.duration<clamp01(next.afterProgress??1))return null;
+      }
+      // A dependency may be omitted by visibility filtering or consumed by
+      // another queue. Wait only for a receipt actually queued locally.
+      for(const pending of this.animationQueues.values()){
+        if(pending.some(e=>e.sequence===next.afterSequence))return null;
+      }
+    }
     const event=queue.shift();
     if(!queue.length)this.animationQueues.delete(id);
     const active={event,startedAt:now,duration:this.debugDuration(event)};
@@ -3024,6 +3048,8 @@ export class UnitRenderer{
     entry.root.rotation.z=0;
     entry.root.scaling.setAll(entry.baseScale);
     if(entry.plane)entry.plane.rotation.z=0;
+    if(entry.definition?.figure?.sideSword&&entry.figureParts?.sword&&entry.figureParts.sword.parent!==entry.root)
+      entry.figureParts.sword.parent=entry.root;
     for(const {node,base} of entry.poseResetParts||[]){
       node.position.copyFrom(base.position);
       node.rotation.copyFrom(base.rotation);
@@ -3031,6 +3057,18 @@ export class UnitRenderer{
     }
     // updateFrame() applies the resolved facing exactly once after reset.
     // A second IDLE-facing evaluation here was overwritten immediately.
+  }
+
+  applyDrawnSword(entry,state,event){
+    const parts=entry.figureParts;
+    if(!entry.definition?.figure?.sideSword||!parts?.sword||!parts.rightArm)return;
+    const type=this.figureAttackType(entry,event);
+    if(state!=="PARRY"&&!(state==="ATTACK"&&["SLASH","PIERCE"].includes(type)))return;
+    const scale=Number(entry.definition?.height||UNIT_VISUAL_HEIGHT)/1.74;
+    const shoulder=parts.rightArm.metadata.figurePivot;
+    // Same authored right-glove anchor as the existing arming sword.
+    parts.sword.parent=parts.rightArm;
+    parts.sword.position.set((.307-shoulder[0])*scale,(.70-shoulder[1])*scale,(.070-shoulder[2])*scale);
   }
 
   applyFigureWalk(entry,definition,local){
@@ -3124,6 +3162,14 @@ export class UnitRenderer{
     if(parts.rightLeg)parts.rightLeg.rotation.x-=wave*Number(deep?motion.diveKick??.38:motion.surfaceKick??.26);
     if(parts.leftArm){parts.leftArm.rotation.x+=deep?-.42:-.18;parts.leftArm.rotation.z+=follow*.08;}
     if(parts.rightArm){parts.rightArm.rotation.x+=deep?-.48:-.22;parts.rightArm.rotation.z-=follow*.08;}
+    if(mode==="SINKING"&&unit?.waterBreathing!==true){
+      if(parts.leftArm){parts.leftArm.rotation.x-=.42+wave*.30;parts.leftArm.rotation.z+=follow*.23;}
+      if(parts.rightArm){parts.rightArm.rotation.x-=.42-follow*.30;parts.rightArm.rotation.z-=wave*.23;}
+      if(parts.head)parts.head.rotation.x-=.28;
+    }else if(moving){
+      if(parts.leftArm)parts.leftArm.rotation.x-=wave*.38;
+      if(parts.rightArm)parts.rightArm.rotation.x+=wave*.38;
+    }
     if(parts.weapon){parts.weapon.rotation.x+=deep?-.36:-.12;parts.weapon.rotation.z+=wave*.035;}
     if(parts.hairBack){parts.hairBack.rotation.x+=Number(motion.hairFloat??.34)+follow*.16;parts.hairBack.rotation.z+=wave*.10;}
     if(parts.braid){parts.braid.rotation.x+=Number(motion.hairFloat??.34)+follow*.14;parts.braid.rotation.z-=wave*.08;}
@@ -3155,7 +3201,7 @@ export class UnitRenderer{
   }
 
   figureAttackType(entry,event){
-    const type=this.attackTypeFor(event);
+    const type=String(event?.audio?.attackType||this.attackTypeFor(event)).toUpperCase();
     // Combat resolves INHERIT from equipment. Reuse the visible weapon's
     // generic FIGURE capability rather than branching on unit/skill IDs.
     // Verdict remains pure HOLY magic for gameplay. Its visible choreography,
@@ -3187,6 +3233,27 @@ export class UnitRenderer{
       if(parts.leftArm){parts.leftArm.rotation.x-=lift*(throwing?.75:.25);parts.leftArm.rotation.z+=lift*.12;}
       if(parts.head)parts.head.rotation.x+=lift*.06-drive*.14;
       entry.root.rotation.x+=drive*.055;
+      return true;
+    }
+
+    if(event?.skillId==="lion_flash"&&event.transitCommitted===true&&event.path?.length>=2){
+      // Reference: sprint / crouch / low forward dash / recover. The route
+      // is the committed LINE transit, not a generated displacement.
+      const t=clamp01(progress),drive=ease((t-.20)/.52),wind=Math.sin(Math.PI*clamp01(t/.40)),
+        slash=Math.sin(Math.PI*clamp01((t-.20)/.65));
+      const route=event.path,scaled=drive*(route.length-1),i=Math.min(route.length-2,Math.floor(scaled)),f=scaled-i;
+      const a=route[i],b=route[i+1];
+      const point={x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),z:lerp(a.z,b.z,f)};
+      entry.root.position.copyFrom(this.positionFor(entry,point));
+      entry.facingMarker.root.position.copyFrom(this.markerPositionFor(point,entry));
+      if(parts.rightArm){parts.rightArm.rotation.x-=wind*.65+slash*.35;parts.rightArm.rotation.z+=slash*1.12-wind*.55;}
+      if(parts.leftArm){parts.leftArm.rotation.x-=wind*.54+slash*.20;parts.leftArm.rotation.z-=slash*.72-wind*.42;}
+      if(parts.weapon)parts.weapon.rotation.z+=slash*.78-wind*.36;
+      if(parts.body){parts.body.rotation.y+=slash*.42;parts.body.rotation.x+=slash*.14;}
+      if(parts.leftLeg)parts.leftLeg.rotation.x+=wind*.48-slash*.42;
+      if(parts.rightLeg)parts.rightLeg.rotation.x-=wind*.30-slash*.34;
+      entry.root.position.y-=wind*.08;
+      if(parts.cape)parts.cape.rotation.x+=slash*.32;
       return true;
     }
 
@@ -3369,11 +3436,15 @@ export class UnitRenderer{
       const figure=entry.definition?.figure||{},twoHanded=figure.twoHanded===true;
       const weapon=(figure.armingSword||figure.blessedGreatsword||figure.greatsword||figure.arenaGreatsword||figure.fieldGreatsword)
         ?parts.weapon:(parts.sword||parts.weapon);
-      const wind=ease(progress/.28),swing=Math.sin(Math.PI*clamp01((progress-.18)/.66));
+      const wind=ease(progress/(twoHanded?.32:.22))*(1-ease((progress-.70)/.30)),
+        swing=Math.sin(Math.PI*clamp01((progress-(twoHanded?.24:.14))/(twoHanded?.60:.66)));
       if(parts.rightArm){parts.rightArm.rotation.x-=wind*(twoHanded?.70:.48);parts.rightArm.rotation.z-=wind*(twoHanded?.78:.64)-swing*(twoHanded?1.42:1.28);}
       if(twoHanded&&parts.leftArm){parts.leftArm.rotation.x-=wind*.60+swing*.18;parts.leftArm.rotation.z+=wind*.55-swing*.96;}
       weapon.rotation.x-=wind*(twoHanded?.44:.30);weapon.rotation.z-=wind*(twoHanded?.72:.55)-swing*(twoHanded?1.52:1.36);
       if(parts.body){parts.body.rotation.y-=wind*(twoHanded?.30:.22)-swing*(twoHanded?.55:.42);parts.body.rotation.z-=swing*(twoHanded?.08:0);}
+      if(parts.leftLeg)parts.leftLeg.rotation.x+=wind*(twoHanded?.20:.08)-swing*(twoHanded?.26:.12);
+      if(parts.rightLeg)parts.rightLeg.rotation.x-=wind*(twoHanded?.26:.10)-swing*(twoHanded?.18:.08);
+      if(twoHanded)entry.root.position.y-=wind*.055+swing*.025;
       if(parts.cape)parts.cape.rotation.z+=swing*(twoHanded?.22:.16);
       if(parts.hairBack)parts.hairBack.rotation.z+=swing*(twoHanded?.12:.06);
       entry.root.position.x+=vector.x*swing*(twoHanded?.34:.26);entry.root.position.z+=vector.z*swing*(twoHanded?.34:.26);
@@ -3441,10 +3512,19 @@ export class UnitRenderer{
     }
 
     const forcedKind=String(event?.kind||"").toUpperCase();
+    if(forcedKind==="FORCED_MOVE"||forcedKind==="FALL"||Number(b.z)<Number(a.z)&&Number(a.x)===Number(b.x)&&Number(a.y)===Number(b.y)){
+      const parts=entry.figureParts||{},p=Math.sin(Math.PI*clamp01(local));
+      entry.root.rotation.x+=p*.20;
+      if(parts.leftArm)parts.leftArm.rotation.z+=p*.25;
+      if(parts.rightArm)parts.rightArm.rotation.z-=p*.25;
+      if(parts.leftLeg)parts.leftLeg.rotation.x+=p*.24;
+      if(parts.rightLeg)parts.rightLeg.rotation.x-=p*.24;
+      return;
+    }
     if(forcedKind==="AIRBORNE_FORCE"){
-      const spinTurns=2.25,spin=progress*Math.PI*2*spinTurns;
-      entry.root.rotation.y+=spin;
-      entry.root.rotation.z=Math.sin(progress*Math.PI*3)*.26;
+      // The committed physical path owns displacement; not every victim
+      // should make several identical full revolutions in mid-air.
+      entry.root.rotation.z=Math.sin(progress*Math.PI)*.48;
       if(entry.plane)entry.plane.rotation.z=Math.sin(progress*Math.PI*4)*.16;
       if(entry.kind==="FIGURE"){
         const parts=entry.figureParts||{},flail=Math.sin(progress*Math.PI*6);
@@ -3609,7 +3689,35 @@ export class UnitRenderer{
       if(state==='DEATH'){entry.root.position.y-=progress*entry.height;entry.root.scaling.setAll(Math.max(.01,1-progress));}
       return;
     }
-    const aquaticPose=entry.kind==="FIGURE"?this.applyFigureAquaticPose(entry,unit,progress,{moving:false,now}):false;
+    if(["DODGE","PARRY","BLOCK"].includes(state)){
+      const t=clamp01(progress),p=Math.sin(Math.PI*t),parts=entry.figureParts||{};
+      if(state==="DODGE"){
+        // Visual stance only: the dodge does not claim an adjacent tile.
+        entry.root.position.x+=vector.z*p*.23;entry.root.position.z-=vector.x*p*.23;
+        entry.root.rotation.z+=p*.20;entry.root.position.y-=p*.065;
+        if(parts.leftLeg)parts.leftLeg.rotation.x+=p*.24;
+        if(parts.rightLeg)parts.rightLeg.rotation.x-=p*.31;
+        if(parts.body)parts.body.rotation.y-=p*.22;
+      }else if(state==="PARRY"){
+        const weapon=entry.definition?.figure?.sideSword?parts.sword:
+          entry.definition?.figure?.fieldSpear?parts.leftWeapon:parts.weapon;
+        const arm=entry.definition?.figure?.fieldSpear?parts.leftArm:parts.rightArm;
+        if(arm){arm.rotation.x-=p*.70;arm.rotation.z-=p*.66;}
+        if(weapon){weapon.rotation.x-=p*.46;weapon.rotation.z+=p*.85;}
+        if(entry.definition?.figure?.twoHanded&&parts.leftArm){
+          parts.leftArm.rotation.x-=p*.55;parts.leftArm.rotation.z+=p*.44;
+        }
+        if(parts.body)parts.body.rotation.y+=p*.16;
+        entry.root.position.x-=vector.x*p*.09;entry.root.position.z-=vector.z*p*.09;
+      }else{
+        if(parts.shield&&parts.leftArm){parts.leftArm.rotation.x-=p*.65;parts.shield.rotation.x-=p*.30;}
+        else if(parts.rightArm){parts.rightArm.rotation.x-=p*.50;if(parts.weapon)parts.weapon.rotation.x-=p*.24;}
+        if(parts.body)parts.body.rotation.x+=p*.11;
+        entry.root.position.x-=vector.x*p*.12;entry.root.position.z-=vector.z*p*.12;
+      }
+      return;
+    }
+    const aquaticPose=entry.kind==="FIGURE"&&state!=="DEATH"?this.applyFigureAquaticPose(entry,unit,progress,{moving:false,now}):false;
     if(entry.kind==="FIGURE")this.applyFigureWingPose(entry,unit,progress,{now});
     if(state==="ATTACK"&&event?.backstepLanding){
       const landing=event.backstepLanding;
@@ -3676,7 +3784,9 @@ export class UnitRenderer{
       }
     }
     const weaponAction=this.figureAttackType(entry,event);
-    if(entry.kind==="FIGURE"&&event?.skillId&&["SHOT","PIERCE","SLASH","STRIKE","VERDICT_SLASH"].includes(weaponAction)&&this.applyFigureAttack(entry,unit,event,progress))return;
+    // A HURT receipt can carry the incoming skillId; it is not an attack
+    // by the victim. Only actual attack/cast actions can swing a weapon.
+    if(entry.kind==="FIGURE"&&(state==="ATTACK"||state==="CAST")&&event?.skillId&&["SHOT","PIERCE","SLASH","STRIKE","VERDICT_SLASH"].includes(weaponAction)&&this.applyFigureAttack(entry,unit,event,progress))return;
 
     if(entry.kind==="BIRD"&&(state==="IDLE"||procedural==="FLAP")){
       this.applyBirdPose(entry,state,progress,now);return;
@@ -3684,6 +3794,26 @@ export class UnitRenderer{
 
     if(procedural==="BREATHE"||state==="IDLE"){
       if(aquaticPose)return;
+      if(entry.kind==="FIGURE"){
+        const p=entry.figureParts||{},status=new Set((unit?.effects||[]).flatMap(e=>[e.id,e.type].filter(Boolean).map(v=>String(v).toUpperCase())));
+        const wave=Math.sin(now/170);
+        if(status.has("STUN")||status.has("STUNNED")){
+          if(p.head){p.head.rotation.x+=.22;p.head.rotation.z+=wave*.14;}
+          if(p.body)p.body.rotation.z+=wave*.085;
+          return;
+        }
+        if(status.has("FEAR")){
+          if(p.body)p.body.rotation.x+=.15;
+          if(p.leftArm)p.leftArm.rotation.x-=.35+wave*.035;
+          if(p.rightArm)p.rightArm.rotation.x-=.32-wave*.035;
+          return;
+        }
+        if(status.has("SILENCE")){
+          if(p.head)p.head.rotation.x+=.15;
+          if(p.leftArm)p.leftArm.rotation.x-=.28;
+          return;
+        }
+      }
       const breathe=Math.sin(now/300);
       entry.root.position.y+=breathe*.055;
       entry.root.scaling.y=entry.baseScale*(1+breathe*.035);
@@ -3791,6 +3921,14 @@ export class UnitRenderer{
         entry.root.scaling.setAll(entry.baseScale*(1+pulse*.06));
         return;
       }
+      if(entry.kind==="FIGURE"){
+        const parts=entry.figureParts||{};
+        if(parts.rightArm){parts.rightArm.rotation.x-=pulse*.92;parts.rightArm.rotation.z-=pulse*.22;}
+        if(parts.leftArm){parts.leftArm.rotation.x-=pulse*.54;parts.leftArm.rotation.z+=pulse*.36;}
+        if(parts.body)parts.body.rotation.x+=pulse*.06;
+        if(parts.head)parts.head.rotation.x-=pulse*.08;
+        return;
+      }
       entry.root.position.y+=pulse*.30;
       entry.root.rotation.y+=progress*Math.PI*2;
       entry.root.scaling.setAll(entry.baseScale*(1+pulse*.18));
@@ -3808,6 +3946,17 @@ export class UnitRenderer{
         entry.root.position.z-=vector.z*recoil*.15;
         return;
       }
+      if(entry.kind==="FIGURE"){
+        const parts=entry.figureParts||{};
+        if(parts.body)parts.body.rotation.x-=recoil*.25;
+        if(parts.head)parts.head.rotation.x+=recoil*.16;
+        if(parts.rightArm)parts.rightArm.rotation.x+=recoil*.20;
+        if(parts.leftArm)parts.leftArm.rotation.z+=recoil*.18;
+        if(parts.leftLeg)parts.leftLeg.rotation.x+=recoil*.15;
+        entry.root.position.x-=vector.x*recoil*.15;
+        entry.root.position.z-=vector.z*recoil*.15;
+        return;
+      }
       entry.root.position.x-=vector.x*recoil*.48;
       entry.root.position.z-=vector.z*recoil*.48;
       entry.root.rotation.z=recoil*.38;
@@ -3821,6 +3970,17 @@ export class UnitRenderer{
 
     if(procedural==="FALL"||state==="DEATH"){
       const p=clamp01(progress),side=facing==="W"||facing==="N"?-1:1;
+      if(entry.kind==="FIGURE"){
+        const parts=entry.figureParts||{},fall=p*p*(3-2*p),kneel=Math.sin(Math.PI*p);
+        if(parts.leftLeg)parts.leftLeg.rotation.x+=kneel*.42;
+        if(parts.rightLeg)parts.rightLeg.rotation.x-=kneel*.28;
+        if(parts.leftArm)parts.leftArm.rotation.z+=fall*.32;
+        if(parts.rightArm)parts.rightArm.rotation.z-=fall*.32;
+        if(parts.head)parts.head.rotation.x+=fall*.20;
+        entry.root.rotation.z=side*fall*Math.PI*.5;
+        entry.root.position.y-=fall*.32;
+        return;
+      }
       entry.root.rotation.z=side*p*Math.PI*.5;
       entry.root.position.y-=p*.34;
       entry.root.scaling.set(entry.baseScale,entry.baseScale*(1-p*.30),entry.baseScale);
@@ -3971,6 +4131,7 @@ export class UnitRenderer{
       const facing=event.facing??unit.facing;
       this.applyFacing(entry,unit,entry.definition,facing,state,definition);
       this.setBillboardAsset(entry,unit,state,facing,progress,definition);
+      this.applyDrawnSword(entry,state,event);
       this.applyProcedural(entry,unit,state,progress,now,event,definition);
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.pose(entry,now,state,progress);
       // Authoritative resource snapshot drives the catkin pose in all modes.

@@ -93,15 +93,15 @@ export class PvpLobbyController {
       // reason instead of mislabeling every gameplay validation as a disconnect.
       if(display)display.textContent=message;}
   }
-  async api(path,{name,token,cards,inventory}={}){
+  async api(path,{name,token,cards,inventory,scenario}={}){
     const origin=apiOrigin();if(!origin)throw Error('PVP_SERVER_NOT_CONFIGURED');
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
     try {
       const response=await fetch(`${origin}${path}`,{
-        method:'POST',headers:{'Content-Type':'application/json',
+        ...(path==='/health'?{method:'GET',cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json',
           ...(token?{'Authorization':`Bearer ${token}`}:{})},
-        body:JSON.stringify(cards?{cards,cardCatalogVersion:CardDatabase.catalogVersion(),...(inventory?{inventory}:{})}:name?{name}:{}),signal:controller.signal
+        body:JSON.stringify(cards?{cards,cardCatalogVersion:CardDatabase.catalogVersion(),...(inventory?{inventory}:{})}:name?{name,...(scenario?{scenario}:{})}:{} )}),signal:controller.signal
       });
       const body=await response.json();
       if(!response.ok){
@@ -299,8 +299,11 @@ export class PvpLobbyController {
     if(new URL(location.href).searchParams.get('mode')==='pvp')this.openLobby();
     this.refreshRoom();
   }
-  openLobby(){
-    if($("versusMode"))$("versusMode").value="PVP";
+  openLobby(requestedScenario=undefined){
+    if(requestedScenario!==undefined)this.requestedScenario=requestedScenario;
+    const scenario=this.session?this.room?.scenario:this.requestedScenario;
+    if($("versusMode"))$("versusMode").value=scenario?.mode||"PVP";
+    if(scenario&&$("versusMapSize"))$("versusMapSize").value=scenario.mapSize;
     if($("versusPartner"))$("versusPartner").value="PLAYER";
     this.shell.updateVersusMeta?.();
     this.cardUI.clearRemoteCards();
@@ -408,7 +411,14 @@ export class PvpLobbyController {
     $('createRoom').disabled=true;
     try{
       this.status('建立房間中…');
-      const response=await this.api('/v1/rooms',{name});
+      const scenario=this.requestedScenario;
+      if(scenario){
+        const health=await this.api('/health');
+        if(health.volcanoMatch!==true)throw Error('伺服器尚未開放火山屠龍戰，未建立房間。');
+      }
+      const response=await this.api('/v1/rooms',{name,scenario});
+      if(scenario&&(response.scenario?.mode!==scenario.mode||response.scenario?.mapSize!==scenario.mapSize))
+        throw Error('伺服器未接受指定的屠龍地圖，未加入該房。');
       this.setSession({code:response.code,token:response.token,seat:response.seat});
       await this.connect();
     }catch(error){this.status(`建立房間失敗：${error.message}`,true);}
@@ -432,6 +442,14 @@ export class PvpLobbyController {
     $('roomView').hidden=!this.session;
     if(!this.session)return;
     $('roomCode').textContent=this.session.code;
+    const scenario=this.room?.scenario,region=$('pvpRoomScenario');
+    if(region){
+      region.hidden=!scenario;
+      if(scenario){
+        const map=globalThis.MapGenerator.preset(scenario.mapSize);
+        region.textContent=`火山屠龍戰｜${map.label} ${map.width} × ${map.height}｜拆 Core 或先擊殺遠古紅龍`;
+      }
+    }
     for(let i=0;i<2;i++){
       const source=this.room?.seats?.[i]||null,root=$(i===0?'seatA':'seatB');
       root.querySelector('[data-name]').textContent=source?.name||'等待玩家加入';
@@ -609,6 +627,7 @@ export class PvpLobbyController {
     if(!outcome)return null;
     const title={VICTORY:'勝利',DEFEAT:'戰敗',DRAW:'平手'}[outcome.result];
     const reason=outcome.reason==='SURRENDER'?'投降':
+      outcome.reason==='BOSS_DEFEATED'?'遠古紅龍已被擊殺':
       outcome.reason==='BATTLE_EXHAUSTED'?'戰力與手牌、牌庫耗盡':'核心被摧毀';
     return title?`戰鬥結束｜${title}（${reason}）`:null;
   }

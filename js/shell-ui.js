@@ -25,7 +25,7 @@ export class ShellUI{
     const geminiButton=document.createElement("button");geminiButton.id="versusGemini";geminiButton.type="button";geminiButton.className="primary-button";
     geminiButton.textContent="VS Gemini｜AI 指揮官";geminiButton.onclick=()=>{this.geminiWanted=true;this.openDeck({from:"versusScreen",deploy:true})};
     $("versusAi").insertAdjacentElement("afterend",geminiButton);
-    $("versusPvp").onclick=()=>this.pvp?.openLobby();
+    $("versusPvp").onclick=()=>this.pvp?.openLobby(this.versusScenario());
     for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize"]){
       if($(id))$(id).onchange=()=>this.updateVersusMeta();
     }
@@ -188,7 +188,7 @@ export class ShellUI{
     this.pvp?.suspendForLocalBattle();
     document.body.dataset.battleMode='LOCAL';
     const versus=this.deckReturn==="versusScreen",itemLoadouts=ItemInventoryEngine.loadoutsForDeck(this.deck);
-    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:this.versusMapPreset().id,mapTheme:$("versusMapTheme")?.value||null,...($("versusMapTheme")?.value===VOLCANO.id&&$("bossTrial")?.value?
+    globalThis.CardTacticsBattleSetup={stageId:versus?"versus_core_battle":"prototype_battle",deck:[...this.deck],itemLoadouts,...(versus?{mapSize:this.versusMapPreset().id,scenario:this.versusScenario(),mapTheme:$("versusMapTheme")?.value||null,...($("versusMapTheme")?.value===VOLCANO.id&&$("bossTrial")?.value?
       {bossTrial:$("bossTrial").value==="TREANT"?true:$("bossTrial").value}:{}),seed:globalThis.MapGenerator.randomSeed()}: {})};
     try{
       if(this.geminiWanted&&versus){
@@ -205,25 +205,36 @@ export class ShellUI{
       alert(`無法開始對戰：${String(error?.message||error).slice(0,180)}`);
     }finally{this.startingBattle=false;}
   }
-  versusMapPreset(){return globalThis.MapGenerator.preset($("versusMapTheme")?.value===VOLCANO.id?VOLCANO.size:$("versusMapSize").value);}
+  versusScenario(){
+    if($("versusMode")?.value!=="PVPVE")return null;
+    return globalThis.MapGenerator.normalizeVolcanoMatch({mode:"PVPVE",mapSize:$("versusMapSize").value});
+  }
+  versusMapPreset(){
+    const size=this.versusScenario()?.mapSize||($("versusMapTheme")?.value===VOLCANO.id?VOLCANO.size:$("versusMapSize").value);
+    return globalThis.MapGenerator.preset(size);
+  }
   updateVersusMeta(){
-    const pve=$("versusMode")?.value==="PVE",player=$("versusPartner")?.value==="PLAYER";
-    const local=!pve&&!player,volcano=$("versusMapTheme")?.value===VOLCANO.id;
+    const mode=$("versusMode")?.value,pve=mode==="PVE",dragon=mode==="PVPVE",player=$("versusPartner")?.value==="PLAYER";
+    const local=!pve&&!player,localClassic=local&&!dragon,volcano=$("versusMapTheme")?.value===VOLCANO.id;
+    const generator=globalThis.MapGenerator, size=$("versusMapSize");
+    for(const option of size.options)option.disabled=dragon&&!generator.supportsLargeScenario(generator.SIZE_PRESETS[option.value]);
+    if(dragon&&size.selectedOptions?.[0]?.disabled)size.value=VOLCANO.size;
     const p=this.versusMapPreset();
-    const online=globalThis.MapGenerator.preset(globalThis.StageDatabase.get("versus_core_battle").battlefield.defaultSize);
+    const online=generator.preset(globalThis.StageDatabase.get("versus_core_battle").battlefield.defaultSize);
     if($("versusMapThemeRow")){
-      $("versusMapThemeRow").style.display=local?"":"none";
-      $("versusMapSizeRow").style.display=local&&!volcano?"":"none";
-      $("versusFixedMapRow").style.display=local?"none":"";
-      $("versusFixedMap").options[0].textContent=pve?"火山副本（開發中）":`自然地形｜${online.label} ${online.width} × ${online.height}`;
+      $("versusMapThemeRow").style.display=localClassic?"":"none";
+      $("versusMapSizeRow").style.display=dragon||localClassic&&!volcano?"":"none";
+      $("versusFixedMapRow").style.display=localClassic?"none":"";
+      $("versusFixedMap").options[0].textContent=pve?"火山副本（開發中）":dragon?"火山熔岩｜遠古紅龍":`自然地形｜${online.label} ${online.width} × ${online.height}`;
       for(const id of ["versusAi","versusGemini","versusPvp"]){
         if($(id))$(id).style.display=(id==="versusPvp"?!pve&&player:local)?"":"none";
       }
       $("versusPvp").hidden=pve||!player;
     }
-    if($("bossTrialRow"))$("bossTrialRow").style.display=local&&volcano?"":"none";
-    $("versusMapSize").disabled=!local||volcano;
-    $("versusMapMeta").textContent=pve?"合作副本尚未開放。":player?"現行連線房間使用伺服器的標準戰場。":
+    if($("bossTrialRow"))$("bossTrialRow").style.display=localClassic&&volcano?"":"none";
+    size.disabled=!dragon&&(!local||volcano);
+    $("versusMapMeta").textContent=pve?"合作副本尚未開放。":dragon?
+      `${p.label}｜${p.width} × ${p.height}｜摧毀敵方 Core 或先擊殺遠古紅龍`:player?"現行連線房間使用伺服器的標準戰場。":
       `${p.label}｜${p.width} × ${p.height}｜${volcano?"火山環境試玩，沿用 Core 勝負規則":"對戰專用程序生成地圖"}`;
   }
   renderShop(){document.querySelectorAll("[data-shop-mode]").forEach(b=>b.classList.toggle("active",b.dataset.shopMode===this.shopMode));if(this.shopMode==="ITEM"){this.renderItemShop();return}this.renderPackShop();}

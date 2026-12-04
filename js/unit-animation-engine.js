@@ -8,6 +8,7 @@ export const UnitAnimationEngine=(()=>{
     ATTACK:"ATTACK",
     CAST:"CAST",
     HURT:"HURT",
+    DODGE:"DODGE",PARRY:"PARRY",BLOCK:"BLOCK",
     DEATH:"DEATH"
   });
 
@@ -17,6 +18,9 @@ export const UnitAnimationEngine=(()=>{
     ATTACK:Object.freeze({duration:320,loop:false,procedural:"LUNGE"}),
     CAST:Object.freeze({duration:480,loop:false,procedural:"CAST"}),
     HURT:Object.freeze({duration:240,loop:false,procedural:"RECOIL"}),
+    DODGE:Object.freeze({duration:320,loop:false,procedural:"DODGE"}),
+    PARRY:Object.freeze({duration:300,loop:false,procedural:"PARRY"}),
+    BLOCK:Object.freeze({duration:300,loop:false,procedural:"BLOCK"}),
     DEATH:Object.freeze({duration:700,loop:false,procedural:"FALL"})
   });
 
@@ -190,10 +194,31 @@ export const UnitAnimationEngine=(()=>{
 
   // Combat outcomes are reported by BattleResolution, never guessed from HP.
   // Only visible, previously-published units can receive a floating result.
-  function emitOutcome(unit,kind){
+  // Presentation links use receipt sequences, not inferred combat outcomes.
+  // A hidden or expired dependency must never prevent visible playback.
+  function contactLink(action,index=0,count=1){
+    if(!Number.isSafeInteger(action?.sequence))return {};
+    const n=Math.max(1,Number(count)||1),i=Math.max(0,Math.min(n-1,Number(index)||0));
+    return {afterSequence:action.sequence,afterProgress:(i+.5)/n};
+  }
+  function markDeathContact(unit,action,index=0,count=1){
+    const link=contactLink(action,index,count);
+    if(!unit?.id||!Number.isSafeInteger(link.afterSequence))return;
+    for(let i=queue.length-1;i>=0;i--){
+      const event=queue[i];
+      if(event.state===STATE.DEATH&&String(event.unitId)===String(unit.id)&&event.sequence>link.afterSequence){
+        Object.assign(event,link);return event;
+      }
+    }
+  }
+  function emitOutcome(unit,kind,{action=null,index=0,count=1,defenseMethod=null,skillId=null}={}){
     const previous=previousUnits.get(String(unit?.id||""))||unit;
     if(!previous||!["MISS","DODGE","BLOCK","PARRY","GRAZE"].includes(kind))return null;
-    return emitPresentation("UNIT_FLOAT_TEXT",{...floatPosition(previous),kind,value:kind});
+    const reaction=defenseMethod==="PARRY"?"PARRY":kind;
+    if(["DODGE","PARRY","BLOCK"].includes(reaction)&&unit?.alive!==false)
+      emit(unit,STATE[reaction],{...contactLink(action,index,count),defenseMethod,skillId});
+    return emitPresentation("UNIT_FLOAT_TEXT",{...floatPosition(previous),kind,value:kind,
+      ...(Number.isSafeInteger(action?.sequence)?{actionSequence:action.sequence,contactIndex:index,contactCount:count}:{})});
   }
   // EffectEngine is authoritative for individual DOT ticks. Claim the actual
   // HP loss here so the generic snapshot observer cannot duplicate its number.
@@ -281,7 +306,9 @@ export const UnitAnimationEngine=(()=>{
       const previous=previousUnits.get(String(unit.id));
       if(previous){
         const moved=Number(previous.x)!==Number(unit.x)||Number(previous.y)!==Number(unit.y)||Number(previous.z)!==Number(unit.z);
-        if(moved&&!unit.shieldRidingOn&&!queued(unit.id,STATE.WALK)){
+        const committedTransit=queue.some(e=>String(e.unitId)===String(unit.id)&&e.transitCommitted===true&&
+          Number(e.path?.at(-1)?.x)===Number(unit.x)&&Number(e.path?.at(-1)?.y)===Number(unit.y)&&Number(e.path?.at(-1)?.z)===Number(unit.z));
+        if(moved&&!unit.shieldRidingOn&&!queued(unit.id,STATE.WALK)&&!committedTransit){
           const moveEvent=emitMove(unit,{from:previous,path:[unit],kind:"STATE_DELTA"});
           if(moveEvent){
             const tail=queue.pop(),before=queue.findIndex(event=>String(event.unitId)===String(unit.id)&&(event.state===STATE.ATTACK||event.state===STATE.CAST));
@@ -322,7 +349,7 @@ export const UnitAnimationEngine=(()=>{
 
   return Object.freeze({
     STATE,DEFAULTS,normalizeState,normalizeFacing,visualDefinition,skillState,
-    emit,emitPresentation,emitAction,emitHit,emitResolvedHit,emitOutcome,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,abnormalStatuses,statusIndicators,observe,drain,clear
+    emit,emitPresentation,emitAction,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,abnormalStatuses,statusIndicators,observe,drain,clear
   });
 })();
 

@@ -42,6 +42,12 @@ export const DeathLifecycleEngine=(()=>{
         causeName:cause?.name||null
       });
 
+      // Immutable, authoritative kill credit. Environmental or neutral
+      // deaths cannot award a team victory, even if it had highest threat.
+      if(unit.boss&&!Object.hasOwn(unit.boss,"defeatedBy"))
+        unit.boss.defeatedBy=!unit.hallucination&&!source?.hallucination&&source?.id&&
+          ["P","E"].includes(source.team)&&source.id!==unit.id?source.team:null;
+
       ctx.stageEvent({type:"UNIT_DEFEATED",unitId:unit.id,characterId:unit.character.id,team:unit.team});
 
       const cards=ctx.cardStateFor(unit);

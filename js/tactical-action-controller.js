@@ -1591,7 +1591,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const fanAffected=skill.fanShot?TacticalEngine.fanTiles(map,attacker,center,skill.fanShot):null;
       // Present the validated landing without changing the authored hit center.
       // Browser and headless PVP use the SAME canonical LINE transit plan.
-      globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,skill,{targetKind:"MAP",
+      const mapActionVisual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,skill,{targetKind:"MAP",
         projectileKind:attackWeaponFor(attacker,skill)?.weaponKind||null,
         landingX:transit?.landing?.x??null,landingY:transit?.landing?.y??null,
         fanTargetCells:fanAffected?.map(t=>({x:t.x,y:t.y}))||null,
@@ -1918,10 +1918,17 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         // Only the destination triggers an ENTER_TILE interaction.
         const landing=transit.landing;
         if(!ctx.unitAt(landing.x,landing.y)){
+          const origin={x:attacker.x,y:attacker.y,z:Number(attacker.z||0)};
+          const crossed=ctx.lineTiles(attacker,landing).map(tile=>({x:tile.x,y:tile.y,z:Number(TacticalEngine.elevation(tile)||0)}));
           TacticalEngine.faceToward(attacker,landing);
           attacker.x=landing.x;attacker.y=landing.y;
           if(globalThis.VerticalMobilityEngine?.syncUnit)VerticalMobilityEngine.syncUnit(attacker,landing);
           else attacker.z=Number(TacticalEngine.elevation(landing)||0);
+          if(mapActionVisual&&skill.id==="lion_flash"){
+            const end={x:attacker.x,y:attacker.y,z:Number(attacker.z||0)};
+            mapActionVisual.path=[origin,...crossed.filter(p=>!(p.x===origin.x&&p.y===origin.y)&&!(p.x===end.x&&p.y===end.y)),end];
+            mapActionVisual.transitCommitted=true;
+          }
           ctx.enterTile(attacker);
           ctx.pushLog(`${attacker.character.name} 隨 ${skill.name} 穿越敵陣，瞬閃至 (${attacker.x},${attacker.y})。`,"BATTLE",{units:[attacker]});
         }

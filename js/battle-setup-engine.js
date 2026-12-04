@@ -110,13 +110,15 @@ export const BattleSetupEngine=(()=>{
     const stage=StageDatabase.get(stageId);
     if(!stage)throw new Error(`Unknown stage: ${stageId}`);
 
+    const scenario=globalThis.MapGenerator?.normalizeVolcanoMatch(battleSetup?.scenario);
+    if(scenario&&stage.mode!=="VERSUS")throw new Error("INVALID_VOLCANO_MATCH");
     let map;
     if(stage.mode==="VERSUS"&&stage.battlefield?.type==="PROCEDURAL"){
       if(!globalThis.MapGenerator?.generateVersus)throw new Error("MapGenerator.generateVersus is not loaded.");
 
       const generated=MapGenerator.generateVersus({
         size:battleSetup?.mapSize||stage.battlefield.defaultSize||"MEDIUM",
-        seed:battleSetup?.seed,
+        seed:battleSetup?.seed,scenario,
         theme:battleSetup?.mapTheme??stage.battlefield.theme??null,
         coreRules:stage.coreRules||{},
         // Explicit test-only constraint; normal battles retain natural chance.
@@ -138,12 +140,13 @@ export const BattleSetupEngine=(()=>{
       map=MapDatabase.createMap(stage.mapId);
     }
 
-    if(battleSetup?.bossTrial===true||battleSetup?.bossTrial==="ancient_red_dragon"){
-      const monsterId=battleSetup.bossTrial===true?"boss_trial_treant":battleSetup.bossTrial;
+    const dragonGoal=scenario?"volcano_dragon":null;
+    if(dragonGoal||battleSetup?.bossTrial===true||battleSetup?.bossTrial==="ancient_red_dragon"){
+      const monsterId=dragonGoal?"ancient_red_dragon":battleSetup.bossTrial===true?"boss_trial_treant":battleSetup.bossTrial;
       if(!MapGenerator.supportsLargeScenario(map)||!map.volcano?.summit)
         throw new Error("Boss 測試須使用大型火山地圖");
       const {x,y}=map.volcano.summit;
-      stage.encounters=[...(stage.encounters||[]),{id:"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}]}}];
+      stage.encounters=[...(stage.encounters||[]),{id:dragonGoal||"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}]}}];
     }
 
     if(globalThis.EnvironmentObjectEngine){
@@ -155,6 +158,8 @@ export const BattleSetupEngine=(()=>{
       victory:stage.victory,
       defeat:stage.defeat
     });
+
+    if(dragonGoal)stageState.bossVictoryEncounter=dragonGoal;
 
     const cores=(stage.cores||[]).map(core=>({
       ...core,
