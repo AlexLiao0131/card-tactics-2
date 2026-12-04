@@ -129,7 +129,10 @@
   <dialog id="pvpRoomChat" class="pvp-room-chat" aria-labelledby="pvpRoomChatTitle">
     <div class="pvp-chat-inner">
       <header><h2 id="pvpRoomChatTitle">房間聊天</h2><button id="pvpChatClose" type="button" autofocus>關閉</button></header>
-      <p class="minor-info">同房兩人可見，不保存聊天紀錄。</p>
+      <div class="pvp-chat-info">
+        <p class="minor-info">對話不保存；操作錯誤預設只顯示給自己。</p>
+        <label id="pvpChatShareOptions" class="minor-info" hidden><input id="pvpChatShareErrors" type="checkbox"> 自動分享錯誤碼與回合給同房對手</label>
+      </div>
       <div id="pvpChatLog" class="pvp-chat-log" role="log" aria-label="房間訊息" tabindex="0"></div>
       <p id="pvpChatStatus" class="minor-info" role="status"></p>
       <div id="pvpChatQuick" class="pvp-chat-quick" aria-label="快速訊息">
