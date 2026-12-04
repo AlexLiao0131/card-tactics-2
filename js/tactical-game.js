@@ -7,7 +7,7 @@ import {beginPlayerRoundSequence,tickRoundStatusEffects} from './battle-round-se
 import {createBattleEngagementPlayback} from './battle-engagement-playback.js';
 import {AngelWingBarrierEngine} from './angel-wing-barrier-engine.js';
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import { BattleCommandMenuUI, battleCommandEntries, battleSkillsForMenu, battleSkillButtonLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from "./battle-command-menu-ui.js";
+import { BattleCommandMenuUI, battleCommandEntries, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from "./battle-command-menu-ui.js";
 import { createBattleAreaFieldEngine,createBattleAreaFieldState } from "./battle-area-field-engine.js";
 import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle-perception-engine.js";
 (()=>{
@@ -765,7 +765,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(!cells.length)return false;
     if(pendingAreaAim!==tile){
       pendingAreaAim=tile;
-      if(areaAimConfirmButton)areaAimConfirmButton.textContent=`確認${selectedSkill.name}｜影響 ${cells.length} 格`;
+      if(areaAimConfirmButton)areaAimConfirmButton.textContent=battleAreaAimLabel(selectedSkill,cells.length);
       // The pending full publication, if any, already reads the latest aim.
       // Otherwise only the orange overlay is queued on the Babylon frame clock.
       globalThis.CardTacticsRenderer?.queueAreaAim?.({mapId:map.id,revision:renderRevision,center:tile,cells});
@@ -1299,19 +1299,32 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     const allSkills=SkillDatabase.list(window.EffectEngine?EffectEngine.skillIds(selected):selected.character.skills).map(s=>UnitRuntimeEngine.skillForUnit(selected,s));
     // The current form is the authoritative SkillDatabase roster; form changes
     // live in a nested Magic > 變身 menu, never in a second custom battle UI.
-    const shownSkills=battleSkillsForMenu(allSkills,{mode,memoryIds})
-      .filter(skill=>!skill.formChangeMenu);
+    const flowAdd=(label,choose,{disabled=false,skill=null}={})=>addActionButton(label,choose,disabled,skill);
     if(mode==="form-menu"){
       if(commandPanelCollapsed){renderCollapsedCommandButton();return;}
       addCommandPanelClose();
-      for(const skill of allSkills.filter(skill=>skill.formChangeMenu)){
-        const usable=canUseSkill(selected,skill);
-        addActionButton(`${skill.name}${skill.utilityAction?.form===UnitRuntimeEngine.currentForm(selected)?"（目前形態）":""}`,
-          ()=>{selectedSkill=skill;selectedSkillVariant=null;prepareAttack(selected,selected,skill);},!usable,skill);
-      }
-      addActionButton("返回魔法",()=>{selectedSkill=null;mode="special-menu";render();});return;
+      renderBattleSkillVariants({add:flowAdd,backLabel:"返回魔法",variants:allSkills.filter(skill=>skill.formChangeMenu).map(skill=>({
+        id:skill.id,skill,name:`${skill.name}${skill.utilityAction?.form===UnitRuntimeEngine.currentForm(selected)?"（目前形態）":""}`,
+        disabled:!canUseSkill(selected,skill),choose:()=>{selectedSkill=skill;selectedSkillVariant=null;prepareAttack(selected,selected,skill);}
+      })),onBack:()=>{selectedSkill=null;mode="special-menu";render();}});return;
     }
-    if(mode==="variant-menu"&&selectedSkill){if(commandPanelCollapsed){renderCollapsedCommandButton();return;}addCommandPanelClose();skillVariants(selectedSkill).forEach(variant=>{addActionButton(variant.name||variant.id,()=>{const parent=selectedSkill;if(executeSelfUtilityVariant(selected,parent,variant))return;selectedSkillVariant=variant;pendingAreaAim=null;selectedSkill=attackWithEnchantmentTargets(selected,resolvedSkill(parent,variant));if(selectedSkill?.utilityAction?.type==="ENCHANT_WEAPON"){actionController.beginEnchantment(selected,selectedSkill);return;}mode=TacticalEngine.isFixedAreaSkill(selectedSkill)?"self-area-confirm":targetType(selectedSkill)==="SINGLE"?"attack":"map-target";render();},false,resolvedSkill(selectedSkill,variant));});addActionButton("返回",()=>{const special=selectedSkill?.category!=="ATTACK";selectedSkill=null;selectedSkillVariant=null;mode=special?"special-menu":"attack-menu";render();});return;}
+    if(mode==="variant-menu"&&selectedSkill){
+      if(commandPanelCollapsed){renderCollapsedCommandButton();return;}
+      addCommandPanelClose();
+      const parent=selectedSkill;
+      renderBattleSkillVariants({add:flowAdd,variants:skillVariants(parent).map(variant=>({
+        id:variant.id,name:variant.name,skill:resolvedSkill(parent,variant),choose:()=>{
+          if(executeSelfUtilityVariant(selected,parent,variant))return;
+          selectedSkillVariant=variant;pendingAreaAim=null;
+          selectedSkill=attackWithEnchantmentTargets(selected,resolvedSkill(parent,variant));
+          const step=battleSkillStep({fixedArea:TacticalEngine.isFixedAreaSkill(selectedSkill),
+            enchantment:selectedSkill?.utilityAction?.type==="ENCHANT_WEAPON",tile:targetType(selectedSkill)!=="SINGLE"});
+          if(step==="enchantment"){actionController.beginEnchantment(selected,selectedSkill);return;}
+          mode=step==="fixed-area"?"self-area-confirm":step==="tile"?"map-target":"attack";render();
+        }
+      })),onBack:()=>{selectedSkill=null;selectedSkillVariant=null;mode=parent.category==="ATTACK"?"attack-menu":"special-menu";render();}});
+      return;
+    }
     if(mode==="copy-skill-select"&&pendingCopySkill){
       pendingCopySkill.options.forEach(skill=>addActionButton(`${skill.name}｜血能 ${UnitRuntimeEngine.bloodMemoryCost(skill)}`,()=>{
         EffectEngine.rememberBloodSkill(pendingCopySkill.attacker,skill.id,pendingCopySkill.target);
@@ -1320,20 +1333,31 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       },false,skill));
       addActionButton("略過本次血液記憶",()=>{const actor=pendingCopySkill.attacker;pendingCopySkill=null;finishActiveSkill(actor);});return;
     }
-    if(mode==="attack-menu"||mode==="special-menu"||mode==="blood-memory-menu"){if(commandPanelCollapsed){renderCollapsedCommandButton();return;}addCommandPanelClose();if(mode==="special-menu"&&selected._bloodAwakened&&EffectEngine.bloodMemorySkills(selected).length)
-      addActionButton(`血液記憶（${EffectEngine.bloodMemorySkills(selected).length}）`,()=>{mode="blood-memory-menu";render();});
-    if(mode==="special-menu"&&UnitRuntimeEngine.currentForm(selected)){
-      addActionButton("變身",()=>{mode="form-menu";render();});
-    }
-    shownSkills.forEach(skill=>{const range=TacticalEngine.range(skill),usable=canUseSkill(selected,skill);addActionButton(battleSkillButtonLabel(skill,range,resourceLabel(selected,skill)),()=>{selectedSkill=attackWithEnchantmentTargets(selected,skill);selectedSkillVariant=null;pendingAreaAim=null;if(!skillVariants(skill).length&&TacticalEngine.isFixedAreaSkill(selectedSkill)){mode="self-area-confirm";render();return;}if(!skillVariants(skill).length&&skill.target==="SELF"&&targetType(skill)==="SINGLE"){prepareAttack(selected,selected,skill);return;}if(skill.utilityAction?.type==="ENCHANT_WEAPON"&&!skillVariants(skill).length){actionController.beginEnchantment(selected,skill);return;}mode=skillVariants(skill).length?"variant-menu":(targetType(skill)==="SINGLE"?"attack":"map-target");render();},!usable,skill);});addActionButton("返回",()=>{selectedSkill=null;mode=mode==="blood-memory-menu"?"special-menu":"command";render();});return;}
+    if(mode==="attack-menu"||mode==="special-menu"||mode==="blood-memory-menu"){
+      if(commandPanelCollapsed){renderCollapsedCommandButton();return;}
+      addCommandPanelClose();
+      for(const folder of battleSkillFolders({mode,memoryCount:selected._bloodAwakened?memoryIds.size:0,
+        hasForms:!!UnitRuntimeEngine.currentForm(selected)}))
+        addActionButton(folder.label,()=>{mode=folder.id==="forms"?"form-menu":"blood-memory-menu";render();});
+    renderBattleSkillFlow({skills:allSkills.filter(skill=>!skill.formChangeMenu),mode,memoryIds,add:flowAdd,
+      optionFor:skill=>({range:TacticalEngine.range(skill),resourceLabel:resourceLabel(selected,skill),
+        disabled:!canUseSkill(selected,skill),choose:()=>{
+          selectedSkill=attackWithEnchantmentTargets(selected,skill);selectedSkillVariant=null;pendingAreaAim=null;
+          const step=battleSkillStep({variants:skillVariants(skill).length>0,
+            fixedArea:TacticalEngine.isFixedAreaSkill(selectedSkill),self:skill.target==="SELF"&&targetType(skill)==="SINGLE",
+            enchantment:skill.utilityAction?.type==="ENCHANT_WEAPON",tile:targetType(skill)!=="SINGLE"});
+          if(step==="self"){prepareAttack(selected,selected,skill);return;}
+          if(step==="enchantment"){actionController.beginEnchantment(selected,skill);return;}
+          mode=step==="variants"?"variant-menu":step==="fixed-area"?"self-area-confirm":step==="tile"?"map-target":"attack";render();
+        }}),onBack:()=>{selectedSkill=null;mode=mode==="blood-memory-menu"?"special-menu":"command";render();}});
+    return;}
     if(mode==="self-area-confirm"&&selectedSkill){
       const actor=selected,skill=selectedSkill,cells=actionController.previewSkillArea(actor,skill)?.tiles||[];
-      addActionButton(`確認${skill.name}｜影響 ${cells.length} 格`,()=>{
+      renderBattleSkillAim({skill,count:cells.length,area:true,add:flowAdd,cancel:backFromTargeting,confirm:canUseSkill(actor,skill)?()=>{
         if(mode!=="self-area-confirm"||selected!==actor||selectedSkill!==skill||actor.acted||actor.waited||!canUseSkill(actor,skill))return;
         // Leave the read-only mode before invoking the official self action.
         mode="attack";prepareAttack(actor,actor,skill);
-      },!cells.length||!canUseSkill(actor,skill));
-      addActionButton("取消施放",backFromTargeting);return;
+      }:null});return;
     }
     if((mode==="map-target"||mode==="attack")&&selectedSkill){
       if(mode==="map-target"&&TacticalEngine.isAreaAimSkill(selectedSkill)){
@@ -1341,23 +1365,20 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         if(!pendingAreaAim||!legalTiles.some(t=>t.x===pendingAreaAim.x&&t.y===pendingAreaAim.y)||!footprint(pendingAreaAim).length)
           pendingAreaAim=TacticalEngine.defaultAreaAim(actor,legalTiles,t=>footprint(t).length>0);
         const aim=pendingAreaAim;
-        if(aim){
-          const cells=footprint(aim);
-          areaAimConfirmButton=addActionButton(`確認${skill.name}｜影響 ${cells.length} 格`,()=>{
+        const cells=aim?footprint(aim):[];
+        areaAimConfirmButton=renderBattleSkillAim({skill,count:cells.length,area:true,drag:true,add:flowAdd,
+          heading:text=>commandMenuUI.heading(text),cancel:()=>{pendingAreaAim=null;backFromTargeting();},confirm:()=>{
             const center=pendingAreaAim;
             if(mode!=="map-target"||selected!==actor||selectedSkill!==skill||areaAimCache!==data||!center)return;
             const liveLegal=mapTargetTiles(actor,skill);
             if(actor.acted||actor.waited||!canUseSkill(actor,skill)||!liveLegal.some(t=>t.x===center.x&&t.y===center.y)||!actionController.aimedAreaTiles(actor,skill,center,{legalTiles:liveLegal}).length){pendingAreaAim=null;render();return;}
             pendingAreaAim=null;executeMapSkill(actor,center,skill);
-          });
-          commandMenuUI.heading("拖曳橘色範圍｜點藍格重新定位");
-        }else addActionButton("目前沒有合法瞄準地格",()=>{},true);
-        addActionButton("取消施放",()=>{pendingAreaAim=null;backFromTargeting();});return;
+        }});return;
       }
       if(actionController.enchantmentFollowup()?.unitId===selected.id){
         addActionButton("返回攻擊選擇",backFromTargeting);
         addActionButton("取消攻擊並待機（保留附魔）",()=>actionController.cancelEnchantmentFollowup());
-      }else addActionButton("取消施放",backFromTargeting);
+      }else renderBattleSkillAim({add:flowAdd,cancel:backFromTargeting});
       return;
     }
   }

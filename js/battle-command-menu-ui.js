@@ -72,6 +72,55 @@ export function battleSkillButtonLabel(skill,range=null,resourceLabel=null){
 }
 
 
+/** Shared skill flow. A host provides the official roster and actions it can
+ * actually take. A missing action stays visible but inert, never invented. */
+export function renderBattleSkillFlow({skills,mode,memoryIds,optionFor,add,onBack,extraRows=[]}){
+  const section=battleSkillsForMenu(skills,{mode,memoryIds});
+  for(const skill of section){
+    const option=optionFor(skill);
+    const label=option?.label||battleSkillButtonLabel(skill,option?.range??skill.range,
+      option?.resourceLabel??skill.resourceLabel);
+    add(label,option?.choose||(()=>{}),{skill,disabled:!option?.choose||option.disabled===true});
+  }
+  for(const row of extraRows)add(row.label,row.choose,{skill:row.skill,disabled:row.disabled});
+  add('返回',onBack);
+}
+
+export function battleSkillFolders({mode,memoryCount=0,hasForms=false}={}){
+  if(mode!=='special-menu')return [];
+  const folders=[];
+  if(memoryCount>0)folders.push({id:'memory',label:`血液記憶（${memoryCount}）`});
+  if(hasForms)folders.push({id:'forms',label:'變身'});
+  return folders;
+}
+
+export function renderBattleSkillVariants({variants,add,onBack,backLabel='返回'}){
+  for(const entry of variants)add(entry.name||entry.id,entry.choose||(()=>{}),
+    {skill:entry.skill,disabled:!entry.choose||entry.disabled===true});
+  add(backLabel,onBack);
+}
+
+export const battleAreaAimLabel=(skill,count)=>`確認${skill.name}｜影響 ${count} 格`;
+export function renderBattleSkillAim({skill,count=0,area=false,drag=false,unavailable,confirm,cancel,add,heading}){
+  let button=null;
+  if(area){
+    if(count||!drag)button=add(count||!unavailable?battleAreaAimLabel(skill,count):unavailable,confirm||(()=>{}),{disabled:!count||!confirm});
+    else add(unavailable||'目前沒有合法瞄準地格',()=>{},{disabled:true});
+    if(drag&&count)heading?.('拖曳橘色範圍｜點藍格重新定位');
+  }
+  if(cancel)add('取消施放',cancel);
+  return button;
+}
+
+/** UI steps only. Rule classification and legal inputs come from the host. */
+export function battleSkillStep({variants=false,fixedArea=false,self=false,enchantment=false,tile=false}={}){
+  if(variants)return 'variants';
+  if(fixedArea)return 'fixed-area';
+  if(self)return 'self';
+  if(enchantment)return 'enchantment';
+  return tile?'tile':'unit';
+}
+
 // One roster-order identity/recipient grouping model for local and PvP weapon enchanting.
 // Presentation only: the server or TacticalActionController certifies all choices.
 export const ENCHANT_RECIPIENT_DIGITS=Object.freeze(["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫","⑬","⑭","⑮","⑯","⑰","⑱","⑲","⑳"]);
