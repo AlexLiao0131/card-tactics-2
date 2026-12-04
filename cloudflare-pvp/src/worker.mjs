@@ -20,7 +20,7 @@ import { createAuthoritySession, commitAuthorityCommand, projectAuthoritySession
 import { BATTLE_STORAGE_KEY } from './battle-store.mjs';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
 
-import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat } from '../../shared/pvp-room-chat.mjs';
+import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, roomCommandErrorCode } from '../../shared/pvp-room-chat.mjs';
 
 // One short frame per seat per second; no background timers or database writes.
 const ROOM_CHAT_INTERVAL_MS = 1000;
@@ -166,6 +166,7 @@ export class PvpRoom extends DurableObject {
   // Ephemeral per-socket baselines: after DO hibernation/reconnect, send FULL again.
   renderBaselines=new WeakMap();
   lastChatBySeat=new Map();
+  lastSharedErrorBySeat=new Map();
   // One delivery boundary for every room socket. A broken connection must
   // never roll back an already-committed battle or prevent delivery to the
   // other authenticated seat. The closed seat can rejoin with a fresh ticket.
@@ -293,7 +294,7 @@ export class PvpRoom extends DurableObject {
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({seat, protocol:PROTOCOL, expiresAt:current.expiresAt});
       this.sendSocketFrame(server,{type:'WELCOME',seat,room:this.snapshot(current),
-        chatVersion:PVP_ROOM_CHAT_VERSION});
+        chatVersion:PVP_ROOM_CHAT_VERSION,roomErrorSharing:true});
       const opening=await this.ctx.storage.get(BATTLE_STORAGE_KEY);
       if (opening) this.sendMatchState(server,opening,seat,current.code);
       this.broadcast(current);
@@ -361,6 +362,20 @@ export class PvpRoom extends DurableObject {
     if (!this.sendSocketFrame(opponent,frame)) return reject('CHAT_PEER_OFFLINE');
     this.sendSocketFrame(ws,{...frame,id});
   }
+  shareRoomCommandError(ws, attachment, error, round) {
+    if (attachment?.shareCommandErrors!==true || !Number.isSafeInteger(round) || round<1) return;
+    const {seat,expiresAt}=attachment, now=Date.now();
+    if (!Number.isFinite(expiresAt)||expiresAt<=now||
+      now-(this.lastSharedErrorBySeat.get(seat)??-Infinity)<ROOM_CHAT_INTERVAL_MS) return;
+    const sockets=this.ctx.getWebSockets();
+    if (!sockets.includes(ws)) return;
+    const opponent=sockets.find(socket=>socket.readyState===WebSocket.OPEN&&
+      socket.deserializeAttachment()?.seat===1-seat);
+    if (!opponent) return;
+    // Strictly transport/reporting data, never pass the command envelope.
+    this.lastSharedErrorBySeat.set(seat,now);
+    this.sendSocketFrame(opponent,{type:'ROOM_COMMAND_ERROR_REPORT',seat,round,error});
+  }
   async webSocketMessage(ws, input) {
     // Closing/replaced sockets must not commit queued events after rejoin.
     // A fresh ticket + socket is the only route back into the room.
@@ -386,6 +401,11 @@ export class PvpRoom extends DurableObject {
     if (action.type==='ROOM_CHAT') {
       this.deliverRoomChat(ws,attachment,action);return;
     }
+    if (action.type==='SET_ROOM_ERROR_SHARING') {
+      if (typeof action.enabled==='boolean' && this.ctx.getWebSockets().includes(ws))
+        ws.serializeAttachment({...attachment,shareCommandErrors:action.enabled});
+      return;
+    }
     // Idempotent recovery path for a missed, incompatible or discarded delta.
     // Never alter the authoritative battle or trust client-supplied revisions.
     if (action.type==='REQUEST_RENDER_SNAPSHOT') {
@@ -399,7 +419,7 @@ export class PvpRoom extends DurableObject {
       return;
     }
     if (action.type==='MATCH_COMMAND') {
-      let result,latest;
+      let result,latest,round;
       try {
         await this.ctx.storage.transaction(async txn => {
           latest=await txn.get('room');
@@ -409,6 +429,7 @@ export class PvpRoom extends DurableObject {
             throw new PvpCommandError('TACTICAL_GAME_CORE_NOT_READY');
           const session=await txn.get(BATTLE_STORAGE_KEY);
           if (!session) throw new PvpCommandError('OPENING_NOT_STARTED');
+          round=session.state?.round;
           result=commitAuthorityCommand({session,seat,envelope:action.envelope,core:this.authorityCore()});
           if (!result.duplicate) {
             await txn.put(BATTLE_STORAGE_KEY,result.nextSession);
@@ -417,7 +438,12 @@ export class PvpRoom extends DurableObject {
           }
         });
       } catch(err) {
-        this.sendSocketFrame(ws,{type:'ERROR',error:err instanceof PvpCommandError?err.code:'MATCH_COMMAND_FAILED'});return;
+        const error=roomCommandErrorCode(err instanceof PvpCommandError?err.code:null);
+        const id=action.envelope?.commandId;
+        const commandId=typeof id==='string'&&/^[A-Za-z0-9_-]{8,80}$/.test(id)?id:null;
+        this.sendSocketFrame(ws,{type:'ERROR',error,matchCommand:true,commandId});
+        this.shareRoomCommandError(ws,ws.deserializeAttachment(),error,round);
+        return;
       }
       this.sendSocketFrame(ws,{type:'MATCH_ACK',...result.ack,duplicate:result.duplicate});
       if (!result.duplicate) {

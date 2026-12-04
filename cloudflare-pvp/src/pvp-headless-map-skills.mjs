@@ -232,6 +232,7 @@ export function castCanonicalMapSkill(game,action,seat,engine,hooks,checkMatchEn
     logEnvironmentEvent:environment.logEnvironmentEvent,
     resolveEnvironmentEvents:environment.resolveEnvironmentEvents,
     applyEnvironmentHazardToUnit:environment.applyEnvironmentHazardToUnit,
+    applyForcedMovement:environment.applyForcedMovement,
     // The canonical transit enters a real tile; the official environment
     // pipeline owns stage events, traps, currents and hazards at that tile.
     enterTile:environment.enterTile,
