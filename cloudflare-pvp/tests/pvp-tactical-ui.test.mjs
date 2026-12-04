@@ -663,3 +663,20 @@ test('PvP drag updates only existing confirm label and queues certified area wit
   btn.click();assert.deepEqual(f.commands,[{type:'CAST_MAP_SKILL',unitId:caster.id,skillId:s.id,x:4,y:3}]);
  }finally{f.restore()}
 });
+
+test('space fold submits only a Worker-certified destination, never a range-only or stale tile',()=>{
+ const f=fixture();
+ try{
+  const spell='velsa_space_fold',legal={x:4,y:3},occupied={x:3,y:3};
+  const actor={...soldier,characterId:'velsa',mapSkills:[{id:spell}],
+   aimOptions:[{type:'CAST_MAP_SKILL',skillId:spell,tiles:[legal,occupied],actionableTiles:[legal]}]};
+  f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',51,[actor]));
+  clickActor(f,actor);
+  f.ui.targetAction('CAST_MAP_SKILL',{unitId:actor.id,skillId:spell});
+  assert.equal(f.ui.tilePicked({seat:0,...occupied}),false);
+  assert.equal(f.ui.tilePicked({seat:0,x:8,y:3}),false);
+  assert.deepEqual(f.commands,[]);
+  assert.equal(f.ui.tilePicked({seat:0,...legal}),true);
+  assert.deepEqual(f.commands,[{type:'CAST_MAP_SKILL',unitId:actor.id,skillId:spell,...legal}]);
+ }finally{f.restore();}
+});

@@ -193,3 +193,41 @@ test('room chat only reaches its two authenticated seats without touching battle
  assert.deepEqual(saved.data,before);
  assert.equal(reads,0);assert.equal(writes,0);
 });
+
+test('game command errors stay private unless their own seat explicitly enables sanitized sharing',async()=>{
+ const {env,rooms}=service();
+ const host=await(await post(env,'/v1/rooms',{name:'Host'})).json(), prefix=`/v1/rooms/${host.code}`;
+ const guest=await(await post(env,prefix+'/join',{name:'Guest'})).json();
+ const entry=rooms.get(`ct2:${host.code}`);
+ const connect=async p=>{
+  const t=await(await post(env,prefix+'/ticket',{},p.token)).json();
+  assert.equal((await socket(env,host.code,t.ticket)).status,101);
+  return entry.ctx.getWebSockets().at(-1);
+ };
+ const a=await connect(host),b=await connect(guest);
+ assert.equal(a.sent[0].roomErrorSharing,true);
+ const send=(ws,payload)=>entry.do.webSocketMessage(ws,JSON.stringify(payload));
+ for(const p of [host,guest])
+   assert.equal((await post(env,prefix+'/deck',{cards:Array(20).fill('imperial_swordsman_card')},p.token)).status,200);
+ await send(a,{type:'SET_READY',ready:true});await send(b,{type:'SET_READY',ready:true});
+ const original=await entry.ctx.storage.get('authoritative-battle-session');
+ original.state.round=4;
+ await entry.ctx.storage.put('authoritative-battle-session',original);
+ const failure=(id)=>({type:'MATCH_COMMAND',envelope:{protocol:'ct2-command-v1',baseRevision:100,commandId:id,
+   action:{type:'CAST_MAP_SKILL',skillId:'avreshi_starfall',unitId:'private-actor',x:5,y:6}}});
+ await send(a,failure('room-test-01'));
+ assert.deepEqual(a.sent.at(-1),{type:'ERROR',error:'STALE_REVISION',matchCommand:true,commandId:'room-test-01'});
+ assert.equal(b.sent.some(p=>p.type==='ROOM_COMMAND_ERROR_REPORT'),false);
+ await send(a,{type:'SET_ROOM_ERROR_SHARING',enabled:true});
+ // Hibernation can rebuild the instance; the explicit opt-in stays on this socket.
+ entry.do=new PvpRoom(entry.ctx,{});
+ await send(a,failure('room-test-02'));
+ assert.deepEqual(b.sent.at(-1),{type:'ROOM_COMMAND_ERROR_REPORT',seat:0,round:4,error:'STALE_REVISION'});
+ await send(a,failure('room-test-03'));
+ assert.equal(b.sent.filter(p=>p.type==='ROOM_COMMAND_ERROR_REPORT').length,1);
+ await send(a,{type:'SET_ROOM_ERROR_SHARING',enabled:false});
+ assert.equal(a.deserializeAttachment().shareCommandErrors,false);
+ await send(b,failure('room-test-04'));
+ assert.equal(a.sent.some(p=>p.type==='ROOM_COMMAND_ERROR_REPORT'),false,'the other seat never opted in');
+ assert.deepEqual(await entry.ctx.storage.get('authoritative-battle-session'),original);
+});

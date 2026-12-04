@@ -185,3 +185,33 @@ test('authoritative receipt and copy protect one-commit AOE spells against repla
  assert.ok(other.units.every(u=>u.team!=='P'||u.mapSkills===undefined),
    'an enemy cannot inspect our private attack choices');
 });
+
+test('Druid Starfall commits a Worker-certified aim and its original outer shockwave atomically',()=>{
+ const g=make({characterId:'avreshi'});
+ const caster=g.units.find(u=>u.id==='caster');
+ globalThis.ResourceEngine.change(caster,'astralPower',60);
+ const skill=SkillDatabase.get('avreshi_starfall');
+ const aimed=tacticalDebugProjection(g,0).units.find(u=>u.id==='caster').aimOptions
+   .find(a=>a.type==='CAST_MAP_SKILL'&&a.skillId===skill.id);
+ assert.ok(aimed?.actionableTiles.length);
+ const target=aimed.actionableTiles.find(t=>g.battlefield.map.tiles.some(r=>
+   Math.abs(r.x-t.x)+Math.abs(r.y-t.y)===2&&!TacticalEngine.isBlockedByObject(g.battlefield.map,r.x,r.y)));
+ assert.ok(target);
+ const outer=g.battlefield.map.tiles.find(r=>
+   Math.abs(r.x-target.x)+Math.abs(r.y-target.y)===2&&!TacticalEngine.isBlockedByObject(g.battlefield.map,r.x,r.y)&&
+   (r.x!==caster.x||r.y!==caster.y));
+ assert.ok(outer);
+ let enemy;
+ withCanonicalEngines(g,e=>{
+   enemy=e.unitRuntime.create({id:'starfall-outer-enemy',team:'E',characterId:'imperial_swordsman',
+     x:outer.x,y:outer.y,map:g.battlefield.map,cores:g.battlefield.cores});
+   assert.ok(enemy);delete enemy._runtimeMap;g.units.push(enemy);
+ });
+ const before={mana:caster.mana,astral:caster.resources.astralPower.value,hp:enemy.hp};
+ const out=resolveCanonicalPlayerCommand(g,command(skill.id,target),0);
+ assert.equal(out.accepted,true);
+ assert.equal(caster.mana,before.mana);
+ assert.equal(caster.resources.astralPower.value,before.astral-skill.resourceCosts.astralPower);
+ assert.equal(caster.acted,true);
+ assert.ok(enemy.hp<before.hp||enemy.x!==outer.x||enemy.y!==outer.y,'official outer shockwave must not be bypassed');
+});

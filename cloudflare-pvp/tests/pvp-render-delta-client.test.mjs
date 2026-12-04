@@ -76,3 +76,42 @@ test('real PvP WebSocket handler reconstructs updates for original 3D UI and req
   assert.equal(received.length,3);
  }finally{Object.assign(globalThis,old);}
 });
+
+test('a private game rejection makes a chat system row and export entry, not an extra chat command',async()=>{
+ const old={document:globalThis.document,sessionStorage:globalThis.sessionStorage,
+   WebSocket:globalThis.WebSocket,CardTacticsDiagnostics:globalThis.CardTacticsDiagnostics};
+ globalThis.document=getDocument();
+ globalThis.sessionStorage={setItem(){},removeItem(){}};
+ globalThis.WebSocket=FakeSocket;
+ const records=[],rows=[];
+ globalThis.CardTacticsDiagnostics={push:(...values)=>records.push(values)};
+ try{
+   const p=new PvpLobbyController({shell:{show(){}},cardUI:{clearRemoteCards(){},setRemoteCards(){}},createSharedRenderer:()=>({})});
+   p.setSession({code:'ABCDEFGH',seat:0,token:'a'.repeat(64)});
+   p.api=async()=>({ticket:'b'.repeat(64)});
+   p.appendChatRow=(...args)=>rows.push(args);
+   await p.connect();
+   const socket=FakeSocket.created.at(-1);
+   socket.receive({type:'WELCOME',seat:0,chatVersion:1,roomErrorSharing:true,room:{code:'ABCDEFGH'}});
+   assert.deepEqual(socket.sent,[],'new room defaults to private, with no extra outgoing command');
+   p.match={view:{round:8,phase:'PLAYER_TACTICAL_PHASE'}};
+   const action={type:'CAST_MAP_SKILL',skillId:'avreshi_starfall',x:3,y:9,unitId:'private-id'};
+   p.lastCommand={envelope:{baseRevision:33,commandId:'starfall-1',action}};
+   p.commandInFlight=true;
+   socket.receive({type:'ERROR',matchCommand:true,commandId:'earlier-1',error:'STALE_REVISION'});
+   assert.equal(p.commandInFlight,true);
+   socket.receive({type:'ROOM_COMMAND_ERROR_REPORT',seat:1,round:8,error:'ILLEGAL_MAP_SKILL_TARGET'});
+   assert.equal(p.commandInFlight,true,'a peer report can never clear my current command');
+   socket.receive({type:'ERROR',matchCommand:true,commandId:'starfall-1',error:'MATCH_COMMAND_FAILED'});
+   assert.equal(p.commandInFlight,false);
+   assert.deepEqual(rows,[
+     ['系統・對手回報','第 8 回合｜ILLEGAL_MAP_SKILL_TARGET',{system:true,unread:true}],
+     ['系統・僅自己可見','第 8 回合｜星隕｜MATCH_COMMAND_FAILED',{system:true,unread:true}],
+   ]);
+   assert.deepEqual(records,[['PVP_COMMAND_REJECTED',{error:'MATCH_COMMAND_FAILED',
+     round:8,phase:'PLAYER_TACTICAL_PHASE',revision:33,command:'CAST_MAP_SKILL',skillId:'avreshi_starfall'}]]);
+   assert.deepEqual(socket.sent,[]);
+   p.shareRoomErrors=true;p.syncRoomErrorSharing();
+   assert.deepEqual(socket.sent,[{type:'SET_ROOM_ERROR_SHARING',enabled:true}]);
+ }finally{Object.assign(globalThis,old);}
+});
