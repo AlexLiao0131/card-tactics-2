@@ -1,0 +1,17 @@
+{
+  "actualQuiverVertices": 32,
+  "actualQuiverTriangles": 60,
+  "actualCapeTriangles": 1344,
+  "overlapPairs": 1270,
+  "measuredShift": 0.24119939267324256,
+  "residualShift": 0,
+  "capeUnchanged": true,
+  "braidSyntheticFrames": 240,
+  "maxSegmentError": 1.3877787807814457e-16,
+  "maxRigidMeshDistanceError": 0,
+  "syntheticProjectedEdgeIntersection": 0.30300000000000005
+}
+V22 body-only visible cape equivalence: PASS; V22 first sheath bounds equivalence (read-only): PASS
+Node module syntax: PASS (reference-model.js, native-demo.js).
+Source base Git blob hashes match current main.
+Scope: actual source leather and cape geometry in synthetic overlapping pose; synthetic braid geometry and motion; mock mesh comparison with V22. No full GLB or Babylon/Safari rendering, no device performance test. The measuredShift value is a synthetic test result, not the character's actual gap.
