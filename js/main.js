@@ -1,3 +1,4 @@
+import {focusRenderedEngagement} from './battle-camera.js';
 import {AudioManager} from "./audio-manager.js";
 const BOOT_REVISION=Date.now().toString(36);
 const versioned=path=>`${path}${path.includes("?")?"&":"?"}boot=${BOOT_REVISION}`;
@@ -121,12 +122,8 @@ try{
     // Only focus when combat/response is entered; do not repeatedly fight a
     // player's panning while they inspect their counter/defense choices.
     if(model.mode!=="support-select"&&!String(model.mode).startsWith("enemy-"))return;
-    const points=[model.player,model.enemy].filter(Boolean).map(point=>{
-      const renderUnit=(renderer.lastState?.units||[]).find(unit=>unit.id===point.id);
-      return {...point,renderZ:renderUnit?.renderZ??null};
-    });
     // A rejected focus must remain eligible after a resize / scene commit.
-    if(renderer.camera.focusEngagement(points,key))focusedEngagementKey=key;
+    if(focusRenderedEngagement(renderer,[model.player,model.enemy],key))focusedEngagementKey=key;
   }
 
   function publishFrame(){

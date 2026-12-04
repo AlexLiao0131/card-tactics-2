@@ -23,6 +23,15 @@ function averagePoint(points=[]){
   return{x:total.x/points.length,y:total.y/points.length};
 }
 
+// Both modes use rendered elevation, without guessing height from game state.
+export function focusRenderedEngagement(renderer,points,key){
+  const rendered=renderer?.lastState?.units||[];
+  return renderer?.camera?.focusEngagement?.(points.filter(Boolean).map(point=>{
+    const renderUnit=rendered.find(unit=>unit.id===point.id);
+    return {...point,renderZ:renderUnit?.renderZ??null};
+  }),key)===true;
+}
+
 export function battleSideAnchors(state){
   const cores=state?.cores||[];
   const playerCore=cores.find(core=>core.owner==="PLAYER");

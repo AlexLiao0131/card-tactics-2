@@ -16,14 +16,18 @@ function create(ctx){
    for(const[id,area]of Object.entries(s.stage.objectiveAreas||{}))areas[id]=area;
    return{round:s.round,units:s.units,cores:s.cores,cardState:s.cardState,enemyCardState:s.enemyCardState,areas,deploymentPoints:DeploymentEngine.points(s.stage),isCharacterCard:id=>CardDatabase.isCharacter(CardDatabase.get(id)),hasPendingReinforcement};
  }
+ function finishMatch(result,reason=null){
+   if(ctx.state().matchResult)return true;
+   ctx.setMatchResult(result,reason);ctx.onMatchEnd?.(result,reason);return true;
+ }
  function checkMatchEnd(){
    const s=ctx.state();
    if(s.matchResult)return true;
    const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
    if(!result.ended)return false;
-   ctx.setMatchResult(result.result);ctx.onMatchEnd?.(result.result);return true;
+   return finishMatch(result.result);
  }
- return Object.freeze({hasPendingReinforcement,activeObjectives,objectiveContext,checkMatchEnd});
+ return Object.freeze({hasPendingReinforcement,activeObjectives,objectiveContext,checkMatchEnd,finishMatch});
 }
 return Object.freeze({create});
 })();

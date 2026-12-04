@@ -57,7 +57,10 @@ export class ShellUI{
     const chat=document.createElement("button");chat.type="button";chat.id="pvpBattleChat";chat.hidden=true;
     chat.textContent="房間聊天";chat.setAttribute("aria-haspopup","dialog");
     chat.onclick=()=>{options.open=false;this.pvp?.openChat?.();};
-    back.before(options);menu.append(settings,chat,back);options.append(toggle,menu);
+    const surrender=document.createElement("button");surrender.type="button";surrender.id="pvpSurrender";
+    surrender.hidden=true;surrender.textContent="投降";
+    surrender.onclick=()=>{options.open=false;this.pvp?.requestSurrender?.();};
+    back.before(options);menu.append(settings,chat,surrender,back);options.append(toggle,menu);
     const dialog=document.createElement("dialog");dialog.className="battle-settings-dialog";dialog.setAttribute("aria-label","戰場設定");document.body.append(dialog);
     this.battleOptions=options;this.battleSettings={dialog,screen,panel,returnButton};
     settings.onclick=()=>{options.open=false;if(dialog.open)return;dialog.append(panel);returnButton.textContent="返回戰場";try{dialog.showModal();}catch{this.restoreBattleSettings();}};

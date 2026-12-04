@@ -303,6 +303,7 @@ export class PvpLobbyController {
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
     this.battleVisible=false;
+    this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
@@ -318,6 +319,7 @@ export class PvpLobbyController {
     // packets continue to be received without stealing the native battle UI.
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
@@ -331,6 +333,7 @@ export class PvpLobbyController {
     delete document.body.dataset.pvpPhase;
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
     this.battleUI?.leaveOnline?.();
@@ -440,7 +443,8 @@ export class PvpLobbyController {
     $('readyToggle').textContent=me?.ready?'取消準備':'我已準備';
     $('pvpDeckSummary').textContent=me?.deckSubmitted?'已提交：伺服器確認合法的 20 張牌組'
       :'請先使用原本卡牌整備流程選定出擊牌組（20 張）。';
-    $('bothReady').textContent=stage==='LOBBY'?'等待雙方提交牌組及準備':
+    $('bothReady').textContent=stage==='MATCH_ENDED'?this.matchOutcomeLabel()||'戰鬥結束':
+      stage==='LOBBY'?'等待雙方提交牌組及準備':
       stage==='OPENING_HAND'?'雙方確認起手牌中':
       '已進入伺服器權威對局；返回戰場可繼續操作。';
     if(stage!=='LOBBY'){
@@ -541,6 +545,9 @@ export class PvpLobbyController {
       this.createTacticalUI().receiveMatch(data);
       this.syncNativeCards();
       this.syncMatchCoreHud();
+      this.syncSurrenderControl();
+      if(view.phase==='MATCH_ENDED'&&this.battleVisible&&$('turnStatus'))
+        $('turnStatus').textContent=this.matchOutcomeLabel()||'戰鬥結束';
       if(view.phase==='BATTLEFIELD_READY'&&this.session.seat===0)
         this.sendCommand({type:'BEGIN_BATTLE'});
       if(!this.battleVisible&&!this.suspendedBattle)this.enterBattle();
@@ -558,6 +565,7 @@ export class PvpLobbyController {
     this.syncNativeCards();
     this.shell.show('battleScreen');
     this.refreshChat();
+    this.syncSurrenderControl();
     this.syncMatchCoreHud();
     this.tacticalUI?.setPresented(true);
     if(this.pendingRender){
@@ -583,7 +591,7 @@ export class PvpLobbyController {
     }
     const phase=this.match?.view?.phase||'',seat=this.session?.seat;
     const mine=this.match?.view?.activeSeat===seat;
-    const phaseLabel=phase==='MATCH_ENDED'?'戰鬥結束':
+    const phaseLabel=phase==='MATCH_ENDED'?this.matchOutcomeLabel()||'戰鬥結束':
       phase==='PVP_REACTION_PENDING'?'交戰應對':
       phase==='BATTLEFIELD_READY'?'準備進入戰場':
       phase.includes('CARD_PHASE')?`${mine?'我方':'敵方'}卡牌階段`:
@@ -593,9 +601,28 @@ export class PvpLobbyController {
   tilePicked(x,y,options){
     if(this.battleVisible)return this.tacticalUI?.tilePicked({seat:this.session?.seat,x,y,aimOnly:options?.aimOnly===true});
   }
+  matchOutcomeLabel(){
+    const outcome=this.match?.view?.matchOutcome;
+    if(!outcome)return null;
+    const title={VICTORY:'勝利',DEFEAT:'戰敗',DRAW:'平手'}[outcome.result];
+    const reason=outcome.reason==='SURRENDER'?'投降':
+      outcome.reason==='BATTLE_EXHAUSTED'?'戰力與手牌、牌庫耗盡':'核心被摧毀';
+    return title?`戰鬥結束｜${title}（${reason}）`:null;
+  }
+  syncSurrenderControl(){
+    const button=$('pvpSurrender');
+    if(button)button.hidden=!this.battleVisible||this.match?.view?.canSurrender!==true;
+  }
+  requestSurrender(){
+    if(!this.battleVisible||this.match?.view?.canSurrender!==true||!this.isConnected()||this.commandInFlight)
+      return false;
+    if(!globalThis.confirm('確定要投降？對手將獲勝，這場對戰會立即結束。'))return false;
+    return this.sendCommand({type:'SURRENDER'});
+  }
   sendCommand(action){
     if(!this.session||!this.match||this.commandInFlight||!this.isConnected())return false;
-    const allowed=this.match.view?.activeSeat===this.session.seat ||
+    const allowed=action?.type==='SURRENDER'?this.match.view?.canSurrender===true:
+      this.match.view?.activeSeat===this.session.seat ||
       (action?.type==='BEGIN_BATTLE'&&this.session.seat===0&&this.match.view?.phase==='BATTLEFIELD_READY');
     if(!allowed)return false;
     const commandId=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');

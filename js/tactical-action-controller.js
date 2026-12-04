@@ -1988,18 +1988,23 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       else if(effect.type==="HEAL_OVER_TIME")ctx.pushLog(`${skill.name} → ${target.character.name}｜獲得持續治癒 ${effect.duration||0} 回合。`,"BATTLE",{units:[source,target]});
     }
 
-    function executeEffectSkill(attacker,target,skill,{buffId=null}={}){
-      if(!canCommitActiveAction(attacker))return false;
-      if(!globalThis.EffectEngine)return skillFailure(attacker,skill,"EFFECT_ENGINE_UNAVAILABLE",target);
-      // Alchemy must not burn an ingredient and charge a full rune through a
-      // formally useless recover-HP/MP cast. Other buffs may be refreshed.
+    // Shared by the live cast and the authority's no-side-effect preview.
+    function alchemyEffectRejection(skill,target){
       if(skill?.alchemyCast?.mode==='BASIC'&&skill.id==='alchemy_mana_stone'&&
         (!Number(target?.maxMana||0)||Number(target.mana||0)>=Number(target.maxMana||0)))
-        return skillFailure(attacker,skill,'ALCHEMY_MANA_FULL',target);
+        return 'ALCHEMY_MANA_FULL';
       if(skill?.alchemyCast?.mode==='BASIC'&&skill.id==='alchemy_healing_potion'&&
         Number(target?.hp||0)>=Number(target?.character?.combat?.hp||0)&&
         !(skill.effects||[]).some(e=>e.type!=='HEAL'))
-        return skillFailure(attacker,skill,'ALCHEMY_HP_FULL',target);
+        return 'ALCHEMY_HP_FULL';
+      return null;
+    }
+    function executeEffectSkill(attacker,target,skill,{buffId=null}={}){
+      if(!canCommitActiveAction(attacker))return false;
+      if(!globalThis.EffectEngine)return skillFailure(attacker,skill,"EFFECT_ENGINE_UNAVAILABLE",target);
+      // Do not spend an ingredient on a formally useless heal/mana refill.
+      const rejection=alchemyEffectRejection(skill,target);
+      if(rejection)return skillFailure(attacker,skill,rejection,target);
       if(skill?.dispelChoice==="POSITIVE"&&
         !EffectEngine.positiveBuffChoices(target).some(buff=>buff.id===buffId))
         return skillFailure(attacker,skill,"POSITIVE_BUFF_NOT_AVAILABLE",target);
@@ -2489,7 +2494,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       reset,pendingMove:()=>pendingMove,bloodShadowLanding,
       attackPlanForTarget,targetableEntities,targetRangeTiles,previewSkillArea,aimedAreaTiles,environmentTargetTiles,executeEnvironmentTargetSkill,approachTargetForAttack,resolveDirectTargetAttack,previewCoreAttack,
       mapTargetTiles,executeMapSkill,beginPendingMove,commitPendingMove,cancelPendingMove,
-      backFromTargeting,finishActiveSkill,executeEffectSkill,executeUtilitySkill,executeAutonomousSkill,isMapTransitSkill:skill=>MAP_TRANSIT_ACTIONS.has(skill?.utilityAction?.type),planApproachForSkill,approachForSkill,committedApproachSkill,prepareAttack,
+      backFromTargeting,finishActiveSkill,executeEffectSkill,alchemyEffectRejection,executeUtilitySkill,executeAutonomousSkill,isMapTransitSkill:skill=>MAP_TRANSIT_ACTIONS.has(skill?.utilityAction?.type),planApproachForSkill,approachForSkill,committedApproachSkill,prepareAttack,
       enchantmentSelection:()=>pendingEnchantment,enchantmentFollowup:()=>enchantmentFollowup,
       beginEnchantment,enchantmentCandidates,commitCandidateEnchantment,executeEnchantmentChoice,
       executeChannelSkill,

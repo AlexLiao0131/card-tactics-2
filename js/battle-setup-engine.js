@@ -105,7 +105,7 @@ export const BattleSetupEngine=(()=>{
       moonPhase:preview.moonPhase,moonlight:preview.moonlight,wind:{...wind},climate:snapshot,selectedPreset:selectedPreset?.weather||null,selectedPrecipitation:selectedPrecipitation?{...selectedPrecipitation}:null}};
   }
 
-  function create({stageId,battleSetup,TEAM,random=Math.random,unitRuntime=globalThis.UnitRuntimeEngine}){
+  function create({stageId,battleSetup,TEAM,random=Math.random,unitRuntime=globalThis.UnitRuntimeEngine,selectInitialEcology=null}){
     const stage=StageDatabase.get(stageId);
     if(!stage)throw new Error(`Unknown stage: ${stageId}`);
 
@@ -247,7 +247,7 @@ export const BattleSetupEngine=(()=>{
 
     if(encounterState){
       stageState.encounterState=encounterState;
-      EncounterEngine.spawnInitial(encounterState,{map,units,createUnit});
+      EncounterEngine.spawnInitial(encounterState,{map,units,createUnit,stage,selectInitialEcology});
     }
 
     return{

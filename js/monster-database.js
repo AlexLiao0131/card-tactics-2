@@ -83,13 +83,14 @@ export const EncounterEngine=(()=>{
    });
    return candidates;
  }
+ function spawnRules(d,map){return d.spawn?.landmark==="SUMMIT_OR_FOREST"?{...d.spawn,_landmarks:summitKeys(map)}:d.spawn}
  function ecologicalDefinitions(){return MonsterDatabase.list().filter(m=>m.spawnRule).map(m=>{const rule=clone(m.spawnRule)||{},trigger=clone(rule.trigger)||{type:TRIGGER.BATTLE_START};delete rule.trigger;return normalizeDefinition({id:`ecology_${m.id}`,monsterId:m.id,trigger,once:rule.once!==false,spawn:rule})})}
  // Only gameplay data survives a clone / room restart. Runtime is supplied at each event.
- function create(defs=[]){const explicit=(defs||[]).map(normalizeDefinition),ids=new Set(explicit.map(d=>d.id)),eco=ecologicalDefinitions();return{definitions:[...explicit,...eco.filter(d=>!ids.has(d.id))],fired:new Set(),spawned:[],nextSerial:0}}
+ function create(defs=[]){const explicit=(defs||[]).map(normalizeDefinition),ids=new Set(explicit.map(d=>d.id)),eco=ecologicalDefinitions().filter(d=>!ids.has(d.id));return{definitions:[...explicit,...eco],ecologyIds:eco.map(d=>d.id),fired:new Set(),spawned:[],nextSerial:0}}
  function triggerMatches(t,e){if(!t||!e||t.type!==e.type)return false;return Object.entries(t).every(([k,v])=>k==="type"||e[k]===v)}
  function conditionMatches(c,{map,units,event}={}){if(!c)return true;if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
  function nextUnitId(state,d,units){const base=`n_${d.id}`;let id;do{id=`${base}_${state.nextSerial++}`}while((units||[]).some(u=>u.id===id));return id}
- function spawnDefinition(state,d,{map,units,createUnit,pushLog,event}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const spawn=d.spawn?.landmark==="SUMMIT_OR_FOREST"?{...d.spawn,_landmarks:summitKeys(map)}:d.spawn;const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
+ function spawnDefinition(state,d,{map,units,createUnit,pushLog,event,preferredEcologyTiles}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const spawn=spawnRules(d,map);const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];const preferred=preferredEcologyTiles?.get(d.id);if(preferred){const i=c.findIndex(t=>t.x===preferred.x&&t.y===preferred.y);if(i>0)c.unshift(...c.splice(i,1));}for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
  function trigger(state,event,ctx={}){
    if(!state)return[];
    if(!ctx.map||!Array.isArray(ctx.units))throw new Error("ENCOUNTER_WORLD_REQUIRED");
@@ -97,7 +98,30 @@ export const EncounterEngine=(()=>{
    for(const unit of spawned)ctx.onSpawn?.(unit);
    return spawned;
  }
- function spawnInitial(state,ctx={}){return trigger(state,{type:TRIGGER.BATTLE_START},ctx)}
+ function spawnInitial(state,ctx={}){
+   const event={type:TRIGGER.BATTLE_START};
+   if(typeof ctx.selectInitialEcology!=="function")return trigger(state,event,ctx);
+   // Spawn authored encounters first as before. The optional setup host can
+   // rank natural candidates, never add a tile the habitat rules rejected.
+   const ecologyIds=new Set(state?.ecologyIds||[]),natural=[];
+   const out=[];
+   for(const d of state.definitions){
+     if(ecologyIds.has(d.id))natural.push(d);
+     else out.push(...spawnDefinition(state,d,{...ctx,event}));
+   }
+   const groups=natural.flatMap(d=>{
+     const monster=MonsterDatabase.get(d.monsterId);
+     if(!monster||d.once&&state.fired.has(d.id)||!triggerMatches(d.trigger,event)||
+       !(d.conditions||[]).every(c=>conditionMatches(c,{...ctx,event})))return[];
+     const spawn=spawnRules(d,ctx.map);
+     return [{id:d.id,footprint:monster.footprint,count:d.spawn.count,
+       tiles:chooseSpawnTiles({...ctx,monster,spawn})}];
+   });
+   const preferredEcologyTiles=ctx.selectInitialEcology({...ctx,groups});
+   for(const d of natural)out.push(...spawnDefinition(state,d,{...ctx,event,preferredEcologyTiles}));
+   for(const unit of out)ctx.onSpawn?.(unit);
+   return out;
+ }
  function habitatAllows(u,t){if(!u||!t)return false;const m=MonsterDatabase.get(u.monsterId)||MonsterDatabase.forCharacter(u.character?.id);return!m||!(m.habitat||[]).length?true:habitatMatches(t,m,{})}
  return Object.freeze({TEAM_NEUTRAL,TRIGGER,create,trigger,spawnInitial,habitatAllows});
 })();

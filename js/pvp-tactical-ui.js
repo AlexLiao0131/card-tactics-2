@@ -9,6 +9,7 @@ import './terrain-database.js';
 import { DeploymentEngine } from './deployment-engine.js';
 import './card-phase-controller.js';
 import { SkillDatabase } from './skill-database.js';
+import { focusRenderedEngagement } from './battle-camera.js';
 import { TacticalEngine } from './tactical-engine.js';
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from './coordinate-system.js';
 import { BattleCommandMenuUI, battleCommandEntries, battleSkillCategory, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from './battle-command-menu-ui.js';
@@ -29,6 +30,11 @@ const skillChoices=(unit,followup)=>{
     ?skills.filter(skill=>skill.weaponSlot===followup.weaponSlot):skills;
 };
 const knownSkill=id=>{try{return SkillDatabase.get(id);}catch{return null;}};
+const chosenSkill=choice=>{
+  const base=knownSkill(choice?.skillId);
+  return choice?.variantId?SkillDatabase.resolveVariant(base,choice.variantId)||base:base;
+};
+const selectedVariant=choice=>choice?.variantId?{variantId:choice.variantId}:{};
 const supportedSkillsForSection=(unit,section)=>skillChoices(unit)
   .filter(entry=>battleSkillCategory(knownSkill(entry.id))===section);
 
@@ -56,6 +62,7 @@ export class PvpTacticalUI {
     // Await authoritative MATCH_STATE before treating a WebSocket card send
     // as committed. Retain the original card selection on a rejected command.
     this.pendingCardCommit=null;
+    this.attackPreview=null;this.engagementFocusKey=null;
   }
   isActive(){return GAME_PHASES.has(this.match?.view?.phase);}
   myTurn(){return this.match?.view?.activeSeat===this.seat;}
@@ -64,7 +71,7 @@ export class PvpTacticalUI {
   selectedUnit(){return this.match?.view?.units?.find(unit=>unit.id===this.selectedUnitId)||null;}
   setPresented(value){
     this.presented=!!value;
-    if(!this.presented){this.clearEnchantmentMarkers();this.menuUI.clear();this.onSelection(null,{canAct:false});return;}
+    if(!this.presented){this.clearEngagementFocus('PVP_BATTLE_HIDDEN');this.clearEnchantmentMarkers();this.menuUI.clear();this.onSelection(null,{canAct:false});return;}
     this.update();this.publishSelection();this.refreshNativePresentation();
   }
   receiveMatch(match){
@@ -112,7 +119,7 @@ export class PvpTacticalUI {
     return false;
   }
   cancelTarget({clearSelection=false}={}){
-    this.mode='SELECT';this.menu='command';this.target=null;this.areaAim=null;
+    this.mode='SELECT';this.menu='command';this.target=null;this.areaAim=null;this.attackPreview=null;
     // Cancelling target mode must clear native attack markers on the next publish.
     if(this.presented&&this.serverSnapshot)this.refreshNativePresentation();
     this.pendingCardCommit=null;
@@ -225,6 +232,29 @@ export class PvpTacticalUI {
       actual.id===expected.id&&actual.width===expected.width&&
       actual.height===expected.height);
   }
+  clearEngagementFocus(reason){
+    if(!this.engagementFocusKey)return;
+    this.bridge?.renderer?.camera?.cancelEngagementFocus?.(reason);
+    this.engagementFocusKey=null;
+  }
+  syncEngagementFocus(renderer,source){
+    const pending=this.match?.view?.phase==='PVP_REACTION_PENDING'?this.match.view.pendingAttack:null;
+    const preview=this.mode==='DECLARE_ATTACK'?this.attackPreview:null;
+    const engagement=pending||preview;
+    if(!engagement){this.clearEngagementFocus('PVP_ENGAGEMENT_EXIT');return false;}
+    // Wait until the matching render stream is committed; older snapshots may
+    // contain a participant that the new revision no longer authorizes.
+    if(source.revision!==this.match.revision)return false;
+    const ids=[engagement.attackerId,engagement.defenderId??engagement.targetId];
+    const allowed=new Set((this.match.view.units||[]).map(unit=>unit.id));
+    const points=ids.map(id=>allowed.has(id)?source.units.find(unit=>unit.id===id):null).filter(Boolean);
+    if(!points.length)return false;
+    const key=`pvp:${pending?'engaged':'preview'}:${ids.join(':')}:${engagement.skillId}`;
+    if(this.engagementFocusKey===key)return true;
+    if(!focusRenderedEngagement(renderer,points,key))return false;
+    this.engagementFocusKey=key;
+    return true;
+  }
   refreshNativePresentation(){
     const renderer=this.bridge?.renderer,source=this.serverSnapshot;
     if(!this.presented||!renderer||!source||!this.match||
@@ -236,7 +266,7 @@ export class PvpTacticalUI {
       ?this.activeSkillAim(unit,this.mode,this.target.skillId):null;
     // Both sets are certified by the same Worker that accepts the command.
     // targetRange is the original native preview; attackable is legal contact.
-    const skill=knownSkill(this.target?.skillId);
+    const skill=chosenSkill(this.target);
     const areaAimActive=!!(unit&&this.mode==='CAST_MAP_SKILL'&&(!!aim?.areaFootprints||TacticalEngine.isAreaAimSkill(skill)));
     if(areaAimActive)this.ensureAreaAim(unit,aim);
     const preview=aim?.fixedArea||(areaAimActive&&this.areaAim?aim?.areaFootprints?.[`${this.areaAim.x},${this.areaAim.y}`]:null);
@@ -246,7 +276,7 @@ export class PvpTacticalUI {
     const range=new Set([...(aim?.tiles||[]),...(environmentAim?.tiles||[])].map(t=>`${t.x},${t.y}`));
     const attackable=new Set([...(aim?.actionableTiles||[]),...(environmentAim?.actionableTiles||[])].map(t=>`${t.x},${t.y}`));
     if(unit&&this.mode!=='SELECT'&&this.target?.skillId){
-      const key=`${this.match.revision}:${unit.id}:${this.mode}:${this.target.skillId}`;
+      const key=`${this.match.revision}:${unit.id}:${this.mode}:${this.target.skillId}:${this.target.variantId||''}`;
       if(this.lastAimAuditKey!==key){
         this.lastAimAuditKey=key;
         globalThis.CardTacticsDiagnostics?.push?.('PVP_NATIVE_AIM_PRESENTATION',{
@@ -310,6 +340,7 @@ export class PvpTacticalUI {
       renderer.syncActionAnchor?.(view);
       renderer.lastState=view;
     }
+    this.syncEngagementFocus(renderer,source);
     this.onRendered(view);
     if(this.enchantCandidates.length)this.syncEnchantmentMarkers(this.enchantCandidates,this.selectedUnit());
     return true;
@@ -426,7 +457,8 @@ export class PvpTacticalUI {
     return (rows||[]).filter(row=>row.skillId===skillId);
   }
   activeSkillAim(unit,mode,skillId){
-    const projected=unit.aimOptions?.find(entry=>entry.type===mode&&entry.skillId===skillId);
+    const projected=unit.aimOptions?.find(entry=>entry.type===mode&&entry.skillId===skillId&&
+      (entry.variantId??null)===(this.target?.variantId??null));
     if(projected)return projected;
     if(mode==='CAST_TRANSPORT'){
       const choice=unit.transportOptions?.find(row=>row.skillId===skillId&&row.targetId===this.target?.targetId);
@@ -464,19 +496,28 @@ export class PvpTacticalUI {
   // aim the ORIGINAL battle menu only needs the cancel action: no extra
   // online-only heading, status column or disabled prompt.
   renderTargetPrompt(){
-    const actor=this.selectedUnit(),skill=knownSkill(this.target?.skillId);
+    if(this.mode==='DECLARE_ATTACK'&&this.renderAttackPreview())return;
+    const actor=this.selectedUnit(),skill=chosenSkill(this.target);
     const type=this.mode, target=this.target;
     const aim=actor&&this.activeSkillAim(actor,type,target?.skillId);
     const add=(label,choose,options)=>this.add(label,choose,options);
-    const cancel=()=>{this.cancelTarget();this.update();this.refreshNativePresentation();};
+    const clear=()=>{this.cancelTarget();this.update();this.refreshNativePresentation();};
+    const cancel=()=>{
+      if(!skill?.alchemyCast||!target?.variantId)return clear();
+      // The original back-from-targeting flow returns a resolved recipe to
+      // its parent skill's variant menu without committing the material.
+      this.cancelTarget();
+      this.target={unitId:actor?.id,skillId:skill.id,returnMenu:'special'};
+      this.menu='skill-variants';this.update();this.refreshNativePresentation();
+    };
     const stillCurrent=()=>this.mode===type&&this.target===target&&this.isTacticalPhase()&&
       this.selectedUnit()?.id===actor?.id&&!this.selectedUnit()?.acted&&!this.selectedUnit()?.waited;
-    const commit=payload=>{if(this.request(payload))cancel();};
+    const commit=payload=>{if(this.request(payload))clear();};
     if((aim?.fixedArea||TacticalEngine.isFixedAreaSkill(skill))&&actor){
       renderBattleSkillAim({skill,count:aim?.fixedArea?.length||0,area:true,add,cancel,
         unavailable:'範圍資料尚未同步，請更新 Worker',confirm:()=>{
           if(!stillCurrent()||!this.activeSkillAim(this.selectedUnit(),type,skill.id)?.fixedArea?.length)return;
-          const payload={type,unitId:actor.id,skillId:skill.id};
+          const payload={type,unitId:actor.id,skillId:skill.id,...selectedVariant(target)};
           if(type==='CAST_EFFECT_SKILL')payload.targetId=actor.id;
           if(type==='CAST_MAP_SKILL')Object.assign(payload,{x:actor.x,y:actor.y});
           commit(payload);
@@ -489,10 +530,39 @@ export class PvpTacticalUI {
           if(!stillCurrent()||this.areaAimConfirmButton!==button||!this.areaAim)return;
           const {x,y}=this.areaAim,latest=this.activeSkillAim(this.selectedUnit(),type,skill.id);
           if(!latest?.actionableTiles?.some(t=>t.x===x&&t.y===y)||!latest.areaFootprints?.[`${x},${y}`]?.length)return;
-          commit({type,unitId:actor.id,skillId:skill.id,x,y});
+          commit({type,unitId:actor.id,skillId:skill.id,x,y,...selectedVariant(target)});
         }});
       this.areaAimConfirmButton=button;
     }else renderBattleSkillAim({add,cancel});
+  }
+  renderAttackPreview(){
+    if(!this.attackPreview)return false;
+    const preview=this.attackPreview, actor=this.selectedUnit();
+    const defender=this.match.view.units?.find(unit=>unit.id===preview.targetId&&unit.alive!==false);
+    const forecast=actor?.aimOptions?.find(a=>a.type==='DECLARE_ATTACK'&&a.skillId===preview.skillId)
+      ?.attackForecasts?.[preview.targetId];
+    if(!defender||!forecast||actor?.id!==preview.attackerId){
+      this.attackPreview=null;return false;
+    }
+    const model={mode:'support-select',attackerName:nameOf(actor),defenderName:nameOf(defender),
+      skillName:knownSkill(preview.skillId)?.name||'交戰',forecast,actions:[
+        {id:'CONFIRM_ENGAGEMENT',label:'開始交戰'},
+        {id:'BACK_SUPPORT',label:'返回'}
+      ]};
+    const onAction=id=>{
+      if(this.attackPreview!==preview||!this.isTacticalPhase()||!this.myTurn())return false;
+      if(id==='BACK_SUPPORT'){
+        this.attackPreview=null;this.update();this.refreshNativePresentation();return true;
+      }
+      if(id!=='CONFIRM_ENGAGEMENT')return false;
+      // Recheck the latest certified target, then let the Worker commit.
+      const latest=this.selectedUnit()?.aimOptions?.find(a=>a.type==='DECLARE_ATTACK'&&a.skillId===preview.skillId);
+      if(!latest?.attackForecasts?.[preview.targetId])return false;
+      return this.request({...preview,type:'DECLARE_ATTACK'});
+    };
+    if(this.renderOfficialEngagement)this.renderOfficialEngagement(model,onAction);
+    else this.menuUI.renderEngagementModel(model,{onAction});
+    return true;
   }
   renderReaction(options){
     if(!options)return;
@@ -584,8 +654,11 @@ export class PvpTacticalUI {
     for(const skill of unit.attackSkills||[])add(skill.id,skill,targeted(skill.id,'DECLARE_ATTACK'));
     for(const skill of unit.effectSkills||[]){
       const fixed=skill.target==='SELF'&&TacticalEngine.isFixedAreaSkill(knownSkill(skill.id));
-      add(skill.id,skill,skill.target==='SELF'&&!fixed?direct('CAST_EFFECT_SKILL',{targetId:unit.id}):
-        targeted(skill.id,'CAST_EFFECT_SKILL',{effectTarget:skill.target},fixed?'fixed-area':'unit'));
+      const choice=skill.target==='SELF'&&!fixed
+        ?direct('CAST_EFFECT_SKILL',{targetId:unit.id,...selectedVariant(skill)})
+        :targeted(skill.id,'CAST_EFFECT_SKILL',{effectTarget:skill.target,...selectedVariant(skill)},fixed?'fixed-area':'unit');
+      if(skill.variantId)variant(skill.id,skill,choice);
+      else add(skill.id,skill,choice);
     }
     for(const skill of unit.selfUtilitySkills||[]){
       const choice=direct('CAST_SELF_UTILITY',{variantId:skill.variantId});
@@ -599,7 +672,11 @@ export class PvpTacticalUI {
     }
     for(const skill of unit.bloodBurstSkills||[])add(skill.id,skill,direct('CAST_BLOOD_BURST'));
     for(const skill of unit.areaFieldSkills||[])add(skill.id,skill,targeted(skill.id,'CAST_AREA_FIELD',{},'fixed-area'));
-    for(const skill of unit.mapSkills||[])add(skill.id,skill,targeted(skill.id,'CAST_MAP_SKILL',{},'tile'));
+    for(const skill of unit.mapSkills||[]){
+      const choice=targeted(skill.id,'CAST_MAP_SKILL',selectedVariant(skill),'tile');
+      if(skill.variantId)variant(skill.id,skill,choice);
+      else add(skill.id,skill,choice);
+    }
     for(const entry of unit.chargeOptions||[])variant(entry.skillId,entry,
       targeted(entry.skillId,'CAST_CHARGE',{variantId:entry.variantId,chargeTarget:entry.target}));
     for(const skill of unit.perceptionSkills||[])add(skill.id,skill,targeted(skill.id,'CAST_PERCEPTION'));
@@ -852,12 +929,13 @@ export class PvpTacticalUI {
     if(seat!==this.seat||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
        !this.myTurn()||!this.isConnected())return false;
     const type=this.mode,choice=this.target;
-    const mapAim=this.selectedUnit()?.aimOptions?.find(a=>a.type===type&&a.skillId===choice?.skillId);
+    const mapAim=this.selectedUnit()?.aimOptions?.find(a=>a.type===type&&a.skillId===choice?.skillId&&
+      (a.variantId??null)===(choice?.variantId??null));
     const hidden=new Set(mapAim?.opticallyHiddenUnitIds||[]);
     const unit=v.units?.find(candidate=>candidate.x===x&&candidate.y===y&&candidate.alive!==false&&!hidden.has(candidate.id));
-    const draggable=type==='CAST_MAP_SKILL'&&(!!mapAim?.areaFootprints||TacticalEngine.isAreaAimSkill(knownSkill(choice?.skillId)));
+    const draggable=type==='CAST_MAP_SKILL'&&(!!mapAim?.areaFootprints||TacticalEngine.isAreaAimSkill(chosenSkill(choice)));
     if(aimOnly&&!draggable)return false;
-    if(choice?.skillId&&(mapAim?.fixedArea||TacticalEngine.isFixedAreaSkill(knownSkill(choice.skillId))))return false;
+    if(choice?.skillId&&(mapAim?.fixedArea||TacticalEngine.isFixedAreaSkill(chosenSkill(choice))))return false;
     let action=null;
     if(this.isCardPhase()&&type==='DEPLOY'&&choice?.cardId){
       // Reject unlit cells locally. The server will independently recompute
@@ -881,9 +959,13 @@ export class PvpTacticalUI {
         const directAim=attacker?.aimOptions?.find(a=>a.type==='DECLARE_ATTACK'&&a.skillId===choice.skillId);
         const environmental=attacker?.aimOptions?.find(a=>a.type==='CAST_ENVIRONMENT_CONTACT'&&a.skillId===choice.skillId);
         const legal=aim=>aim?.actionableTiles?.some(t=>t.x===x&&t.y===y);
-        if(unit&&unit.team!==UNIT_TEAM[this.seat]&&(!directAim||legal(directAim)))
-          action={type,attackerId:choice.unitId,targetId:unit.id,skillId:choice.skillId};
-        else if(core&&attacker?.coreAttackSkillIds?.includes(choice.skillId))
+        if(unit&&unit.team!==UNIT_TEAM[this.seat]&&(!directAim||legal(directAim))){
+          const intention={attackerId:choice.unitId,targetId:unit.id,skillId:choice.skillId};
+          if(directAim?.attackForecasts?.[unit.id]){
+            this.attackPreview=intention;this.update();this.refreshNativePresentation();return true;
+          }
+          action={type,...intention};
+        }else if(core&&attacker?.coreAttackSkillIds?.includes(choice.skillId))
           action={type:'ATTACK_CORE',unitId:choice.unitId,skillId:choice.skillId,coreOwner:core.owner};
         else if(!core&&attacker?.environmentContactSkillIds?.includes(choice.skillId)&&
           (environmental?legal(environmental):!unit))
@@ -892,6 +974,8 @@ export class PvpTacticalUI {
         choice.effectTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.seat]:
         choice.effectTarget==='SELF'?unit.id===choice.unitId:
         choice.effectTarget==='ALLY'&&unit.team===UNIT_TEAM[this.seat])){
+        if(chosenSkill(choice)?.alchemyCast&&
+          !mapAim?.actionableTiles?.some(t=>t.x===x&&t.y===y))return false;
         if(knownSkill(choice.skillId)?.dispelChoice==='POSITIVE'){
           const buffs=unit.positiveBuffs||[];
           if(!buffs.length)return false;
@@ -902,7 +986,7 @@ export class PvpTacticalUI {
             this.target={...choice,targetId:unit.id};
             this.update();this.refreshNativePresentation();return true;
           }
-        }else action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id};
+        }else action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id,...selectedVariant(choice)};
       }else if(type==='CAST_EFFECT_SKILL'&&!unit&&
         knownSkill(choice.skillId)?.dispelConstruct&&
         this.selectedUnit()?.mapSkills?.some(s=>s.id===choice.skillId)&&
@@ -912,13 +996,12 @@ export class PvpTacticalUI {
       else if(draggable){
         // Read-only aim stage, identical to local map-target confirmation;
         // authoritative command is submitted ONLY on the confirm button.
-        const actor=this.selectedUnit(),aim=(actor?.aimOptions||[]).find(a=>
-          a.type==='CAST_MAP_SKILL'&&a.skillId===choice.skillId);
+        const aim=mapAim;
         if(aim?.actionableTiles?.some(t=>t.x===x&&t.y===y)&&aim.areaFootprints?.[`${x},${y}`]?.length){
           if(this.areaAim?.x===x&&this.areaAim?.y===y)return true;
           this.areaAim={x,y};
           const cells=aim.areaFootprints[`${x},${y}`],renderer=this.bridge?.renderer;
-          if(this.areaAimConfirmButton)this.areaAimConfirmButton.textContent=battleAreaAimLabel(knownSkill(choice.skillId)||{name:choice.skillId},cells.length);
+          if(this.areaAimConfirmButton)this.areaAimConfirmButton.textContent=battleAreaAimLabel(chosenSkill(choice)||{name:choice.skillId},cells.length);
           // Worker-certified geometry is already available; no DOM/HUD/scene
           // rebuild for a cursor move. A stale render view takes the normal
           // interaction publication path (also used by lightweight adapters).
@@ -930,7 +1013,7 @@ export class PvpTacticalUI {
         // Ordinary tile skills (e.g. a one-cell transit landing) must obey
         // the exact same Worker-certified mask as the dragged area picker.
         if(!mapAim?.actionableTiles?.some(t=>t.x===x&&t.y===y))return false;
-        action={type,unitId:choice.unitId,skillId:choice.skillId,x,y};
+        action={type,unitId:choice.unitId,skillId:choice.skillId,x,y,...selectedVariant(choice)};
       }else if(type==='ATTACK_ENCHANTED_TERRAIN')
         action={type,unitId:choice.unitId,skillId:choice.skillId,x,y};
       else if(type==='CAST_CHARGE'&&unit&&unit.id!==choice.unitId&&(
@@ -1044,6 +1127,7 @@ export class PvpTacticalUI {
   }
   close(){
     if(this.closed)return;
+    this.clearEngagementFocus('PVP_BATTLE_CLOSED');
     this.closed=true;this.renderToken++;this.serverSnapshot=null;
     this.clearEnchantmentMarkers();
     this.bridge?.close();this.bridge=null;
