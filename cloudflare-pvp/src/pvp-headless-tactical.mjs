@@ -755,7 +755,8 @@ export function tacticalDebugProjection(game,seat){
           areaFieldSkills:canonicalAreaFieldSkillOptions(unit,engine)
             .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
             .map(skill=>({id:skill.id,name:skill.name})),
-          transportOptions:canonicalTransportOptions(game,unit,engine),
+          transportOptions:game.activeSeat===seat&&game.phase===TACTICAL_PHASE[seat]
+            ?canonicalTransportOptions(game,unit,engine):[],
           chargeOptions:canonicalChargeOptions(unit,engine),
           pickpocketOptions:canonicalPickpocketOptions(game,unit,engine),
           perceptionSkills:canonicalPerceptionOptions(unit,engine)

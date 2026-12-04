@@ -118,9 +118,17 @@ export function canonicalTransportOptions(game,actor,engine){
   if(!skills.length)return [];
   const preview=previewWorld(game),previewActor=preview.units.find(u=>u.id===actor.id);
   const {controller}=originalController(preview,engine,null,null,previewActor,{preview:true});
-  return skills.flatMap(skill=>controller.targetableEntities(previewActor,skill)
-    .map(target=>({skillId:skill.id,skillName:skill.name,
-      targetId:target.id,targetName:target.character?.name||target.id})));
+  return skills.flatMap(skill=>controller.targetableEntities(previewActor,skill).flatMap(target=>{
+    // Reuse the original single-player pickup / release preview. It sets a
+    // pending selection inside this controller only; it does not move or pay.
+    const probe=originalController(preview,engine,null,null,previewActor,{preview:true});
+    const release=SkillDatabase.get(skill.utilityAction.releaseSkillId);
+    probe.controller.prepareAttack(previewActor,target,skill);
+    if(probe.getSelectedSkill()?.id!==release?.id)return [];
+    const landingTiles=probe.controller.mapTargetTiles(previewActor,release).map(({x,y})=>({x,y}));
+    return landingTiles.length?[{skillId:skill.id,skillName:skill.name,targetId:target.id,
+      targetName:target.character?.name||target.id,landingTiles}]:[];
+  }));
 }
 
 export function castCanonicalTransport(game,action,seat,engine,hooks,checkMatchEnd){
