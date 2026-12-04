@@ -191,3 +191,34 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 .audio-diagnostics textarea{box-sizing:border-box;width:100%;max-width:100%;margin-top:8px;background:#081018;color:#e5e9ed;font:12px monospace;resize:vertical}
 .audio-diagnostics textarea[hidden]{display:none}
 @media(max-width:700px),(max-height:500px){.battle-options summary{min-width:34px;min-height:30px;font-size:16px}.battle-settings-dialog .settings-panel{padding:12px}.battle-settings-dialog .settings-panel label{margin:10px 0;grid-template-columns:minmax(82px,120px) 1fr}}
+
+/* One optional room chat sheet for lobby and battle. No new battle HUD space. */
+.battle-options summary[data-chat-unread="true"]::after{
+  content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;
+  background:#ff756e;border-radius:50%;box-shadow:0 0 0 2px #0f1b28;pointer-events:none
+}
+.pvp-room-chat{
+  position:fixed;inset:auto 0 var(--pvp-chat-ime,0px);box-sizing:border-box;width:min(100% - 16px,480px);
+  max-height:calc(var(--pvp-chat-viewport,100dvh) - 12px);margin:0 auto;
+  padding:0;border:1px solid #526b7c;border-radius:14px 14px 0 0;
+  background:#0d1b28;color:#fff;overflow:auto;overscroll-behavior:contain
+}
+.pvp-room-chat::backdrop{background:#050a1280}
+.pvp-chat-inner{
+  display:grid;gap:6px;grid-template-rows:auto auto minmax(42px,1fr) auto auto auto;
+  box-sizing:border-box;height:min(375px,calc(var(--pvp-chat-viewport,100dvh) - 12px));
+  padding:10px 12px max(10px,env(safe-area-inset-bottom))
+}
+.pvp-chat-inner header,.pvp-chat-form{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pvp-chat-inner h2,.pvp-chat-inner p{margin:0}
+.pvp-chat-log{
+  overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;min-width:0;
+  padding:6px 8px;border-radius:7px;background:#08111b
+}
+.pvp-chat-log p+p{margin-top:4px}
+.pvp-chat-log b{color:#98cff5}
+.pvp-chat-quick{display:flex;gap:4px;flex-wrap:wrap}
+.pvp-chat-form input{
+  flex:1;min-width:0;padding:8px;border:1px solid #526b7c;border-radius:6px;
+  background:#08111b;color:inherit;font-size:16px
+}
