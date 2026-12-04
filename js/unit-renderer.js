@@ -989,16 +989,17 @@ export class UnitRenderer{
       return node;
     };
 
-    makePart("body",[0,.82,0]);
-    makePart("head",[0,1.38,0]);
+    const woody=figure.treeBark===true;
+    makePart("body",woody?[0,.73,0]:[0,.82,0]);
+    makePart("head",woody?[0,1.32,.12]:[0,1.38,0]);
     makePart("braid",[.17,1.40,.08]);
     makePart("hairBack",[0,1.46,-.10]);
     makePart("cape",[0,1.40,-.16]);
     makePart("skirt",[0,.92,-.01]);
-    makePart("leftArm",[-.235,1.33,0]);
-    makePart("rightArm",[.235,1.33,0]);
-    makePart("leftLeg",[-.115,.82,0]);
-    makePart("rightLeg",[.115,.82,0]);
+    makePart("leftArm",woody?[-.44,1.23,0]:[-.235,1.33,0]);
+    makePart("rightArm",woody?[.44,1.23,0]:[.235,1.33,0]);
+    makePart("leftLeg",woody?[-.23,.69,0]:[-.115,.82,0]);
+    makePart("rightLeg",woody?[.23,.69,0]:[.115,.82,0]);
     makePart("bow",[-.46,.96,.18]);
     makePart("quiver",[.275,1.48,-.225]);
     makePart("sword",[.30,.90,-.03]);
@@ -1192,15 +1193,84 @@ export class UnitRenderer{
         sphere(`${name}-ear-${side}`,size*.19,material.gold,[x+side*size*.39,y+size*.27,z],[.72,.72,.38],6,part);
     };
 
-    if(figure.treeBark){
-      // Branches and leaf clusters attach to the shared articulated head/body.
-      for(const side of [-1,1]){
-        cylinder(`treant-branch-${side}`,.46,.05,.13,material.leather,[side*.23,1.78,-.07],[0,0,side*-.60],5,"head");
-        cylinder(`treant-shoulder-${side}`,.46,.06,.18,material.leather,[side*.35,1.43,-.09],[.1,0,side*-.95],5,"body");
-        sphere(`treant-leaves-${side}`,.42,material.hair,[side*.32,1.96,-.12],[1.15,.65,1],6,"head");
-        sphere(`treant-shoulder-leaves-${side}`,.35,material.hair,[side*.42,1.55,-.1],[1,.55,1],6,"body");
-        for(let i=0;i<3;i++)box(`treant-bark-${side}-${i}`,[.055,.26,.07],material.leatherDark,[side*(.09+i*.065),1.08+i*.06,.16],[0,0,side*.16],"body");
+    if(woody){
+      // The shared FIGURE pivots, material batching and pose lifecycle are
+      // retained, but no humanoid face, clothes, weapons or cape is generated.
+      // A tapered, faceted branch with uneven bark rings, in bind coordinates.
+      const limb=(name,a,b,r0,r1,mat,part,n=7,seed=0)=>{
+        const d=b.map((v,i)=>v-a[i]),len=Math.hypot(...d),w=d.map(v=>v/len);
+        const helper=Math.abs(w[1])>.90?[1,0,0]:[0,1,0];
+        const cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+        const raw=cross(helper,w),norm=Math.hypot(...raw),u=raw.map(v=>v/norm),v=cross(w,u),points=[],indices=[];
+        const rings=[0,.45,1];
+        for(const t of rings)for(let i=0;i<n;i++){
+          const angle=i*2*Math.PI/n,rough=1+.13*Math.sin(i*4.7+seed+t*3),r=(r0+(r1-r0)*t)*rough;
+          points.push(a.map((c,j)=>c+d[j]*t+r*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle))));
+        }
+        for(let k=0;k<rings.length-1;k++)for(let i=0;i<n;i++){
+          const j=(i+1)%n,l=k*n+i,m=k*n+j;indices.push(l,m,m+n,l,m+n,l+n);
+        }
+        for(let i=1;i<n-1;i++){indices.push(0,i+1,i);const k=(rings.length-1)*n;indices.push(k,k+i,k+i+1);}
+        return custom(name,points,indices,mat,part);
+      };
+      const bark=material.skin,ridge=material.leather,groove=material.leatherDark,moss=material.hair,leaf=material.hairDark;
+      limb("treant-trunk-base",[0,.42,0],[0,.94,-.025],.36,.43,bark,"body",9,2);
+      limb("treant-trunk-chest",[0,.88,-.025],[0,1.39,-.06],.43,.31,bark,"body",9,3);
+      // Broad gnarled torso with vertical ridges on the front AND the back.
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5,c=Math.cos(a),z=Math.sin(a);
+        limb(`treant-trunk-ridge-${i}`,[c*.32,.53,z*.32],[c*.43,.98,z*.43],.045,.075,i%3===0?groove:ridge,"body",5,i);
+        limb(`treant-upper-ridge-${i}`,[c*.43,.98,z*.43],[c*.26,1.36,z*.26-.05],.068,.028,ridge,"body",5,i+4);
       }
+      // The face grows out of the trunk: dark eye sockets, heavy brows, split bark jaw.
+      limb("treant-head-stump",[0,1.15,.10],[0,1.63,.04],.28,.24,bark,"head",8,4);
+      for(const side of [-1,1]){
+        const tag=side<0?"l":"r";
+        sphere(`treant-eye-socket-${tag}`,.19,material.dark,[side*.115,1.43,.298],[1,.57,.30],5,"head");
+        sphere(`treant-eye-glow-${tag}`,.12,material.arcane,[side*.115,1.422,.33],[1,.40,.23],6,"head");
+        limb(`treant-angry-brow-${tag}`,[side*.035,1.46,.345],[side*.24,1.54,.30],.045,.06,groove,"head",5,side);
+        limb(`treant-cheek-bark-${tag}`,[side*.21,1.44,.24],[side*.095,1.20,.27],.072,.04,ridge,"head",5,side);
+      }
+      box("treant-mouth-fissure",[.23,.045,.035],material.dark,[0,1.255,.30],null,"head");
+      limb("treant-split-jaw",[-.14,1.20,.23],[.13,1.21,.24],.07,.065,groove,"head",6,4);
+      // Split crown branches and irregular foliage, not human hair.
+      for(const [i,side,x,y,z] of [[0,-1,.46,1.84,-.07],[1,1,.39,1.93,-.13],[2,-1,.23,1.93,.16],[3,1,.21,1.75,.29],[4,1,.06,1.94,-.32]]){
+        const tip=[side*x,y,z],base=[side*.10,1.48,.015],fork=[side*(x+.14),y-.06,z+.11];
+        limb(`treant-crown-branch-${i}`,base,tip,.10,.018,ridge,"head",6,i);
+        limb(`treant-crown-fork-${i}`,[side*x*.65,(y+1.48)/2,z*.65],fork,.055,.008,bark,"head",5,i+2);
+        if(i!==2)sphere(`treant-canopy-${i}`,.30,i%2?moss:leaf,[side*x,y-.025,z],[1.15,.53,.97],5,"head");
+      }
+      for(const side of [-1,1]){
+        const tag=side<0?"l":"r",arm=side<0?"leftArm":"rightArm",leg=side<0?"leftLeg":"rightLeg";
+        const shoulder=[side*.43,1.24,0],elbow=[side*.67,.89,-.015],wrist=[side*.65,.48,.11];
+        limb(`treant-shoulder-${tag}`,[side*.27,1.24,-.025],[side*.57,1.24,-.025],.25,.22,bark,arm,8,side);
+        limb(`treant-upper-arm-${tag}`,shoulder,elbow,.22,.16,ridge,arm,7,side);
+        limb(`treant-forearm-${tag}`,elbow,wrist,.17,.24,bark,arm,8,side+2);
+        sphere(`treant-knot-${tag}`,.28,groove,[side*.71,.91,.13],[.63,1.02,.35],5,arm);
+        limb(`treant-fist-${tag}`,wrist,[side*.64,.34,.13],.22,.18,ridge,arm,7,side);
+        for(let i=0;i<3;i++){
+          const x=side*(.50+i*.13);
+          limb(`treant-claw-${tag}-${i}`,[x,.43,.20],[x+side*.02,.24,.29],.067,.034,bark,arm,5,i);
+          limb(`treant-arm-ridge-${tag}-${i}`,[side*(.53+i*.055),1.14,.13],[side*(.52+i*.055),.53,.24],.028,.044,groove,arm,5,i);
+        }
+        limb(`treant-shoulder-branch-${tag}`,[side*.38,1.30,-.12],[side*.71,1.64,-.18],.105,.023,ridge,arm,6,side);
+        limb(`treant-shoulder-twig-${tag}`,[side*.60,1.50,-.16],[side*.79,1.58,.01],.050,.008,bark,arm,5,side);
+        sphere(`treant-moss-shoulder-${tag}`,.41,moss,[side*.49,1.36,-.05],[1.13,.38,1.02],5,arm);
+        // Short, heavy legs with flared roots instead of trousers and boots.
+        limb(`treant-root-thigh-${tag}`,[side*.22,.76,0],[side*.30,.35,-.025],.24,.17,bark,leg,8,side);
+        limb(`treant-root-shin-${tag}`,[side*.30,.38,-.025],[side*.31,.12,.03],.17,.24,ridge,leg,8,side);
+        for(let i=0;i<4;i++){
+          const angle=-.80+i*.83,dx=side*Math.sin(angle)*.24,dz=Math.cos(angle)*.31;
+          limb(`treant-foot-root-${tag}-${i}`,[side*.31,.16,.02],[side*.31+dx,.055,.02+dz],.12,.025,bark,leg,6,i+side);
+        }
+        limb(`treant-heel-root-${tag}`,[side*.31,.17,-.03],[side*.45,.06,-.32],.14,.024,ridge,leg,6,side);
+        sphere(`treant-moss-hip-${tag}`,.28,leaf,[side*.26,.69,-.20],[1.0,.50,.68],5,"body");
+        limb(`treant-back-branch-${tag}`,[side*.17,1.03,-.30],[side*.47,1.62,-.37],.10,.026,ridge,"body",6,side);
+        sphere(`treant-back-canopy-${tag}`,.36,moss,[side*.37,1.53,-.34],[1.05,.44,1],5,"body");
+      }
+      const entry=this.batchFigureParts(unit,signature,root,figureParts,meshes,material,height,definition);
+      this.figureBuildStats.buildMs+=performance.now()-geometryBuildStart;
+      return entry;
     }
     // Head: keep the face simple, spend geometry on silhouette instead of features.
     sphere("figure-head",.33,material.skin,[0,1.54,.015],[.92,1.02,.88],6,"head");
@@ -3028,6 +3098,17 @@ export class UnitRenderer{
     const type=this.figureAttackType(entry,event),facing=normalizeFacing(event?.facing??unit?.facing),vector=FACING_VECTOR[facing]||FACING_VECTOR.S;
     const ease=value=>{const t=clamp01(value);return t*t*(3-2*t);};
 
+    if(entry.definition?.figure?.treeBark){
+      const wind=ease(progress/.30),release=ease((progress-.30)/.28),recover=ease((progress-.64)/.36);
+      const lift=wind*(1-recover),drive=release*(1-recover);
+      const throwing=event?.skillId==="treant_boulder_throw";
+      if(parts.rightArm){parts.rightArm.rotation.x-=lift*(throwing?1.25:.95)+drive*(throwing?.35:.70);parts.rightArm.rotation.z-=lift*.20-drive*.22;}
+      if(parts.leftArm){parts.leftArm.rotation.x-=lift*(throwing?.75:.25);parts.leftArm.rotation.z+=lift*.12;}
+      if(parts.head)parts.head.rotation.x+=lift*.06-drive*.14;
+      entry.root.rotation.x+=drive*.055;
+      return true;
+    }
+
     if(type==="VERDICT_SLASH"&&parts.weapon){
       // Draw holy energy into the real sword while it rises, then drive a
       // deliberate two-handed sweep forward. The VFX attaches to this weapon
@@ -3858,7 +3939,7 @@ export class UnitRenderer{
       if(definition?.figure?.treeBark){
         if(unit.heldObjectType==="BOULDER"&&!entry.heldBoulder){
           const rock=BABYLON.MeshBuilder.CreateSphere(`held-boulder-${unit.id}`,{diameter:.95,segments:5},this.scene);
-          rock.parent=entry.figureParts?.rightArm||entry.root;rock.position.set(.10,-.76,.53);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
+          rock.parent=entry.figureParts?.rightArm||entry.root;const bindScale=entry.height/1.74;rock.position.set(.21*bindScale,-.82*bindScale,.37*bindScale);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
         }
         entry.heldBoulder?.setEnabled(unit.heldObjectType==="BOULDER");
       }
