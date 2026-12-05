@@ -114,3 +114,49 @@ test('existing battle hazard controller applies lava fire only to physically int
     assert.equal(defeated.length,0);
   }finally{globalThis.EffectEngine=previous;}
 });
+
+test('basalt caldera opens with real continuous lava, actual cliffs and two dry protected approaches at both sizes',()=>{
+  for(const mapSize of ['LARGE','XLARGE'])for(const s of [0,1,seed,19827]){
+    const {map,cores,deploymentPoints}=MapGenerator.generateVersus({seed:s,scenario:{mode:'PVPVE',mapSize}});
+    assert.ok(map.tiles.every(t=>t.basalt&&TerrainMaterial.isRock(t)&&t.terrain!=='FOREST'));
+    assert.ok(map.tiles.every(t=>t.lavaDepth===at(map,{x:map.width-1-t.x,y:map.height-1-t.y}).lavaDepth));
+    for(const vent of map.volcano.vents){
+      const t=at(map,vent);assert.ok(t.lavaDepth>=VOLCANO.geology.blockingDepth);
+      const direction=vent.y<map.height/2?-1:1;
+      assert.ok(at(map,{x:t.x,y:t.y+direction}).lavaDepth>0);
+    }
+    assert.ok(map.tiles.some(t=>TerrainMaterial.exposedCliffFace(map,t)));
+    const unit=UnitRuntimeEngine.create({id:'walker',team:'P',characterId:'imperial_swordsman',...cores[0],map});
+    const reachable=TacticalEngine.movementDistances(map,[unit],unit,[{x:1,y:cores[0].y}]);
+    for(const p of deploymentPoints.filter(p=>p.capturable)){
+      assert.ok(p.area.every(c=>!at(map,c).lavaDepth));
+      assert.ok(p.captureTiles.some(c=>reachable.has(`${c.x},${c.y}`)));
+    }
+    const summit=map.volcano.summit;
+    assert.ok(map.tiles.filter(t=>t.y>=summit.y&&t.y<summit.y+summit.height&&t.x>=summit.x&&t.x<summit.x+summit.width)
+      .every(t=>reachable.has(`${t.x},${t.y}`)));
+    assert.ok(map.tiles.filter(t=>t.lavaDepth>=VOLCANO.geology.blockingDepth)
+      .every(t=>!reachable.has(`${t.x},${t.y}`)));
+  }
+});
+
+test('lava movement blockage follows actual changing depth; shallow flow and cooled basalt are not walls',()=>{
+  const {map,environment}=init(),vent=at(map,map.volcano.vents[0]);
+  const pawn=UnitRuntimeEngine.create({id:'walker',team:'P',characterId:'imperial_swordsman',x:vent.x,y:vent.y,map});
+  assert.equal(TacticalEngine.canOccupyTerrain(pawn,vent),false);
+  for(const depth of [VOLCANO.geology.blockingDepth-.01,0]){
+    assert.equal(TacticalEngine.canOccupyTerrain(pawn,{...vent,lavaDepth:depth}),true);
+  }
+  const initial=map.tiles.map(t=>t.lavaDepth||0);
+  const events=step(map,environment);
+  const balance=events.find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+  assert.ok(balance.before>0&&balance.transferred>0&&balance.solidified>0);
+  assert.equal(balance.residual,0);
+  assert.notDeepEqual(map.tiles.map(t=>t.lavaDepth||0),initial);
+  const flying={...pawn,character:{...pawn.character,verticalMobility:{canFly:true}}};
+  const hot={...vent,lavaDepth:.82};
+  // A verified flying unit uses actual clearance, not a fire-immunity label.
+  assert.equal(VerticalMobilityEngine.setMode(flying,hot,'FLYING',{altitude:2}).ok,true);
+  assert.equal(VerticalMobilityEngine.canOccupyTerrain(flying,hot),true);
+  assert.equal(VerticalMobilityEngine.setMode(flying,hot,'GROUND').reason,'DEEP_LAVA');
+});
