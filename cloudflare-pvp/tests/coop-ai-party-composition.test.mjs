@@ -4,6 +4,8 @@ import '../src/pvp-canonical-setup.mjs';
 import {createRoom,joinRoom,setPartyCharacter,setReady,allReady,roomView,seatForToken} from '../src/room-model.mjs';
 import {cooperativeTacticalCore as core,initializeCooperativeBattle,advanceCooperativeAiTurns} from '../src/pvp-coop-room-core.mjs';
 import {createAuthoritySession,commitAuthorityCommand} from '../src/battle-authority.mjs';
+import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
+import {TacticalEngine} from '../../js/tactical-engine.js';
 import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
 
 function lobby(partySize=4,humanSeats=2){
@@ -18,9 +20,9 @@ test('mixed party fills defense and sustain first, then recomputes when a human 
  setPartyCharacter(room,0,'livia_card');setPartyCharacter(room,1,'leon_card');
  assert.deepEqual(aiCards(room),['colin_card','church_saint_card']);
  setPartyCharacter(room,1,'colin_card');
- assert.deepEqual(aiCards(room),['church_saint_card','imperial_swordsman_card']);
+ assert.deepEqual(aiCards(room),['church_saint_card','viola_card']);
  setPartyCharacter(room,0,'church_saint_card');
- assert.deepEqual(aiCards(room),['ophi_card','imperial_swordsman_card']);
+ assert.deepEqual(aiCards(room),['ophi_card','viola_card']);
  assert.equal(room.seats[1].characterCardId,'colin_card');
  const publicRoom=roomView(room,[0,1]);
  assert.ok(publicRoom.seats[2].name.includes('奧菲'));
@@ -30,12 +32,12 @@ test('mixed party fills defense and sustain first, then recomputes when a human 
  assert.equal(allReady(room),true);
  room.phase='PLAYER_TACTICAL_PHASE';
  assert.throws(()=>setPartyCharacter(room,0,'livia_card'),/BAD_COOP_SEAT/);
- assert.deepEqual(aiCards(room),['ophi_card','imperial_swordsman_card']);
+ assert.deepEqual(aiCards(room),['ophi_card','viola_card']);
 });
 test('solo tank gets healing and two distinct damage roles; all-human rooms stay untouched',()=>{
  const room=lobby(4,1);
  setPartyCharacter(room,0,'colin_card');
- assert.deepEqual(aiCards(room),['church_saint_card','ophi_card','imperial_swordsman_card']);
+ assert.deepEqual(aiCards(room),['church_saint_card','ophi_card','viola_card']);
  assert.equal(new Set(room.seats.map(seat=>seat.characterCardId)).size,4);
  const human=lobby(2,2);
  setPartyCharacter(human,0,'livia_card');setPartyCharacter(human,1,'livia_card');
@@ -72,4 +74,37 @@ test('the drafted healer actually heals the wounded teammate through the native 
 test('the drafted healer does not waste a cast when the party is healthy',()=>{
  const {actions}=partyTurn({injured:false,order:'HOLD'});
  assert.ok(!actions.some(a=>a.type==='CAST_EFFECT_SKILL'));
+});
+
+test('the drafted mage actually casts offensive magic through the native authority command',()=>{
+ const room=lobby();
+ setPartyCharacter(room,0,'livia_card');setPartyCharacter(room,1,'colin_card');
+ assert.deepEqual(aiCards(room),['church_saint_card','viola_card']);
+ const state=initializeCooperativeBattle({scenario:room.scenario,serverSeed:3060,
+   partyCards:room.seats.map(s=>s.characterCardId)});
+ const session=commitAuthorityCommand({session:createAuthoritySession({core,initialState:state}),core,seat:0,
+   envelope:{protocol:PVP_COMMAND_PROTOCOL,baseRevision:0,commandId:'role-mage-start',action:{type:'BEGIN_BATTLE'}}}).nextSession;
+ const game=session.state,map=game.battlefield.map;
+ const [captain,tank,healer,mage]=game.units;
+ function put(unit,x,y){
+   const tile=TacticalEngine.tile(map,x,y);
+   assert.equal(tile.terrain,'HIGH_GROUND');assert.ok(!tile.lavaDepth);
+   Object.assign(unit,{x,y});VerticalMobilityEngine.syncUnit(unit,tile,{mode:'GROUND'});
+ }
+ put(captain,7,3);put(tank,8,3);put(mage,9,3);
+ withCanonicalEngines(game,engine=>{
+   const target=engine.unitRuntime.create({id:'mage-test-patrol',team:'N',characterId:'demon_hellhound',x:11,y:3,map});
+   const encounterId=game.stageState.encounterState.definitions[0].id;
+   Object.assign(target,{encounterId,monsterId:'wild_hellhound',encounterAI:'TERRITORY'});
+   put(target,11,3);
+   game.units.push(target);game.stageState.encounterState.spawned.push({encounterId,unitId:target.id});
+ });
+ game.stageState.coopParty.activeSeat=3;
+ const target=game.units.at(-1),before={mp:mage.mana,hp:target.hp};
+ const steps=advanceCooperativeAiTurns(session,{order:'HOLD'});
+ assert.ok(steps.length);
+ const order=JSON.parse(steps[0].receipts.at(-1).fingerprint).action;
+ assert.deepEqual(order,{type:'DECLARE_ATTACK',attackerId:mage.id,targetId:target.id,skillId:'viola_soul_drain'});
+ assert.ok(steps[0].state.units.find(u=>u.id===mage.id).mana<before.mp);
+ assert.ok(steps[0].state.units.find(u=>u.id===target.id).hp<before.hp);
 });
