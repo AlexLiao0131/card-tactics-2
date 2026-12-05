@@ -24,3 +24,9 @@
 - 在基於最新 main 的單一 PR 驗證，先跑 `cd cloudflare-pvp && npm test`，失敗或跳過即不交付。GitHub Actions 在 PR 跑同一套；Pages 自動部署也要等它通過。GitHub 管理員應將此檢查設為 main 的必經檢查並要求 PR，否則直接上傳仍可寫入 main，Cloudflare 會另行把關。
 - Production 的兩個合作測試開關 `PVE_COOP_LOBBY_TEST` 與 `PVE_COOP_BATTLE_TEST` 保留在 Worker 的 Variables and Secrets，不放入 Build variables。Wrangler 的 `keep_vars: true` 防止重新部署刪掉既有控制台變數；它不會自動新增或打開開關。
 - 查 Cloudflare Worker 最新 Build 和 Deploy 對應的 Git commit；GitHub Pages 綠勾不能替代。若這次是合作測試更新，再查正式 `/health` 有 `coopBattleTest: true`，用正式首頁在手機尺寸進合作房、建立或加入及重連。更新共用技能時另驗同技能的單機與連線結果，至少比對受擊、座標、動作及 LOG。
+
+## 2026-12-06：以完整的 main 重新觸發統計後台部署
+
+這是一次文件提交，用來觸發當前完整 main 的 Workers Builds，沒有變更遊戲程式、測試門檻、Wrangler 或任何 Secret。聊天＋統計整合檔已在 `8192425` 齊備；不要重試早於 `8192425` 的提交，因為當時 Worker / 測試已更新但 `index.html` 尚未更新。
+
+部署後檢查正式 `/analytics`：當載入有效的 `CT2_ANALYTICS_ADMIN_KEY` 時應回傳管理頁，未持有金鑰時 `/v1/analytics` 不回傳統計。不要分享金鑰或把它寫進此檔。
