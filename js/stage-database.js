@@ -10,7 +10,11 @@ export const VOLCANIC_EXPEDITION=Object.freeze({
     Object.freeze({id:"volcano_dragon",name:"遠古紅龍巢穴",monsterId:"ancient_red_dragon",arenaLoot:"hp_potion_large"})
   ]),
   briefing:"遠征｜擊退任一條岔道的巡守與增援，於 B 傳送門集結進王房。前三隻王後開啟下一段，最後挑戰遠古紅龍。",
-  aiTeammates:Object.freeze(["colin_card","ophi_card","imperial_swordsman_card"]),
+  // Authored bot pool, not predetermined slots. Cards, traits and actions
+  // come from the official databases; pool order breaks equal coverage ties.
+  aiTeammates:Object.freeze(["colin_card","church_saint_card","ophi_card","imperial_swordsman_card",
+    "imperial_heavy_guard_card","church_bishop_card","imperial_archer_card"]),
+  aiHealBelowHpRatio:2/3,
   chestLoot:Object.freeze({north:"hp_potion_medium",south:"torch"}),
   routes:Object.freeze([
     Object.freeze({id:"cinder_shore",name:"北側・灰燼岩道",monsterId:"wild_hellhound",counts:Object.freeze([1,1,2,2]),territoryRadius:5,reinforcement:Object.freeze({id:"cinder_reinforcement",monsterId:"wild_demon_warrior",counts:Object.freeze([1,2,2,2]),territoryRadius:4})}),
