@@ -82,7 +82,7 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
 .opponent-meta{position:fixed;z-index:63;left:50%;top:56px;transform:translateX(-50%);padding:4px 8px;border:1px solid #684d4d;border-radius:7px;background:#120b0ed9;color:#e6caca;font-size:10px;font-weight:800}.opponent-message{position:fixed;z-index:64;left:50%;top:79px;transform:translateX(-50%);padding:4px 8px;border-radius:7px;background:#120b0ed9;color:#ffd2d2;font-size:10px;font-weight:800}
 
 /* Tactical menu anchored to selected Babylon unit */
-.skillbar{position:fixed;z-index:120;left:min(calc(var(--menu-x,50vw) + 40px),calc(100vw - 124px));top:clamp(84px,calc(var(--menu-y,50vh) - 18px),calc(100vh - 278px));width:112px;max-height:260px;overflow:auto;padding:0;border:0;background:transparent;pointer-events:none;opacity:0}
+.skillbar{position:fixed;z-index:120;left:clamp(6px,calc(var(--menu-x,50vw) + 40px),max(6px,calc(100vw - 124px)));top:clamp(84px,calc(var(--menu-y,50vh) - 18px),calc(100vh - 278px));width:112px;max-height:260px;overflow:auto;padding:0;border:0;background:transparent;pointer-events:none;opacity:0}
 .skillbar:not(:empty){display:flex;flex-direction:column;gap:3px;padding:4px;border:1px solid #71849a;border-radius:9px;background:#09121bf2;box-shadow:0 8px 22px #000b;pointer-events:auto;opacity:1}
 .skillbar button{width:100%;min-height:33px;padding:6px 5px;border-color:#53677c;background:linear-gradient(180deg,#26394d,#142231);font-size:10px}
 .skillbar>strong{font-size:10px;padding:4px;color:#f1dda6}
@@ -151,6 +151,8 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
  .battle-resource,.battle-deck-count{bottom:5px;font-size:11px;padding:5px 7px}.card-phase-actions{right:5px;bottom:36px}.card-phase-actions button{font-size:10px;padding:6px}
  .battle-right-rail{right:5px;bottom:96px}.battle-right-rail button{width:58px;font-size:9px;padding:6px}.battle-context-inspector,.map-info-shell,.battle-log-shell{right:70px;bottom:96px;width:min(360px,calc(100vw - 82px));max-height:54vh}.context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .skillbar{width:104px;max-height:245px}.skillbar button{font-size:10px;padding:5px;min-height:32px}.field-row{grid-template-columns:1fr}
+ /* Keep the anchored unit menu left of the permanent turn controls. */
+ .skillbar:not(.engagement-overlay):not(.enemy-reaction-panel){left:clamp(6px,calc(var(--menu-x,50vw) + 40px),max(6px,calc(100vw - 174px)))}
  .opponent-hand{top:-42px;width:92vw;height:132px}.opponent-card-back{width:66px;height:94px;margin-left:-25px}.opponent-meta{top:44px;font-size:9px}.opponent-message{top:66px;font-size:9px}
 }
 
@@ -170,7 +172,7 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
 /* Online and offline are rendered by exactly the same native battlefield. */
 body[data-battle-mode="PVP"] #resetMap{display:none!important}
 body[data-battle-mode="PVP"] #cardPhasePanel{display:none!important}
-body[data-battle-mode="PVP"][data-pvp-phase] #cardPhasePanel{display:block!important}
+body[data-battle-mode="PVP"][data-pvp-phase] #cardPhasePanel:not([hidden]){display:block!important}
 body[data-battle-mode="PVP"] #skillBar[hidden]{display:none!important}
 body[data-battle-mode="PVP"] #endTurn[hidden],
 body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
@@ -225,3 +227,7 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 
 .pvp-chat-info label:not([hidden]){display:block;margin-top:3px}
 .pvp-chat-log .pvp-chat-system{color:#ffbf91}
+
+/* These optional fields reuse the standard room and map form layout. */
+#versusPartySizeRow[hidden],#coopCharacterRow[hidden],
+#seatA[hidden],#seatB[hidden],#seatC[hidden],#seatD[hidden]{display:none!important}
