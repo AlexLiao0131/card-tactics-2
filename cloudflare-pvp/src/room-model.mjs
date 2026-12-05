@@ -1,10 +1,12 @@
 /* Card Tactics 2.0 — pure lobby state rules (no browser, sockets or Cloudflare API). */
 import { VOLCANIC_EXPEDITION } from "../../js/stage-database.js";
 import { CardDatabase } from "../../js/card-database.js";
-import { CharacterDatabase } from "../../js/character-database.js";
 import { LoadoutDatabase } from "../../js/loadout-database.js";
 import { SkillDatabase } from "../../js/skill-database.js";
 import { MapGenerator } from "../../js/map-generator.js";
+import { TacticalEngine } from "../../js/tactical-engine.js";
+import { isCanonicalDirectAttackSkill } from "./pvp-headless-engagement.mjs";
+import { isCanonicalDirectEffectSkill } from "./pvp-headless-effect-skills.mjs";
 export const PROTOCOL = 'ct2-lobby-v1';
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
 export const isCoopRoom = room => room?.scenario?.mode === 'PVE_COOP';
@@ -33,20 +35,31 @@ export function createRoom({ code, name, tokenHash, now, scenario=null }) {
   refreshExpeditionAiRoster(room);
   return room;
 }
-const expeditionRolePriority=['FRONTLINE','SUSTAIN','RANGED','STRIKER'];
+const expeditionRolePriority=['FRONTLINE','SUSTAIN','RANGED','MAGIC','STRIKER'];
 function expeditionRoles(card){
-  const character=CharacterDatabase.get(card.characterId);
-  const loadout=LoadoutDatabase.get(card.loadoutId)||LoadoutDatabase.defaultForCharacter(card.characterId);
-  const skills=SkillDatabase.list(loadout?.skillIds||[]);
-  // A hybrid can use its whole kit, but occupies one primary job slot.
-  // Do not count the healer's Holy Bolt as a second back-line teammate.
+  const character=LoadoutDatabase.resolveCharacter(card.characterId,card.loadoutId);
+  const skills=SkillDatabase.list(character?.skills||[]);
+  // Defensive and healing anchors cover a dedicated job. A side attack on
+  // a staff or shield is not a replacement for a damage-oriented teammate.
   if(['DEFENDER','TEMPLAR_HERO','AQUATIC_DEFENDER'].includes(character?.archetype))
     return ['FRONTLINE'];
-  if(skills.some(skill=>skill.target==='ALLY'&&!skill.alchemyCast&&
-     skill.effects?.some(effect=>effect.type==='HEAL')))return ['SUSTAIN'];
-  if(skills.some(skill=>skill.target==='ENEMY'&&Number(skill.power)>0&&Number(skill.range?.max)>=3))
-    return ['RANGED'];
-  return skills.some(skill=>Number(skill.power)>0)?['STRIKER']:[];
+  if(skills.some(skill=>isCanonicalDirectEffectSkill(skill)&&skill.target==='ALLY'&&
+     skill.effects.some(effect=>effect.type==='HEAL')))return ['SUSTAIN'];
+  const roles=new Set();
+  for(const skill of skills.filter(isCanonicalDirectAttackSkill)){
+    const type=TacticalEngine.attackType(character,skill);
+    if(type==='MAGIC'){
+      // Weapon-anchored casting or the Druid's canonical repeatable spells.
+      // A conditional, weaponless forest-soul attack is not a caster slot.
+      if((skill.weapon||skill.astralGainTrigger==='HIT')&&!skill.support)
+        roles.add('MAGIC');
+    }else if(TacticalEngine.attackDelivery(character,skill)==='RANGED'){
+      roles.add('RANGED');
+    }else if(type){
+      roles.add('STRIKER');
+    }
+  }
+  return [...roles];
 }
 function refreshExpeditionAiRoster(room){
   if(!isCoopRoom(room)||room.phase!=='LOBBY'||!room.seats.some(seat=>seat?.ai===true))return false;
