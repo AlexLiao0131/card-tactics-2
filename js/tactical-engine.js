@@ -394,6 +394,20 @@ export const TacticalEngine=(()=>{
     if(s.fanShot)return fanTiles(map,actor,center,s.fanShot);
     const origin=s.areaDamage?.edgeOrigin?targetContactCells(center,actor)[0]||actor:actor;
     if(s.areaDamage?.fan)return fanTiles(map,origin,center,s.areaDamage.fan);
+    if(s.areaOrigin==="FOOTPRINT"){
+      const cells=new Map();
+      for(const part of occupiedCells(actor))for(const tile of aoeTiles(map,part,s.radius||0))
+        cells.set(K(tile.x,tile.y),tile);
+      return [...cells.values()];
+    }
+    if(s.areaDamage?.footprint==="OPPOSING_EDGES"){
+      const cells=occupiedCells(actor),{width,height}=footprintOf(actor);
+      const northSouth=Math.abs(center.y-(actor.y+(height-1)/2))>=Math.abs(center.x-(actor.x+(width-1)/2));
+      return cells.flatMap(p=>northSouth?
+        (p.y===actor.y?[tile(map,p.x,p.y-1)]:p.y===actor.y+height-1?[tile(map,p.x,p.y+1)]:[]):
+        (p.x===actor.x?[tile(map,p.x-1,p.y)]:p.x===actor.x+width-1?[tile(map,p.x+1,p.y)]:[])
+      ).filter(Boolean);
+    }
     if(s.areaDamage?.footprint==="FRONT_3")return frontThreeTiles(map,origin,center);
     if(s.areaDamage?.footprint==="ADJACENT_8")return aoeTiles(map,center,Number(s.radius||0)*2).filter(t=>Math.max(Math.abs(t.x-center.x),Math.abs(t.y-center.y))<=Number(s.radius||0));
     return aoeTiles(map,center,s.radius||0);
@@ -657,6 +671,10 @@ export const TacticalEngine=(()=>{
   // stealth detection, weather-limited sight, or a smoke/steam optical barrier.
   function teamCanIdentifyUnit(world,team,target,environmentState=world?.environmentState){
     if(!target?.alive)return false;
+    // A raid-sized airborne NPC is a public silhouette, not a player unit
+    // hidden by the fog. This does not authorize an attack through smoke.
+    if(target.team==="N"&&!target.hallucination&&target.boss?.profile?.publicInFlight&&
+       globalThis.VerticalMobilityEngine?.isAirborne?.(target))return true;
     if(target?.character&&target.team!==team&&String(target?.verticalState?.mode||"")==="DIVING")
       return (world?.units||[]).some(observer=>observer?.alive&&observer.team===team&&underwaterTargetVisibleTo(observer,target)&&canSee(world.map,observer,target,environmentState));
     if(target.team===team)return true;

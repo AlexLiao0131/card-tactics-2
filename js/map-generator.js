@@ -1512,7 +1512,10 @@ export const MapGenerator=(()=>{
     }
     // Equal-height fighting shelves on both flanks let both teams reach and
     // engage the same 4×4 Boss footprint without uphill line-of-sight bias.
-    for(let y=top;y<=bottom;y++)mirroredRock(left-1,y,summitHeight-1);
+    for(let y=top;y<=bottom;y++){
+      mirroredRock(left-1,y,summitHeight-1);
+      mirroredRock(left-2,y,summitHeight-2);
+    }
     for(let x=1;x<left;x++)
       mirroredRock(x,baseInfo.mid-1,Math.max(0,summitHeight-(left-x)));
     const northOutpostX=westVent?right+3:left-4;

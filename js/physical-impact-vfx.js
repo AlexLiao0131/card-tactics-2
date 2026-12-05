@@ -9,7 +9,7 @@ import {VfxDatabase} from './vfx-database.js';
 
 const MODULE='physical-impact';
 const SKILLS=VfxDatabase.skillIds(MODULE);
-const LIFE=Object.freeze({RAGE_SLASH:540,QUAKE:1040,FLAME_STREAM:980,CLEAVE:760,EXECUTION:830});
+const LIFE=Object.freeze({RAGE_SLASH:540,QUAKE:1040,FLAME_STREAM:980,CLEAVE:760,EXECUTION:830,HEAVY_STEP:310,HEAVY_LAND:480});
 const COLOR=Object.freeze({
   rage:[[.95,.065,.085],.86],
   ember:[[1,.16,.018],.70],
@@ -35,6 +35,16 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       this.pending.clear();
     const now=performance.now();
     for(const event of events){
+      if(event?.type==="UNIT_ANIMATION"&&event.state==="WALK"&&["BOSS_HEAVY_STEP","BOSS_LAND"].includes(event.kind)){
+        const end=event.path?.at(-1),key=`${this.lastMapId}:${event.sequence}:${event.unitId}:boss-step`;
+        if(end&&this.findUnit(snapshot,event.unitId)&&!this.seen.has(key)){
+          this.seen.add(key);
+          if(this.seen.size>192)this.seen.delete(this.seen.values().next().value);
+          this.pending.set(event.sequence,{event:{...event,targetX:end.x,targetY:end.y},
+            role:event.kind==="BOSS_LAND"?"HEAVY_LAND":"HEAVY_STEP",snapshot,received:now});
+        }
+        continue;
+      }
       if(!this.acceptEvent(snapshot,event,SKILLS))continue;
       const role=VfxDatabase.roleFor(MODULE,event.skillId);
       if(!role)continue;
@@ -49,6 +59,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     const {event,role,snapshot}=pending;
     const fx=this.createEffect(role,event,snapshot,now,LIFE[role]);
     fx.role=role;
+    if(role==="HEAVY_STEP"||role==="HEAVY_LAND")return fx;
     fx.direction=fx.to.subtract(fx.from);
     const length=Math.hypot(fx.direction.x,fx.direction.z)||1;
     fx.direction.x/=length;fx.direction.z/=length;
@@ -160,6 +171,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
   }
 
   updateEffect(fx,elapsed,t){
+    if(fx.role==="HEAVY_STEP"||fx.role==="HEAVY_LAND")return;
     if(fx.role==='FLAME_STREAM'){
       const node=fx.mouth;
       const start=node?.getAbsolutePosition?.()||fx.from;
@@ -235,11 +247,15 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     // camera pan or zoom overwrite, and no independent render/timer loop.
     let x=0,y=0;
     for(const fx of this.active){
-      if(fx.role!=='QUAKE')continue;
-      const age=Math.max(0,now-fx.started);
-      const envelope=1-vfxSmooth(vfxClamp(age/360));
-      x+=Math.sin(age*.103)*envelope*.13;
-      y+=Math.cos(age*.137)*envelope*.095;
+      const heavy=fx.role==="HEAVY_STEP"||fx.role==="HEAVY_LAND";
+      if(fx.role!=="QUAKE"&&!heavy)continue;
+      const delay=fx.role==="HEAVY_LAND"?300:fx.role==="HEAVY_STEP"?90:0;
+      const age=now-fx.started-delay;
+      if(age<0)continue;
+      const envelope=1-vfxSmooth(vfxClamp(age/(heavy?170:360)));
+      const amplitude=fx.role==="HEAVY_LAND"?.10:heavy?.054:.13;
+      x+=Math.sin(age*.103)*envelope*amplitude;
+      y+=Math.cos(age*.137)*envelope*amplitude*.72;
     }
     if(!x&&!y)return;
     const camera=this.scene?.activeCamera;

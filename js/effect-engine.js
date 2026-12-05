@@ -380,7 +380,14 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     unit.character.modifiers.guardMultiplier=guardMultiplier;
     globalThis.UnitRuntimeEngine?.syncMana?.(unit);
   }
+  function blocksControl(target,effect){
+    if(target?.character?.controlImmunity!==true||!effect||effect.classification==="POSITIVE")return false;
+    const tags=new Set([effect.type,effect.id,effect.control?.type].map(x=>String(x||"").toUpperCase()));
+    return !!effect.control||effect.movementRules?.immobilized===true||
+      ["STUN","STUNNED","FEAR","TERROR","CHARM","PARALYSIS","SILENCE","FREEZE","FROZEN","ROOT","ENTANGLED","IMMOBILIZE","BERSERK"].some(x=>tags.has(x));
+  }
   function addEffect(target,effect,source){
+    if(blocksControl(target,effect))return null;
     const entry={...clone(effect),sourceUnitId:source?.id||null,remaining:Number(effect.duration||0)||null};
     // Most effects count the casting round as their first turn. Skills that
     // explicitly promise full *future* rounds instead begin expiring AFTER the
@@ -483,6 +490,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   function apply({source,target,effect,chooseSkill}={}){
     if(!target||!effect)return{applied:false,reason:"INVALID_TARGET"};
     if(effect.targetFilter&&!targetMatches(source,target,effect.targetFilter))return{applied:false,reason:"TARGET_FILTER"};
+    if(blocksControl(target,effect))return{applied:false,reason:"CONTROL_IMMUNE"};
     // Must precede command resistance / consumable Grace so warded ignition
     // cannot burn a charge of another ally's protection.
     if(isBurnStatus(effect)&&activeFirePotion(target))return{applied:false,reason:'FIRE_WARD'};

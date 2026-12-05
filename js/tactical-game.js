@@ -657,17 +657,19 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       if(!actor){done();return;}
       if(!actor.alive){processNext();return;}
       dual.beginAction(actor);
-      const stance=dual.syncBossFlight({map,units,unit:actor});
-      if(stance)pushLog(`${actor.character.name} ${stance==="FLYING"?"振翼升空":"落回地面"}。`,"BATTLE",{units:[actor]});
+      const stance=dual.syncBossFlight({map,units,unit:actor,round});
+      if(stance)pushLog(`${actor.character.name} ${stance==="FLYING"?(actor.boss?.profile?.flightCycle?"振翼升空盤旋":"振翼升空"):"落回地面"}。`,"BATTLE",{units:[actor],public:actor.boss?.profile?.publicTelegraphs===true});
       const bossPlan=()=>dual.planBossAction({map,units,unit:actor,round,runtime:UnitRuntimeEngine,random:Math.random,environmentState});
-      const logBossPlan=plan=>{if(plan.type==="WARNING"||plan.type==="MISSED")pushLog(plan.type==="WARNING"?`${actor.character.name} 將在下回合攻擊標記格。`:`${actor.character.name} 的預警攻擊未命中標記格。`,"BATTLE",{units:[actor],cells:[plan.warning]});};
+      const logBossPlan=plan=>{if(plan.type==="WARNING"||plan.type==="MISSED")pushLog(plan.type==="WARNING"?`${actor.character.name} 將在下回合攻擊標記格。`:`${actor.character.name} 的預警攻擊未命中標記格。`,"BATTLE",{units:[actor],cells:[plan.warning],public:actor.boss?.profile?.publicTelegraphs===true});};
       const stone=dual.tryPickup?.({map,units,unit:actor,environmentState});
       if(stone){dual.finishAction(actor,round,actors);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
+      const bossStep=dual.bossOpeningStep({map,units,unit:actor,round,random:Math.random,environmentState});
+      if(bossStep.length)traverseUnitPath(actor,bossStep);
       let plan=bossPlan();
       let attack=actor.boss?plan:dual.chooseAttack({map,units,unit:actor,runtime:UnitRuntimeEngine,
         random:Math.random,environmentState});
       if(!attack){
-        const path=dual.chooseMove({map,units,unit:actor,random:Math.random,environmentState});
+        const path=bossStep.length?[]:dual.chooseMove({map,units,unit:actor,random:Math.random,environmentState});
         if(path.length)traverseUnitPath(actor,path);
         // A submerged monster that reaches its prey must actually surface
         // before attacking, including when the movement changed four cells.

@@ -42,7 +42,9 @@ export const BattleEngine=(()=>{
       const extra=Number(character?.statAdjustments?.[stat]??0);
       if(!Number.isFinite(extra))throw new Error('INVALID_STAT_ADJUSTMENT:'+stat);
       const base=Math.round(profile[stat]+STAT_SLOPES[stat]*value);
-      result[stat]=Math.max(stat==='hp'?1:0,base+extra);
+      const multiplier=Number(character?.statMultipliers?.[stat]??1);
+      if(!Number.isFinite(multiplier)||multiplier<=0)throw new Error('INVALID_STAT_MULTIPLIER:'+stat);
+      result[stat]=Math.max(stat==='hp'?1:0,Math.round((base+extra)*multiplier));
     }
     return result;
   }

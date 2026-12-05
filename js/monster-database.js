@@ -16,16 +16,16 @@ export const MONSTERS={
  },
  ancient_red_dragon:{id:"ancient_red_dragon",characterId:"ancient_red_dragon",family:"DRAGON",aiProfile:"TERRITORY",
   habitat:["HIGH_GROUND"],footprint:{width:4,height:4},
-  boss:{rotateParts:true,
+  boss:{rotateParts:true,heavySteps:true,publicInFlight:true,publicTelegraphs:true,
+   flightCycle:{first:4,every:4,duration:2,altitude:4,disabledBy:"wings",skillId:"red_dragon_aerial_breath"},
    parts:[
-    {id:"head",name:"龍首",hp:100,cells:[{x:3,y:1},{x:3,y:2}],disableSkills:["red_dragon_breath"]},
-    {id:"wings",name:"雙翼",hp:120,cells:[{x:1,y:0},{x:2,y:0},{x:1,y:3},{x:2,y:3}],disableSkills:["red_dragon_wing"]},
+    {id:"head",name:"龍首",hp:100,cells:[{x:3,y:1},{x:3,y:2}],disableSkills:["red_dragon_breath","red_dragon_aerial_breath"]},
+    {id:"wings",name:"雙翼",hp:120,cells:[{x:1,y:0},{x:2,y:0},{x:1,y:3},{x:2,y:3}],disableSkills:["red_dragon_wing","red_dragon_aerial_breath"]},
     {id:"tail",name:"長尾",hp:85,cells:[{x:0,y:1},{x:0,y:2}],disableSkills:["red_dragon_tail"]}
    ],
    phases:[
     {id:"GUARDING",name:"守巢",atOrBelow:1,actions:1,telegraphSkills:["red_dragon_breath","red_dragon_tail"]},
-    {id:"AIRBORNE",name:"振翼",atOrBelow:.68,actions:2,flight:{disabledBy:"wings"},telegraphSkills:["red_dragon_wing","red_dragon_breath","red_dragon_tail"]},
-    {id:"FRENZY",name:"怒焰",atOrBelow:.32,actions:2,telegraphSkills:["red_dragon_tail","red_dragon_breath"]}
+    {id:"FRENZY",name:"狂暴",atOrBelow:.5,actions:2,opener:"red_dragon_roar",telegraphSkills:["red_dragon_tail","red_dragon_wing","red_dragon_breath"]}
    ]
   }
  },
@@ -75,10 +75,15 @@ const bossProfile=(data,footprint)=>{
    const flight=phase.flight;
    if(flight&&(!name(flight.disabledBy)||!ids.has(flight.disabledBy)))throw new Error("INVALID_BOSS_FLIGHT");
    phaseIds.add(phase.id);return Object.freeze({id:phase.id,name:phase.name,atOrBelow:phase.atOrBelow,
-     actions:phase.actions,flight:flight?Object.freeze({disabledBy:flight.disabledBy}):null,telegraphSkills:Object.freeze([...(phase.telegraphSkills??[])])});
+     actions:phase.actions,opener:name(phase.opener)?phase.opener:null,flight:flight?Object.freeze({disabledBy:flight.disabledBy}):null,telegraphSkills:Object.freeze([...(phase.telegraphSkills??[])])});
  });
  if(data.rotateParts===true&&footprint.width!==footprint.height)throw new Error("INVALID_BOSS_ROTATION");
+ const cycle=data.flightCycle;
+ if(cycle&&(!integer(cycle.first,1,64)||!integer(cycle.every,2,64)||!integer(cycle.duration,2,cycle.every-1)||
+   !integer(cycle.altitude,1,24)||!ids.has(cycle.disabledBy)||!name(cycle.skillId)))throw new Error("INVALID_BOSS_FLIGHT_CYCLE");
  return Object.freeze({parts:Object.freeze(resolvedParts),phases:Object.freeze(resolvedPhases),
+   flightCycle:cycle?Object.freeze({...cycle}):null,heavySteps:data.heavySteps===true,
+   publicInFlight:data.publicInFlight===true,publicTelegraphs:data.publicTelegraphs===true,
    rotateParts:data.rotateParts===true,side:footprint.width});
 };
 

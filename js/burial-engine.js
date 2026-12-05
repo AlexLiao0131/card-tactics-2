@@ -79,7 +79,7 @@ export const BurialEngine=(()=>{
     const snow=positiveSnowDeposits(events),solid=positiveSolidDeposits(events),results=[];
     if(!snow.size&&!solid.size)return results;
     for(const unit of units||[]){
-      if(!unit?.alive||isAirOrSubsurface(unit))continue;
+      if(!unit?.alive||unit.character?.controlImmunity===true||isAirOrSubsurface(unit))continue;
       const k=key(unit.x,unit.y),snowDepth=Math.max(0,Number(snow.get(k)||0)),solidInfo=solid.get(k),solidDepth=Math.max(0,Number(solidInfo?.depth||0));
       if(snowDepth<=0&&solidDepth<=0)continue;
       const previous=unit.burial||{snowDepth:0,solidDepth:0,depth:0};

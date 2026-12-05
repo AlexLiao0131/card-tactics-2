@@ -16,8 +16,8 @@ const defs={
     roles:{CUT:['leon_slash'],GANFAN:['ganfan'],PIERCE:['leon_thrust'],STRIKE:['leon_strike'],FLASH:['lion_flash']},
     events:['UNIT_FLOAT_TEXT','LIVIA_GANFAN_PARRY','LIVIA_GANFAN_BREAK_STANCE'],legacy:'swordsmanshipVfx'},
   'physical-impact':{
-    roles:{RAGE_SLASH:['magda_rage_slash'],QUAKE:['magda_leap_quake','red_dragon_wing'],FLAME_STREAM:['red_dragon_breath'],CLEAVE:['magda_breaking_cleave','felguard_cleave','felguard_armor_break'],EXECUTION:['magda_execution']},
-    events:[],legacy:'physicalImpactVfx'},
+    roles:{RAGE_SLASH:['magda_rage_slash'],QUAKE:['magda_leap_quake','red_dragon_wing'],FLAME_STREAM:['red_dragon_breath','red_dragon_aerial_breath'],CLEAVE:['magda_breaking_cleave','felguard_cleave','felguard_armor_break'],EXECUTION:['magda_execution']},
+    movementKinds:['BOSS_HEAVY_STEP','BOSS_LAND'],events:[],legacy:'physicalImpactVfx'},
   'holy-blade':{
     roles:{VERDICT:['templar_verdict']},events:['TEMPLAR_VERDICT_IMPACT'],
     legacy:'verdictVfx'},
@@ -114,6 +114,7 @@ export const VfxDatabase=Object.freeze({
   specializedProjectileIds:()=>Object.entries(defs).flatMap(([,d])=>d.specializedProjectile?
     Object.values(d.roles).flat():[]),
   // One event can intentionally serve BOTH a generic arrow and the nature wind trail.
+  routeMovement:kind=>Object.keys(defs).filter(module=>defs[module].movementKinds?.includes(kind)),
   routeSkill:skillId=>[...(routes.get(skillId)||[])],
   hasEvent:(module,type)=>defs[module]?.events?.includes(type)===true,
   legacyDiagnostics:()=>Object.fromEntries(Object.entries(defs).map(([k,d])=>[k,d.legacy])),

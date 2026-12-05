@@ -314,7 +314,7 @@ export const UnitAnimationEngine=(()=>{
       ...(traversal?{traversal:true}:{}),
       ...(arcHeight==null?{}:{arcHeight:Math.max(0,Number(arcHeight)||0)}),
       path:points,
-      duration:duration==null?Math.max(180,steps*160):duration
+      duration:duration==null?(kind==="BOSS_HEAVY_STEP"?310:Math.max(180,steps*160)):duration
     });
   }
 

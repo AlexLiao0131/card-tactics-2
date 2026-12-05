@@ -238,7 +238,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   function logStatusResults(entry,pushLog){
     if(typeof pushLog!=='function'||!entry?.target)return;
     const name=entry.target.character?.name||entry.target.id;
-    const reasons={FIRE_WARD:'防火藥劑',ALCHEMY_STATUS_WARD:'異常防護',STATUS_RESISTED:'抵抗成功',NEGATIVE_EFFECT_GUARD:'負面狀態防護',CHANCE:'機率未觸發'};
+    const reasons={FIRE_WARD:'防火藥劑',ALCHEMY_STATUS_WARD:'異常防護',STATUS_RESISTED:'抵抗成功',CONTROL_IMMUNE:'免疫控制',NEGATIVE_EFFECT_GUARD:'負面狀態防護',CHANCE:'機率未觸發'};
     for(const {effect,result} of entry.statusEffects||[]){
       const remaining=result?.effect?.remaining??effect.duration;
       pushLog(`${name}｜附加 ${effect.name||effect.id||effect.type}${remaining!=null?`｜${remaining} 回合`:''}`,'BATTLE');

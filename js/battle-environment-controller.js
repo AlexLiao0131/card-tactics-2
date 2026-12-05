@@ -360,6 +360,7 @@ function create(ctx){
   const s=state();if(damage>0&&target?.alive)ctx.damageUnitFlat(target,damage,name);if(!target?.alive)return{applied:false,defeated:true,steps:[],falls:[],fallDamage:0};
   const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{})},onCollision:resolveCollisionRuntime});
   if(result.applied){if(result.airborne){const d=result.displacement;ctx.pushLog(`${target.character.name} 被${name}捲起至 Z${result.travelZ}，位移 ${result.steps.length} 格${d?`｜重量 ${d.weightClass}｜力 ${d.baseLift}→有效升空 ${d.lift}`:""}。`,"BATTLE");}else ctx.pushLog(`${target.character.name} 被${name}${movementType==="PULL"?"拉向中心":"推離"} ${result.steps.length} 格。`,"BATTLE");if(result.landing)ctx.pushLog(`${target.character.name} 落地 Z${result.landing.fromZ}→H${result.landing.toZ}${result.fallDamage?`｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}`:"｜無墜落傷害"}。`,result.fallDamage?"BATTLE":"DETAIL");if(target.alive)enterTile(target);}
+  if(result.reason==="DISPLACEMENT_IMMUNE")ctx.pushLog(`${target.character.name} 穩住身形，未被${name}移動。`,"BATTLE",{units:[target]});
   if(result.defeated)ctx.handleDefeated(target,source,{type:"ENVIRONMENT_FORCE",name,damageType});return result;
  }
  function applyCurrentToUnit(unit,{reason="水流"}={}){
@@ -402,7 +403,7 @@ function create(ctx){
     const from={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,priorTile)?.renderZ??Number(unit.z??priorTile?.elevation??0)};
     const support=tile.shieldTransit?.guardianId??null;
     const mode=shield?.modeAt?.(unit,tile,priorTile);
-    const travelKind=support?"SHIELD_STEP":mode==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":kind;
+    const travelKind=support?"SHIELD_STEP":mode==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":unit.boss?.profile?.heavySteps&&vertical?.describe?.(unit,priorTile)?.mode==="GROUND"?"BOSS_HEAVY_STEP":kind;
     unit.x=tile.x;unit.y=tile.y;unit.z=Number(tile.elevation||0);
     const to={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,tile)?.renderZ??unit.z};
     const waypoints=tile.shieldTransit?.via?[tile.shieldTransit.via,to]:[to];
@@ -413,7 +414,7 @@ function create(ctx){
     if(unit.x!==tile.x||unit.y!==tile.y)return{completed:false,reason:"CURRENT"};
     publishAlchemyHarvest(unit,tile.x,tile.y,kind);
     const interaction=EnvironmentEngine.pathInteraction({state:s.environmentState,x:tile.x,y:tile.y,kind}),forced=interaction.effects?.find(e=>e.type==="FORCED_MOVE");
-    if(forced&&effectContacts(unit,tile,forced.effect)){const element=String(forced.element||forced.effect?.element||"AIR").toUpperCase(),name=forced.effect?.type===EnvironmentEngine.EFFECT.FIRE_TORNADO||element==="FIRE"?"火龍捲":element==="WATER"?"水龍捲":"龍捲風";if(Number(forced.debrisDamage||0)>0)ctx.pushLog(`${unit.character.name} 同時遭龍捲風內的樹幹撞擊｜額外 ${Number(forced.debrisDamage||0)} 傷害。`,"BATTLE",{units:[unit]});applyForcedMovement({x:tile.x,y:tile.y},unit,forced.distance,{name,lift:Number(forced.lift??forced.effect?.lift??0),damage:Number(forced.damage??forced.effect?.damage??0),damageType:forced.effect?.damageType||"PHYSICAL",resistAxes:forced.resistAxes||forced.effect?.resistAxes});return{completed:false,reason:"ENVIRONMENT_FORCE"};}
+    if(forced&&effectContacts(unit,tile,forced.effect)){const element=String(forced.element||forced.effect?.element||"AIR").toUpperCase(),name=forced.effect?.type===EnvironmentEngine.EFFECT.FIRE_TORNADO||element==="FIRE"?"火龍捲":element==="WATER"?"水龍捲":"龍捲風";if(Number(forced.debrisDamage||0)>0)ctx.pushLog(`${unit.character.name} 同時遭龍捲風內的樹幹撞擊｜額外 ${Number(forced.debrisDamage||0)} 傷害。`,"BATTLE",{units:[unit]});applyForcedMovement({x:tile.x,y:tile.y},unit,forced.distance,{name,lift:Number(forced.lift??forced.effect?.lift??0),damage:Number(forced.damage??forced.effect?.damage??0),damageType:forced.effect?.damageType||"PHYSICAL",resistAxes:forced.resistAxes||forced.effect?.resistAxes});if(unit.character?.displacement?.anchored!==true||!unit.alive)return{completed:false,reason:"ENVIRONMENT_FORCE"};}
     const friction=Number(globalThis.EnvironmentResolver?.surfaceFriction?.(s.environmentState,tile)??1);
     const momentum=Math.max(0,1-friction);
     if(kind==="UNIT"&&momentum>=.5&&(incoming.dx||incoming.dy)&&!globalThis.VerticalMobilityEngine?.isAirborne?.(unit)&&!globalThis.VerticalMobilityEngine?.isBurrowed?.(unit)){

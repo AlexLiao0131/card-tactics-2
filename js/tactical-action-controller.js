@@ -1412,6 +1412,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           if(effect.type==="HEAL")ctx.pushLog(`${skill.name} → ${occupant.character.name}｜回復 ${result.amount||0} HP｜HP ${occupant.hp}。`,"BATTLE",{units:[attacker,occupant]});
           else if(effect.type==="HEAL_OVER_TIME")ctx.pushLog(`${skill.name} → ${occupant.character.name}｜獲得持續治癒 ${effect.duration||0} 回合。`,"BATTLE",{units:[attacker,occupant]});
           else if(effect.type==="SHIELD")ctx.pushLog(`${skill.name} → ${occupant.character.name}｜護盾 ${result.amount||0}。`,"BATTLE",{units:[attacker,occupant]});
+          else if(effect.control?.type==="FEAR")ctx.pushLog(`${skill.name} → ${occupant.character.name}｜陷入恐懼。`,"BATTLE",{units:[attacker,occupant]});
           else if(effect.type==="MAGIC_DAMAGE"||effect.type==="DAMAGE")ctx.pushLog(`${skill.name} → ${occupant.character.name}｜${result.amount||0} 傷害｜HP ${occupant.hp}。`,"BATTLE",{units:[attacker,occupant]});
         }
         applyPassiveSkillTriggers(attacker,occupant,skill);
@@ -1713,6 +1714,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         }
         [...contactTiles.values()].forEach(tile=>{
           const occupant=ctx.unitAt(tile.x,tile.y);if(!occupant?.alive)return;
+          if(skill.areaDamage.groundOnly&&globalThis.VerticalMobilityEngine?.isAirborne?.(occupant))return;
           const relation=String(skill.areaDamage.relation||"ENEMY").toUpperCase();
           // A misfired ENEMY area spell still hits real enemies and may also
           // strike friendlies in its *actual* footprint; never hit the caster.
@@ -1808,6 +1810,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           else if(hpLoss>0){
             globalThis.UnitAnimationEngine?.emitHit?.(occupant,
               {sourceId:attacker.id,skillId:skill.id,damage:hpLoss});
+            for(const effect of skill.areaDamage.applyPostEffects?(skill.postEffects||[]):[]){
+              if(!["KNOCKBACK","PULL"].includes(effect.type)||!occupant.alive)continue;
+              const source=TacticalEngine.targetContactCells(occupant,attacker)[0]||attacker;
+              const move=PostEngagementEngine.forcedMove({map,units:state().units,source,target:occupant,effect});
+              ctx.logPostEffect?.({source:attacker,target:occupant,effect,result:move});
+              if(move.defeated)ctx.handleDefeated(occupant,attacker,skill);
+            }
             if(skill.jumpShockwave&&globalThis.PostEngagementEngine?.forcedMove){
               const rageProfile=globalThis.ResourceEngine?.RESOURCE_PROFILES?.rage;
               const lift=Number(rageProfile?.shockwaveLift||0);

@@ -192,13 +192,15 @@ function create(ctx){
     const fieldVisibility=visibilityModel(targets);
     const fields=globalThis.BattleAreaFieldProjection?.({map:world.map,units:world.units,fieldState:world.fieldState,environmentState:world.environmentState,round:world.round,viewerTeam,
       canSeeCell:k=>fieldVisibility.weatherSight.has(k),canSeeUnit:u=>unitVisibleToPlayer(u,fieldVisibility)})||new Map();
-    // Both the source and the cell must be observable to the viewer.
+    // Ordinary encounters are private to visible tiles; authored raid
+    // telegraphs advertise only terrain cells, never the players in them.
     for(const unit of world.units||[]){
       const w=unit.boss?.warning;
-      if(!unit.alive||!w||!unitVisibleToPlayer(unit,fieldVisibility))continue;
+      const publicRaid=unit.team==="N"&&!unit.hallucination&&unit.boss?.profile?.publicTelegraphs===true;
+      if(!unit.alive||!w||!publicRaid&&!unitVisibleToPlayer(unit,fieldVisibility))continue;
       for(const cell of w.cells||[w]){
         const k=`${cell.x},${cell.y}`;
-        if(!fieldVisibility.weatherSight.has(k))continue;
+        if(!publicRaid&&!fieldVisibility.weatherSight.has(k))continue;
         fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",
           name:globalThis.SkillDatabase?.get?.(w.skillId)?.name||"Boss 預警",remaining:Math.max(0,w.resolveRound-world.round)}]);
       }

@@ -3974,6 +3974,12 @@ export class UnitRenderer{
         if(move==="BREATH"){
           p.head.rotation.x+=drive*.19-energy*.36;p.jaw.rotation.x+=drive*.58;
           p.body.rotation.x+=drive*.075;
+          if(air)p.head.rotation.x+=drive*.22;
+          return;
+        }
+        if(move==="ROAR"){
+          p.head.rotation.x-=energy*.46;p.jaw.rotation.x+=energy*.85;
+          p.leftWing.rotation.z-=energy*.35;p.rightWing.rotation.z+=energy*.35;
           return;
         }
         if(move==="TAIL"){

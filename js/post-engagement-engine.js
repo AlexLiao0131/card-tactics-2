@@ -44,6 +44,7 @@ export const PostEngagementEngine=(()=>{
   }
   function forcedMove({map,units,source,target,effect,_depth=0,_visited=new Set(),onCollision=null}){
     if(!target?.alive)return{type:effect.type,applied:false,reason:"TARGET_DEAD",collisions:[]};
+    if(target.character?.displacement?.anchored===true)return{type:effect.type,applied:false,reason:"DISPLACEMENT_IMMUNE",collisions:[],steps:[],falls:[]};
     if(_depth>CollisionEngine.MAX_CHAIN_DEPTH||_visited.has(target.id))return{type:effect.type,applied:false,reason:"CHAIN_LIMIT",collisions:[]};
     const visited=new Set(_visited);visited.add(target.id);
     const displacement=DisplacementEngine.resolve(effect,target),distance=displacement.distance,lift=displacement.lift,startZ=groundZ(map,target),trajectory=TrajectoryEngine.begin(map,target,lift),travelZ=trajectory.z;

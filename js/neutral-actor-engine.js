@@ -142,12 +142,21 @@ function chooseAquaticStance({map,units,unit,environmentState=null}={}){
     {unitId:unit.id,from:before,to:desired}:null;
 }
 
-function syncBossFlight({map,units,unit}){
+function flightCycleSlot(unit,round){
+  const s=unit?.boss,c=s?.profile?.flightCycle;
+  if(!c||!Number.isInteger(round))return -1;
+  s.firstTurn??=round;
+  const elapsed=round-s.firstTurn+1-c.first;
+  return elapsed>=0&&elapsed%c.every<c.duration?elapsed%c.every:-1;
+}
+function syncBossFlight({map,units,unit,round}){
   if(!unit?.boss)return null;
   const s=unit.boss,phase=BossEncounter.phase(unit),v=globalThis.VerticalMobilityEngine,t=globalThis.TacticalEngine;
   if(!v?.capabilities(unit)?.canFly)return null;
   const origin=t.tile(map,unit.x,unit.y),current=v.describe(unit,origin).mode;
-  const wantsFlight=!!phase.flight&&!s.parts.some(part=>part.id===phase.flight.disabledBy&&part.hp<=0);
+  const cycle=s.profile.flightCycle,slot=flightCycleSlot(unit,round);
+  const flight=cycle?(slot>=0?cycle:null):phase.flight;
+  const wantsFlight=!!flight&&!s.parts.some(part=>part.id===flight.disabledBy&&part.hp<=0);
   const desired=wantsFlight?"FLYING":"GROUND";
   if(!origin||current===desired)return null;
   // A landing must be legal for all occupied tiles, not just the anchor.
@@ -156,8 +165,14 @@ function syncBossFlight({map,units,unit}){
       verticalState:{...unit.verticalState,requestedMode:"GROUND",mode:"GROUND"}};
     if(!t.canOccupyFootprint(map,units,grounded,unit.x,unit.y,{ignoreElevation:true}))return null;
   }
-  const result=v.setMode(unit,origin,desired);
-  return result.ok&&result.state.mode!==current?result.state.mode:null;
+  const prior=v.describe(unit,origin);
+  const result=v.setMode(unit,origin,desired,flight?.altitude?{altitude:flight.altitude}:{});
+  if(!result.ok||result.state.mode===current)return null;
+  if(cycle&&desired==="FLYING"&&s.warning?.skillId!==cycle.skillId)s.warning=null;
+  const point=z=>({x:unit.x,y:unit.y,z});
+  globalThis.UnitAnimationEngine?.emitMove?.({...unit,z:result.state.renderZ},
+    {from:point(prior.renderZ),path:[point(result.state.renderZ)],kind:desired==="GROUND"&&s.profile.heavySteps?"BOSS_LAND":"BOSS_TAKEOFF",duration:560});
+  return result.state.mode;
 }
 function bossAreaAim(map,unit,center,skill,environmentState){
   return !!center&&TacticalEngine.isAreaAimSkill(skill)&&TacticalEngine.canTarget(map,unit,
@@ -184,9 +199,30 @@ function chooseBossArea({map,units,unit,runtime,environmentState}){
 // target ID survives in the warning, and no skill or mana is spent on wind-up.
 function planBossAction({map,units,unit,round,runtime,random,environmentState}){
   if(!unit?.alive||!unit.boss)return null;
-  const s=unit.boss,warning=s.warning;
+  const s=unit.boss,warning=s.warning,cycle=s.profile.flightCycle;
+  const flying=!!(cycle&&globalThis.VerticalMobilityEngine?.isAirborne?.(unit));
+  const slot=flightCycleSlot(unit,round);
+  if(flying&&warning?.skillId!==cycle.skillId&&slot===0){
+    if(s.aerialWarningRound===round)return {type:"WAITING"};
+    s.aerialWarningRound=round;
+    const base=globalThis.SkillDatabase.get(cycle.skillId);
+    if(!base||!runtime.canUseSkill(unit,base))return {type:"WAITING"};
+    const skill=runtime.skillForUnit(unit,base);
+    const candidates=(map.tiles||[]).filter(tile=>tile.terrain!=="WALL"&&bossAreaAim(map,unit,tile,skill,environmentState));
+    const ground=visibleThreats({map,units,unit,environmentState}).filter(t=>!VerticalMobilityEngine.isAirborne(t));
+    const near=candidates.filter(tile=>ground.some(t=>TacticalEngine.distanceBetween(t,tile)<=skill.radius));
+    const pool=near.length?near:candidates;
+    if(!pool.length)return {type:"WAITING"};
+    const center=pool[Math.floor(clamp(random?.()??0,0,.999999)*pool.length)];
+    const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
+    s.warning={x:center.x,y:center.y,cells,skillId:skill.id,resolveRound:round+1};
+    TacticalEngine.faceToward(unit,center);
+    return {type:"WARNING",warning:s.warning};
+  }
+  if(flying&&!warning)return {type:"WAITING"};
   if(warning){
     if(round<warning.resolveRound){
+      if(flying)return {type:"WAITING"};
       // Extra action slots may use their ordinary skills. The warned skill
       // itself cannot be used without waiting out its telegraph.
       const fallback=chooseAttack({map,units,unit,runtime,random,environmentState,
@@ -199,14 +235,27 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
     const base=globalThis.SkillDatabase.get(warning.skillId);
     const skill=base&&runtime.canUseSkill(unit,base)?runtime.skillForUnit(unit,base):null;
     if(warning.cells){
-      return skill&&bossAreaAim(map,unit,tile,skill,environmentState)?
-        {type:"AREA",skill,center:tile,warning}:{type:"MISSED",warning};
+      if(!skill||(cycle&&warning.skillId===cycle.skillId&&!flying)||!bossAreaAim(map,unit,tile,skill,environmentState))
+        return {type:"MISSED",warning};
+      const p=BossEncounter.phase(unit);
+      if(warning.skillId===p?.opener)s.phaseOpener=p.id;
+      return {type:"AREA",skill,center:tile,warning};
     }
     if(target?.alive&&target.team!=="N"&&skill&&!BossEncounter.skillDisabled(unit,base.id)&&
        territoryContains(unit,target)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
        TacticalEngine.canTarget(map,unit,target,skill,environmentState))
       return {type:"ATTACK",skill,target};
     return {type:"MISSED",warning};
+  }
+  const p=BossEncounter.phase(unit),opener=p.opener;
+  if(opener&&s.phaseOpener!==p.id){
+    const base=globalThis.SkillDatabase.get(opener),center=TacticalEngine.tile(map,unit.x,unit.y);
+    if(base&&runtime.canUseSkill(unit,base)&&bossAreaAim(map,unit,center,base,environmentState)){
+      const skill=runtime.skillForUnit(unit,base);
+      const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
+      s.warning={x:center.x,y:center.y,cells,skillId:opener,resolveRound:round+1};
+      return {type:"WARNING",warning:s.warning};
+    }
   }
   const area=chooseBossArea({map,units,unit,runtime,environmentState});
   if(area){
@@ -221,6 +270,29 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
   return {type:"WARNING",warning:s.warning};
 }
 
+function bossOpeningStep({map,units,unit,round,random,environmentState}){
+  const b=unit?.boss,p=BossEncounter.phase(unit);
+  if(!b?.profile?.heavySteps||b.warning||b.repositionRound===round)return[];
+  if(globalThis.VerticalMobilityEngine?.isAirborne?.(unit)){
+    if(!b.profile.flightCycle||flightCycleSlot(unit,round)!==0)return[];
+    const ground={...unit,verticalMode:"GROUND",verticalState:{...unit.verticalState,mode:"GROUND",requestedMode:"GROUND"}};
+    const orbit=[[1,0],[0,1],[-1,0],[0,-1]].flatMap(([dx,dy])=>{
+      const x=unit.x+dx,y=unit.y+dy;
+      if(!TacticalEngine.canOccupyFootprint(map,units,ground,x,y,{ignoreElevation:true}))return[];
+      const path=TacticalEngine.pathTo(map,units,unit,x,y);
+      return path.length===1?[path]:[];
+    });
+    if(!orbit.length)return[];
+    b.repositionRound=round;
+    return orbit[Math.floor(clamp(random?.()??0,0,.999999)*orbit.length)];
+  }
+  if(p?.opener&&b.phaseOpener!==p.id)return[];
+  const enemies=visibleThreats({map,units,unit,environmentState});
+  if(!enemies.length||enemies.some(t=>TacticalEngine.distanceBetween(t,unit)<=1))return[];
+  const path=chooseMove({map,units,unit,random,environmentState});
+  if(path.length)b.repositionRound=round;
+  return path.slice(0,1);
+}
 function beginAction(unit){
   if(unit?.boss){unit.moved=false;unit.acted=false;unit.waited=false;}
 }
@@ -240,5 +312,5 @@ function finishAction(unit,round,queue){
   if(unit.alive&&unit.boss&&!isUncontrolled(unit)&&!BossEncounter.exhausted(unit,round))queue.push(unit);
 }
 export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,
-  beginAction,planBossAction,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
+  beginAction,planBossAction,bossOpeningStep,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;

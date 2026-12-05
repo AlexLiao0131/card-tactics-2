@@ -310,6 +310,7 @@ export function vfxRoutesForEvent(event){
   if(!event||typeof event!=='object')return [];
   if(event.type==='UNIT_ANIMATION'){
     const routes=VfxDatabase.routeSkill(event.skillId);
+    if(event.state==="WALK")routes.push(...VfxDatabase.routeMovement(event.kind));
     if(isBowProjectileEvent(event))routes.push('projectile');
     return [...new Set(routes)];
   }
