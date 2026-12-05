@@ -40,11 +40,12 @@
     <div class="shell-panel">
       <header><div><h2>對戰</h2><p>選擇玩法、對象和戰場。</p></div><button data-back="menuScreen">返回</button></header>
       <label class="field-row"><span>玩法</span><select id="versusMode"><option value="PVP">PVP 對戰模式</option><option value="PVPVE">PVPVE 火山屠龍戰</option><option value="PVE">PVE 合作模式</option></select></label>
-      <label class="field-row"><span>對象</span><select id="versusPartner"><option value="AI">AI</option><option value="PLAYER">玩家</option></select></label>
+      <label class="field-row" id="versusPartnerRow"><span>對象</span><select id="versusPartner"><option value="AI">AI</option><option value="PLAYER">玩家</option></select></label>
+      <label class="field-row" id="versusPartySizeRow" hidden><span>隊伍人數</span><select id="versusPartySize"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
+      <label class="field-row" id="versusHumanSeatsRow" hidden><span>真人（含你）</span><select id="versusHumanSeats"><option value="1">1 人</option><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
       <label class="field-row" id="versusMapThemeRow"><span>地圖</span><select id="versusMapTheme"><option value="">自然地形</option><option value="VOLCANO">火山熔岩（環境試玩）</option></select></label>
       <label class="field-row" id="versusMapSizeRow"><span>地圖尺寸</span><select id="versusMapSize"><option value="SMALL">小型 14 × 10</option><option value="MEDIUM" selected>中型 20 × 14</option><option value="LARGE">大型 26 × 18</option><option value="XLARGE">超大型 32 × 22</option></select></label>
       <label class="field-row" id="versusFixedMapRow" style="display:none"><span>地圖</span><select id="versusFixedMap" disabled><option></option></select></label>
-      <label class="field-row" id="versusPartySizeRow" hidden><span>隊伍人數</span><select id="versusPartySize"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
       <div id="versusMapMeta" class="minor-info" role="status"></div>
       <button id="versusAi" class="primary-button" type="button">VS AI｜開始整備</button>
       <button id="versusPvp" class="primary-button" type="button" hidden>前往雙人連線房間</button>
@@ -146,6 +147,7 @@
       <p id="pvpChatStatus" class="minor-info" role="status"></p>
       <div id="pvpChatQuick" class="pvp-chat-quick" aria-label="快速訊息">
         <button type="button">好棋！</button><button type="button">等我一下</button><button type="button">這局有意思</button>
+        <button type="button" data-ai-order="/ai 跟我" hidden>AI 跟我</button><button type="button" data-ai-order="/ai 守住" hidden>AI 守住</button><button type="button" data-ai-order="/ai 自由行動" hidden>AI 自由行動</button>
       </div>
       <form id="pvpChatForm" class="pvp-chat-form">
         <input id="pvpChatText" type="text" enterkeyhint="send" autocomplete="off" placeholder="輸入訊息" aria-label="聊天訊息">
