@@ -564,8 +564,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         for(const neutral of berserkActors){
           if(!neutral.alive)continue;
           NeutralActorEngine.beginAction(neutral);
-          const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral});
-          if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?"振翼升空":"落回地面"}。`,'BATTLE',{units:[neutral]});
+          const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round});
+          if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?(neutral.boss?.profile?.flightCycle?"振翼升空盤旋":"振翼升空"):"落回地面"}。`,'BATTLE',{units:[neutral],public:neutral.boss?.profile?.publicTelegraphs===true});
           const finishNeutral=()=>{
             if(neutral.boss)NeutralActorEngine.finishAction(neutral,game.round,berserkActors);
             else NeutralActorEngine.markActed(neutral,game.round);
@@ -578,12 +578,19 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           if(waterMode)hooks.pushLog(`${neutral.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
           const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
           if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
+          const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
+            unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState});
+          if(bossStep.length){
+            BattlefieldFieldEngine.beginMove(neutral);
+            createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,bossStep);
+            BattlefieldFieldEngine.endMove(neutral);
+          }
           let plan=bossPlan();
           let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,
             units:game.units,unit:neutral,runtime:engine.unitRuntime,
             random:engine.random,environmentState:game.environmentState});
           if(!action){
-            const path=NeutralActorEngine.chooseMove({map:game.battlefield.map,
+            const path=bossStep.length?[]:NeutralActorEngine.chooseMove({map:game.battlefield.map,
               units:game.units,unit:neutral,random:engine.random,
               environmentState:game.environmentState});
             if(path.length){
@@ -621,7 +628,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           if(plan&&plan.type!=="ATTACK"){
             if(plan.type==="WARNING"||plan.type==="MISSED")hooks.pushLog(plan.type==="WARNING"?
               `${neutral.character.name} 將在下回合攻擊標記格。`:`${neutral.character.name} 的預警攻擊未命中標記格。`,
-              'BATTLE',{units:[neutral],cells:[plan.warning],combat:true});
+              'BATTLE',{units:[neutral],cells:[plan.warning],combat:true,public:neutral.boss?.profile?.publicTelegraphs===true});
             finishNeutral();
             neutral.moved=true;neutral.acted=true;neutral.waited=true;
             continue;
