@@ -10,7 +10,7 @@ import {SkillDatabase} from '../../js/skill-database.js';
 import {StageDatabase} from '../../js/stage-database.js';
 import {sanctuaryFootprint} from '../../js/battle-area-field-engine.js';
 import {canonicalAreaFieldSkillOptions} from './pvp-field-controller.mjs';
-import {canonicalDirectAttackSkillOptions,isScenarioBossTarget} from './pvp-headless-engagement.mjs';
+import {canonicalDirectAttackSkillOptions,isScenarioAutonomousTarget} from './pvp-headless-engagement.mjs';
 import {canonicalTargetPlan} from './pvp-headless-target-plan.mjs';
 import {canonicalDirectEffectSkillOptions} from './pvp-headless-effect-skills.mjs';
 import {canonicalImmediateMapSkillOptions} from './pvp-headless-map-skills.mjs';
@@ -56,7 +56,7 @@ export function projectCanonicalAimOptions(game,seat,unit,engine,{coreAttackSkil
     const ranged=coordinates(tiles),inside=new Set(ranged.map(t=>`${t.x},${t.y}`));
     const records=[];
     for(const other of targetUnits?visible:[]){
-      const bossContact=type==='DECLARE_ATTACK'&&isScenarioBossTarget(game,other);
+      const bossContact=type==='DECLARE_ATTACK'&&isScenarioAutonomousTarget(game,other);
       const contacts=(bossContact?TacticalEngine.occupiedCells(other):[other]).filter(tile=>inside.has(`${tile.x},${tile.y}`));
       if(!contacts.length)continue;
       const plan=planned?canonicalTargetPlan(game,unit,other,skill,engine,{planner:controller}):null;
@@ -76,7 +76,7 @@ export function projectCanonicalAimOptions(game,seat,unit,engine,{coreAttackSkil
     if(forecast){
       // Export only values rendered by the active-attack card. Defense methods
       // are the defending seat's choices and are not needed by this presenter.
-      aim.attackForecasts=Object.fromEntries(records.filter(({other})=>other.team===TEAM[1-seat]||isScenarioBossTarget(game,other))
+      aim.attackForecasts=Object.fromEntries(records.filter(({other})=>other.team===TEAM[1-seat]||isScenarioAutonomousTarget(game,other))
         .flatMap(({other,plan})=>{
           const attacker=plan?.path?.length?{...unit,x:plan.x,y:plan.y,moved:true}:unit;
           const row=officialEngagementForecast({map,attacker,defender:other,skill,units:visible,

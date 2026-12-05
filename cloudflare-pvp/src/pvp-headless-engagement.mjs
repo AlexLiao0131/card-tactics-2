@@ -29,8 +29,29 @@ const exact=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&
   Object.keys(o).sort().join('|')===keys.slice().sort().join('|');
 
 export function isScenarioBossTarget(game,unit){
-  return !!unit?.boss&&unit.team==='N'&&!!game.stageState?.bossVictoryEncounter&&
-    unit.encounterId===game.stageState.bossVictoryEncounter&&!unit.hallucination;
+  const goal=game.stageState?.coopParty?.goalEncounter??game.stageState?.bossVictoryEncounter;
+  return !!unit?.boss&&unit.team==='N'&&!!goal&&unit.encounterId===goal&&!unit.hallucination;
+}
+export function isScenarioAutonomousTarget(game,unit){
+  if(isScenarioBossTarget(game,unit))return true;
+  return !!game.stageState?.coopParty&&unit?.team==='N'&&!unit.hallucination&&
+    !!game.stageState.encounterState?.spawned.some(e=>e.unitId===unit.id&&e.encounterId===unit.encounterId);
+}
+// Transport ownership is separate from the P/E tactical-team index.
+export function cooperativeActorSeat(game,unit){
+  if(unit?.team!=='P'||!unit.alive)return -1;
+  const id=unit.ownerUnitId||unit.id;
+  return game.stageState?.coopParty?.unitIds.indexOf(id)??-1;
+}
+export const isCooperativeNeutralReaction=p=>p?.kind==='COOP_NEUTRAL';
+export function beginCooperativeNeutralReaction(game,attacker,defender,skill){
+  const seat=cooperativeActorSeat(game,defender);
+  if(seat<0||(seat>0&&game.scenario?.partner==='AI')||
+     !TacticalEngine.canSee(game.battlefield.map,defender,attacker,game.environmentState))return false;
+  game.pendingAttack={kind:'COOP_NEUTRAL',attackerId:attacker.id,targetId:defender.id,
+    skillId:skill.id,attackingSeat:1,defendingSeat:0,coopDefenderSeat:seat};
+  game.phase=REACTION_PHASE;game.activeSeat=0;
+  return true;
 }
 function combatant(game,id,team){return game.units?.find(u=>u.id===id&&u.alive&&u.team===team)||null;}
 /** One direct-target engagement uses the canonical BattleResolution for its
@@ -78,6 +99,11 @@ function basicAttackSkill(actor,skillId){
 
 // Forecast and settlement must use the same server-validated impact skill.
 function pendingAttackSkill(actor,p,engine){
+  if(isCooperativeNeutralReaction(p)){
+    const base=SkillDatabase.get(p.skillId);
+    if(!base)fail('PENDING_COMBAT_SKILL_MISSING');
+    return engine.unitRuntime.skillForUnit(actor,base)||base;
+  }
   if(p.kind!=='CHARGE')return basicAttackSkill(actor,p.skillId);
   const charge=resolveCanonicalChargeVariant(actor,p.skillId,p.variantId,engine);
   if(!charge||charge.target!=='ENEMY')fail('CANONICAL_CHARGE_SKILL_REQUIRED');
@@ -121,8 +147,8 @@ export function declareCanonicalAttack(game,action,seat,engine,callbacks,checkMa
     fail('PERCEPTION_CROSS_WORLD_REACTION_UNAVAILABLE');
   const attacker=combatant(game,action.attackerId,TEAM[seat]);
   const neutral=combatant(game,action.targetId,'N');
-  const bossTarget=!mirror?.active&&isScenarioBossTarget(game,neutral);
-  const defender=combatant(game,action.targetId,TEAM[1-seat])||(bossTarget?neutral:null);
+  const neutralTarget=!mirror?.active&&isScenarioAutonomousTarget(game,neutral);
+  const defender=combatant(game,action.targetId,TEAM[1-seat])||(neutralTarget?neutral:null);
   if(!attacker||!defender||attacker.acted||attacker.waited)fail('ATTACKER_NOT_AVAILABLE');
   const skill=basicAttackSkill(attacker,action.skillId);
   if(!engine.unitRuntime.canUseSkill(attacker,skill))fail('ATTACK_RESOURCES_UNAVAILABLE');
@@ -138,12 +164,12 @@ export function declareCanonicalAttack(game,action,seat,engine,callbacks,checkMa
     callbacks.pushLog(`${attacker.character.name} 移動後無法完成「${skill.name}」攻擊。`,'SYSTEM');
     return {accepted:true,state:game,movement:approach.movement,attackInterrupted:true};
   }
-  if(mirror?.active||bossTarget){
+  if(mirror?.active||neutralTarget){
     // In the official single-player battle, attacking an enemy not controlled
     // by a human uses BattleResolution's default (no deliberate reaction).
     // This invokes that SAME resolution, hooks and death engine on the mirror
     // world. It is not a new hit/guard/counter or damage algorithm.
-    if(!bossTarget&&(!attacker.mirrorOfUnitId||!defender.mirrorOfUnitId&&!defender.hallucination||
+    if(!neutralTarget&&(!attacker.mirrorOfUnitId||!defender.mirrorOfUnitId&&!defender.hallucination||
        defender.team!==TEAM[1-seat]))
       fail('PERCEPTION_MIRROR_COMBATANT_REQUIRED');
     const autonomous=chooseAutonomousBattleReaction({map:game.battlefield.map,
@@ -168,7 +194,7 @@ export function pendingReactionOptions(game,seat,engine){
   if(p&&game.perceptionState?.session?.active)
     fail('PERCEPTION_CROSS_WORLD_REACTION_UNAVAILABLE');
   if(!p||seat!==p.defendingSeat)return null;
-  const attacker=combatant(game,p.attackerId,TEAM[p.attackingSeat]);
+  const attacker=combatant(game,p.attackerId,isCooperativeNeutralReaction(p)?'N':TEAM[p.attackingSeat]);
   const defender=combatant(game,p.targetId,TEAM[p.defendingSeat]);
   if(!attacker||!defender)fail('PENDING_COMBATANT_MISSING');
   const resolution=engine.battleResolution;
@@ -177,7 +203,9 @@ export function pendingReactionOptions(game,seat,engine){
     canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
   const counterSkills=prep.counterSkills.filter(s=>TacticalEngine.canTarget(
     game.battlefield.map,defender,attacker,s,game.environmentState));
-  const guardians=resolution.guardCandidates({map:game.battlefield.map,units:game.units,target:defender});
+  const guardians=resolution.guardCandidates({map:game.battlefield.map,units:game.units,target:defender})
+    .filter(candidate=>!isCooperativeNeutralReaction(p)||
+      cooperativeActorSeat(game,candidate.guardian)===p.coopDefenderSeat);
   // Do not leak an unseen attacker's stats through a read-only forecast.
   const canIdentify=TacticalEngine.teamCanIdentifyUnit({map:game.battlefield.map,
     units:game.units,environmentState:game.environmentState},TEAM[seat],attacker,game.environmentState);
@@ -220,6 +248,10 @@ function settleCanonicalAttack(game,p,attacker,defender,skill,engine,callbacks,c
     canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),
     consumeSkill:(u,s)=>engine.unitRuntime.consumeSkill(u,s),
     onDefeated:callbacks.handleDefeated,
+    onObjectFragments:({source,landing,harmed})=>{
+      for(const {unit,damage} of harmed)
+        callbacks.pushLog(`岩石碎片 → ${unit.character.name}｜${damage} HP 損失`,'BATTLE',{units:[source,unit],cells:[landing],combat:true});
+    },
     onAction:entry=>{
       if(entry.role==='GANFAN_PARRY')
         callbacks.pushLog(`${entry.target.character.name} 雁反招架成功，取消 ${entry.actor.character.name} 的反擊，立即追加返斬。`,'BATTLE',{units:[entry.actor,entry.target],combat:true});
@@ -260,13 +292,13 @@ function settleCanonicalAttack(game,p,attacker,defender,skill,engine,callbacks,c
   return {accepted:true,state:game,engagement:results,verdict};
 }
 
-export function reactCanonicalAttack(game,action,seat,engine,callbacks,checkMatchEnd){
+export function reactCanonicalAttack(game,action,seat,engine,callbacks,checkMatchEnd,{automatic=false}={}){
   const p=game.pendingAttack;
   if(game.perceptionState?.session?.active)
     fail('PERCEPTION_CROSS_WORLD_REACTION_UNAVAILABLE');
   if(game.phase!==REACTION_PHASE||!p||game.activeSeat!==seat||p.defendingSeat!==seat)
     fail('NOT_DEFENDING_SEAT');
-  const attacker=combatant(game,p.attackerId,TEAM[p.attackingSeat]);
+  const attacker=combatant(game,p.attackerId,isCooperativeNeutralReaction(p)?'N':TEAM[p.attackingSeat]);
   const defender=combatant(game,p.targetId,TEAM[p.defendingSeat]);
   if(!attacker||!defender)fail('PENDING_COMBATANT_MISSING');
   const charged=p.kind==='CHARGE';
@@ -274,6 +306,14 @@ export function reactCanonicalAttack(game,action,seat,engine,callbacks,checkMatc
   if(charged&&!engine.unitRuntime.canUseSkill(attacker,skill))fail('CHARGE_RESOURCES_UNAVAILABLE');
   if(!TacticalEngine.canTarget(game.battlefield.map,attacker,defender,skill,game.environmentState))
     fail('ATTACK_TARGET_NO_LONGER_VALID');
+  if(automatic){
+    if(!isCooperativeNeutralReaction(p))fail('COOP_REACTION_NOT_PENDING');
+    const natural=chooseAutonomousBattleReaction({map:game.battlefield.map,units:game.units,
+      attacker,defender,skill,environmentState:game.environmentState,resolution:engine.battleResolution,
+      canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
+    callbacks.pushLog(`${defender.character.name} 的應對時間已到，採用自動應對。`,'SYSTEM',{units:[defender],combat:true});
+    return settleCanonicalAttack(game,p,attacker,defender,skill,engine,callbacks,checkMatchEnd,natural);
+  }
   const opt=pendingReactionOptions(game,seat,engine);
   let reaction=null,interception=null;
   if(action?.type!=='REACT_ATTACK'||typeof action?.reaction!=='string')

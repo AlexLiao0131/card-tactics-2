@@ -7,13 +7,15 @@ import { MapGenerator } from '../../js/map-generator.js';
 import { DurableObject } from 'cloudflare:workers';
 import {
   PROTOCOL, normalizeCode, normalizeName, createRoom,
-  joinRoom, seatForToken, setReady, markDeckSubmitted, roomView
+  joinRoom, seatForToken, setReady, markDeckSubmitted, roomView,
+  isCoopRoom, hasRoomSeat, allReady, setPartyCharacter
 } from './room-model.mjs';
 import { validateOfficialDeck } from './canonical-deck-rules.mjs';
 import { CardDatabase } from '../../js/card-database.js';
 import { ItemInventoryEngine } from '../../js/item-inventory-engine.js';
 import { createOpeningGame, openingGameCore } from './pvp-match-core.mjs';
 import { pvpAuthoritativeMatchCore } from './pvp-authoritative-match-core.mjs';
+import { cooperativeTacticalCore,initializeCooperativeBattle,advanceCooperativeAiTurns,commitCooperativeReactionTimeout } from './pvp-coop-room-core.mjs';
 import { rendererEnvelopeForSeat } from './pvp-render-snapshot-transport.mjs';
 import { createRenderUpdate } from '../../js/pvp-render-delta.js';
 import { createAuthoritySession, commitAuthorityCommand, projectAuthoritySession }
@@ -25,6 +27,8 @@ import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, roomCommandErrorCode } fro
 
 // One short frame per seat per second; no background timers or database writes.
 const ROOM_CHAT_INTERVAL_MS = 1000;
+const COOP_REACTION_WINDOW_MS = 45_000;
+const coopReaction=state=>state?.pendingAttack?.kind==='COOP_NEUTRAL'&&state.pendingAttack;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const HEX_SIZE = 32;
 // Item submission contains a whole official 20-card deck and its prepared slots.
@@ -52,6 +56,9 @@ async function bodyJson(request) {
   if (body.length > MAX_BODY_BYTES) throw Error('BODY_TOO_LARGE');
   try { return JSON.parse(body); } catch { throw Error('BAD_JSON'); }
 }
+// Private checkpoint only. Never advertise a playable co-op match through /health.
+const coopLobbyEnabled=env=>env?.PVE_COOP_LOBBY_TEST==='true' && env?.PVP_INTERNAL_TACTICAL_TEST==='true';
+const coopBattleEnabled=env=>coopLobbyEnabled(env)&&env?.PVE_COOP_BATTLE_TEST==='true';
 function bearer(request) {
   const match = /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') || '');
   return match?.[1] || null;
@@ -77,15 +84,16 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion(),...(env.PVP_INTERNAL_TACTICAL_TEST==='true'?{volcanoMatch:true}:{})}, 200, headers);
+    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion(),...(env.PVP_INTERNAL_TACTICAL_TEST==='true'?{volcanoMatch:true}:{}),...(coopBattleEnabled(env)?{coopBattleTest:true}:{})}, 200, headers);
     if (!path.startsWith('/v1/rooms')) return reject('NOT_FOUND', 404);
     try {
       if (request.method === 'POST' && path === '/v1/rooms') {
         const input = await bodyJson(request);
         let scenario;
-        try{scenario=MapGenerator.normalizeVolcanoMatch(input.scenario);}
-        catch{return reject('INVALID_VOLCANO_MATCH',400);}
+        try{scenario=MapGenerator.normalizeRoomScenario(input.scenario);}
+        catch(error){return reject(error.message==='INVALID_COOP_MATCH'?'INVALID_COOP_MATCH':'INVALID_VOLCANO_MATCH',400);}
         // Scenario rooms require the existing authoritative tactical path.
+        if(scenario?.mode==='PVE_COOP'&&!coopLobbyEnabled(env))return reject('COOP_MATCH_UNAVAILABLE',409);
         if(scenario&&env.PVP_INTERNAL_TACTICAL_TEST!=='true')return reject('VOLCANO_MATCH_UNAVAILABLE',409);
         const name = normalizeName(input.name);
         if (!name) return reject('NAME_REQUIRED');
@@ -101,7 +109,7 @@ export default {
         }
         return reject('ROOM_CODE_EXHAUSTED',503);
       }
-      const match = /^\/v1\/rooms\/([A-HJ-NP-Z2-9]{8})\/(join|session|ticket|socket|deck|opening)$/.exec(path);
+      const match = /^\/v1\/rooms\/([A-HJ-NP-Z2-9]{8})\/(join|session|ticket|socket|deck|opening|character)$/.exec(path);
       if (!match) return reject('BAD_ROOM_PATH',404);
       const [, code, operation] = match;
       if (!normalizeCode(code)) return reject('BAD_ROOM_CODE');
@@ -123,7 +131,7 @@ export default {
         });
         const result = await response.json();
         if (!response.ok) return json(result, response.status, headers);
-        return json({ok:true,code,seat:1,token:secret,protocol:PROTOCOL},200,headers);
+        return json({ok:true,code,seat:result.seat,token:secret,protocol:PROTOCOL},200,headers);
       }
       const secret = bearer(request);
       if (!secret) return reject('AUTH_REQUIRED',401);
@@ -145,6 +153,16 @@ export default {
       if (operation === 'opening') {
         const response = await stub.fetch('https://room.internal/opening', {
           method:'POST',body:JSON.stringify({tokenHash})
+        });
+        return json(await response.json(),response.status,headers);
+      }
+      if (operation === 'character') {
+        if(!coopLobbyEnabled(env))return reject('COOP_MATCH_UNAVAILABLE',409);
+        const input=await bodyJson(request);
+        if(input?.cardCatalogVersion!=null&&input.cardCatalogVersion!==CardDatabase.catalogVersion())
+          return json({ok:false,error:'CARD_CATALOG_VERSION_MISMATCH',serverVersion:CardDatabase.catalogVersion()},409,headers);
+        const response=await stub.fetch('https://room.internal/character',{
+          method:'POST',body:JSON.stringify({tokenHash,cardId:input?.cardId})
         });
         return json(await response.json(),response.status,headers);
       }
@@ -189,7 +207,13 @@ export class PvpRoom extends DurableObject {
   // Explicit opt-in for isolated development tests. Never enable in production
   // before full skill parity and browser/iPhone tests pass.
   tacticalTestEnabled() { return this.env?.PVP_INTERNAL_TACTICAL_TEST === 'true'; }
-  authorityCore() { return this.tacticalTestEnabled() ? pvpAuthoritativeMatchCore : openingGameCore; }
+  authorityCore(state=null) {
+    if(state?.scenario?.mode==='PVE_COOP'){
+      if(!coopBattleEnabled(this.env))throw new PvpCommandError('COOP_BATTLE_NOT_AVAILABLE');
+      return cooperativeTacticalCore;
+    }
+    return this.tacticalTestEnabled() ? pvpAuthoritativeMatchCore : openingGameCore;
+  }
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname;
     const now = Date.now();
@@ -200,6 +224,7 @@ export class PvpRoom extends DurableObject {
     }
     if (path === '/create' && request.method === 'POST') {
       const { code, name, tokenHash, scenario } = await request.json();
+      if(scenario?.mode==='PVE_COOP'&&!coopLobbyEnabled(this.env))return failure('COOP_MATCH_UNAVAILABLE',409);
       let created = null;
       await this.ctx.storage.transaction(async txn => {
         if (await txn.get('room')) return;
@@ -211,23 +236,25 @@ export class PvpRoom extends DurableObject {
       return json({ok:true});
     }
     if (!current) return failure('ROOM_NOT_FOUND',404);
+    if (isCoopRoom(current) && !coopLobbyEnabled(this.env)) return failure('COOP_MATCH_UNAVAILABLE',409);
     if (path === '/join' && request.method === 'POST') {
       const {name, tokenHash} = await request.json();
-      let latest;
+      let latest,seat;
       try {
         await this.ctx.storage.transaction(async txn => {
           latest = await txn.get('room');
-          joinRoom(latest,{name,tokenHash});
+          seat=joinRoom(latest,{name,tokenHash});
           await txn.put('room',latest);
         });
       } catch (err) { return failure(err?.message||'JOIN_FAILED',409); }
       this.broadcast(latest);
-      return json({ok:true});
+      return json({ok:true,seat});
     }
     if (path === '/session' && request.method === 'POST') {
       const {tokenHash} = await request.json();
       const seat = seatForToken(current,tokenHash);
-      return seat < 0 ? failure('UNAUTHORIZED',401) : json({ok:true, seat, room:this.snapshot(current)});
+      return seat < 0 ? failure('UNAUTHORIZED',401) : json({ok:true, seat, room:this.snapshot(current),
+        ...(isCoopRoom(current)?{ownCharacterCardId:current.seats[seat].characterCardId??null}:{})});
     }
     if (path === '/opening' && request.method === 'POST') {
       const { tokenHash }=await request.json();
@@ -235,10 +262,31 @@ export class PvpRoom extends DurableObject {
       if (seat<0) return failure('UNAUTHORIZED',401);
       const session=await this.ctx.storage.get(BATTLE_STORAGE_KEY);
       if (!session) return failure('OPENING_NOT_STARTED',409);
-      return json({ok:true,match:{...projectAuthoritySession(session,seat,this.authorityCore()),
+      if(isCoopRoom(current)&&!coopBattleEnabled(this.env))return failure('COOP_BATTLE_NOT_AVAILABLE',409);
+      return json({ok:true,match:{...projectAuthoritySession(session,seat,this.authorityCore(session.state)),
         tacticalEnabled:this.tacticalTestEnabled()}});
     }
+    if (path === '/character' && request.method === 'POST') {
+      if(!isCoopRoom(current))return failure('BAD_COOP_SEAT',409);
+      const {tokenHash,cardId}=await request.json();
+      const seat=seatForToken(current,tokenHash);
+      if(seat<0)return failure('UNAUTHORIZED',401);
+      if(!CardDatabase.partyCharacter(cardId))return failure('INVALID_COOP_CHARACTER',400);
+      let latest,changed=false;
+      try {
+        await this.ctx.storage.transaction(async txn=>{
+          latest=await txn.get('room');
+          if(!latest||latest.expiresAt<=Date.now())throw Error('ROOM_EXPIRED');
+          if(seatForToken(latest,tokenHash)!==seat)throw Error('UNAUTHORIZED');
+          changed=setPartyCharacter(latest,seat,cardId);
+          if(changed)await txn.put('room',latest);
+        });
+      } catch(error){return failure(error.message,409);}
+      if(changed)this.broadcast(latest);
+      return json({ok:true,seat,ownCharacterCardId:cardId,version:latest.version});
+    }
     if (path === '/deck' && request.method === 'POST') {
+      if(isCoopRoom(current))return failure('COOP_CHARACTER_REQUIRED',409);
       const {tokenHash,cards,inventory} = await request.json();
       const seat = seatForToken(current,tokenHash);
       if (seat < 0) return failure('UNAUTHORIZED',401);
@@ -286,7 +334,7 @@ export class PvpRoom extends DurableObject {
       const ticket = url.searchParams.get('ticket');
       const hash = await sha256(ticket||'');
       let seat = -1;
-      for (let i=0;i<2;i++) {
+      for (let i=0;i<current.seats.length;i++) {
         const t = await this.ctx.storage.get(`ticket:${i}`);
         if (t?.expires > now && t.ticketHash===hash) { seat=i;break; }
       }
@@ -298,18 +346,20 @@ export class PvpRoom extends DurableObject {
       const pair=new WebSocketPair();
       const [client,server]=Object.values(pair);
       this.ctx.acceptWebSocket(server);
-      server.serializeAttachment({seat, protocol:PROTOCOL, expiresAt:current.expiresAt});
+      server.serializeAttachment({seat, protocol:PROTOCOL, expiresAt:current.expiresAt,
+        ...(isCoopRoom(current)?{coopLobby:true}:{})});
       this.sendSocketFrame(server,{type:'WELCOME',seat,room:this.snapshot(current),
-        chatVersion:PVP_ROOM_CHAT_VERSION,roomErrorSharing:true});
+        ...(isCoopRoom(current)?{ownCharacterCardId:current.seats[seat].characterCardId??null}:
+          {chatVersion:PVP_ROOM_CHAT_VERSION,roomErrorSharing:true})});
       const opening=await this.ctx.storage.get(BATTLE_STORAGE_KEY);
-      if (opening) this.sendMatchState(server,opening,seat,current.code);
+      if (opening&&(!isCoopRoom(current)||coopBattleEnabled(this.env))) this.sendMatchState(server,opening,seat,current.code);
       this.broadcast(current);
       return new Response(null,{status:101,webSocket:client});
     }
     return failure('NOT_FOUND',404);
   }
   snapshot(room) {
-    const online = this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.seat).filter(s=>s===0||s===1);
+    const online = this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()?.seat).filter(s=>hasRoomSeat(room,s));
     return roomView(room,online);
   }
   broadcast(room) {
@@ -317,14 +367,14 @@ export class PvpRoom extends DurableObject {
     for (const socket of this.ctx.getWebSockets()) this.sendSocketFrame(socket,data);
   }
   sendMatchState(ws, session, seat, roomCode, {stateOnly=false}={}) {
-    if (ws.readyState!==WebSocket.OPEN || (seat!==0 && seat!==1)) return;
+    if (ws.readyState!==WebSocket.OPEN || !Number.isInteger(seat) || seat<0 || seat>=(session.seatCount??2)) return;
     if (!this.sendSocketFrame(ws,{type:'MATCH_STATE',
-      match:{...projectAuthoritySession(session,seat,this.authorityCore()),
+      match:{...projectAuthoritySession(session,seat,this.authorityCore(session.state)),
         tacticalEnabled:this.tacticalTestEnabled()}})) return;
     if (!stateOnly) this.sendMatchRender(ws,session,seat,roomCode);
   }
   sendMatchRender(ws,session,seat,roomCode){
-    if(ws.readyState!==WebSocket.OPEN || (seat!==0 && seat!==1))return;
+    if(ws.readyState!==WebSocket.OPEN || !Number.isInteger(seat) || seat<0 || seat>=(session.seatCount??2))return;
     if (this.tacticalTestEnabled() && session.state?.battlefield?.map) {
       // A generated map ID is not a room identity. Only the authenticated
       // Durable Object's own room code may label the render stream.
@@ -382,6 +432,14 @@ export class PvpRoom extends DurableObject {
     this.lastSharedErrorBySeat.set(seat,now);
     this.sendSocketFrame(opponent,{type:'ROOM_COMMAND_ERROR_REPORT',seat,round,error});
   }
+  async persistCooperativeTurn(txn,room,session,now){
+    const pending=coopReaction(session.state);
+    if(pending)pending.deadlineAt??=now+COOP_REACTION_WINDOW_MS;
+    const phase=session.state.phase;
+    await txn.put(BATTLE_STORAGE_KEY,session);
+    if(phase!==room.phase){room.phase=phase;room.version++;await txn.put('room',room);}
+    await txn.setAlarm(Math.min(room.expiresAt,pending?.deadlineAt??Infinity));
+  }
   async webSocketMessage(ws, input) {
     // Closing/replaced sockets must not commit queued events after rejoin.
     // A fresh ticket + socket is the only route back into the room.
@@ -401,8 +459,15 @@ export class PvpRoom extends DurableObject {
     }
     const attachment=ws.deserializeAttachment();
     const seat=attachment?.seat;
-    if (seat!==0 && seat!==1) {
+    const coopLobby=attachment?.coopLobby===true;
+    if (!Number.isInteger(seat) || seat<0 || seat>=(coopLobby?4:2)) {
       this.sendSocketFrame(ws,{type:'ERROR',error:'UNAUTHORIZED'});return;
+    }
+    // No co-op action is forwarded to the two-team battle command router.
+    const coopAction=['SET_READY','MATCH_COMMAND','REQUEST_RENDER_SNAPSHOT'].includes(action.type);
+    if (coopLobby && (!coopLobbyEnabled(this.env) || !coopAction ||
+         (action.type!=='SET_READY'&&!coopBattleEnabled(this.env)))) {
+      this.sendSocketFrame(ws,{type:'ERROR',error:'COOP_BATTLE_NOT_AVAILABLE'});return;
     }
     if (action.type==='ROOM_CHAT') {
       this.deliverRoomChat(ws,attachment,action);return;
@@ -425,7 +490,7 @@ export class PvpRoom extends DurableObject {
       return;
     }
     if (action.type==='MATCH_COMMAND') {
-      let result,latest,round;
+      let result,latest,round,aiSteps;
       try {
         await this.ctx.storage.transaction(async txn => {
           latest=await txn.get('room');
@@ -436,11 +501,21 @@ export class PvpRoom extends DurableObject {
           const session=await txn.get(BATTLE_STORAGE_KEY);
           if (!session) throw new PvpCommandError('OPENING_NOT_STARTED');
           round=session.state?.round;
-          result=commitAuthorityCommand({session,seat,envelope:action.envelope,core:this.authorityCore()});
+          const now=Date.now(),reaction=coopReaction(session.state);
+          const retry=session.receipts.some(r=>r.seat===seat&&r.commandId===action.envelope?.commandId);
+          if(!retry&&reaction&&reaction.deadlineAt<=now)throw new PvpCommandError('COOP_REACTION_EXPIRED');
+          result=commitAuthorityCommand({session,seat,envelope:action.envelope,core:this.authorityCore(session.state)});
+          aiSteps=[];
           if (!result.duplicate) {
-            await txn.put(BATTLE_STORAGE_KEY,result.nextSession);
-            const phase=result.nextSession.state.phase;
-            if (phase!==latest.phase) {latest.phase=phase;latest.version++;await txn.put('room',latest);}
+            aiSteps=advanceCooperativeAiTurns(result.nextSession);
+            const final=aiSteps.at(-1)||result.nextSession;
+            if(isCoopRoom(latest)&&(reaction||coopReaction(final.state))){
+              await this.persistCooperativeTurn(txn,latest,final,now);
+            }else{
+              await txn.put(BATTLE_STORAGE_KEY,final);
+              const phase=final.state.phase;
+              if(phase!==latest.phase){latest.phase=phase;latest.version++;await txn.put('room',latest);}
+            }
           }
         });
       } catch(err) {
@@ -451,9 +526,11 @@ export class PvpRoom extends DurableObject {
         this.shareRoomCommandError(ws,ws.deserializeAttachment(),error,round);
         return;
       }
-      this.sendSocketFrame(ws,{type:'MATCH_ACK',...result.ack,duplicate:result.duplicate});
+      this.sendSocketFrame(ws,{type:'MATCH_ACK',...result.ack,duplicate:result.duplicate,
+        ...(aiSteps.length?{currentRevision:aiSteps.at(-1).revision}:{})});
       if (!result.duplicate) {
         this.broadcastMatchState(result.nextSession,latest.code);
+        for(const step of aiSteps)this.broadcastMatchState(step,latest.code);
         if (latest.phase!=='OPENING_HAND') this.broadcast(latest);
       }
       return;
@@ -467,7 +544,15 @@ export class PvpRoom extends DurableObject {
         latest=await txn.get('room');
         if (!latest || latest.expiresAt <= Date.now()) throw Error('ROOM_EXPIRED');
         setReady(latest,seat,action.ready);
-        if (latest.seats.every(participant=>participant?.ready===true && participant?.deckSubmitted===true)) {
+        if (isCoopRoom(latest) && allReady(latest) && coopBattleEnabled(this.env)) {
+          if(await txn.get(BATTLE_STORAGE_KEY))throw Error('BATTLE_ALREADY_INITIALIZED');
+          const state=initializeCooperativeBattle({scenario:latest.scenario,
+            partyCards:latest.seats.map(participant=>participant.characterCardId),
+            serverSeed:crypto.getRandomValues(new Uint32Array(1))[0]});
+          opening=createAuthoritySession({initialState:state,core:this.authorityCore(state)});
+          await txn.put(BATTLE_STORAGE_KEY,opening);
+          latest.phase=state.phase;latest.version++;
+        } else if (!isCoopRoom(latest) && allReady(latest)) {
           const decks=[await txn.get('deck:0'),await txn.get('deck:1')];
           if (!decks.every(Array.isArray)) throw Error('TWO_VALID_DECKS_REQUIRED');
           const inventories=[await txn.get('inventory:0'),await txn.get('inventory:1')];
@@ -504,9 +589,26 @@ export class PvpRoom extends DurableObject {
     if (room) this.broadcast(room);
   }
   async alarm() {
-    const room=await this.ctx.storage.get('room');
-    if (room?.expiresAt>Date.now()) return this.ctx.storage.setAlarm(room.expiresAt);
-    for (const socket of this.ctx.getWebSockets()) socket.close(4002,'ROOM_EXPIRED');
-    await this.ctx.storage.deleteAll();
+    let room,session,expired=false;
+    await this.ctx.storage.transaction(async txn=>{
+      room=await txn.get('room');
+      const now=Date.now();
+      if(!room||room.expiresAt<=now){expired=true;return;}
+      if(isCoopRoom(room)&&coopBattleEnabled(this.env)){
+        const current=await txn.get(BATTLE_STORAGE_KEY);
+        const pending=coopReaction(current?.state);
+        if(pending){
+          session=commitCooperativeReactionTimeout(current,now);
+          if(session)await this.persistCooperativeTurn(txn,room,session,now);
+          else await txn.setAlarm(Math.min(room.expiresAt,pending.deadlineAt??room.expiresAt));
+          return;
+        }
+      }
+      await txn.setAlarm(room.expiresAt);
+    });
+    if(expired){
+      for(const socket of this.ctx.getWebSockets())socket.close(4002,'ROOM_EXPIRED');
+      await this.ctx.storage.deleteAll();
+    }else if(session){this.broadcastMatchState(session,room.code);this.broadcast(room);}
   }
 }

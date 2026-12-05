@@ -6,7 +6,8 @@
  * Worker MUST NOT wire this to a client-side simulation or enable battle.
  *
  * Core contract:
- *   activeSeat(state) -> 0 | 1 | null
+ *   activeSeat(state) -> authenticated seat number | null
+ *   seatCount(state) -> 1–4 (optional, legacy cores are always 2)
  *   reduce(stateCopy, action, {seat, revision}) -> {accepted:true,state}
  *   project(state,seat) -> seat-filtered view (no opposing hidden cards/FoW)
  * Core.reduce must perform ALL legality, card, movement, RNG, effects and turn
@@ -24,8 +25,15 @@ function ensureCore(core) {
     throw new PvpCommandError('CANONICAL_GAME_CORE_REQUIRED');
   }
 }
-function ensureSeat(seat) {
-  if (seat !== 0 && seat !== 1) throw new PvpCommandError('BAD_SEAT');
+function coreSeatCount(core,state) {
+  const count=core.seatCount ? core.seatCount(state) : 2;
+  if(!Number.isInteger(count)||count<1||count>4) throw new PvpCommandError('BAD_SEAT_COUNT');
+  return count;
+}
+function ensureSeatForSession(seat,session,core) {
+  const count=session.seatCount??2;
+  if(count!==coreSeatCount(core,session.state)) throw new PvpCommandError('BAD_SEAT_COUNT');
+  if(!Number.isInteger(seat)||seat<0||seat>=count) throw new PvpCommandError('BAD_SEAT');
 }
 function ensureSession(session) {
   if (!session || session.schema !== BATTLE_AUTHORITY_SCHEMA ||
@@ -39,12 +47,17 @@ export function createAuthoritySession({initialState, core}) {
     throw new PvpCommandError('INITIAL_STATE_REQUIRED');
   }
   const state=structuredClone(initialState);
-  for (const seat of [0,1]) core.project(structuredClone(state),seat); // Projections must exist before a match opens.
-  return {schema:BATTLE_AUTHORITY_SCHEMA,revision:0,state,receipts:[]};
+  const count=coreSeatCount(core,state);
+  for(let seat=0;seat<count;seat++){
+    if(core.project(structuredClone(state),seat)===undefined)
+      throw new PvpCommandError('SEAT_PROJECTION_UNAVAILABLE');
+  }
+  return {schema:BATTLE_AUTHORITY_SCHEMA,revision:0,state,receipts:[],
+    ...(core.seatCount?{seatCount:count}:{})};
 }
 
 export function projectAuthoritySession(session, seat, core) {
-  ensureSession(session); ensureSeat(seat); ensureCore(core);
+  ensureSession(session); ensureCore(core); ensureSeatForSession(seat,session,core);
   const view=core.project(structuredClone(session.state),seat);
   if (view === undefined) throw new PvpCommandError('SEAT_PROJECTION_UNAVAILABLE');
   return {protocol:PVP_COMMAND_PROTOCOL, revision:session.revision, view:structuredClone(view)};
@@ -57,7 +70,7 @@ export function projectAuthoritySession(session, seat, core) {
  * second gameplay execution.
  */
 export function commitAuthorityCommand({session, seat, envelope, core}) {
-  ensureSession(session); ensureSeat(seat); ensureCore(core);
+  ensureSession(session); ensureCore(core); ensureSeatForSession(seat,session,core);
   const incoming=validateCommandEnvelope(envelope);
   const receipt=session.receipts.find(item=>item.seat===seat && item.commandId===incoming.commandId);
   if (receipt) {
@@ -77,6 +90,7 @@ export function commitAuthorityCommand({session, seat, envelope, core}) {
   if (!outcome || outcome.accepted !== true || outcome.state === undefined) {
     throw new PvpCommandError('ILLEGAL_GAME_ACTION');
   }
+  if(coreSeatCount(core,outcome.state)!==(session.seatCount??2)) throw new PvpCommandError('BAD_SEAT_COUNT');
   const revision=session.revision+1;
   const nextSession={...session,revision,state:structuredClone(outcome.state),
     receipts:[...session.receipts,{seat,commandId:incoming.commandId,

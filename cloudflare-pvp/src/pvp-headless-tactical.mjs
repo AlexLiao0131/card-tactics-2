@@ -20,7 +20,11 @@ import {chooseAutonomousBattleReaction} from '../../js/battle-reaction-decision-
  */
 import { CardDatabase } from '../../js/card-database.js';
 import { SkillDatabase } from '../../js/skill-database.js';
-import { StageDatabase } from '../../js/stage-database.js';
+import { StageDatabase, VOLCANIC_EXPEDITION } from '../../js/stage-database.js';
+import { BattleSetupEngine } from '../../js/battle-setup-engine.js';
+import { MapGenerator } from '../../js/map-generator.js';
+import { VOLCANO } from '../../js/map-database.js';
+import { ItemInventoryEngine } from '../../js/item-inventory-engine.js';
 import { StageEngine } from '../../js/stage-engine.js';
 import { DeploymentEngine } from '../../js/deployment-engine.js';
 import { TacticalEngine } from '../../js/tactical-engine.js';
@@ -37,7 +41,8 @@ import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
 import { deployCanonicalCard,projectLegalDeploymentTiles } from './pvp-headless-deployment.mjs';
 import { withCanonicalEngines } from './pvp-engine-context.mjs';
 import { createCanonicalEnvironmentController } from './pvp-environment-controller.mjs';
-import {declareCanonicalAttack,reactCanonicalAttack,pendingReactionOptions,canonicalDirectAttackSkillOptions,commitCanonicalTargetApproach} from './pvp-headless-engagement.mjs';
+import {declareCanonicalAttack,reactCanonicalAttack,pendingReactionOptions,canonicalDirectAttackSkillOptions,commitCanonicalTargetApproach,beginCooperativeNeutralReaction,isCooperativeNeutralReaction} from './pvp-headless-engagement.mjs';
+import {applyCanonicalPostEngagementEffect} from './pvp-headless-post-effect.mjs';
 import {canonicalTargetPlan} from './pvp-headless-target-plan.mjs';
 import {advanceCanonicalRound} from './pvp-headless-turns.mjs';
 import {castCanonicalDirectEffectSkill,canonicalDirectEffectSkillOptions} from './pvp-headless-effect-skills.mjs';
@@ -230,6 +235,7 @@ function matchObjectiveAuthority(game,hooks){
   function checkMatchEnd(){
     if(game.perceptionState?.session?.active)return false;
     if(objective.checkMatchEnd())return true;
+    if(game.stageState?.coopParty)return false;
     // Do not resolve exhaustion inside a pending reaction, unfinished movement,
     // or while a persistent field could still act for an otherwise empty side.
     if(game.phase==='BATTLEFIELD_READY'||pendingPhaseDecision(game))return false;
@@ -256,6 +262,7 @@ export function beginCanonicalPlayerCardPhase(game){
   return withCanonicalEngines(game,engine=>{
     const hooks=serverCallbacks(game,engine);
     // BattleSetupEngine already created and fired the initial encounter state.
+    if(game.stageState.expeditionBriefing&&game.round===1)hooks.pushLog(game.stageState.expeditionBriefing,'SYSTEM',{public:true});
     // BEGIN_BATTLE only starts the round; it must never recreate ecology.
     engine.unitRuntime.syncLiveRoster(game.units);
     hooks.stageEvent({type:'ROUND_START',round:game.round,team:OWNER[0]});
@@ -263,6 +270,220 @@ export function beginCanonicalPlayerCardPhase(game){
     return game;
   });
 }
+function finishNeutralActor(unit,round,queue){
+  if(unit.boss)NeutralActorEngine.finishAction(unit,round,queue);
+  else NeutralActorEngine.markActed(unit,round);
+}
+// Original neutral scheduler with a persistable continuation at exactly one
+// point: after real approach/selection and before a visible direct strike.
+function continueCanonicalNeutralPhase(game,engine,hooks,
+  berserkActors=NeutralActorEngine.availableActors(game.units,game.round)){
+  for(let index=0;;index++){
+    if(index===berserkActors.length){
+      // A defender can counter-kill the last patrol and trigger a real
+      // reinforcement while the neutral queue is paused. Dispatch new
+      // eligible arrivals once; the round validator must not skip them.
+      if(game.stageState.coopParty)berserkActors.push(...NeutralActorEngine.availableActors(game.units,game.round));
+      if(index===berserkActors.length)break;
+    }
+    const neutral=berserkActors[index];
+    if(!neutral.alive)continue;
+    NeutralActorEngine.beginAction(neutral);
+    const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round});
+    if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?(neutral.boss?.profile?.flightCycle?"振翼升空盤旋":"振翼升空"):"落回地面"}。`,'BATTLE',{units:[neutral],public:neutral.boss?.profile?.publicTelegraphs===true});
+    const finishNeutral=()=>finishNeutralActor(neutral,game.round,berserkActors);
+    const bossPlan=()=>NeutralActorEngine.planBossAction({map:game.battlefield.map,units:game.units,
+      unit:neutral,round:game.round,runtime:engine.unitRuntime,random:engine.random,environmentState:game.environmentState});
+    const waterMode=NeutralActorEngine.chooseAquaticStance?.({
+      map:game.battlefield.map,units:game.units,unit:neutral,
+      environmentState:game.environmentState});
+    if(waterMode)hooks.pushLog(`${neutral.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
+    const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
+    if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
+    const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
+      unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState});
+    if(bossStep.length){
+      BattlefieldFieldEngine.beginMove(neutral);
+      createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,bossStep);
+      BattlefieldFieldEngine.endMove(neutral);
+    }
+    let plan=bossPlan();
+    let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,
+      units:game.units,unit:neutral,runtime:engine.unitRuntime,
+      random:engine.random,environmentState:game.environmentState});
+    if(!action){
+      const path=bossStep.length?[]:NeutralActorEngine.chooseMove({map:game.battlefield.map,
+        units:game.units,unit:neutral,random:engine.random,
+        environmentState:game.environmentState});
+      if(path.length){
+        BattlefieldFieldEngine.beginMove(neutral);
+        const environment=createCanonicalEnvironmentController(game,hooks);
+        for(const tile of path){
+          neutral._fieldEntryFrom={x:neutral.x,y:neutral.y};
+          const movement=environment.traverseUnitPath(neutral,[tile]);
+          if(!movement?.completed||!neutral.alive||neutral._fieldMoveInterrupted)break;
+        }
+        BattlefieldFieldEngine.endMove(neutral);
+      }
+      if(neutral.alive){
+        const afterMove=NeutralActorEngine.chooseAquaticStance?.({
+          map:game.battlefield.map,units:game.units,unit:neutral,
+          environmentState:game.environmentState});
+        if(afterMove)hooks.pushLog(`${neutral.character.name} ${afterMove.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
+        const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
+        if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
+        plan=bossPlan();
+        action=neutral.boss?plan:NeutralActorEngine.chooseAttack({
+          map:game.battlefield.map,units:game.units,unit:neutral,
+          runtime:engine.unitRuntime,random:engine.random,
+          environmentState:game.environmentState});
+      }
+    }
+    if(plan?.type==="FETCH_BOULDER"||plan?.type==="TERRAIN_BOSS_MOVE"){
+      const result=NeutralActorEngine.commitBossPositioning({map:game.battlefield.map,unit:neutral,plan,
+        traverse:path=>{
+          const environment=createCanonicalEnvironmentController(game,hooks);
+          BattlefieldFieldEngine.beginMove(neutral);
+          const move=environment.traverseUnitPath(neutral,path);
+          BattlefieldFieldEngine.endMove(neutral);
+          return move;
+        }});
+      if(plan.type==="FETCH_BOULDER")hooks.pushLog(result?.object?
+        `${neutral.character.name} 撿起巨岩，這回合不攻擊。`:`${neutral.character.name} 正走向巨岩，這回合不攻擊。`,
+        'BATTLE',{units:[neutral],public:true});
+      finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;
+      if(matchObjectiveAuthority(game,hooks).checkMatchEnd())return{accepted:true,state:game};
+      continue;
+    }
+    if(plan?.type==="AREA"){
+      const ended=()=>matchObjectiveAuthority(game,hooks).checkMatchEnd();
+      if(!resolveCanonicalNeutralMapSkill(game,neutral,plan,engine,hooks,ended))
+        hooks.pushLog(`${neutral.character.name} 的預警攻擊未命中標記格。`,'BATTLE',{units:[neutral],cells:plan.warning.cells,combat:true});
+      finishNeutral();
+      if(ended())return {accepted:true,state:game};
+      continue;
+    }
+    if(plan&&plan.type!=="ATTACK"){
+      if(plan.type==="WARNING"||plan.type==="MISSED")hooks.pushLog(plan.type==="WARNING"?
+        `${neutral.character.name} 將在下回合攻擊標記格。`:`${neutral.character.name} 的預警攻擊未命中標記格。`,
+        'BATTLE',{units:[neutral],cells:[plan.warning],combat:true,public:neutral.boss?.profile?.publicTelegraphs===true});
+      finishNeutral();
+      neutral.moved=true;neutral.acted=true;neutral.waited=true;
+      continue;
+    }
+    if(action){
+      if(game.stageState?.coopParty&&beginCooperativeNeutralReaction(game,neutral,action.target,action.skill)){
+        // Persist only the tail after the current action; its movement, RNG
+        // and reserved attack already happened. Resume without replanning it.
+        game.coopNeutralRemaining=berserkActors.slice(index+1).map(unit=>unit.id);
+        return {accepted:true,state:game};
+      }
+      const terrainBoss=neutral.boss?.profile?.terrainTactics;
+      const terrain=terrainBoss?createCanonicalEnvironmentController(game,hooks):null;
+      if(terrainBoss)hooks.pushLog(`${neutral.character.name} 點名 ${action.target.character.name}｜${action.skill.name}`,'BATTLE',{units:[neutral,action.target],combat:true});
+      // A berserk neutral is autonomous; defend with the same official
+      // reaction selector used by other headless AI. No invented PvP
+      // chance, damage formula or ad-hoc COUNTER shortcut.
+      const defense=chooseAutonomousBattleReaction({map:game.battlefield.map,
+        units:game.units,attacker:neutral,defender:action.target,skill:action.skill,
+        environmentState:game.environmentState,resolution:engine.battleResolution,
+        canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
+      engine.battleResolution.resolve({map:game.battlefield.map,units:game.units,
+        environmentState:game.environmentState,initiator:neutral,target:action.target,
+        skill:action.skill,actions:[],reaction:defense.reaction,
+        interception:defense.interception},{
+          canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),
+          consumeSkill:(u,s)=>engine.unitRuntime.consumeSkill(u,s),
+          onDefeated:hooks.handleDefeated,
+          ...(terrain?{onPostEffect:entry=>applyCanonicalPostEngagementEffect(entry,terrain,hooks),
+            onBackstep:(u)=>terrain.enterTile(u),onObjectFragments:({source,landing,harmed})=>{
+              for(const {unit,damage} of harmed)
+                hooks.pushLog(`岩石碎片 → ${unit.character.name}｜${damage} HP 損失`,'BATTLE',{units:[source,unit],cells:[landing],combat:true});
+            }}:{})});
+      hooks.pushLog(neutral.monsterId?`${neutral.character.name} 使用 ${action.skill.name} 發動攻擊。`:`${neutral.character.name} 高維失控，敵我不分地發動攻擊。`,'BATTLE');
+    }else hooks.pushLog(neutral.monsterId?`${neutral.character.name} 本回合沒有合法攻擊目標。`:`${neutral.character.name} 高維失控，但沒有合法可攻擊目標。`,'BATTLE');
+    finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;
+    if(matchObjectiveAuthority(game,hooks).checkMatchEnd())return{accepted:true,state:game};
+  }
+  // The PvP coordinator explicitly supports a cross-round berserk Livia.
+  // Run polarity recovery DURING round advance (before resetting units)
+  // so an actor released at center can act on its restored original team.
+  return advanceCanonicalRound(game,engine,hooks,
+    matchObjectiveAuthority(game,hooks).checkMatchEnd,{
+      onRoundStart:round=>BattleRoundRuleEngine.onRoundStart({
+        map:game.battlefield.map,units:game.units,
+        round,random:engine.random})
+    });
+}
+function enterExpeditionPortal(game,action,seat,engine,hooks){
+  if(game.phase!==TACTICAL_PHASE[seat]||!sameKeys(action,['type','unitId'])||
+    typeof action.unitId!=='string'||game.matchResult||game.pendingAttack||
+    game.pendingBloodMemoryChoice||game.pendingEnchantmentFollowup)fail('INVALID_EXPEDITION_PORTAL_COMMAND');
+  const actor=game.units.find(u=>u.id===action.unitId&&u.alive&&u.team===UNIT_TEAM[seat]);
+  const portal=BattleSetupEngine.expeditionPortal(game.stageState,game.battlefield.map,game.units,actor);
+  if(!actor||actor.waited||actor.acted||!portal?.reachable)fail('EXPEDITION_PORTAL_OUT_OF_REACH');
+  if(!portal.ready)fail('EXPEDITION_PORTAL_LOCKED');
+  const progress=game.stageState.expedition,nextSection=progress.section==='MAZE'?'ARENA':'MAZE',
+    nextLeg=progress.leg+(nextSection==='MAZE'?1:0);
+  const boss=VOLCANIC_EXPEDITION.chamberBosses[nextLeg];
+  if(!boss)fail('INVALID_EXPEDITION_SEGMENT');
+  const {map,cores,deploymentPoints,meta}=MapGenerator.expeditionBattlefield({
+    size:game.scenario.mapSize,seed:game.serverMapSeed,leg:nextLeg,section:nextSection,
+    bossFootprint:MonsterDatabase.get(boss.monsterId).footprint.width
+  });
+  const fresh=BattleSetupEngine.expeditionSection(map,game.scenario);
+  const party=game.stageState.coopParty;
+  // Do not instantiate the players again or run a fake extra turn; preserve
+  // their HP, statuses, inventories, RNG and acted flags in the same room.
+  game.units=game.units.filter(u=>u.team==='P'||u.controlOverride?.originalTeam==='P'||party.unitIds.includes(u.id));
+  const roster=game.units.filter(u=>u.alive)
+    .sort((a,b)=>Number(party.unitIds.includes(b.id))-Number(party.unitIds.includes(a.id))||
+      String(a.id).localeCompare(String(b.id)));
+  const start=map.dungeon.start,occupied=new Set();
+  const tiles=[...map.dungeon.roster,...map.tiles.filter(t=>t.terrain==='HIGH_GROUND'&&!t.lavaDepth)
+    .sort((a,b)=>Math.abs(a.x-start.x)+Math.abs(a.y-start.y)-Math.abs(b.x-start.x)-Math.abs(b.y-start.y))];
+  for(const unit of roster){
+    const cells=(t)=>TacticalEngine.occupiedCells({...unit,x:t.x,y:t.y});
+    const pos=unit.occupiesTile===false?(game.units.find(u=>u.id===unit.ownerUnitId)||start):
+      tiles.find(t=>cells(t).every(({x,y})=>{
+        const tile=TacticalEngine.tile(map,x,y);
+        return tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth&&!occupied.has(`${x},${y}`);
+      }));
+    if(!pos)fail('NO_COOP_DEPLOYMENT_CELL');
+    if(unit.occupiesTile!==false)for(const c of cells(pos))occupied.add(`${c.x},${c.y}`);
+    unit.x=pos.x;unit.y=pos.y;
+    unit.shieldPassengerId=null;unit.shieldRidingOn=null;
+    delete unit.carriedEnvironmentObjectId;
+    for(const key of ['_fieldEntryFrom','_fieldMoveInterrupted','_fieldMoveInteracted','_motionPath','_shieldMoveKind'])delete unit[key];
+    VerticalMobilityEngine.syncUnit(unit,TacticalEngine.tile(map,pos.x,pos.y),{mode:"GROUND"});
+  }
+  game.battlefield={...game.battlefield,map,cores,deploymentPoints,meta};
+  const environment=game.environmentState;
+  environment.effects.clear();environment.destroyedObjects?.clear();
+  map.volcano.nextEruption+=Number(environment.climate?.turn||0);
+  globalThis.EnvironmentObjectEngine.initializeMap(map,{seed:map.seed});
+  globalThis.HydrologyEngine.initializeMap(map);
+  globalThis.EnvironmentEngine.initializeVolcano(map,environment);
+  globalThis.ClimateEngine.initializeMap(map,environment);
+  game.fieldState=createBattleAreaFieldState();
+  ItemInventoryEngine.restoreBattleGroundItems([]);
+  game.stageState.expedition=fresh.progress;
+  game.stageState.expeditionChests=fresh.chests;
+  const encounters=BattleSetupEngine.spawnExpeditionSection(fresh.definitions,{map,units:game.units,
+    createUnit:(id,team,characterId,x,y)=>{
+      const created=engine.unitRuntime.create({id,team,characterId,x,y,map,cores});
+      if(!created)return null;
+      const {_runtimeMap,...unit}=created;return unit;
+    },
+    pushLog:(text)=>hooks.pushLog(text,'SYSTEM',{public:true})});
+  game.stageState.encounterState=encounters;
+  if(nextSection==='ARENA'&&!encounters.spawned.length)fail('EXPEDITION_BOSS_SPAWN_FAILED');
+  engine.unitRuntime.syncLiveRoster(game.units);
+  engine.effect.syncConditionalPassives(game.units,environment);
+  hooks.pushLog(`傳送｜隊伍進入「${fresh.progress.title}」。`,'SYSTEM',{public:true});
+  return {accepted:true,state:game};
+}
+
 /** Explicit turn + card-phase validation only; official engines perform action rules. */
 export function resolveCanonicalPlayerCommand(game,action,seat){
   requireReady(game);
@@ -366,8 +587,18 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       game,action,seat,engine,hooks,matchObjectiveAuthority(game,hooks).checkMatchEnd);
     if(action?.type==='CAST_EFFECT_SKILL')return castCanonicalDirectEffectSkill(
       game,action,seat,engine,hooks,matchObjectiveAuthority(game,hooks).checkMatchEnd);
-    if(action?.type==='REACT_ATTACK')return reactCanonicalAttack(game,action,seat,engine,hooks,
-      matchObjectiveAuthority(game,hooks).checkMatchEnd);
+    if(action?.type==='REACT_ATTACK'||action?.type==='COOP_AUTO_REACT'){
+      const pending=game.pendingAttack,coop=isCooperativeNeutralReaction(pending);
+      const outcome=reactCanonicalAttack(game,action,seat,engine,hooks,matchObjectiveAuthority(game,hooks).checkMatchEnd,
+        {automatic:action.type==='COOP_AUTO_REACT'});
+      if(!coop)return outcome;
+      const queue=(game.coopNeutralRemaining||[]).map(id=>game.units.find(u=>u.id===id)).filter(Boolean);
+      delete game.coopNeutralRemaining;
+      const actor=game.units.find(u=>u.id===pending.attackerId);
+      if(actor)finishNeutralActor(actor,game.round,queue);
+      if(!game.matchResult)continueCanonicalNeutralPhase(game,engine,hooks,queue);
+      return outcome;
+    }
     if(action?.type==='DEPLOY_CARD'){
       // Only official card/deployment engine may commit the character and crystal cost.
       const result=deployCanonicalCard(game,action,seat);
@@ -402,6 +633,19 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         game.units.filter(u=>u.team===UNIT_TEAM[seat]&&u.deployedRound===game.round)
           .forEach(u=>{u.moved=true;u.acted=true;u.waited=true;});
       }
+      return {accepted:true,state:game};
+    }
+    if(action?.type==='ENTER_EXPEDITION_PORTAL')return enterExpeditionPortal(game,action,seat,engine,hooks);
+    if(action?.type==='OPEN_EXPEDITION_CHEST'){
+      if(game.phase!==TACTICAL_PHASE[seat]||!game.stageState?.coopParty||
+         !sameKeys(action,['type','unitId','chestId'])||typeof action.chestId!=='string')
+        fail('INVALID_CHEST_COMMAND');
+      const unit=game.units.find(u=>u.id===action.unitId&&u.alive&&u.team===UNIT_TEAM[seat]);
+      const chests=game.stageState.expeditionChests||{};
+      const chest=Object.hasOwn(chests,action.chestId)?chests[action.chestId]:null;
+      const result=ItemRuntimeEngine.openFieldChest(unit,chest,game.battlefield.map);
+      if(!result.ok)fail(result.reason);
+      hooks.pushLog(`${unit.character.name} 開啟「${chest.name}」｜${globalThis.ItemDatabase.get(result.payload.itemId).name}（限本場）。`,'BATTLE');
       return {accepted:true,state:game};
     }
     if(['DROP_BATTLE_ITEM','PICKUP_BATTLE_ITEM','TRANSFER_BATTLE_ITEM'].includes(action?.type)){
@@ -513,6 +757,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       const initial={unitId:unit.id,seat,x:unit.x,y:unit.y,z:unit.z,facing:unit.facing,
         passengerId:passenger?.id||null,passengerMoved:!!passenger?.moved,
         passengerRideMoved:!!passenger?.shieldRideMoved};
+      const encounters=game.stageState?.encounterState?.spawned;
+      const encounterCount=encounters?.length;
       let movement={completed:true};
       let previousTile=TacticalEngine.tile(game.battlefield.map,unit.x,unit.y);
       BattlefieldFieldEngine.beginMove(unit);
@@ -525,6 +771,9 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           movement={completed:false,reason:'SPACE_DISTORTION'};break;
         }
         if(!movement.completed)break;
+        if(encounters?.length!==encounterCount){
+          movement={completed:false,reason:'ENCOUNTER_DISCOVERED'};break;
+        }
         previousTile=step;
       }
       const consumedWell=unit._fieldMoveInteracted===true;
@@ -553,115 +802,18 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     }
     if(action?.type==='END_TACTICAL_PHASE'){
       if(game.phase!==TACTICAL_PHASE[seat]||!sameKeys(action,['type']))fail('INVALID_END_TACTICAL');
-      if(seat===1){
-        // Registered wild monsters and berserk actors share the canonical
-        // autonomous neutral turn at the end of the complete round.
-        // Berserk is the NEUTRAL action of the current complete round. It must
-        // run AFTER player/enemy tactical actions, not during the following
-        // player's CARD phase. The private server RNG is the only chooser.
-        createCanonicalPerception(game,engine).end('E');
-        const berserkActors=NeutralActorEngine.availableActors(game.units,game.round);
-        for(const neutral of berserkActors){
-          if(!neutral.alive)continue;
-          NeutralActorEngine.beginAction(neutral);
-          const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round});
-          if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?(neutral.boss?.profile?.flightCycle?"振翼升空盤旋":"振翼升空"):"落回地面"}。`,'BATTLE',{units:[neutral],public:neutral.boss?.profile?.publicTelegraphs===true});
-          const finishNeutral=()=>{
-            if(neutral.boss)NeutralActorEngine.finishAction(neutral,game.round,berserkActors);
-            else NeutralActorEngine.markActed(neutral,game.round);
-          };
-          const bossPlan=()=>NeutralActorEngine.planBossAction({map:game.battlefield.map,units:game.units,
-            unit:neutral,round:game.round,runtime:engine.unitRuntime,random:engine.random,environmentState:game.environmentState});
-          const waterMode=NeutralActorEngine.chooseAquaticStance?.({
-            map:game.battlefield.map,units:game.units,unit:neutral,
-            environmentState:game.environmentState});
-          if(waterMode)hooks.pushLog(`${neutral.character.name} ${waterMode.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
-          const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
-          if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
-          const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
-            unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState});
-          if(bossStep.length){
-            BattlefieldFieldEngine.beginMove(neutral);
-            createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,bossStep);
-            BattlefieldFieldEngine.endMove(neutral);
-          }
-          let plan=bossPlan();
-          let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,
-            units:game.units,unit:neutral,runtime:engine.unitRuntime,
-            random:engine.random,environmentState:game.environmentState});
-          if(!action){
-            const path=bossStep.length?[]:NeutralActorEngine.chooseMove({map:game.battlefield.map,
-              units:game.units,unit:neutral,random:engine.random,
-              environmentState:game.environmentState});
-            if(path.length){
-              BattlefieldFieldEngine.beginMove(neutral);
-              const environment=createCanonicalEnvironmentController(game,hooks);
-              for(const tile of path){
-                neutral._fieldEntryFrom={x:neutral.x,y:neutral.y};
-                const movement=environment.traverseUnitPath(neutral,[tile]);
-                if(!movement?.completed||!neutral.alive||neutral._fieldMoveInterrupted)break;
-              }
-              BattlefieldFieldEngine.endMove(neutral);
-            }
-            if(neutral.alive){
-              const afterMove=NeutralActorEngine.chooseAquaticStance?.({
-                map:game.battlefield.map,units:game.units,unit:neutral,
-                environmentState:game.environmentState});
-              if(afterMove)hooks.pushLog(`${neutral.character.name} ${afterMove.to==='DIVING'?'下潛至水中':'上浮露出頭部'}。`,'BATTLE');
-              const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
-              if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
-              plan=bossPlan();
-              action=neutral.boss?plan:NeutralActorEngine.chooseAttack({
-                map:game.battlefield.map,units:game.units,unit:neutral,
-                runtime:engine.unitRuntime,random:engine.random,
-                environmentState:game.environmentState});
-            }
-          }
-          if(plan?.type==="AREA"){
-            const ended=()=>matchObjectiveAuthority(game,hooks).checkMatchEnd();
-            if(!resolveCanonicalNeutralMapSkill(game,neutral,plan,engine,hooks,ended))
-              hooks.pushLog(`${neutral.character.name} 的預警攻擊未命中標記格。`,'BATTLE',{units:[neutral],cells:plan.warning.cells,combat:true});
-            finishNeutral();
-            if(ended())return {accepted:true,state:game};
-            continue;
-          }
-          if(plan&&plan.type!=="ATTACK"){
-            if(plan.type==="WARNING"||plan.type==="MISSED")hooks.pushLog(plan.type==="WARNING"?
-              `${neutral.character.name} 將在下回合攻擊標記格。`:`${neutral.character.name} 的預警攻擊未命中標記格。`,
-              'BATTLE',{units:[neutral],cells:[plan.warning],combat:true,public:neutral.boss?.profile?.publicTelegraphs===true});
-            finishNeutral();
-            neutral.moved=true;neutral.acted=true;neutral.waited=true;
-            continue;
-          }
-          if(action){
-            // A berserk neutral is autonomous; defend with the same official
-            // reaction selector used by other headless AI. No invented PvP
-            // chance, damage formula or ad-hoc COUNTER shortcut.
-            const defense=chooseAutonomousBattleReaction({map:game.battlefield.map,
-              units:game.units,attacker:neutral,defender:action.target,skill:action.skill,
-              environmentState:game.environmentState,resolution:engine.battleResolution,
-              canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
-            engine.battleResolution.resolve({map:game.battlefield.map,units:game.units,
-              environmentState:game.environmentState,initiator:neutral,target:action.target,
-              skill:action.skill,actions:[],reaction:defense.reaction,
-              interception:defense.interception},{
-                canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),
-                consumeSkill:(u,s)=>engine.unitRuntime.consumeSkill(u,s),
-                onDefeated:hooks.handleDefeated});
-            hooks.pushLog(neutral.monsterId?`${neutral.character.name} 使用 ${action.skill.name} 發動攻擊。`:`${neutral.character.name} 高維失控，敵我不分地發動攻擊。`,'BATTLE');
-          }else hooks.pushLog(neutral.monsterId?`${neutral.character.name} 本回合沒有合法攻擊目標。`:`${neutral.character.name} 高維失控，但沒有合法可攻擊目標。`,'BATTLE');
-          finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;
-          if(matchObjectiveAuthority(game,hooks).checkMatchEnd())return{accepted:true,state:game};
+      const party=game.stageState.coopParty;
+      if(seat===0&&party){
+        if(pendingPhaseDecision(game))fail('COOP_DECISION_PENDING');
+        const next=party.unitIds.findIndex((id,i)=>i>party.activeSeat&&game.units.some(u=>u.id===id&&u.alive));
+        if(next!==-1){
+          party.activeSeat=next;
+          return {accepted:true,state:game};
         }
-        // The PvP coordinator explicitly supports a cross-round berserk Livia.
-        // Run polarity recovery DURING round advance (before resetting units)
-        // so an actor released at center can act on its restored original team.
-        return advanceCanonicalRound(game,engine,hooks,
-          matchObjectiveAuthority(game,hooks).checkMatchEnd,{
-            onRoundStart:round=>BattleRoundRuleEngine.onRoundStart({
-              map:game.battlefield.map,units:game.units,
-              round,random:engine.random})
-          });
+      }
+      if(seat===1){
+        createCanonicalPerception(game,engine).end('E');
+        return continueCanonicalNeutralPhase(game,engine,hooks);
       }
       // Original tactical-game.endPlayerTurn: real card consumption and
       // turn-end effects happen while the mirror is active; then restore
@@ -769,8 +921,9 @@ export function settleCanonicalPhases(game,{onTransition=()=>{}}={}){
     const seat=game.activeSeat;
     if(game.matchResult||![0,1].includes(seat)||pendingPhaseDecision(game))break;
     const type=withCanonicalEngines(game,engine=>{
-      if(game.phase===CARD_PHASE[seat]&&globalThis.CardPhaseController.shouldAutoEnd(cardWorldForSeat(game,seat),{team:UNIT_TEAM[seat]}))return 'END_CARD_PHASE';
-      if(game.phase===TACTICAL_PHASE[seat]&&engine.unitRuntime.allFinished(game.units,UNIT_TEAM[seat]))return 'END_TACTICAL_PHASE';
+      if(game.phase===CARD_PHASE[seat]&&(game.stageState?.coopParty||globalThis.CardPhaseController.shouldAutoEnd(cardWorldForSeat(game,seat),{team:UNIT_TEAM[seat]})))return 'END_CARD_PHASE';
+      if(game.phase===TACTICAL_PHASE[seat]&&!(seat===0&&game.stageState?.coopParty)&&(engine.unitRuntime.allFinished(game.units,UNIT_TEAM[seat])||
+          (seat===1&&game.stageState?.coopParty&&!engine.unitRuntime.turnActors(game.units,UNIT_TEAM[seat]).length)))return 'END_TACTICAL_PHASE';
       return null;
     });
     if(!type)break;
@@ -781,7 +934,7 @@ export function settleCanonicalPhases(game,{onTransition=()=>{}}={}){
   }
   return transitions;
 }
-export function tacticalDebugProjection(game,seat){
+export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionVisible=true}={}){
   requireReady(game);if(seat!==0&&seat!==1)fail('BAD_SEAT');
   // A non-affected player must see the authoritative real world, never the
   // isolated perception battle or its fake units. This is a read-only view.
@@ -821,7 +974,7 @@ export function tacticalDebugProjection(game,seat){
         // Only already-visible unit effects are exposed; hidden enemies and
         // their buffs never enter this seat-private tactical projection.
         positiveBuffs:engine.effect.positiveBuffChoices(unit),
-        ...(unit.team===UNIT_TEAM[seat]?{
+        ...(unit.team===UNIT_TEAM[seat]&&canControl(unit)?{
           bloodShadowOptions:canonicalBloodShadowTargets(game,unit,engine),
           bloodMemorySkillIds:unit._bloodAwakened?engine.effect.bloodMemorySkills(unit).map(skill=>skill.id):[],
           currentForm:engine.unitRuntime.currentForm(unit),
@@ -873,6 +1026,10 @@ export function tacticalDebugProjection(game,seat){
           shieldDismountOptions:ColinShieldMobilityEngine.hasShield(unit)&&unit.shieldPassengerId
             ?ColinShieldMobilityEngine.dismountOptions(world.map,game.units,unit):[],
           itemInteractionAvailable:ItemRuntimeEngine.interactionAvailable(unit),
+          expeditionPortal:BattleSetupEngine.expeditionPortal(game.stageState,world.map,game.units,unit),
+          chestChoices:Object.values(game.stageState.expeditionChests||{})
+            .filter(chest=>ItemRuntimeEngine.canOpenFieldChest(unit,chest,world.map))
+            .map(({id,name})=>({chestId:id,name})),
           groundItemChoices:(game.battleGroundItems||[])
             .filter(entry=>entry.x===unit.x&&entry.y===unit.y)
             .map(entry=>({groundId:entry.id,itemId:entry.itemId,
@@ -936,7 +1093,7 @@ export function tacticalDebugProjection(game,seat){
         playableCardIds:game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
           ?[...new Set(game.cards[seat].zones.hand)].filter(id=>globalThis.CardPhaseController.canResolveInWorld(cardWorldForSeat(game,seat),CardDatabase.get(id),{team:UNIT_TEAM[seat]})):[]},
       opponent:{handCount:game.cards[1-seat].zones.hand.length},
-      reactionOptions:game.pendingAttack?.defendingSeat===seat
+      reactionOptions:reactionVisible&&game.pendingAttack?.defendingSeat===seat
         ?pendingReactionOptions(game,seat,engine):null,
       bloodMemoryChoice:bloodMemoryOptionsForSeat(game,seat),
       enchantmentFollowup:game.pendingEnchantmentFollowup?.unitId &&

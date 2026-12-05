@@ -60,6 +60,23 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
       if(!TacticalEngine.teamCanSee(map,game.units,viewer,
           {x:object.x,y:object.y},game.environmentState))delete object.ophiForestSoul;
     }
+    // Expedition loot has one gameplay owner, ItemInventoryEngine. Publish
+    // only visible ground supplies as non-blocking models in the original UI.
+    if(game.stageState?.coopParty)for(const item of game.battleGroundItems||[]){
+      if(item.source!=="EXPEDITION_SUPPLY"||!TacticalEngine.teamCanSee(map,game.units,viewer,
+        {x:item.x,y:item.y},game.environmentState))continue;
+      snapshot.map.objects.push({id:`supply_${item.id}`,type:"SUPPLY_CRATE",x:item.x,y:item.y,
+        name:globalThis.ItemDatabase.get(item.itemId)?.name??"遠征補給",blocksMovement:false});
+    }
+    for(const chest of Object.values(game.stageState.expeditionChests||{})){
+      if(!TacticalEngine.teamCanSee(map,game.units,viewer,chest,game.environmentState))continue;
+      const {id,x,y,name,opened}=chest;
+      snapshot.map.objects.push({id:`expedition_chest_${id}`,type:"SUPPLY_CRATE",x,y,name,opened,lootChest:true,blocksMovement:false});
+    }
+    const portal=globalThis.BattleSetupEngine.expeditionPortal(game.stageState,map,game.units);
+    if(portal&&TacticalEngine.teamCanSee(map,game.units,viewer,portal,game.environmentState))
+      snapshot.map.objects.push({id:`portal_${map.id}`,type:"EXPEDITION_PORTAL",x:portal.x,y:portal.y,
+        name:portal.ready?portal.label:"封印的傳送門",portalReady:portal.ready,blocksMovement:false});
     // Never allow presentation to publish an enemy secret card zone. The
     // official snapshot includes only enemy hand/deck COUNTS.
     if(snapshot?.presentation?.enemyHandCount!==game.cards[1-seat].zones.hand.length)
