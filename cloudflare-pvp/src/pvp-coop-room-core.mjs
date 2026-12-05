@@ -1,3 +1,5 @@
+import {VOLCANIC_EXPEDITION} from "../../js/stage-database.js";
+import {canonicalDirectEffectSkillOptions} from "./pvp-headless-effect-skills.mjs";
 import {REWARD_RULES} from "../../js/reward-database.js";
 import {ItemInventoryEngine} from "../../js/item-inventory-engine.js";
 /* Team-to-room seat adapter. Movement, hit resolution, passive reactions,
@@ -151,6 +153,24 @@ function teammateCommand(state,seat,order){
     if(autonomous&&humans.length&&!humans.some(human=>distance(unit,human)<=COOP_AI_SUPPORT_RADIUS)){
       const regroup=moveToward(goalHumans);
       if(regroup)return regroup;
+    }
+    const heals=canonicalDirectEffectSkillOptions(unit,engine).filter(skill=>
+      skill.target==='ALLY'&&skill.effects?.some(effect=>effect.type==='HEAL')&&
+      engine.unitRuntime.canUseSkill(unit,skill));
+    if(heals.length){
+      const patients=party.unitIds.map(id=>units.find(other=>other.id===id&&other.alive&&other.team===unit.team))
+        .filter(Boolean).map(target=>({target,ratio:target.hp/Math.max(1,target.character.combat.hp)}))
+        .filter(({ratio})=>ratio<VOLCANIC_EXPEDITION.aiHealBelowHpRatio)
+        .sort((a,b)=>a.ratio-b.ratio||distance(unit,a.target)-distance(unit,b.target));
+      const planner=patients.length?createCanonicalTargetPlanner(state,unit,engine):null;
+      for(const {target} of patients)for(const skill of heals){
+        const plan=canonicalTargetPlan(state,unit,target,skill,engine,{planner});
+        if(!plan)continue;
+        const safeApproach=autonomous&&humans.some(human=>distance({...unit,x:plan.x,y:plan.y},human)<=COOP_AI_SUPPORT_RADIUS);
+        if(!plan.path.length||safeApproach)
+          return {type:'CAST_EFFECT_SKILL',unitId:unit.id,targetId:target.id,skillId:skill.id,
+            ...(skill.variantId?{variantId:skill.variantId}:{})};
+      }
     }
     const threats=units.filter(other=>other.alive&&isScenarioAutonomousTarget(state,other)&&
       TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,world))

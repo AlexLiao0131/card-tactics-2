@@ -1,6 +1,9 @@
 /* Card Tactics 2.0 — pure lobby state rules (no browser, sockets or Cloudflare API). */
 import { VOLCANIC_EXPEDITION } from "../../js/stage-database.js";
 import { CardDatabase } from "../../js/card-database.js";
+import { CharacterDatabase } from "../../js/character-database.js";
+import { LoadoutDatabase } from "../../js/loadout-database.js";
+import { SkillDatabase } from "../../js/skill-database.js";
 import { MapGenerator } from "../../js/map-generator.js";
 export const PROTOCOL = 'ct2-lobby-v1';
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
@@ -20,18 +23,61 @@ export function normalizeName(input) {
 export function createRoom({ code, name, tokenHash, now, scenario=null }) {
   const validatedScenario=MapGenerator.normalizeRoomScenario(scenario);
   if (!normalizeCode(code) || !normalizeName(name) || !tokenHash) throw Error('INVALID_CREATE');
-  return {
+  const room={
     version: 1, code, createdAt: now, expiresAt: now + ROOM_LIFETIME_MS,
     phase: 'LOBBY',...(validatedScenario?{scenario:validatedScenario}:{}),
     seats: Array.from({length:validatedScenario?.partySize ?? 2},(_,i)=>i===0
       ? { name: normalizeName(name), tokenHash, ready: false, deckSubmitted: false }
-      : MapGenerator.isCoopAiSeat(validatedScenario,i) ? expeditionTeammate(i) : null),
+      : MapGenerator.isCoopAiSeat(validatedScenario,i) ? {ai:true,ready:true} : null),
   };
+  refreshExpeditionAiRoster(room);
+  return room;
 }
-function expeditionTeammate(seat) {
-  const card = CardDatabase.partyCharacter(VOLCANIC_EXPEDITION.aiTeammates[seat - 1]);
-  if (!card) throw Error('INVALID_COOP_AI_ROSTER');
-  return { name: card.name, ai: true, ready: true, characterCardId: card.id };
+const expeditionRolePriority=['FRONTLINE','SUSTAIN','RANGED','STRIKER'];
+function expeditionRoles(card){
+  const character=CharacterDatabase.get(card.characterId);
+  const loadout=LoadoutDatabase.get(card.loadoutId)||LoadoutDatabase.defaultForCharacter(card.characterId);
+  const skills=SkillDatabase.list(loadout?.skillIds||[]);
+  // A hybrid can use its whole kit, but occupies one primary job slot.
+  // Do not count the healer's Holy Bolt as a second back-line teammate.
+  if(['DEFENDER','TEMPLAR_HERO','AQUATIC_DEFENDER'].includes(character?.archetype))
+    return ['FRONTLINE'];
+  if(skills.some(skill=>skill.target==='ALLY'&&!skill.alchemyCast&&
+     skill.effects?.some(effect=>effect.type==='HEAL')))return ['SUSTAIN'];
+  if(skills.some(skill=>skill.target==='ENEMY'&&Number(skill.power)>0&&Number(skill.range?.max)>=3))
+    return ['RANGED'];
+  return skills.some(skill=>Number(skill.power)>0)?['STRIKER']:[];
+}
+function refreshExpeditionAiRoster(room){
+  if(!isCoopRoom(room)||room.phase!=='LOBBY'||!room.seats.some(seat=>seat?.ai===true))return false;
+  const chosen=new Set(),covered=new Set();
+  const include=(card,roles)=>{
+    chosen.add(card.characterId);
+    for(const role of roles)covered.add(role);
+  };
+  for(const seat of room.seats){
+    if(!seat||seat.ai===true)continue;
+    const card=CardDatabase.partyCharacter(seat.characterCardId);
+    if(card)include(card,expeditionRoles(card));
+  }
+  const pool=VOLCANIC_EXPEDITION.aiTeammates.map(id=>{
+    const card=CardDatabase.partyCharacter(id);
+    if(!card)throw Error('INVALID_COOP_AI_ROSTER');
+    return {card,roles:expeditionRoles(card)};
+  });
+  let changed=false;
+  for(const seat of room.seats){
+    if(seat?.ai!==true)continue;
+    const unused=pool.filter(({card})=>!chosen.has(card.characterId));
+    const missing=expeditionRolePriority.find(role=>!covered.has(role)&&unused.some(entry=>entry.roles.includes(role)));
+    const pick=(missing?unused.find(entry=>entry.roles.includes(missing)):unused[0]);
+    if(!pick)throw Error('INVALID_COOP_AI_ROSTER');
+    const {card,roles}=pick;
+    include(card,roles);
+    if(seat.characterCardId===card.id)continue;
+    seat.characterCardId=card.id;seat.name=card.name;changed=true;
+  }
+  return changed;
 }
 export function joinRoom(room, { name, tokenHash }) {
   if (!room || room.phase !== 'LOBBY') throw Error('NOT_JOINABLE');
@@ -57,7 +103,8 @@ export function setReady(room, seat, ready) {
     if (isCoopRoom(room) && !room.seats[seat].characterCardId) throw Error('CHARACTER_REQUIRED');
     if (!isCoopRoom(room) && room.seats[seat].deckSubmitted !== true) throw Error('DECK_REQUIRED');
   }
-  if (room.seats[seat].ready !== ready) {
+  const aiRosterChanged=refreshExpeditionAiRoster(room);
+  if (room.seats[seat].ready !== ready || aiRosterChanged) {
     room.seats[seat].ready = ready;
     room.version++;
   }
@@ -77,11 +124,12 @@ export function markDeckSubmitted(room, seat) {
 export function setPartyCharacter(room,seat,cardId) {
   if (!isCoopRoom(room) || room.phase !== 'LOBBY' || !hasRoomSeat(room,seat)) throw Error('BAD_COOP_SEAT');
   if (room.seats[seat].ai === true) throw Error('BAD_COOP_SEAT');
-  if (typeof cardId !== 'string' || !cardId) throw Error('INVALID_COOP_CHARACTER');
+  if (!CardDatabase.partyCharacter(cardId)) throw Error('INVALID_COOP_CHARACTER');
   const participant = room.seats[seat];
   if (participant.characterCardId === cardId) return false;
   participant.characterCardId = cardId;
   participant.ready = false;
+  refreshExpeditionAiRoster(room);
   room.version++;
   return true;
 }
