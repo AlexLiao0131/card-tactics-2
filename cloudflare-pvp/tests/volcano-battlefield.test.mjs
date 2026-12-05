@@ -51,7 +51,7 @@ test('normal browser and current official online setup remain on original natura
   assert.equal(pvp.battlefield.map.id,local.map.id);
   assert.equal(pvp.battlefield.map.volcano,undefined);
   assert.equal(volcano.stage.coreRules.hp,local.stage.coreRules.hp);
-  assert.equal(volcano.environmentState.weather,"CLEAR");
+  assert.equal(volcano.environmentState.weather,"VOLCANIC");
   assert.equal(volcano.units.length,0);
 });
 
@@ -159,4 +159,103 @@ test('lava movement blockage follows actual changing depth; shallow flow and coo
   assert.equal(VerticalMobilityEngine.setMode(flying,hot,'FLYING',{altitude:2}).ok,true);
   assert.equal(VerticalMobilityEngine.canOccupyTerrain(flying,hot),true);
   assert.equal(VerticalMobilityEngine.setMode(flying,hot,'GROUND').reason,'DEEP_LAVA');
+});
+
+test('real lava receivers publish the same conserved transfers and an excavated bed',()=>{
+  const {map,environment}=init();
+  const wet=map.tiles.filter(t=>t.lavaDepth>0);
+  assert.ok(Math.min(...wet.map(t=>t.elevation))<0);
+  assert.deepEqual(new Set(map.tiles.map(t=>t.volcanicFacies)),new Set(['ASH','BASALT','GLASS','SCORIA']));
+  assert.ok(wet.some(t=>t.lavaOutflows?.some(e=>e.volume>0)));
+  const events=step(map,environment),balance=events.find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+  let moved=0;
+  for(const tile of map.tiles)for(const edge of tile.lavaOutflows||[]){
+    assert.equal(Math.abs(tile.x-edge.x)+Math.abs(tile.y-edge.y),1);
+    assert.ok(edge.volume>0);
+    assert.ok(at(map,edge).volcanic);
+    moved+=Math.round(edge.volume*1000);
+  }
+  assert.equal(moved,Math.round(balance.transferred*1000));
+  assert.equal(balance.residual,0);
+  assert.equal(MapGenerator.generateVersus({seed}).map.tiles.some(t=>t.volcanicFacies||t.lavaOutflows),false);
+});
+
+test('lava surface is clipped at its real free height and a curtain requires directed flow',async()=>{
+  const {VisualSurfaceResolver}=await import('../../js/visual-surface-resolver.js');
+  const {ELEVATION_HEIGHT}=await import('../../js/coordinate-system.js');
+  const resolver=new VisualSurfaceResolver();
+  const a={x:0,y:0,elevation:2,lavaDepth:1},b={x:1,y:0,elevation:0,lavaDepth:.5};
+  const p=(x,y,z)=>({x,y:y*ELEVATION_HEIGHT,z});
+  const la=p(1,2,-1),lb=p(1,2,1),fa=p(1,0,-1),fb=p(1,0,1);
+  // A raised rock corner must cut the molten plane, not get covered by it.
+  resolver.registerRenderedSurfaceGeometry(a,{triangles:[[p(-1,4,-1),la,lb]]});
+  resolver.registerRenderedSurfaceGeometry(b,{triangles:[[fa,fb,p(3,0,1)]]});
+  resolver.registerRenderedCliffGeometry(a,{dx:1,dy:0},{lip:[la,lb],foot:[fa,fb],
+    segments:[{topA:la,topB:lb,bottomA:fa,bottomB:fb,normal:{x:1,z:0}}],drop:2});
+  const before=resolver.moltenSurfaceGeometry([a,b]);
+  assert.ok(before.polygons.find(f=>f.tile===a).points.some(p=>p.clipped));
+  assert.ok(before.polygons.find(f=>f.tile===a).points.every(p=>Math.abs(p.waterY-3*ELEVATION_HEIGHT)<1e-8));
+  assert.equal(before.falls.length,0);
+  a.lavaOutflows=[{x:1,y:0,volume:.3}];
+  const molten=resolver.moltenSurfaceGeometry([a,b]);
+  assert.equal(molten.falls.length,1);
+  assert.ok(molten.falls[0].points.some(p=>p.waterY===.5*ELEVATION_HEIGHT));
+  assert.equal(a.waterDepth,undefined);
+  a.lavaDepth=0;
+  const cooled=resolver.moltenSurfaceGeometry([a,b]);
+  assert.equal(cooled.falls.length,0);
+  assert.ok(cooled.polygons.every(p=>p.tile===b));
+});
+
+test('volcanic weather, real vent smoke and smouldering wood exist on entry and follow eruption clock',()=>{
+  const setup=BattleSetupEngine.create({stageId:'versus_core_battle',battleSetup:{seed,mapTheme:VOLCANO.id,deck,enemyDeck:deck},TEAM:team});
+  const {map,environmentState:env}=setup;
+  const sky=()=>EnvironmentEngine.climateSnapshot(env);
+  assert.equal(sky().legacyWeather,'VOLCANIC');
+  assert.equal(sky().volcanicAtmosphere.phase,'ACTIVE');
+  assert.ok(map.volcano.vents.every(t=>EnvironmentEngine.effectAt(env,t.x,t.y).some(e=>e.source==='VOLCANIC_ASH')));
+  assert.ok(map.objects.some(o=>o.charred&&o.type==='DEAD_TREE'&&!o.blocksMovement));
+  assert.ok(map.objects.some(o=>o.charred&&o.smoldering&&EnvironmentEngine.isBurning(env,o.x,o.y)));
+  for(let t=1;t<=VOLCANO.firstEruption+1;t++){
+    step(map,env);
+    if(t===VOLCANO.firstEruption-1)assert.equal(sky().volcanicAtmosphere.phase,'WARNING');
+    if(t===VOLCANO.firstEruption)assert.equal(sky().volcanicAtmosphere.phase,'ERUPTING');
+    if(t===VOLCANO.firstEruption+1)assert.equal(sky().volcanicAtmosphere.phase,'AFTERMATH');
+  }
+  EnvRain();
+  function EnvRain(){
+    EnvironmentEngine.setWeather(env,'RAIN',map,{duration:1,applyPulse:false});
+    assert.equal(sky().legacyWeather,'RAIN');
+    assert.ok(sky().volcanicAtmosphere.ash>0);
+    assert.equal(EnvironmentEngine.precipitationAt(env).type,'RAIN');
+    step(map,env);step(map,env);
+    assert.equal(sky().legacyWeather,'VOLCANIC');
+  }
+  assert.equal(EnvironmentEngine.climateSnapshot(clearEnv()).volcanicAtmosphere,undefined);
+});
+
+test('rock towers and gullies preserve both shore routes and both summit climbs through two eruptions',()=>{
+ for(const mapSize of ['LARGE','XLARGE'])for(const currentSeed of [seed,19827]){
+  const {map,cores,deploymentPoints}=MapGenerator.generateVersus({seed:currentSeed,scenario:{mode:'PVPVE',mapSize}});
+  EnvironmentObjectEngine.initializeMap(map,{seed:currentSeed});
+  HydrologyEngine.initializeMap(map);
+  const env=EnvironmentEngine.create(VOLCANO.openingEnvironment);
+  EnvironmentEngine.initializeVolcano(map,env);
+  const z0=map.tiles.map(t=>t.elevation);
+  assert.ok(map.tiles.filter(t=>t.elevation<=-VOLCANO.geology.gullyDepth&&!t.lavaDepth).length>=2);
+  for(let turn=0;turn<=VOLCANO.firstEruption+VOLCANO.period;turn++){
+   if(turn)step(map,env);
+   for(const core of cores){
+    const from={x:core.owner==='PLAYER'?1:map.width-2,y:core.y};
+    const unit=UnitRuntimeEngine.create({id:'route_probe',team:'P',characterId:'imperial_swordsman',...from,map});
+    const reachable=TacticalEngine.movementDistances(map,[unit],unit,[from]);
+    const shore=VOLCANO.geology.causewayInset;
+    assert.ok([shore,map.height-1-shore].every(y=>reachable.has(`${from.x},${y}`)),`shore ${mapSize}/${currentSeed}/${turn}`);
+    const summit=map.volcano.summit;
+    assert.ok(reachable.has(`${summit.x},${summit.y+1}`),`summit ${mapSize}/${currentSeed}/${turn}`);
+    for(const point of deploymentPoints.filter(p=>p.capturable))assert.ok(point.captureTiles.some(p=>reachable.has(`${p.x},${p.y}`)));
+   }
+  }
+  assert.notDeepEqual(map.tiles.map(t=>t.elevation),z0);
+ }
 });
