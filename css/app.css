@@ -229,5 +229,5 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 .pvp-chat-log .pvp-chat-system{color:#ffbf91}
 
 /* These optional fields reuse the standard room and map form layout. */
-#versusPartySizeRow[hidden],#coopCharacterRow[hidden],
+#versusPartySizeRow[hidden],#versusHumanSeatsRow[hidden],#coopCharacterRow[hidden],
 #seatA[hidden],#seatB[hidden],#seatC[hidden],#seatD[hidden]{display:none!important}
