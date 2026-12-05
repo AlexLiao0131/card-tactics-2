@@ -1395,11 +1395,17 @@ export class VisualSurfaceResolver{
     }
     if(tile.basalt&&TerrainMaterial.isRock(tile))color=mixColor(color,[.13,.12,.15],.66);
     if(Number(tile.lavaDepth)>0){
-      const heat=clamp01(Number(tile.lavaDepth)*2.5);
-      // Existing surface vertices, no extra draw call per cell. The crust-dark
-      // rim keeps a shallow tongue distinct from its brighter liquid center.
-      const edge=smooth01(Math.max(Math.abs(ox),Math.abs(oz))*2);
-      return mixColor(color,mixColor([.91,.15,.02],[1,.66,.12],heat),.95-.28*edge);
+      // Only actual molten cells use the lava palette. Coordinates are world
+      // continuous; neighboring wet tiles do not draw individual square rims.
+      const x=tile.x+ox,z=tile.y+oz;
+      const heat=clamp01(Number(tile.lavaDepth)/1.2);
+      const strand=.5+.5*Math.sin(x*3.4+Math.sin(z*1.45)*1.2+z*.49);
+      const seam=smooth01((strand-.32)/.68);
+      const coolX=ox===0||Number(this.tileAt(byKey,tile.x+Math.sign(ox),tile.y)?.lavaDepth)>0?0:Math.abs(ox);
+      const coolZ=oz===0||Number(this.tileAt(byKey,tile.x,tile.y+Math.sign(oz))?.lavaDepth)>0?0:Math.abs(oz);
+      const rim=smooth01(Math.max(coolX,coolZ)*2);
+      const hot=mixColor([.58,.041,.014],[1,.31,.025],(.24+.76*seam)*(.58+.42*heat));
+      return mixColor(color,hot,.98-.36*rim);
     }
     return color;
   }

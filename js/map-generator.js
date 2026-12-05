@@ -1,4 +1,4 @@
-import {VOLCANO} from "./map-database.js";
+import {VOLCANO,isDeepVolcanicLava} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 const BED_MATERIALS=TerrainMaterial.bedMaterials;
 export const MapGenerator=(()=>{
@@ -1297,7 +1297,7 @@ export const MapGenerator=(()=>{
 
   function movementHeight(tile){if(!tile)return 0;const depth=Math.max(0,Number(tile.waterDepth||0));return depth>0?Number(tile.elevation||0)+depth:Number(tile.elevation||0);}
   function normalPassable(map,objects,from,to){
-    if(!to||!TERRAINS[to.terrain]?.passable)return false;
+    if(!to||!TERRAINS[to.terrain]?.passable||isDeepVolcanicLava(to))return false;
     if(objects.some(o=>!o.destroyed&&o.blocksMovement&&o.x===to.x&&o.y===to.y))return false;
     return Math.abs(movementHeight(to)-movementHeight(from))<=1.0001;
   }
@@ -1434,30 +1434,81 @@ export const MapGenerator=(()=>{
   function generateVolcano({seed=randomSeed(),coreRules={},size=VOLCANO.size}={}){
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0;
     const map={id:`generated_volcano_${resolvedSeed}`,name:VOLCANO.label,width:cfg.width,height:cfg.height,seed:resolvedSeed,size:cfg.id,generated:true,tiles:[],objects:[]};
-    const span=VOLCANO.summitSpan,left=(cfg.width-span)/2,top=(cfg.height-span)/2,right=left+span-1,bottom=top+span-1;
-    const border=2, summitHeight=top-border-1;
-    const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`),offset=rng()<.5?0:span-1;
-    const vents=[{x:left+offset,y:top-1},{x:right-offset,y:bottom+1}];
+    const shape=VOLCANO.geology,span=VOLCANO.summitSpan;
+    const left=(cfg.width-span)/2,top=(cfg.height-span)/2,right=left+span-1,bottom=top+span-1;
+    const border=shape.causewayInset,summitHeight=top-border-1;
+    const opposite=(x,y)=>({x:cfg.width-1-x,y:cfg.height-1-y});
+    const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`);
+    const offset=rng()<.5?0:span-1,westVent=offset===0,north={x:left+offset,y:top-1};
+    const vents=[north,opposite(north.x,north.y)];
+    // Paired ridges and collapsed benches are actual step heights. The broad
+    // outer apron is bare basalt as well; elevation does not imply grass/soil.
     for(let y=0;y<cfg.height;y++)for(let x=0;x<cfg.width;x++){
       const dx=Math.max(0,left-x,x-right),dy=Math.max(0,top-y,y-bottom);
-      const elevation=Math.max(0,summitHeight-Math.max(dx,dy));
-      const summit=dx===0&&dy===0,volcanic=elevation>0&&!summit;
-      const basalt=elevation>0;
-      map.tiles.push({x,y,terrain:basalt?"HIGH_GROUND":"PLAIN",elevation,waterDepth:0,waterSurfaceZ:null,
-        ...(basalt?{basalt:true}:{}),...(volcanic?{volcanic:true}:{})});
+      const summit=dx===0&&dy===0;
+      const polarX=y<cfg.height/2?x:cfg.width-1-x,polarY=Math.min(y,cfg.height-1-y);
+      const distance=Math.max(dx,dy)+Math.floor(Math.min(dx,dy)/shape.terraceStep);
+      const cone=Math.max(0,summitHeight-distance);
+      const stepped=cone===0?0:Math.floor(cone/shape.terraceStep)*shape.terraceStep;
+      const ridged=(polarX+polarY+offset)%shape.terraceStep===0;
+      const ridgeEdge=left-shape.ridgeInset;
+      const spur=polarX<=ridgeEdge&&polarX>ridgeEdge-shape.ridgeWidth&&polarY>=border+1&&polarY<=top+1;
+      const ridge=spur?Math.max(0,summitHeight-1-Math.floor((polarY-border-1)/shape.ridgeWidth)):0;
+      const elevation=summit?summitHeight:Math.min(summitHeight-1,Math.max(ridge,stepped+(ridged&&cone>0?1:0)));
+      map.tiles.push({x,y,terrain:"HIGH_GROUND",elevation,waterDepth:0,waterSurfaceZ:null,
+        basalt:true,...(elevation>0&&!summit?{volcanic:true}:{})});
     }
     map.volcano={vents,nextEruption:VOLCANO.firstEruption,summit:{x:left,y:top,width:span,height:span}};
+    function rock(x,y,elevation,{hot=false,depth=0}={}){
+      const t=tileAt(map,x,y);
+      setDry(t,elevation,"HIGH_GROUND");t.basalt=true;
+      if(hot)t.volcanic=true;else delete t.volcanic;
+      if(depth>0)t.lavaDepth=depth;else delete t.lavaDepth;
+    }
+    function mirroredRock(x,y,elevation,options){
+      rock(x,y,elevation,options);
+      const pair=opposite(x,y);rock(pair.x,pair.y,elevation,options);
+    }
+    // Each vent has an already-active downhill channel that spreads into a
+    // lower lava lake. It is the actual molten inventory, not colored ground.
+    const inward=westVent?1:-1;
+    for(let y=border+1;y<=north.y;y++){
+      const basin=y<=border+shape.channelBankWidth;
+      const courseX=north.x+inward*(y<=border+shape.channelBankWidth+1?1:0);
+      const bed=y-border-1;
+      if(courseX!==north.x)mirroredRock(north.x,y,bed,{hot:true,depth:shape.openingChannelDepth});
+      mirroredRock(courseX,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
+      mirroredRock(courseX+inward,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
+      if(basin){
+        mirroredRock(courseX-inward*2,y,bed,{hot:true,depth:shape.openingBasinDepth});
+        mirroredRock(courseX+inward*2,y,bed,{hot:true,depth:shape.openingChannelDepth});
+      }
+    }
     const protectedKeys=new Set(),baseInfo=carveBaseZones(map,protectedKeys);
+    for(const k of protectedKeys){const [x,y]=k.split(",").map(Number);rock(x,y,0);}
     const lanes=[border,cfg.height-1-border];
-    // Positions derived from the cone and perimeter. The two outposts, each
-    // on a different safe approach, use the usual capture/deploy area rules.
-    const capturePoints=lanes.map((y,i)=>{
-      const tiles=zoneTiles(map,left+1,i===0?y-1:y);
+    const perimeter=lanes.map(y=>Array.from({length:cfg.width-2},(_,i)=>({x:i+1,y})));
+    for(const route of perimeter)for(const p of route)rock(p.x,p.y,0);
+    // Two protected shoreline approaches and mountain stairways connect both
+    // starts. Their 1-level rises follow the canonical ground step limit.
+    for(let y=border;y<=cfg.height-1-border;y++){
+      rock(1,y,0);rock(cfg.width-2,y,0);
+    }
+    // Equal-height fighting shelves on both flanks let both teams reach and
+    // engage the same 4×4 Boss footprint without uphill line-of-sight bias.
+    for(let y=top;y<=bottom;y++)mirroredRock(left-1,y,summitHeight-1);
+    for(let x=1;x<left;x++)
+      mirroredRock(x,baseInfo.mid-1,Math.max(0,summitHeight-(left-x)));
+    const northOutpostX=westVent?right+3:left-4;
+    const southOutpost=opposite(northOutpostX+1,border);
+    const capturePoints=[[northOutpostX,border-1],[southOutpost.x,southOutpost.y]].map(([x,y],i)=>{
+      const tiles=zoneTiles(map,x,y);
+      const area=areaAround(map,tiles,1);
+      for(const cell of area)rock(cell.x,cell.y,0);
       return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
-        captureTiles:tiles.map(({x,y})=>({x,y})),area:areaAround(map,tiles,1)};
+        captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
     const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules);
-    const perimeter=lanes.map(y=>Array.from({length:map.width-2},(_,i)=>({x:i+1,y})));
     const summit=zoneTiles(map,left,top,span,span);
     if(perimeter.some(route=>route.some(p=>tileAt(map,p.x,p.y).volcanic))||
       cores.some(start=>!deploymentPoints.filter(p=>p.capturable).every(p=>p.captureTiles.some(end=>hasPath(map,map.objects,start,end))))||

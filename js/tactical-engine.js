@@ -1,4 +1,5 @@
 import {attackWeaponFor} from './equipment-database.js';
+import {isDeepVolcanicLava} from "./map-database.js";
 import {HIGH_GROUND_RANGED_ACCURACY} from "./terrain-database.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 export const TacticalEngine=(()=>{
@@ -109,7 +110,7 @@ export const TacticalEngine=(()=>{
   function isLiveWater(t){return !!globalThis.HydrologyEngine?.isWater?.(t)}
   function canOccupyTerrain(u,t){
     if(globalThis.VerticalMobilityEngine?.canOccupyTerrain)return VerticalMobilityEngine.canOccupyTerrain(u,t);
-    if(!t||!TERRAINS[t.terrain]?.passable)return false;
+    if(!t||!TERRAINS[t.terrain]?.passable||isDeepVolcanicLava(t))return false;
     if(isAquatic(u))return isLiveWater(t);
     return true;
   }

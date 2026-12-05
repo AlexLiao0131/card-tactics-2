@@ -4,10 +4,13 @@ export const VOLCANO=Object.freeze({
   id:"VOLCANO",label:"火山熔岩",size:"LARGE",summitSpan:4,
   openingEnvironment:Object.freeze({weather:"CLEAR",climatePool:null}),naturalEcology:false,
   firstEruption:3,period:6,
+  geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
+    openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45}),
   pulseVolume:1200,ambientCrust:100,wetCrust:300,transferNumerator:1,transferDenominator:2,
   ashIntensity:1.1,ashDecay:.72,ashReach:4,
   rockRelease:.6
 });
+export const isDeepVolcanicLava=tile=>Number(tile?.lavaDepth||0)>=VOLCANO.geology.blockingDepth;
 export const MAPS={
   prototype_field:{id:"prototype_field",name:"Prototype Field",width:8,height:6,terrain:[{x:2,y:1,terrain:"FOREST"},{x:2,y:2,terrain:"FOREST"},{x:5,y:3,terrain:"FOREST"},{x:3,y:0,terrain:"HIGH_GROUND",elevation:1},{x:4,y:0,terrain:"HIGH_GROUND",elevation:1},{x:3,y:1,terrain:"HIGH_GROUND",elevation:2},{x:4,y:1,terrain:"HIGH_GROUND",elevation:2},{x:3,y:3,terrain:"WATER"},{x:3,y:4,terrain:"WATER"},{x:4,y:4,terrain:"WATER"},{x:4,y:2,terrain:"WALL"},{x:5,y:2,terrain:"WALL"}],objects:[{id:"test_rock_1",x:4,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"},{id:"test_rock_2",x:5,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"}]},
   versus_core_field:{id:"versus_core_field",name:"Three Fronts",width:14,height:9,terrain:[

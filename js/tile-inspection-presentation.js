@@ -1,3 +1,4 @@
+import {isDeepVolcanicLava} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 export const TileInspectionPresentation=(()=>{
   const ENV={NONE:"一般",GRASS:"草木",WATER:"水",STONE:"石質"},WEATHER={CLEAR:"晴朗",FOG:"迷霧",RAIN:"雨",HEAVY_RAIN:"豪大雨",THUNDERSTORM:"雷雨",TYPHOON:"颱風",SNOW:"降雪",BLIZZARD:"暴風雪",SCORCHING_SUN:"烈日"};
@@ -40,7 +41,7 @@ export const TileInspectionPresentation=(()=>{
     if(tile.river)details.push(`河流：流速 ${fmt(flow)}｜流量 ${fmt(tile.discharge||0)}${tile.ford?"｜此格為淺灘／渡口":""}`);
     if(objects.length)details.push(`物件：${objects.map(o=>`${o.name||o.type||o.id}${o.destructible?`｜耐久 ${Math.round(Number(o.durability??o.maxDurability??0))}/${Math.round(Number(o.maxDurability??o.durability??0))}`:""}`).join("、")}`);
     details.push(`效果：${effects.length?effects.map(e=>`${EFFECT[e.type]||e.type}${e.duration==null?"":` ${e.duration}回合`}${e.type==="BOILING"?`｜Heat ${e.heat||1}`:e.type==="SMOKE"?`｜濃度 ${fmt(e.intensity||0)}`:""}`).join("、"):"無"}`);
-    if(Number(tile.lavaDepth)>0)details.push(`流動熔岩：厚度 ${fmt(tile.lavaDepth)}｜接觸時承受火焰傷害；凝固後抬高地表。`);
+    if(Number(tile.lavaDepth)>0)details.push(`流動熔岩：厚度 ${fmt(tile.lavaDepth)}｜${isDeepVolcanicLava(tile)?"地面禁止通行":"接觸造成火焰傷害"}；凝固後抬高地表。`);
     else if(tile.basalt&&globalThis.TerrainMaterial?.isRock(tile))details.push("玄武岩地表。");
     if(effects.some(e=>e.type==="SMOKE"&&e.source==="VOLCANIC_ASH"))details.push("火山灰：沿風向漂移；降水可降低濃度，濃灰遮斷視線。");
     else if(effects.some(e=>e.type==="SMOKE"))details.push("黑煙：由燃燒產生，會沿風向漂移並逐步消散；濃煙會遮斷視線。");
