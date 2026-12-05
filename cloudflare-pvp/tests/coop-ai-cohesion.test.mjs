@@ -99,3 +99,63 @@ test('FOLLOW keeps the captain as anchor; if fallen, regroup at the surviving hu
     assert.deepEqual(first,{type:'MOVE_UNIT',unitId:swordsman.id,...step});
   }
 });
+
+function dryFork(){
+  const fixture=mixedField({enemy:null});
+  const {session,map,units,captain,front,swordsman}=fixture;
+  const archer=units[2];
+  for(let y=4;y<=9;y++)for(let x=6;x<=14;x++){
+    const tile=TacticalEngine.tile(map,x,y);
+    const dry=x>=7&&x<=13&&y>=5&&y<=8&&(y===5||y===8||x===7||x===13);
+    Object.assign(tile,{terrain:dry?'HIGH_GROUND':'WALL',elevation:dry?0:2,lavaDepth:0,waterDepth:0});
+  }
+  map.objects=map.objects.filter(o=>!(o.x>=6&&o.x<=14&&o.y>=4&&o.y<=9));
+  const put=(unit,x,y)=>{
+    Object.assign(unit,{x,y});VerticalMobilityEngine.syncUnit(unit,TacticalEngine.tile(map,x,y),{mode:'GROUND'});
+  };
+  put(captain,13,7);put(front,10,5);put(archer,9,5);put(swordsman,7,7);
+  session.state.stageState.encounterState.definitions=[];
+  const route=[[7,7],[7,6],[7,5],[8,5],[9,5],[10,5],[11,5],[12,5],[13,5],[13,6],[13,7]]
+    .map(([x,y])=>({x,y}));
+  return {...fixture,route,put};
+}
+
+test('captain walks upper fork, swordsman follows that route rather than shorter parallel dry fork',()=>{
+  const {session,map,captain,route}=dryFork();
+  session.state.stageState.coopParty.formationRoute={mapId:map.id,trails:{[captain.id]:route}};
+  const [first]=act(structuredClone(session),{order:'FOLLOW'});
+  assert.deepEqual(first,{type:'MOVE_UNIT',unitId:'party_3',x:8,y:5});
+});
+
+test('blocked trail and burning trail both stop FOLLOW before the first unsafe or occupied step',()=>{
+  for(const block of ['UNIT','LAVA']){
+    const {session,map,route,captain,front,put}=dryFork();
+    session.state.stageState.coopParty.formationRoute={mapId:map.id,trails:{[captain.id]:route}};
+    if(block==='UNIT')put(front,7,6);
+    else TacticalEngine.tile(map,7,6).lavaDepth=.2;
+    assert.deepEqual(act(session,{order:'FOLLOW'}).map(a=>a.type),['END_TACTICAL_PHASE']);
+  }
+});
+
+test('room records the real movement route when committed, not when previewed or cancelled',()=>{
+  const {session,map,captain,front,units,swordsman,put}=dryFork();
+  put(captain,7,7);put(front,13,7);put(units[2],10,5);put(swordsman,8,8);
+  session.state.stageState.coopParty.activeSeat=0;
+  function send(room,action){
+    const result=commitAuthorityCommand({session:room,core,seat:0,envelope:{protocol:PVP_COMMAND_PROTOCOL,
+      baseRevision:room.revision,commandId:'formation-route-'+room.revision,action}});
+    assert.equal(result.ack.acceptedRevision,room.revision+1);
+    return result.nextSession;
+  }
+  const command={type:'MOVE_UNIT',unitId:captain.id,x:8,y:5};
+  let next=send(session,command);
+  assert.equal(next.state.stageState.coopParty.formationRoute,undefined);
+  next=send(next,{type:'CANCEL_MOVE',unitId:captain.id});
+  assert.equal(next.state.stageState.coopParty.formationRoute,undefined);
+  next=send(next,command);
+  next=send(next,{type:'END_TACTICAL_PHASE'});
+  assert.deepEqual(next.state.stageState.coopParty.formationRoute,{mapId:map.id,trails:{
+    [captain.id]:[{x:7,y:7},{x:7,y:6},{x:7,y:5},{x:8,y:5}]
+  }});
+  assert.equal(core.project(next.state,1).formationRoute,undefined,'AI coordination metadata stays on the Worker');
+});
