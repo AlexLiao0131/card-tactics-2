@@ -159,3 +159,54 @@ test('room records the real movement route when committed, not when previewed or
   }});
   assert.equal(core.project(next.state,1).formationRoute,undefined,'AI coordination metadata stays on the Worker');
 });
+
+function corridor({blocked,lava=false}){
+  const fixture=dryFork(),{session,map,units,captain,front,swordsman,put}=fixture;
+  const safe=new Set(['7,6','8,6','9,6','10,6','9,5','12,8','13,8']);
+  for(let y=4;y<=9;y++)for(let x=6;x<=14;x++){
+    const dry=safe.has(`${x},${y}`);
+    Object.assign(TacticalEngine.tile(map,x,y),{terrain:dry?'HIGH_GROUND':'WALL',elevation:dry?0:2,
+      lavaDepth:lava&&x===9&&y===5?.2:0,waterDepth:0});
+  }
+  put(captain,7,6);put(front,12,8);put(units[2],13,8);
+  put(swordsman,blocked?8:10,6);
+  session.state.stageState.coopParty.formationRoute={mapId:map.id,trails:{
+    [captain.id]:[{x:10,y:6},{x:9,y:6},{x:8,y:6},{x:7,y:6}]
+  }};
+  return fixture;
+}
+
+test('co-op bots clear the boxed-in human’s only dry exit on their own turn',()=>{
+  const {session,map,units,captain}=corridor({blocked:true});
+  assert.equal(TacticalEngine.canActiveMove(map,units,captain,8,6),false);
+  const steps=advanceCooperativeAiTurns(session,{order:'FOLLOW'});
+  const first=steps[0];
+  assert.equal(first.state.round,session.state.round);
+  const after=first.state.units.find(u=>u.id===captain.id);
+  assert.deepEqual([after.x,after.y],[captain.x,captain.y]);
+  assert.equal(TacticalEngine.canActiveMove(map,first.state.units,after,8,6),true);
+});
+
+test('FOLLOW will not end on the last exit, or override HOLD to clear a blocked square',()=>{
+  const {session}=corridor({blocked:false});
+  const [first]=act(session,{order:'FOLLOW'});
+  assert.equal(first.type,'MOVE_UNIT');
+  assert.notDeepEqual([first.x,first.y],[8,6]);
+  assert.deepEqual(act(corridor({blocked:true,lava:true}).session,{order:'HOLD'}),[{type:'END_TACTICAL_PHASE'}]);
+});
+
+test('out-of-mana healer in AUTO takes a safe allied well and actually recovers MP',()=>{
+  const {session,map,captain,front,swordsman,units}=mixedField({bot:[9,3],enemy:null});
+  withCanonicalEngines(session.state,engine=>{
+    const healer=engine.unitRuntime.create({id:swordsman.id,team:'P',characterId:'church_saint',x:swordsman.x,y:swordsman.y,map});
+    assert.ok(healer?.maxMana>0);
+    healer.mana=0;
+    units.splice(units.indexOf(swordsman),1,healer);
+  });
+  map.manaWells=[{x:9,y:4,team:'P',amount:24},{x:10,y:3,team:'E',amount:24}];
+  const first=advanceCooperativeAiTurns(session,{order:'AUTO'})[0];
+  const healer=first.state.units.find(u=>u.id===swordsman.id);
+  assert.deepEqual([healer.x,healer.y,healer.mana],[9,4,24]);
+  assert.deepEqual(first.state.battlefield.map.manaWells.map(w=>w.team),['E']);
+  assert.equal(first.state.pendingMove,null,'canonical well entry commits the move');
+});

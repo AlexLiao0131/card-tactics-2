@@ -1054,7 +1054,7 @@ async function enterMazeBranch(room,ws,session,branch=0){
  assert.ok(moved.state.units.some(u=>u.encounterId===wave.id&&u.alive));
  return moved;
 }
-async function defeatPortalMob(room,ws,session,targetId){
+async function defeatPortalMob(room,ws,session,targetId,attempt=0){
  const {state}=session,actor=state.units.find(u=>u.id==='party_0');
  const target=state.units.find(u=>u.id===targetId);
  assert.ok(target?.alive);
@@ -1067,12 +1067,32 @@ async function defeatPortalMob(room,ws,session,targetId){
  });
  assert.ok(place,target.monsterId);
  putUnitAt(map,actor,place);actor.moved=true;
- target.hp=1;state.randomState=1972;state.pendingMove=null;
+ // This is a progression fixture, not a solo sword survival benchmark.
+ // Preserve real defensive rolls and neutral reactions after giving the
+ // runner the same full-health starting condition for each attempt.
+ actor.hp=actor.character.combat.hp;
+ target.hp=1;state.randomState=1972+attempt*104729;state.pendingMove=null;
  await room.ctx.storage.put('authoritative-battle-session',session);
  const next=(await send(room,ws,{type:'DECLARE_ATTACK',attackerId:actor.id,targetId,skillId:'slash'})).state;
  assert.equal(next.revision,session.revision+1,JSON.stringify(ws.sent.at(-1)));
- assert.equal(next.state.units.find(u=>u.id===targetId).alive,false);
- return next;
+ // A completed attack now hands off even with only one human. Process
+ // each real neutral reaction over the socket before interacting again.
+ let settled=next;
+ for(let i=0;i<8&&settled.state.phase==='PVP_REACTION_PENDING';i++){
+  const prior=settled.revision;
+  settled=(await send(room,ws,{type:'REACT_ATTACK',reaction:'ACCEPT'})).state;
+  assert.equal(settled.revision,prior+1,JSON.stringify(ws.sent.at(-1)));
+ }
+ assert.ok(settled.state.matchResult||settled.state.phase==='PLAYER_TACTICAL_PHASE');
+ // Real defensive reactions may now change the target's next-round stance.
+ // Retry through the same attack command; never force its death.
+ if(settled.state.units.find(u=>u.id===targetId)?.alive){
+  assert.ok(attempt<5&&!settled.state.matchResult,JSON.stringify({round:settled.state.round,
+   monster:target.monsterId,targetHp:settled.state.units.find(u=>u.id===targetId)?.hp,
+   events:settled.state.events.slice(-10)}));
+  return defeatPortalMob(room,ws,settled,targetId,attempt+1);
+ }
+ return settled;
 }
 for(const [branch,size,capacity] of [[0,'LARGE',1],[1,'XLARGE',4]])
 test(`co-op maze opens branch ${branch} in a compact ${size} room and rejoins without resetting patrol`,async()=>{

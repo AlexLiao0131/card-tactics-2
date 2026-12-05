@@ -148,7 +148,7 @@ test('the first boss survives a real 400-plus four-person opening without suppre
    f.put(u,drop.x,drop.y);u.facing='E';u.moved=true;
    assert.equal(cooperativeTacticalCore.reduce(f.game,{type:'DECLARE_ATTACK',attackerId:u.id,
      targetId:f.boss.id,skillId},{seat,revision:rev++}).accepted,true);
-   assert.equal(cooperativeTacticalCore.reduce(f.game,{type:'END_TACTICAL_PHASE'},{seat,revision:rev++}).accepted,true);
+   assert.notEqual(cooperativeTacticalCore.activeSeat(f.game),seat,'a completed attack automatically hands off the seat');
  }
  assert.equal(f.game.round,2);
  assert.ok(f.boss.hp>max/2);
