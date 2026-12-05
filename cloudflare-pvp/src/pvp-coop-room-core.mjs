@@ -10,6 +10,7 @@ import {MapGenerator} from '../../js/map-generator.js';
 import {createUnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {PVP_STAGE_ID,PVP_BATTLEFIELD_SCHEMA} from './pvp-battlefield.mjs';
 import {experimentalTacticalCore,tacticalDebugProjection} from './pvp-headless-tactical.mjs';
+import {BattlefieldFieldEngine} from '../../js/battlefield-field-engine.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {withCanonicalEngines} from './pvp-engine-context.mjs';
 import {commitAuthorityCommand} from './battle-authority.mjs';
@@ -97,10 +98,13 @@ export const cooperativeTacticalCore=Object.freeze({
       const actorId=action.type==='DECLARE_ATTACK'?action.attackerId:action.unitId;
       if(!owns(state,seat,state.units.find(u=>u.id===actorId)))fail('COOP_WRONG_ACTOR');
     }
+    const actingSeat=partyOf(state).activeSeat;
+    const coopAutoSeat=!start&&action.type!=='END_TACTICAL_PHASE'&&!aiSeat(state,actingSeat)
+      ?actingSeat:null;
     const pendingFormation=state.pendingMove?.formationRoute;
     const mapId=state.battlefield.map.id;
     const {result:next,groundItems}=ItemInventoryEngine.withBattleGroundState(state.battleGroundItems||[],()=>
-      experimentalTacticalCore.reduce(state,action,{seat:teamView,revision}));
+      experimentalTacticalCore.reduce(state,action,{seat:teamView,revision,coopAutoSeat}));
     if(next?.accepted===true){
       next.state.battleGroundItems=groundItems;
       const resultState=next.state;
@@ -178,23 +182,58 @@ function teammateCommand(state,seat,order){
     const followLeader=order==="FOLLOW"?(captain??humans[0]):null;
     const followRoute=party.formationRoute?.mapId===map.id&&followLeader
       ?party.formationRoute.trails[followLeader.id]:null;
-    const safeStep=point=>TacticalEngine.occupiedCells(unit,point).every(({x,y})=>{
+    const safeFor=(actor,point)=>TacticalEngine.occupiedCells(actor,point).every(({x,y})=>{
       const tile=TacticalEngine.tile(map,x,y);
       return tile&&!(Number(tile.lavaDepth)>0)&&!globalThis.EnvironmentEngine.isBurning(environmentState,x,y);
     });
+    const safeStep=point=>safeFor(unit,point);
+    // Only preserve legal first steps. Do not change collision, move a human,
+    // or spend a bot's movement outside its own seat. The same test works for
+    // a one-tile choke and a retreat with walls/lava on the other sides.
+    const exits=(human,roster)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>{
+      const point={x:human.x+dx,y:human.y+dy};
+      return safeFor(human,point)&&TacticalEngine.canActiveMove(map,roster,human,point.x,point.y);
+    });
+    const withoutBot=units.filter(other=>other!==unit);
+    const exitsBefore=new Map();
+    const hadExit=human=>{
+      if(!exitsBefore.has(human.id))exitsBefore.set(human.id,exits(human,units));
+      return exitsBefore.get(human.id);
+    };
+    const preservesExit=point=>{
+      const placed=[...withoutBot,{...unit,x:point.x,y:point.y}];
+      return humans.every(human=>distance(human,{...unit,x:point.x,y:point.y})>1||
+        !hadExit(human)||exits(human,placed));
+    };
+    const legal=unit.moved||order==="HOLD"?new Map():TacticalEngine.reachable(map,units,unit);
+    const inspected=new Map();
+    const routeTo=key=>{
+      if(!inspected.has(key)){
+        const [x,y]=key.split(',').map(Number);
+        const route=TacticalEngine.pathTo(map,units,{...unit},x,y);
+        inspected.set(key,route.length&&route.every(p=>safeStep(p)&&
+          (!p.shieldTransit?.via||safeStep(p.shieldTransit.via)))?route:null);
+      }
+      return inspected.get(key);
+    };
+    const moveTo=point=>({type:'MOVE_UNIT',unitId:unit.id,x:point.x,y:point.y});
+    if(legal.size){
+      const blocked=humans.filter(human=>distance(unit,human)<=1&&!hadExit(human)&&exits(human,withoutBot));
+      // Use the cheapest actual legal side-step that frees the party, without
+      // taking somebody else's last exit or moving against an explicit HOLD.
+      for(const [key] of blocked.length?[...legal].sort((a,b)=>a[1]-b[1]):[]){
+        const point=routeTo(key)?.at(-1);
+        if(!point||!preservesExit(point))continue;
+        const placed=[...withoutBot,{...unit,x:point.x,y:point.y}];
+        if(blocked.every(human=>exits(human,placed)))return moveTo(point);
+      }
+    }
     const moveToward=goals=>{
-      if(unit.moved||order==="HOLD"||!goals.length)return null;
-      const legal=TacticalEngine.reachable(map,units,unit);
-      const inspected=new Map();
-      const routeTo=key=>{
-        if(!inspected.has(key)){
-          const [x,y]=key.split(',').map(Number);
-          const route=TacticalEngine.pathTo(map,units,{...unit},x,y);
-          inspected.set(key,route.length&&route.every(p=>safeStep(p)&&
-            (!p.shieldTransit?.via||safeStep(p.shieldTransit.via)))?route:null);
-        }
-        return inspected.get(key);
-      };
+      if(!legal.size||!goals.length)return null;
+      const landings=new Map([...legal].filter(([key])=>{
+        const [x,y]=key.split(',').map(Number);
+        return preservesExit({x,y});
+      }));
       let step=null;
       if(followRoute?.length>1){
         const indices=new Map(followRoute.map((point,i)=>[trailKey(point),i]));
@@ -205,7 +244,7 @@ function teammateCommand(state,seat,order){
           // corridor or pass the leader to improve straight-line distance.
           for(let i=front-1;i>here;i--){
             const point=followRoute[i],key=trailKey(point);
-            if(!legal.has(key))continue;
+            if(!landings.has(key))continue;
             const route=routeTo(key);
             let index=here;
             if(route&&route.every(p=>(indices.get(trailKey(p))===++index)&&
@@ -213,19 +252,20 @@ function teammateCommand(state,seat,order){
           }
         }else{
           // Rejoin the back of the line, not the captain's end of a fork.
-          const entry=followRoute.find((point,i)=>i<front&&legal.has(trailKey(point))&&routeTo(trailKey(point)));
-          step=entry??TacticalEngine.strategicDestination(map,units,unit,[followRoute[0]],legal,{allowStep:safeStep});
+          const entry=followRoute.find((point,i)=>i<front&&landings.has(trailKey(point))&&routeTo(trailKey(point)));
+          step=entry??TacticalEngine.strategicDestination(map,units,unit,[followRoute[0]],landings,{allowStep:safeStep});
           if(step&&!routeTo(trailKey(step)))step=null;
         }
       }else if(followLeader){
         // No confirmed trail yet (or an old room): keep the original anchor,
         // but reject any command whose actual canonical route crosses a hazard.
-        step=TacticalEngine.strategicDestination(map,units,unit,[followLeader],legal,{goalRadius:1,allowStep:safeStep});
+        step=TacticalEngine.strategicDestination(map,units,unit,[followLeader],landings,{goalRadius:1,allowStep:safeStep});
         if(step&&!routeTo(trailKey(step)))step=null;
       }else{
-        step=TacticalEngine.strategicDestination(map,units,unit,goals,legal,{goalRadius:1});
+        step=TacticalEngine.strategicDestination(map,units,unit,goals,landings,{goalRadius:1,allowStep:safeStep});
+        if(step&&!routeTo(trailKey(step)))step=null;
       }
-      return step?{type:'MOVE_UNIT',unitId:unit.id,x:step.x,y:step.y}:null;
+      return step?moveTo(step):null;
     };
     const goalHumans=followLeader?[followLeader]:humans;
     // An isolated teammate should rejoin via a legal route before looking for
@@ -234,9 +274,9 @@ function teammateCommand(state,seat,order){
       const regroup=moveToward(goalHumans);
       if(regroup)return regroup;
     }
-    const heals=canonicalDirectEffectSkillOptions(unit,engine).filter(skill=>
-      skill.target==='ALLY'&&skill.effects?.some(effect=>effect.type==='HEAL')&&
-      engine.unitRuntime.canUseSkill(unit,skill));
+    const healSkills=canonicalDirectEffectSkillOptions(unit,engine).filter(skill=>
+      skill.target==='ALLY'&&skill.effects?.some(effect=>effect.type==='HEAL'));
+    const heals=healSkills.filter(skill=>engine.unitRuntime.canUseSkill(unit,skill));
     if(heals.length){
       const patients=party.unitIds.map(id=>units.find(other=>other.id===id&&other.alive&&other.team===unit.team))
         .filter(Boolean).map(target=>({target,ratio:target.hp/Math.max(1,target.character.combat.hp)}))
@@ -247,10 +287,19 @@ function teammateCommand(state,seat,order){
         const plan=canonicalTargetPlan(state,unit,target,skill,engine,{planner});
         if(!plan)continue;
         const safeApproach=autonomous&&humans.some(human=>distance({...unit,x:plan.x,y:plan.y},human)<=COOP_AI_SUPPORT_RADIUS);
-        if(!plan.path.length||safeApproach)
+        if(!plan.path.length||safeApproach&&preservesExit({x:plan.x,y:plan.y})&&routeTo(trailKey(plan)))
           return {type:'CAST_EFFECT_SKILL',unitId:unit.id,targetId:target.id,skillId:skill.id,
             ...(skill.variantId?{variantId:skill.variantId}:{})};
       }
+    }
+    if(autonomous&&legal.size&&!heals.length&&healSkills.some(skill=>
+        engine.unitRuntime.skillManaCost(unit,skill)>Number(unit.mana))&&
+        BattlefieldFieldEngine.canSenseManaWells(units,unit.team)){
+      const wells=(map.manaWells||[]).filter(well=>well.team===unit.team&&
+        legal.has(trailKey(well))&&humans.some(human=>distance(well,human)<=COOP_AI_SUPPORT_RADIUS))
+        .sort((a,b)=>legal.get(trailKey(a))-legal.get(trailKey(b)));
+      const recharge=wells.find(well=>preservesExit(well)&&routeTo(trailKey(well)));
+      if(recharge)return moveTo(recharge);
     }
     const threats=units.filter(other=>other.alive&&isScenarioAutonomousTarget(state,other)&&
       TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,world))
@@ -277,7 +326,8 @@ function teammateCommand(state,seat,order){
           if(!plan.path.length){
             if(!autonomous||adjacent||supportedFrom(unit)||
                (!humans.length&&TacticalEngine.canSee(map,unit,target,environmentState)))return attack;
-          }else if(autonomous&&supportedFrom({...unit,x:plan.x,y:plan.y}))approach??=attack;
+          }else if(autonomous&&supportedFrom({...unit,x:plan.x,y:plan.y})&&
+                   preservesExit({x:plan.x,y:plan.y})&&routeTo(trailKey(plan)))approach??=attack;
         }
       }
       if(approach)return approach;

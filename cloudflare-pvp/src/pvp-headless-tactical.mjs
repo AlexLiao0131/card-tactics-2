@@ -920,19 +920,29 @@ function pendingPhaseDecision(game){return !!(game.pendingAttack||game.pendingBl
 // Automatic phase transitions use the exact same authoritative manual command
 // path. Resolve one complete round at most per accepted command: a board with
 // mutually blocked actors must yield to manual input, not spin in a Worker.
-export function settleCanonicalPhases(game,{onTransition=()=>{}}={}){
+export function settleCanonicalPhases(game,{onTransition=()=>{},coopAutoSeat=null}={}){
+  const startingRound=game.round;
   const transitions=[];
   for(let count=0;count<CARD_PHASE.length+TACTICAL_PHASE.length;count++){
     const seat=game.activeSeat;
     if(game.matchResult||![0,1].includes(seat)||pendingPhaseDecision(game))break;
+    const cooperativeSeat=seat===0?game.stageState?.coopParty:null;
     const type=withCanonicalEngines(game,engine=>{
       if(game.phase===CARD_PHASE[seat]&&(game.stageState?.coopParty||globalThis.CardPhaseController.shouldAutoEnd(cardWorldForSeat(game,seat),{team:UNIT_TEAM[seat]})))return 'END_CARD_PHASE';
+      if(game.phase===TACTICAL_PHASE[seat]&&cooperativeSeat&&coopAutoSeat!==null&&
+          cooperativeSeat.activeSeat===coopAutoSeat&&game.round===startingRound){
+        const id=cooperativeSeat.unitIds[coopAutoSeat];
+        const actors=engine.unitRuntime.turnActors(game.units,'P')
+          .filter(unit=>unit.id===id||unit.ownerUnitId===id);
+        if(actors.some(unit=>unit.id===id)&&actors.every(unit=>unit.acted))
+          return 'END_TACTICAL_PHASE';
+      }
       if(game.phase===TACTICAL_PHASE[seat]&&!(seat===0&&game.stageState?.coopParty)&&(engine.unitRuntime.allFinished(game.units,UNIT_TEAM[seat])||
           (seat===1&&game.stageState?.coopParty&&!engine.unitRuntime.turnActors(game.units,UNIT_TEAM[seat]).length)))return 'END_TACTICAL_PHASE';
       return null;
     });
     if(!type)break;
-    withCanonicalEngines(game,engine=>serverCallbacks(game,engine).pushLog(type==='END_CARD_PHASE'?`Round ${game.round}｜目前已無可使用卡牌，自動結束卡牌階段。`:'我方所有存活角色皆已完成行動，自動結束回合。','SYSTEM',{viewerTeam:UNIT_TEAM[seat]}));
+    withCanonicalEngines(game,engine=>serverCallbacks(game,engine).pushLog(type==='END_CARD_PHASE'?`Round ${game.round}｜目前已無可使用卡牌，自動結束卡牌階段。`:cooperativeSeat?'本席已完成行動，自動交棒。':'我方所有存活角色皆已完成行動，自動結束回合。','SYSTEM',{viewerTeam:UNIT_TEAM[seat]}));
     const result=resolveCanonicalPlayerCommand(game,{type},seat);
     if(result?.accepted!==true)fail('CANONICAL_AUTO_PHASE_REJECTED');
     transitions.push({type,seat});onTransition();
@@ -1129,7 +1139,7 @@ export const experimentalTacticalCore=Object.freeze({
   canActOutOfTurn(game,action,{seat}){
     return [0,1].includes(seat)&&action?.type==='SURRENDER'&&canSurrenderBattle(game);
   },
-  reduce(game,action,{seat,revision}) {
+  reduce(game,action,{seat,revision,coopAutoSeat=null}) {
     if(action?.type==='SURRENDER'){
       if(![0,1].includes(seat)||!sameKeys(action,['type'])||!canSurrenderBattle(game))
         fail('SURRENDER_NOT_ALLOWED');
@@ -1167,6 +1177,7 @@ export const experimentalTacticalCore=Object.freeze({
     visuals?.observe?.({units:toVisual()});
     let result;
     try{
+      const roundBefore=game.round;
       result=game.phase==='BATTLEFIELD_READY'
         ?{accepted:true,state:beginCanonicalPlayerCardPhase(game)}
         :resolveCanonicalPlayerCommand(game,action,seat);
@@ -1175,7 +1186,7 @@ export const experimentalTacticalCore=Object.freeze({
         // Check even for an action whose original resolver has no terminal
         // hook, then again after end-of-turn events and automatic draws.
         withCanonicalEngines(game,engine=>matchObjectiveAuthority(game,serverCallbacks(game,engine)).checkMatchEnd());
-        result.autoTransitions=settleCanonicalPhases(game,{onTransition:()=>visuals?.observe?.({units:toVisual()})});
+        result.autoTransitions=settleCanonicalPhases(game,{coopAutoSeat:roundBefore===game.round?coopAutoSeat:null,onTransition:()=>visuals?.observe?.({units:toVisual()})});
         withCanonicalEngines(game,engine=>matchObjectiveAuthority(game,serverCallbacks(game,engine)).checkMatchEnd());
       }
       game.lastPresentation={revision:Number.isSafeInteger(revision)?revision+1:null,
