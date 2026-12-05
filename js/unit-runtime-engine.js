@@ -1,5 +1,5 @@
 import {BossEncounter} from "./monster-database.js";
-import {resourceAppearance} from "./resource-profile-database.js";
+import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 import {ResourceEngine} from "./resource-engine.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 import {UnitTraitEngine} from "./unit-trait-engine.js";
@@ -247,7 +247,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
   }
   function resourceSnapshot(unit){
     syncResources(unit);UnitTraitEngine.initialize(unit);
-    return Object.fromEntries(Object.entries(ResourceEngine.snapshot(unit)).map(([key,state])=>[key,{...state,color:resourceAppearance(key).color,label:key==="duality"?(state.value===0?"雙極・水晶共鳴":state.value===100?"雙極・高維污染":"雙極"):(state.label||key.toUpperCase()),
+    return Object.fromEntries(Object.entries(ResourceEngine.snapshot(unit)).map(([key,state])=>[key,{...state,color:resourceAppearance(key).color,label:resourceDisplayLabel(key,state.label),
       ...(key==="blood"?{awakened:unit._bloodAwakened===true}:key==="forestSoul"?{resonance:forestSoulFull(unit)}:key==="ferality"?{berserk:unit?.controlOverride?.behavior==="PREDATOR"}:key===UnitTraitEngine.resourceKey(unit)?{berserk:UnitTraitEngine.status(unit)?.berserk===true}:{})}]));
   }
   function resourceCosts(skill){

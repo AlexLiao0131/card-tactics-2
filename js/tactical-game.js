@@ -1,3 +1,4 @@
+import {RESOURCE_PROFILES} from './resource-profile-database.js';
 import {attackWeaponFor} from './equipment-database.js';
 import {officialEngagementForecast} from './battle-engagement-forecast.js';
 import {BattleRoundRuleEngine} from './battle-round-rule-engine.js';
@@ -597,7 +598,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       checkMatchEnd:()=>checkMatchEnd(),
       advanceRound:()=>{round++;phase=PHASE.PLAYER;
         const dual=globalThis.BattleRoundRuleEngine?.onRoundStart?.({map,units,round,random:Math.random});
-        if(dual?.berserk?.length)pushLog(`高維污染失控：${dual.berserk.join("、")} 進入鬼魅暴走，待藍色回復至雙極平衡才恢復操控。`,"BATTLE");},
+        if(dual?.berserk?.length)pushLog(`高維污染失控：${dual.berserk.join("、")} 進入鬼魅暴走，待${RESOURCE_PROFILES.duality.label}恢復平衡才恢復操控。`,"BATTLE");},
       expireSmoke:()=>expireSmoke(),
       resetActions:()=>resetActions(TEAM.PLAYER),
       clearInput:()=>{clearSelection();clearEnemyReaction();},

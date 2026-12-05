@@ -13,7 +13,7 @@ import { VfxManager } from "./vfx-manager.js?rev=20261204-composite-formation-1"
 
 
 
-import { UnitHudOverlay } from "./unit-hud-overlay.js?v=20261203-ground-ring";
+import { UnitHudOverlay } from "./unit-hud-overlay.js?v=20261205-crystal-pendant";
 import { ObjectiveRenderer } from "./objective-renderer.js";
 import { MapObjectRenderer } from "./map-object-renderer.js";
 import { EnvironmentRenderer } from "./environment-renderer.js?rev=20261118-avreshi-vfx-2";

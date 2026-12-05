@@ -1,5 +1,5 @@
 import {VOLCANO} from "./map-database.js";
-import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261203-ground-ring";
+import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261205-crystal-pendant";
 const $=id=>document.getElementById(id);
 export class ShellUI{
   constructor(runtime,renderer){

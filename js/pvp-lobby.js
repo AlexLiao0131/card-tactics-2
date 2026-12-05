@@ -15,13 +15,15 @@ import { PvpTacticalUI } from './pvp-tactical-ui.js';
 import { PvpBattleRenderBridge } from './pvp-battle-render-bridge.js';
 import { applyRenderUpdate } from './pvp-render-delta.js';
 import { presentBattleOverview, presentBattleWeather } from './battle-ui.js';
-import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, normalizePvpRoomChat, readCoopChatOrder, roomCommandErrorCode } from '../shared/pvp-room-chat.mjs';
+import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, PVP_ROOM_STICKERS, pvpRoomStickerLabel, normalizePvpRoomChat, readCoopChatOrder, roomCommandErrorCode } from '../shared/pvp-room-chat.mjs';
 
 const $=id=>document.getElementById(id);
 const CHAT_LOCAL_LIMIT=40;
+const stickerUrl=id=>new URL(`../assets/images/stickers/${id}.webp`,import.meta.url).href;
 const CHAT_ERRORS={
   CHAT_SESSION_EXPIRED:'房間聊天已過期，請重新連線。',
   CHAT_TEXT_INVALID:'請輸入 160 字以內的訊息。',
+  CHAT_STICKER_INVALID:'這張貼圖無法送出。',
   CHAT_RATE_LIMIT:'發得太快了，等一下再送。',
   CHAT_PEER_OFFLINE:'其他玩家不在線，訊息未送出，草稿已保留。',
   COOP_AI_ORDER_UNKNOWN:'可用指令：/ai 跟我、/ai 守住、/ai 自由行動。',
@@ -80,7 +82,7 @@ export class PvpLobbyController {
     this.renderResyncPending=false;
     this.renderFailureRevisions=new Map();
     this.chatDialog=null;
-    this.chatAvailable=false;
+    this.chatAvailable=false;this.chatStickersAvailable=false;
     this.chatErrorSharingAvailable=false;
     this.shareRoomErrors=false;
     this.chatUnread=false;
@@ -121,6 +123,11 @@ export class PvpLobbyController {
     const dialog=$('pvpRoomChat');
     if(!dialog||this.chatDialog)return;
     this.chatDialog=dialog;
+    this.stickerToggle=$('pvpChatStickerToggle');
+    this.stickerTray=$('pvpChatStickers');
+    if(this.stickerToggle&&this.stickerTray){
+      this.stickerToggle.onclick=()=>this.showStickerTray(this.stickerTray.hidden);
+    }
     const input=$('pvpChatText');
     input.maxLength=PVP_ROOM_CHAT_MAX_LENGTH;
     $('pvpLobbyChat').onclick=()=>this.openChat();
@@ -149,7 +156,29 @@ export class PvpLobbyController {
     this.adjustChatViewport=adjust;
     viewport?.addEventListener('resize',adjust);
     viewport?.addEventListener('scroll',adjust);
-    dialog.addEventListener('close',()=>{this.chatComposing=false;});
+    dialog.addEventListener('close',()=>{this.chatComposing=false;this.showStickerTray(false);});
+  }
+  showStickerTray(open){
+    const tray=this.stickerTray,toggle=this.stickerToggle;
+    if(!tray||!toggle)return;
+    if(open&&!tray.firstElementChild){
+      for(const [id,label] of Object.entries(PVP_ROOM_STICKERS)){
+        const button=document.createElement('button'),image=document.createElement('img');
+        button.type='button';button.title=label;button.setAttribute('aria-label',label);
+        image.alt='';image.src=stickerUrl(id);image.decoding='async';
+        image.onerror=()=>{image.remove();button.textContent=label;};
+        button.append(image);
+        button.onclick=()=>{
+          if(this.sendChat(null,{stickerId:id})){
+            this.showStickerTray(false);
+            if(document.activeElement===button)toggle.focus();
+          }
+        };
+        tray.append(button);
+      }
+    }
+    if(!open&&tray.contains(document.activeElement))toggle.focus();
+    tray.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
   }
   openChat(){
     const dialog=this.chatDialog;
@@ -199,6 +228,11 @@ export class PvpLobbyController {
     // a presence packet cannot blur it or cancel the mobile IME.
     $('pvpChatText').disabled=!this.session;
     $('pvpChatSend').disabled=!this.chatAvailable||(!peerOnline&&!orderAvailable)||!!this.chatPending;
+    if(this.stickerToggle){
+      this.stickerToggle.hidden=!this.chatStickersAvailable;
+      this.stickerToggle.disabled=!peerOnline||!!this.chatPending;
+      if(!peerOnline||!this.chatStickersAvailable)this.showStickerTray(false);
+    }
     for(const button of $('pvpChatQuick').querySelectorAll('button')){
       if(button.dataset.aiOrder){
         button.hidden=!orderAvailable;button.disabled=$('pvpChatSend').disabled;
@@ -212,11 +246,12 @@ export class PvpLobbyController {
   clearChatPending(){
     clearTimeout(this.chatTimeout);this.chatTimeout=null;this.chatPending=null;
   }
-  sendChat(raw,{draft=null}={}){
+  sendChat(raw,{draft=null,stickerId=null}={}){
     if(!this.session||!this.chatAvailable||!this.isConnected()||this.chatPending)return false;
-    const text=normalizePvpRoomChat(raw);
+    if(stickerId!==null&&(!this.chatStickersAvailable||!pvpRoomStickerLabel(stickerId)))return false;
+    const text=stickerId===null?normalizePvpRoomChat(raw):pvpRoomStickerLabel(stickerId);
     if(!text){this.refreshChat({message:CHAT_ERRORS.CHAT_TEXT_INVALID});return false;}
-    const order=this.coopChatActive()?readCoopChatOrder(text):undefined;
+    const order=stickerId===null&&this.coopChatActive()?readCoopChatOrder(text):undefined;
     if(order!==undefined&&!this.canIssueCoopOrder()){
       this.refreshChat({message:'進入迷宮後，只有有內建 AI 隊友的房主可以下指令。'});return false;
     }
@@ -224,7 +259,7 @@ export class PvpLobbyController {
       this.refreshChat({message:CHAT_ERRORS.CHAT_PEER_OFFLINE});return false;
     }
     const id=++this.chatSequence;
-    try{this.socket.send(JSON.stringify({type:'ROOM_CHAT',id,text}));}
+    try{this.socket.send(JSON.stringify({type:'ROOM_CHAT',id,...(stickerId===null?{text}:{stickerId})}));}
     catch{this.refreshChat({message:'訊息未送出，請重試。'});return false;}
     this.chatPending={id,draft};
     this.chatTimeout=setTimeout(()=>{
@@ -239,7 +274,7 @@ export class PvpLobbyController {
     try{this.socket.send(JSON.stringify({type:'SET_ROOM_ERROR_SHARING',enabled:this.shareRoomErrors}));}
     catch{this.refreshChat({message:'尚未同步共享設定，重新連線後會再試。'});}
   }
-  appendChatRow(authorName,text,{system=false,unread=false,forceScroll=false}={}){
+  appendChatRow(authorName,text,{system=false,unread=false,forceScroll=false,stickerId=null}={}){
     const dialog=this.chatDialog;
     if(!dialog)return;
     const log=$('pvpChatLog');
@@ -247,7 +282,16 @@ export class PvpLobbyController {
     const row=document.createElement('p'),author=document.createElement('b');
     if(system)row.className='pvp-chat-system';
     author.textContent=authorName;
-    row.append(author,document.createTextNode('：'+text));log.append(row);
+    row.append(author,document.createTextNode('：'));
+    const stickerLabel=!system&&pvpRoomStickerLabel(stickerId);
+    if(stickerLabel){
+      const image=document.createElement('img');
+      image.className='pvp-chat-sticker';image.alt=stickerLabel;image.title=stickerLabel;
+      image.src=stickerUrl(stickerId);image.decoding='async';
+      image.onerror=()=>image.replaceWith(document.createTextNode(stickerLabel));
+      row.append(image);
+    }else row.append(document.createTextNode(text));
+    log.append(row);
     while(log.childElementCount>CHAT_LOCAL_LIMIT)log.firstElementChild.remove();
     if(dialog.open&&shouldScroll)log.scrollTop=log.scrollHeight;
     if(unread&&!dialog.open)this.chatUnread=true;
@@ -285,7 +329,7 @@ export class PvpLobbyController {
     if(!text||!Number.isInteger(packet.seat)||packet.seat<0||packet.seat>=(this.coopChatActive()?4:2))return;
     const mine=packet.seat===this.session.seat;
     this.appendChatRow(mine?'你':this.room?.seats?.[packet.seat]?.name||'對手',text,
-      {unread:!mine,forceScroll:mine});
+      {unread:!mine,forceScroll:mine,stickerId:packet.stickerId});
     if(mine&&this.chatPending?.id===packet.id){
       const input=$('pvpChatText');
       if(this.chatPending.draft===input.value)input.value='';
@@ -431,7 +475,7 @@ export class PvpLobbyController {
     clearTimeout(this.reconnectTimer);this.reconnectTimer=null;
     const previous=this.socket;
     this.socket=null;
-    this.chatAvailable=false;this.chatErrorSharingAvailable=false;this.clearChatPending();this.refreshChat();
+    this.chatAvailable=false;this.chatStickersAvailable=false;this.chatErrorSharingAvailable=false;this.clearChatPending();this.refreshChat();
     if(previous){
       previous.onopen=previous.onmessage=previous.onerror=previous.onclose=null;
       try{previous.close(1000,'CLOSED');}catch{}
@@ -808,6 +852,7 @@ export class PvpLobbyController {
             if(packet.type==='WELCOME'&&packet.seat===session.seat){
               this.ownCoopCharacter=packet.ownCharacterCardId??null;
               this.chatAvailable=packet.chatVersion===PVP_ROOM_CHAT_VERSION;
+              this.chatStickersAvailable=this.chatAvailable&&packet.roomStickers===true;
               this.coopAiChatOrders=packet.coopAiChatOrders===true;
               this.chatErrorSharingAvailable=this.chatAvailable&&packet.roomErrorSharing===true;
               if(this.shareRoomErrors)this.syncRoomErrorSharing();
@@ -871,7 +916,7 @@ export class PvpLobbyController {
       socket.onclose=event=>{
         if(socket!==this.socket||!this.session)return;
         this.socket=null;
-        this.chatAvailable=false;this.chatErrorSharingAvailable=false;this.clearChatPending();
+        this.chatAvailable=false;this.chatStickersAvailable=false;this.chatErrorSharingAvailable=false;this.clearChatPending();
         this.refreshRoom();
         this.tacticalUI?.update();this.syncNativeCards();
         if(event.code===4002){this.status('房間已過期，請重新建立。',true);return;}

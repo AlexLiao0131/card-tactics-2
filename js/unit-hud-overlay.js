@@ -1,4 +1,4 @@
-import {resourceAppearance} from "./resource-profile-database.js";
+import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
 
 const clamp01=value=>Math.max(0,Math.min(1,Number(value||0)));
@@ -340,7 +340,7 @@ export class UnitHudOverlay{
     for(const[id,resource]of Object.entries(resources)){
       const value=Math.max(0,Number(resource?.value||0)),max=Math.max(0,Number(resource?.max||0));if(max<=0)continue;
       const wrap=createElement("div","unit-hud-resource"),label=createElement("div","unit-hud-mana-row"),track=createElement("div","unit-hud-track unit-hud-mana-track"),fill=createElement("i","unit-hud-fill unit-hud-mana-fill");
-      label.textContent=`${resource?.label||id.toUpperCase()} ${Math.round(value)}/${Math.round(max)}`;
+      label.textContent=`${resourceDisplayLabel(id,resource?.label)} ${Math.round(value)}/${Math.round(max)}`;
       wrap.dataset.resource=id;
       const appearance=resourceAppearance(id);
       wrap.style.setProperty("--resource-color",appearance.color);
@@ -392,8 +392,16 @@ export class UnitHudOverlay{
         wrap.append(label,orbs);
       }else{
         if(appearance.glow)fill.style.boxShadow=`0 0 7px ${appearance.color}`;
-        fill.style.width=`${Math.round(clamp01(value/max)*10000)/100}%`;
-        track.appendChild(fill);wrap.append(label,track);
+        const fillPercentage=Math.round(clamp01(value/max)*10000)/100;
+        fill.style.width=`${fillPercentage}%`;
+        if(id==="duality"){
+          wrap.dataset.dualityLevel=fillPercentage<=0?"blue":fillPercentage>=100?"purple":"mixed";
+          const liquid=createElement("div","unit-hud-duality-liquid");
+          liquid.appendChild(fill);
+          track.appendChild(liquid);
+          track.setAttribute("aria-hidden","true"); // The original visible label still exposes the exact value.
+        }else track.appendChild(fill);
+        wrap.append(label,track);
       }
       hud.resourceBox.appendChild(wrap);
     }

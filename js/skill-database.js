@@ -365,7 +365,7 @@ export const SkillDatabase=(()=>{
   const statLabels={atk:'物理攻擊',matk:'魔法攻擊',def:'物理防禦',mdef:'魔法防禦',move:'移動力',accuracy:'命中',evasion:'迴避',crit:'暴擊',speed:'出手速度',maxHp:'生命上限'};
   const multiplierLabels={damageDealtMultiplier:'直接傷害',damageTakenMultiplier:'受到的傷害',maxHpMultiplier:'生命上限',waterMagicPowerMultiplier:'水魔法威力',physicalDefenseMultiplier:'物理防禦',magicDefenseMultiplier:'魔法防禦'};
   const statusLabels={BURN:'燃燒',STUN:'暈眩',FEAR:'恐懼',POISON:'中毒',BLEEDING:'流血',ROOT:'束縛',ENTANGLED:'纏繞',IMMOBILIZE:'定身',ALCH_ICE_SLOW:'寒霜遲滯'};
-  const resourceLabels={soulStone:'靈魂石',holyPower:'聖能',faith:'信仰',blood:'血能',sanity:'理智',astralPower:'星能',reputation:'聲望',ferality:'獸化程度',rage:'憤怒',duality:'雙極',humidity:'濕度',forestSoul:'森靈之魂',alchemy:'煉成紋路',alchemyRune:'煉成紋路'};
+  const resourceLabels={soulStone:'靈魂石',holyPower:'聖能',faith:'信仰',blood:'血能',sanity:'理智',astralPower:'星能',reputation:'聲望',ferality:'獸化程度',rage:'憤怒',duality:RESOURCE_PROFILES.duality.label,humidity:'濕度',forestSoul:'森靈之魂',alchemy:'煉成紋路',alchemyRune:'煉成紋路'};
   const label=(key,context)=>resourceLabels[key]||context?.resourceRules?.[key]?.label||'特殊資源';
   const time=e=>Number(e?.duration)>0?`，持續 ${fmt(e.duration)} 回合`:'';
   const signed=n=>`${Number(n)>=0?'+':'−'}${fmt(Math.abs(n))}`;
@@ -515,7 +515,7 @@ export const SkillDatabase=(()=>{
     }
     if(s.id==='elemental_enchant'&&s.variantId){body=base.description+body;add(`附魔威力 ${pct(s.enchantment.power)}`);if(s.element==='FIRE'){const fire=s.enchantment?.onBowImpact?.FIRE;if(fire)add(`火箭爆炸半徑 ${fire.radius} 格，爆炸傷害 ${fire.aoeDamage}`);}}
     if(s.id==='elemental_enchant'&&variantParent) add('選擇火或雷元素');
-    if(!s._reactionCounter&&rp.duality.polarity.skillDeltas[s.id]&&!s.purifiedSlash&&s.name===base.name)add(`雙極向紫色偏移 ${rp.duality.polarity.skillDeltas[s.id]} 點`);
+    if(!s._reactionCounter&&rp.duality.polarity.skillDeltas[s.id]&&!s.purifiedSlash&&s.name===base.name)add(`${rp.duality.label}向紫色偏移 ${rp.duality.polarity.skillDeltas[s.id]} 點`);
     if(s.id==='templar_charge'&&variantParent){body='選擇突擊或援護衝鋒。';}
     const radius=s.areaDamage?.footprint==='ADJACENT_8'||s.areaDamage?.footprint==='FRONT_3'||s.jumpShockwave||s.id==='avreshi_starfall'?null:s.radius;
     if(Number(radius)>0&&!s.channel&&!s.danceAura&&!s.deathDance&&!s.sanctuary&&!s.tsunamiWave)add(`影響範圍：半徑 ${fmt(radius)} 格`);

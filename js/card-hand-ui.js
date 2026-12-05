@@ -1,4 +1,4 @@
-import {resourceAppearance} from "./resource-profile-database.js";
+import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function visual(obj,keys){if(!obj)return null;for(const key of keys){let cur=obj;for(const p of key.split(".")){cur=cur?.[p];if(cur==null)break}if(typeof cur==="string"&&cur)return cur}return null}
 function cardArt(card){return visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])}
@@ -77,7 +77,7 @@ function heroDetailedInformation(card,{unit=null}={}){
   const resourceRules=heroExtraResources(c);
   const resourceBasics=resourceRules.map(rule=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(rule.id)}" style="--resource-card-color:${resourceAppearance(rule.id).cardColor}"><span>${esc(rule.label)}</span><strong>${esc(rule.initial)}/${esc(rule.max)}</strong></div>`).join("");
   const resourceGuides=resourceRules.map(rule=>`<li><strong>${esc(rule.label)}</strong><small>${esc(rule.description)}</small></li>`).join("");
-  const resources=unit?Object.entries(unit.resources||{}).map(([key,resource])=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(key)}" style="--resource-card-color:${resourceAppearance(key).cardColor}"><span>${esc(resource.label||key.toUpperCase())}</span><strong>${esc(resource.value??0)}/${esc(resource.max??0)}</strong></div>`).join(""):"";
+  const resources=unit?Object.entries(unit.resources||{}).map(([key,resource])=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(key)}" style="--resource-card-color:${resourceAppearance(key).cardColor}"><span>${esc(resourceDisplayLabel(key,resource.label))}</span><strong>${esc(resource.value??0)}/${esc(resource.max??0)}</strong></div>`).join(""):"";
   const liveInfo=unit?`<h4>戰場即時狀態</h4><div class="hero-info-value-list"><div class="hero-info-value"><span>目前 HP</span><strong>${esc(unit.hp)}/${esc(combat.hp??unit.hp)}</strong></div><div class="hero-info-value"><span>目前 MP</span><strong>${esc(unit.mana??0)}/${esc(unit.maxMana??0)}</strong></div>${resources}</div><p class="hero-info-action">${esc(unit.acted?(unit.waited?"已待機":"已完成主動行動"):unit.moved?"已移動／尚可行動":"尚未行動")}｜位置（${esc(unit.x)}, ${esc(unit.y)}）</p>`:"";
   const cost=card.cost==null?"":`<div class="hero-info-value"><span>水晶</span><strong>${esc(card.cost)}</strong></div>`;
   const introduction=c.lore?.introduction||c.lore?.summary||c.lore?.notes||m.introduction;

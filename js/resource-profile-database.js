@@ -1,5 +1,7 @@
 /** Declarative resource profiles. Character identity never owns an executor.
  * These values are the existing authored balance and skill variants, not logic. */
+const LIVIA_RESOURCE_LABEL="水晶掛墜";
+
 export const RESOURCE_PROFILES=Object.freeze({
   // Presentation colors use the historical authored palette, independently of resource math.
   sanity:Object.freeze({color:"#8D5BD6"}),
@@ -35,7 +37,7 @@ export const RESOURCE_PROFILES=Object.freeze({
     // semantics; armor-specific immunity still belongs to BattleResolution.
     uppercutLift:4,shockwaveLift:3,shockwavePushDistance:2,executeMaxHpRatio:.50}),
   duality:Object.freeze({
-    label:'雙極',max:100,initial:50,naturalRecovery:0,color:'#8429C8',trackColor:'#2459DF',
+    label:LIVIA_RESOURCE_LABEL,max:100,initial:50,naturalRecovery:0,color:'#8429C8',trackColor:'#2459DF',
     polarity:{center:50,blueFull:0,purpleFull:100,roundRecovery:10,holdFullFutureRounds:1,
       skillDeltas:{shadow_step:18,nether_slash:22},fullFormStatBonusRatio:.15,
       corruptionRiskIncreasePerRound:.1},
@@ -47,7 +49,7 @@ export const RESOURCE_PROFILES=Object.freeze({
         blue:{name:'奧義・淨界斬',category:'SPECIAL',target:'TILE',targetType:'AOE',
           range:{min:1,max:4},shape:'FAN',radius:0,
           purifiedSlash:{length:4,powerMultiplier:2.0},support:false,
-          description:'向前方扇形斬擊敵軍。施放後雙極回到中央。'},
+          description:`向前方扇形斬擊敵軍。施放後${LIVIA_RESOURCE_LABEL}回到中央。`},
         purple:{name:'奧義・幽影連斬',hitCount:4,
           description:'連續斬擊敵人。維持紫色滿值，逐回合提高失控風險。'}},
       shadow_step:{purple:{name:'幽影步・高維解放',
@@ -63,4 +65,10 @@ export function resourceAppearance(key){
   return {color:profile?.color||"#8B98A7",
     cardColor:profile?.cardColor||profile?.color||"#AEB8C4",
     trackColor:profile?.trackColor||null,glow:profile?.glow===true};
+}
+
+// Older live rooms may still carry a previous display label. The UI uses
+// the current profile for this resource without changing the received state.
+export function resourceDisplayLabel(key,label){
+  return key==="duality"?RESOURCE_PROFILES.duality.label:(label||key.toUpperCase());
 }
