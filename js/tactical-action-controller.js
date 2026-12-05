@@ -209,12 +209,21 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(!TacticalEngine.teamCanSee(map,units,unit.team,target,environmentState))return null;
       const back={N:{x:0,y:1},S:{x:0,y:-1},E:{x:-1,y:0},W:{x:1,y:0}}[TacticalEngine.ensureFacing(target)];
       if(!back)return null;
-      const tile=TacticalEngine.tile(map,target.x+back.x,target.y+back.y);
-      if(!tile||!TacticalEngine.canOccupyTerrain(unit,tile)||TacticalEngine.isBlockedByObject(map,tile.x,tile.y,unit))return null;
-      if(units.some(other=>other.id!==unit.id&&other.alive&&other.occupiesTile!==false&&other.x===tile.x&&other.y===tile.y))return null;
-      const dist=Math.abs(unit.x-tile.x)+Math.abs(unit.y-tile.y);
-      if(dist>Number(unit.character.combat?.move||0))return null;
-      return tile;
+      // Use the rear edge of the actual footprint. The original 1×1
+      // target still has exactly one rear cell. Teleport ignores slopes,
+      // not terrain, blocking objects or an occupied body cell.
+      const targetCells=TacticalEngine.occupiedCells(target);
+      const rearEdge=Math.max(...targetCells.map(c=>c.x*back.x+c.y*back.y));
+      const distance=c=>Math.abs(unit.x-c.x)+Math.abs(unit.y-c.y);
+      const destinations=targetCells.filter(c=>c.x*back.x+c.y*back.y===rearEdge)
+        .map(c=>({x:c.x+back.x,y:c.y+back.y}))
+        .sort((a,b)=>distance(a)-distance(b)||a.y-b.y||a.x-b.x);
+      for(const c of destinations){
+        if(distance(c)>Number(unit.character.combat?.move||0))break;
+        if(TacticalEngine.canOccupyFootprint(map,units,unit,c.x,c.y,{ignoreElevation:true}))
+          return TacticalEngine.tile(map,c.x,c.y);
+      }
+      return null;
     }
     function attackPlanForTarget(unit,target,skill){
       const {map,units,environmentState}=state();
@@ -2295,7 +2304,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!attacker.alive)return finishActiveSkill(attacker);
         ctx.pushLog(relocated
           ?`${attacker.character.name} 血影瞬襲至 ${defender.character.name} 背後 (${origin.x},${origin.y}) → (${attacker.x},${attacker.y})。`
-          :`${attacker.character.name} 已位於 ${defender.character.name} 背後，原地施展血影瞬襲。`,"BATTLE");
+          :`${attacker.character.name} 已位於 ${defender.character.name} 背後，原地施展血影瞬襲。`,"BATTLE",{viewerTeam:attacker.team,units:[attacker,defender]});
         return executeEngagement(attacker,defender,
           {...ctx.effectiveSkill(attacker,skill),visualOrigin:origin},[]);
       }
