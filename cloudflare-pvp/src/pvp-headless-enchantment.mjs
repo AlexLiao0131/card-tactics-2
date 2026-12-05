@@ -36,7 +36,7 @@ export function canonicalEnchantmentImpactHooks(game,hooks){
   const environment=createCanonicalEnvironmentController(game,hooks);
   return {
     aoeTiles:(center,radius)=>TacticalEngine.aoeTiles(game.battlefield.map,center,radius),
-    unitAt:(x,y)=>game.units.find(u=>u.alive&&u.occupiesTile!==false&&u.x===x&&u.y===y)||null,
+    unitAt:(x,y)=>TacticalEngine.occupantAt(game.units,x,y),
     damageUnitFlat:hooks.damageUnitFlat,
     logEnvironmentEvent:environment.logEnvironmentEvent,
     resolveEnvironmentEvents:environment.resolveEnvironmentEvents,

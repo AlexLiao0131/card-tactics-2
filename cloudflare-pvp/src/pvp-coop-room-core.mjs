@@ -122,42 +122,67 @@ export const cooperativeTacticalCore=Object.freeze({
   }
 });
 
-// Choose commands, never roll dice or execute movement/attacks here. Enemy
-// selection uses the official role, fog and skills; the native pathfinder
-// follows the captain or closes on an already-observed expedition monster.
+// AUTO is a party tactic, not a search-and-destroy order. This is a
+// preference envelope, never a new range/visibility or movement rule.
+const COOP_AI_SUPPORT_RADIUS=3;
+
+// Choose commands, never roll dice or execute movement/attacks here.
 function teammateCommand(state,seat,order){
-  const unit=state.units.find(other=>owns(state,seat,other)&&other.id===partyOf(state).unitIds[seat]);
+  const party=partyOf(state);
+  const unit=state.units.find(other=>owns(state,seat,other)&&other.id===party.unitIds[seat]);
   if(!unit||unit.acted||unit.waited)return {type:'END_TACTICAL_PHASE'};
   return withCanonicalEngines(state,engine=>{
     const map=state.battlefield.map,units=state.units,environmentState=state.environmentState;
     const world={map,units,environmentState};
+    const autonomous=order!=="HOLD"&&order!=="FOLLOW";
+    const humans=party.unitIds.slice(0,MapGenerator.coopHumanSeats(state.scenario))
+      .map(id=>units.find(other=>other.id===id&&other.alive&&other.team==='P')).filter(Boolean);
+    const captain=humans.find(other=>other.id===party.unitIds[0]);
+    const distance=(a,b)=>TacticalEngine.distanceBetween(a,b);
+    const moveToward=goals=>{
+      if(unit.moved||order==="HOLD"||!goals.length)return null;
+      const step=TacticalEngine.strategicDestination(map,units,unit,goals,
+        TacticalEngine.reachable(map,units,unit),{goalRadius:1});
+      return step?{type:'MOVE_UNIT',unitId:unit.id,x:step.x,y:step.y}:null;
+    };
+    const goalHumans=order==="FOLLOW"&&captain?[captain]:humans;
+    // An isolated teammate should rejoin via a legal route before looking for
+    // another fight. If there is no legal route back, let it defend in place.
+    if(autonomous&&humans.length&&!humans.some(human=>distance(unit,human)<=COOP_AI_SUPPORT_RADIUS)){
+      const regroup=moveToward(goalHumans);
+      if(regroup)return regroup;
+    }
     const threats=units.filter(other=>other.alive&&isScenarioAutonomousTarget(state,other)&&
       TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,world))
-      .sort((a,b)=>TacticalEngine.distanceBetween(unit,a)-TacticalEngine.distanceBetween(unit,b)||
+      .sort((a,b)=>distance(unit,a)-distance(unit,b)||
         Number(a.hp)-Number(b.hp)||String(a.id).localeCompare(String(b.id)));
     if(threats.length){
       const skills=canonicalDirectAttackSkillOptions(unit);
       const planner=createCanonicalTargetPlanner(state,unit,engine);
-      // If it can attack from here, keep its position. Otherwise use the
-      // exact same move-to-attack plan as a human choosing a legal target.
       let approach=null;
-      for(const target of threats)for(const skill of skills){
-        const plan=canonicalTargetPlan(state,unit,target,skill,engine,{planner});
-        if(!plan)continue;
-        const attack={type:'DECLARE_ATTACK',attackerId:unit.id,targetId:target.id,skillId:skill.id};
-        if(!plan.path.length)return attack;
-        approach??=attack;
+      for(const target of threats){
+        const adjacent=distance(unit,target)<=TacticalEngine.LOCAL_AWARENESS_RANGE;
+        // Vision from another bot can expose the other branch of a maze to
+        // the entire team. It does not authorize the bot to peel off alone.
+        const spotters=autonomous?humans.filter(human=>
+          TacticalEngine.occupiedCells(target).some(({x,y})=>
+            TacticalEngine.canSee(map,human,{...target,x,y},environmentState))):[];
+        const supportedFrom=origin=>spotters.some(human=>
+          distance(origin,human)<=COOP_AI_SUPPORT_RADIUS);
+        if(autonomous&&humans.length&&!adjacent&&!spotters.length)continue;
+        for(const skill of skills){
+          const plan=canonicalTargetPlan(state,unit,target,skill,engine,{planner});
+          if(!plan)continue;
+          const attack={type:'DECLARE_ATTACK',attackerId:unit.id,targetId:target.id,skillId:skill.id};
+          if(!plan.path.length){
+            if(!autonomous||adjacent||supportedFrom(unit)||
+               (!humans.length&&TacticalEngine.canSee(map,unit,target,environmentState)))return attack;
+          }else if(autonomous&&supportedFrom({...unit,x:plan.x,y:plan.y}))approach??=attack;
+        }
       }
-      if(approach&&order!=="HOLD"&&order!=="FOLLOW")return approach;
+      if(approach)return approach;
     }
-    if(!unit.moved&&order!=="HOLD"){
-      const captain=state.units.find(other=>other.id===partyOf(state).unitIds[0]&&other.alive);
-      const goals=order!=="FOLLOW"&&threats.length?TacticalEngine.occupiedCells(threats[0]):captain?[captain]:[];
-      const step=goals.length?TacticalEngine.strategicDestination(map,units,unit,goals,
-        TacticalEngine.reachable(map,units,unit),{goalRadius:1}):null;
-      if(step)return {type:'MOVE_UNIT',unitId:unit.id,x:step.x,y:step.y};
-    }
-    return {type:'END_TACTICAL_PHASE'};
+    return moveToward(goalHumans)??{type:'END_TACTICAL_PHASE'};
   });
 }
 

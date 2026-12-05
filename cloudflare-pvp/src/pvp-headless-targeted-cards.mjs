@@ -51,7 +51,7 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
     applyForcedMovement:environment.applyForcedMovement,
     damageUnitFlat:hooks.damageUnitFlat,
     handleDefeated:hooks.handleDefeated,
-    unitAt:(x,y)=>game.units.find(u=>u.alive&&u.occupiesTile!==false&&u.x===x&&u.y===y)||null,
+    unitAt:(x,y)=>TacticalEngine.occupantAt(game.units,x,y),
     aoeTiles:(center,radius)=>TacticalEngine.aoeTiles(map,center,radius),
     resolveAreaDamageSynchronously:true,
     setPhase:()=>fail('UNEXPECTED_TARGET_CARD_PHASE_TRANSITION')
