@@ -23,6 +23,8 @@ import { createAuthoritySession, commitAuthorityCommand, projectAuthoritySession
 import { BATTLE_STORAGE_KEY } from './battle-store.mjs';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
 
+import { analyticsRoute, isAnalyticsPath, isAnalyticsObject, analyticsObjectRequest, analyticsObjectAlarm, createRoomActivityPublisher, analyticsEnabled, soloUsageRoute, SOLO_USAGE_PATH } from './player-analytics.mjs';
+
 import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, pvpRoomStickerLabel, readCoopChatOrder, roomCommandErrorCode } from '../../shared/pvp-room-chat.mjs';
 
 // One short frame per seat per second; no background timers or database writes.
@@ -75,16 +77,18 @@ function originHeaders(origin, allowed) {
 
 export default {
   async fetch(request, env) {
+    if(isAnalyticsPath(new URL(request.url).pathname))return analyticsRoute(request,env);
     const origin = request.headers.get('Origin');
     const allowed = env.APP_ORIGIN || 'https://alexliao0131.github.io';
     const headers = originHeaders(origin, allowed);
     const reject = (code, status=400) => failure(code, status, headers);
     // No CORS wildcard and no cross-site room operation from unknown browser origins.
     if (origin && origin !== allowed) return reject('ORIGIN_FORBIDDEN', 403);
+    if (new URL(request.url).pathname===SOLO_USAGE_PATH)return soloUsageRoute(request,env,allowed,headers);
     if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers});
     const url = new URL(request.url);
     const path = url.pathname;
-    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion(),...(env.PVP_INTERNAL_TACTICAL_TEST==='true'?{volcanoMatch:true}:{}),...(coopBattleEnabled(env)?{coopBattleTest:true,coopMixedParty:true,coopAiChatOrders:true}:{})}, 200, headers);
+    if (request.method === 'GET' && path === '/health') return json({ok: true, protocol: PROTOCOL,cardCatalogVersion:CardDatabase.catalogVersion(),...(env.PVP_INTERNAL_TACTICAL_TEST==='true'?{volcanoMatch:true}:{}),...(analyticsEnabled(env)?{soloUsageAnalytics:true}:{}),...(coopBattleEnabled(env)?{coopBattleTest:true,coopMixedParty:true,coopAiChatOrders:true}:{})}, 200, headers);
     if (!path.startsWith('/v1/rooms')) return reject('NOT_FOUND', 404);
     try {
       if (request.method === 'POST' && path === '/v1/rooms') {
@@ -191,6 +195,7 @@ export class PvpRoom extends DurableObject {
   renderBaselines=new WeakMap();
   lastChatBySeat=new Map();
   lastSharedErrorBySeat=new Map();
+  publishRoomActivity=createRoomActivityPublisher();
   // One delivery boundary for every room socket. A broken connection must
   // never roll back an already-committed battle or prevent delivery to the
   // other authenticated seat. The closed seat can rejoin with a fresh ticket.
@@ -216,6 +221,8 @@ export class PvpRoom extends DurableObject {
   }
   async fetch(request) {
     const url = new URL(request.url), path = url.pathname;
+    if(path==='/record'||path==='/statistics'||path==='/record-solo')return isAnalyticsObject(this.ctx,this.env)
+      ?analyticsObjectRequest(request,this.ctx.storage,this.env):failure('NOT_FOUND',404);
     const now = Date.now();
     const current = await this.ctx.storage.get('room');
     if (current && current.expiresAt <= now) {
@@ -558,6 +565,8 @@ export class PvpRoom extends DurableObject {
         this.broadcastMatchState(result.nextSession,latest.code);
         for(const step of aiSteps)this.broadcastMatchState(step,latest.code);
         if (latest.phase!=='OPENING_HAND') this.broadcast(latest);
+        if(this.tacticalTestEnabled())this.publishRoomActivity(this.ctx,this.env,{room:latest,
+          state:(aiSteps.at(-1)||result.nextSession).state,seat,action:action.envelope.action,now:Date.now()});
       }
       return;
     }
@@ -615,6 +624,7 @@ export class PvpRoom extends DurableObject {
     if (room) this.broadcast(room);
   }
   async alarm() {
+    if(isAnalyticsObject(this.ctx,this.env))return analyticsObjectAlarm(this.ctx.storage);
     let room,session,expired=false;
     await this.ctx.storage.transaction(async txn=>{
       room=await txn.get('room');
