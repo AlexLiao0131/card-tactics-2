@@ -55,3 +55,19 @@ test('original MapDatabase.createMap consumes the new rectangular fixture unchan
   assert.equal(map.tiles.find(t=>t.x===17&&t.y===1).terrain,'WALL');
   assert.equal(stages[LAB_STAGE_ID].battleDeck.length,0);
 });
+
+test('both entry pages supply the same versus controls to the shared ShellUI',()=>{
+  const panel=name=>{
+    const html=readFileSync(new URL('../../'+name,import.meta.url),'utf8');
+    const section=html.match(/<section id="versusScreen"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    assert.ok(section,name+' has the shared versus panel');
+    // The standalone page adds only its existing Boss test control.
+    return section.replace(/<label id="bossTrialRow"[^>]*>[\s\S]*?<\/label>/,'')
+      .split('\n').map(line=>line.trim()).filter(Boolean).join('\n');
+  };
+  const home=panel('index.html');
+  assert.equal(panel('battletestindex.html'),home,'Battle Test must not miss any shared versus controls');
+  for(const id of ['versusPartnerRow','versusPartySizeRow','versusHumanSeatsRow','versusHumanSeats']){
+    assert.equal(home.split('id="'+id+'"').length,2,id+' is present exactly once');
+  }
+});
