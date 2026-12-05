@@ -8,6 +8,9 @@ export const VOLCANO=Object.freeze({
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
     basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),
   atmosphere:Object.freeze({backgroundAsh:.28,warningAsh:.63,eruptionAsh:1}),
+  // Stable ash glow provides partial-moon-equivalent sight; local molten
+  // pools add at most the same two squares as existing fire illumination.
+  nightLight:Object.freeze({ambientSight:4,spillRadius:2,maxSightBonus:2}),
   pulseVolume:1200,ambientCrust:100,wetCrust:300,transferNumerator:1,transferDenominator:2,
   ashIntensity:1.1,ashDecay:.72,ashReach:4,
   rockRelease:.6

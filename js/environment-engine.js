@@ -1194,7 +1194,8 @@ export const EnvironmentEngine=(()=>{
     if(isBlizzard(state))range=Math.min(range,3);
     if(isFog(state))range=Math.min(range,Number(fogAt(state).intensity||1)>=1.5?3:4);
     if(state?.timeOfDay==="NIGHT"){
-      const ambient=normalizeMoonlight(state.moonlight)==="FULL"?5:normalizeMoonlight(state.moonlight)==="NONE"?3:4;
+      const moonRange=normalizeMoonlight(state.moonlight)==="FULL"?5:normalizeMoonlight(state.moonlight)==="NONE"?3:4;
+      const ambient=Math.max(moonRange,state.climate?.volcanicAtmosphere?VOLCANO.nightLight.ambientSight:0);
       const nightLimit=Number(nightVisionRange);
       range=Math.min(range,Number.isFinite(nightLimit)&&nightLimit>0?Math.max(ambient,nightLimit):ambient);
     }

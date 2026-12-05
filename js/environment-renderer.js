@@ -114,6 +114,7 @@ const VISIBILITY_HAZE_PROFILE=Object.freeze({
   NIGHT:Object.freeze({
     FOG:Object.freeze({color:Object.freeze([.10,.13,.16]),alpha:.65,edgeFactor:.24,height:.42}),
     BLIZZARD:Object.freeze({color:Object.freeze([.14,.17,.20]),alpha:.63,edgeFactor:.28,height:.48}),
+    VOLCANIC:Object.freeze({color:Object.freeze([.24,.105,.080]),alpha:.45,edgeFactor:.26,height:.44}),
     // The darkness field must contrast with the existing low-light scene.
     // Within TacticalEngine LOS it fades out, without illuminating enemies.
     DARKNESS:Object.freeze({color:Object.freeze([.035,.045,.065]),alpha:.86,edgeFactor:.26,height:.44})
@@ -1184,6 +1185,12 @@ export class EnvironmentRenderer{
         }
       }
     }
+    // The liquid mesh already emits at the source. Stamp only the spill
+    // onto the surrounding solid terrain via this existing additive batch.
+    for(const tile of state?.map?.tiles||[]){
+      const heat=Number(tile.volcanicRadiance||0);
+      if(heat>0&&!Number(tile.lavaDepth||0))stamp(tile.x,tile.y,[1,.40,.13],heat*.52);
+    }
     // Forest Language reveals actual cells via TacticalEngine. At night make
     // those already-observed cells as readable as an allied unit's own tile,
     // using this existing surface-only radiance field. This does not create
@@ -1465,7 +1472,7 @@ export class EnvironmentRenderer{
     system.addSizeGradient?.(0,.55);system.addSizeGradient?.(.45,1.05);system.addSizeGradient?.(1,1.55);
     const baseEmitRate=Math.min(170,24+group.length*11+avgIntensity*20);system.emitRate=baseEmitRate;system.start();
     const animated={node:root,spin:false,smokeCluster:true,hazes,phase:hash01(key)*Math.PI*2,startedAt:this.weatherTime};this.animated.set(key,animated);
-    return{key,root,system,baseEmitRate,animated,tiles:group.map(tile=>({x:tile.x,y:tile.y}))};
+    return{key,root,system,baseEmitRate,animated,volcanic,tiles:group.map(tile=>({x:tile.x,y:tile.y}))};
   }
 
   syncSmokeClusters(state){
@@ -1486,6 +1493,13 @@ export class EnvironmentRenderer{
       // weather haze, weighted by its real occupied tiles; never reveal an
       // unseen enemy or cut an entire multi-tile plume around one observer.
       const cells=entry.tiles||[];
+      if(entry.volcanic){
+        const night=state?.presentation?.environment?.timeOfDay==="NIGHT";
+        const bounce=night?Math.max(0,...cells.map(p=>Number(byKey.get(`${p.x},${p.y}`)?.volcanicRadiance||0))):0;
+        // Warm the base of real ash plumes, never change their density or LOS.
+        entry.system.color1.set(.31+bounce*.18,.29+bounce*.01,.30-bounce*.10,.68);
+        entry.system.color2.set(.49+bounce*.18,.44+bounce*.04,.42-bounce*.08,.49);
+      }
       const visibleCells=cells.filter(point=>byKey.get(`${point.x},${point.y}`)?.atmosphericVisible===true).length;
       entry.animated.opticalClarity=visibleCells/Math.max(1,cells.length);
       // Local SMOKE is the occluder itself: it must remain visible even though it
@@ -2172,8 +2186,9 @@ export class EnvironmentRenderer{
     // PARTIAL and NONE). Use that same published LOS mask to darken places
     // outside sight; moon phase changes opacity, never the sight calculation.
     // Weather haze has priority: do not stack a second darkness mesh on fog.
-    const opticalProfile=fogIntensity>0?"FOG":VISIBILITY_HAZE_PROFILE[timeOfDay]?.[weather]
-      ?weather:timeOfDay==="NIGHT"?"DARKNESS":null;
+    const opticalProfile=fogIntensity>0?"FOG":weather==="BLIZZARD"?"BLIZZARD":
+      timeOfDay==="NIGHT"&&environment.volcanicAtmosphere?"VOLCANIC":
+      VISIBILITY_HAZE_PROFILE[timeOfDay]?.[weather]?weather:timeOfDay==="NIGHT"?"DARKNESS":null;
     const profile=VISIBILITY_HAZE_PROFILE[timeOfDay]?.[opticalProfile]||null;
     if(!profile)return null;
     const moonOpacity=opticalProfile==="DARKNESS"
@@ -2182,13 +2197,13 @@ export class EnvironmentRenderer{
       (fogIntensity>0?clamp(fogIntensity,.5,1.5):1),0,opticalProfile==="DARKNESS"?.90:.72);
     // LOS haze only obscures unseen cells. Visible cells show the actual
     // terrain lit by BabylonRenderer's existing scene lights, not tinted fog.
-    return {...profile,alpha};
+    return {...profile,alpha,emberScatter:opticalProfile==="VOLCANIC"};
   }
 
   visibilityHazeStateSignature(state){
     const environment=state?.presentation?.environment||{},weather=String(environment.weather||"CLEAR").toUpperCase(),timeOfDay=environment.timeOfDay==="NIGHT"?"NIGHT":"DAY",moonlight=String(environment.moonlight||"PARTIAL").toUpperCase(),profile=this.visibilityHazeProfile(state);
     if(!profile)return`${timeOfDay}|${weather}|${moonlight}|OFF`;
-    return`${timeOfDay}|${weather}|${moonlight}|${Number(environment.fogIntensity||0).toFixed(3)}|`+(state?.map?.tiles||[]).map(tile=>[
+    return`${timeOfDay}|${weather}|${moonlight}|${profile.emberScatter}|${Number(environment.fogIntensity||0).toFixed(3)}|`+(state?.map?.tiles||[]).map(tile=>[
       tile.x,tile.y,
       Number(tile.elevation||0).toFixed(3),
       tile.waterSurfaceZ==null?"n":Number(tile.waterSurfaceZ).toFixed(3),
@@ -2214,7 +2229,12 @@ export class EnvironmentRenderer{
       wx*(1-wy)*visible(at(x,tile.y))+
       (1-wx)*wy*visible(at(tile.x,y))+
       wx*wy*visible(at(x,y));
-    return[...profile.color,clamp(Number(profile.alpha||0)*(1-sight),0,1)];
+    const heat=sample=>sample&&!sample.visionBlocked?Number(sample.volcanicRadiance||0):0;
+    const glow=profile.emberScatter?(
+      (1-wx)*(1-wy)*heat(tile)+wx*(1-wy)*heat(at(x,tile.y))+
+      (1-wx)*wy*heat(at(tile.x,y))+wx*wy*heat(at(x,y))):0;
+    return[profile.color[0]+glow*.16,profile.color[1]+glow*.025,profile.color[2],
+      clamp(Number(profile.alpha||0)*(1-sight)*(1-glow*.32),0,1)];
   }
 
   visibilityHazeAlpha(tile,byKey,ox,oz,profile){
@@ -2332,7 +2352,10 @@ export class EnvironmentRenderer{
 
   syncVisibilityHaze(state){
     const signature=this.visibilityHazeStateSignature(state),profile=this.visibilityHazeProfile(state);
-    const sightSignature=(state?.map?.tiles||[]).map(tile=>tile.atmosphericVisible===true?"1":"0").join("");
+    const sightSignature=(state?.map?.tiles||[]).map(tile=>{
+      const visible=tile.atmosphericVisible===true?"1":"0";
+      return profile?.emberScatter?`${visible}:${tile.visionBlocked?0:tile.volcanicRadiance||0};`:visible;
+    }).join("");
     if(signature!==this.visibilityHazeSignature){
       const layout=(state?.map?.tiles||[]).map(tile=>`${tile.x},${tile.y}`).join("|");
       if(!profile||layout!==this.visibilityHazeTopologySignature){

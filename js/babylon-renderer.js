@@ -64,7 +64,7 @@ const LIGHTING_PROFILES=Object.freeze({
     BLIZZARD:Object.freeze({label:"COLD_WHITE_BLIZZARD",balance:"DIFFUSE_WHITEOUT",sun:[.72,.82,.90],hemi:[.82,.90,.96],ground:[.22,.26,.28],fill:[.64,.76,.88],ambient:[.16,.18,.20],sunIntensity:.25,hemiIntensity:.72,fillIntensity:.34,ambientScale:1,shadowDarkness:.06})
   }),
   NIGHT:Object.freeze({
-    VOLCANIC:Object.freeze({label:"VOLCANIC_CINDER_NIGHT",balance:"ASH_DIFFUSE",sun:[.92,.53,.31],hemi:[.61,.42,.48],ground:[.33,.13,.09],fill:[.62,.32,.24],ambient:[.17,.09,.085],sunIntensity:.19,hemiIntensity:.39,fillIntensity:.31,ambientScale:1,shadowDarkness:.15}),
+    VOLCANIC:Object.freeze({label:"VOLCANIC_CINDER_NIGHT",balance:"LAVA_ASH_BOUNCE",sun:[.92,.53,.31],hemi:[.77,.58,.56],ground:[.46,.22,.15],fill:[1,.46,.26],ambient:[.24,.135,.115],sunIntensity:.19,hemiIntensity:.51,fillIntensity:.31,ambientScale:1,shadowDarkness:.12}),
     SCORCHING_SUN:Object.freeze({label:"COOL_MOONLIGHT",balance:"MOONLIT",sun:[.44,.55,.78],hemi:[.45,.58,.82],ground:[.055,.070,.105],fill:[.28,.38,.62],ambient:[.045,.060,.095],sunIntensity:.10,hemiIntensity:.25,fillIntensity:.08,ambientScale:.96,shadowDarkness:.08}),
     CLEAR:Object.freeze({label:"COOL_MOONLIGHT",balance:"MOONLIT",sun:[.44,.55,.78],hemi:[.45,.58,.82],ground:[.055,.070,.105],fill:[.28,.38,.62],ambient:[.045,.060,.095],sunIntensity:.10,hemiIntensity:.25,fillIntensity:.08,ambientScale:1,shadowDarkness:.08}),
     FOG:Object.freeze({label:"MUTED_MOONLIGHT",balance:"MOON_DIFFUSE",sun:[.42,.49,.61],hemi:[.48,.56,.66],ground:[.065,.075,.085],fill:[.30,.36,.48],ambient:[.055,.065,.080],sunIntensity:.035,hemiIntensity:.25,fillIntensity:.09,ambientScale:1.08,shadowDarkness:.03}),
@@ -494,7 +494,9 @@ export class BabylonRenderer{
     if(weather==="VOLCANIC"){
       profile.sunIntensity*=1-.32*ash;
       profile.fill=mixSkyColor(profile.fill,[1,.34,.15],ash*.55);
-      profile.fillIntensity+=ash*.18;
+      // The surrounding ember light is independent of the moon. Ash
+      // diffuses it; it must not drive the only night light toward zero.
+      profile.fillIntensity+=ash*.18+blend*.14;
     }
     const visibleMoon=Number(environment.moonExposure);
     if(Number.isFinite(visibleMoon)){
