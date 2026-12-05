@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Card Tactics 2.0</title>
-  <link rel="stylesheet" href="./css/app.css?v=20261206-coop-party-rings" />
+  <link rel="stylesheet" href="./css/app.css?v=20261206-chat-dock" />
   <link rel="stylesheet" href="./css/unit-hud.css?v=20261205-crystal-pendant" />
   <link rel="stylesheet" href="./css/unit-inspector.css" />
   <link rel="stylesheet" href="./css/item-ui.css" />
@@ -80,7 +80,8 @@
         <button id="pvpResumeBattle" class="deploy-button" type="button" hidden>返回全畫面對戰</button>
         <button id="submitDeck" type="button" hidden disabled>提交出擊牌組</button>
         <div id="pvpRoomScenario" class="minor-info" hidden></div><div id="bothReady" class="minor-info">等待雙方準備</div>
-        <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="pvpLobbyChat" type="button" aria-haspopup="dialog">房間聊天</button><button id="retryRoom" type="button">重新連線</button><button id="exitRoom" type="button">離開房間</button></div>
+        <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="retryRoom" type="button">重新連線</button><button id="pvpLobbyChat" type="button" aria-haspopup="dialog" aria-controls="pvpRoomChat" aria-expanded="false">房間聊天</button></div>
+        <div class="pvp-room-exit"><button id="exitRoom" type="button">離開房間</button></div>
       </section>
       <p id="lobbyStatus" role="status" aria-live="polite" class="minor-info">尚未連線</p>
     </div>
