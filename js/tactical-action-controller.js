@@ -656,9 +656,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         combat:{...commander.character.combat,atk:pooledAtk}}};
       const impacted=ctx.aoeTiles(center,Number(skill.radius||0));
       const hits=[],thunderImpacts=[];
-      for(const tile of impacted){
-        const target=ctx.unitAt(tile.x,tile.y);
-        if(!target?.alive||target.team===commander.team)continue;
+      for(const target of AreaSpellMechanics.distinctLivingOccupants(impacted,ctx.unitAt)){
+        if(!target.alive||target.team===commander.team)continue;
         if(globalThis.AngelWingBarrierEngine?.blocksIncoming?.(map,commander,target,skill))continue;
         const resolved=TacticalEngine.resolve(map,virtual,target,skill,{random:ctx.random,disableCrit:true});
         const physicalRoll=resolved.result;
@@ -1070,10 +1069,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         }
       }
       for(const explosion of explosions){
-        for(const tile of explosion.area){
-          const unit=ctx.unitAt(tile.x,tile.y);
-          if(unit)ctx.damageUnitFlat(unit,explosion.rule.aoeDamage,"火附魔箭・爆裂");
-        }
+        for(const unit of AreaSpellMechanics.distinctLivingOccupants(explosion.area,ctx.unitAt))
+          if(unit.alive)ctx.damageUnitFlat(unit,explosion.rule.aoeDamage,"火附魔箭・爆裂");
         // One canonical impact event drives both the combat log and Babylon
         // presentation. Neither the renderer nor PvP recalculates damage.
         const description=explosion.volley?"集團齊射・火附魔爆裂":"火附魔箭・爆裂";
@@ -1444,7 +1441,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(!spent)return false;
       EffectEngine.breakStealth(attacker,"ACTION");EffectEngine.interruptChannel(attacker,"ACTION");
       TacticalEngine.faceToward(attacker,center);
-      const targets=tiles.map(tile=>ctx.unitAt(tile.x,tile.y)).filter(u=>u?.alive&&u.team!==attacker.team);
+      const targets=AreaSpellMechanics.distinctLivingOccupants(tiles,ctx.unitAt);
       // One charge for the whole actual cast, never one MP spend per victim.
       // The private hit skill has no distinct VFX role; the official one-shot
       // presentation event below owns the giant beam-blade sweep.
@@ -1452,18 +1449,17 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         target:"ENEMY",targetType:"SINGLE",shape:null,purifiedSlash:null,
         power:Number(skill.power||0)*Number(skill.purifiedSlash.powerMultiplier||1),
         manaCost:0,hitCount:1};
-      let hits=0;
+      const logHit=ctx.logBattleAction||(entry=>{
+        const scope={units:[entry.actor,entry.target],combat:true};
+        ctx.pushLog(`${entry.actor.character.name} → ${entry.target.character.name}｜${entry.skill.name}｜${entry.result.damage||0} HP 損失`,"BATTLE",scope);
+      });
       for(const target of targets){
-        if(!target.alive)continue;
-        const res=BattleResolution.resolve({map,units,environmentState,initiator:attacker,
+        if(!target.alive||target.team===attacker.team)continue;
+        BattleResolution.resolve({map,units,environmentState,initiator:attacker,
           target,skill:hitSkill,actions:[]},{
             canUseSkill:()=>true,consumeSkill:()=>({cost:0,resources:{}}),
-            onDefeated:ctx.handleDefeated,onAction:ctx.logBattleAction,
+            onDefeated:ctx.handleDefeated,onAction:logHit,
             onPostEffect:ctx.logPostEffect});
-        for(const entry of res.results||[]){
-          if(entry.actor?.id!==attacker.id)continue;
-          if(entry.result?.hit)hits++;
-        }
       }
       globalThis.BattlefieldFieldEngine.createDistortion(map,attacker.team,tiles,state().round||1);
       globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,{id:"livia_purified_nether",name:skill.name,

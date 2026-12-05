@@ -30,9 +30,13 @@ const skillChoices=(unit,followup)=>{
     ?skills.filter(skill=>skill.weaponSlot===followup.weaponSlot):skills;
 };
 const knownSkill=id=>{try{return SkillDatabase.get(id);}catch{return null;}};
-const chosenSkill=choice=>{
+const chosenSkill=(choice,unit)=>{
   const base=knownSkill(choice?.skillId);
-  return choice?.variantId?SkillDatabase.resolveVariant(base,choice.variantId)||base:base;
+  if(choice?.variantId)return SkillDatabase.resolveVariant(base,choice.variantId)||base;
+  const live=unit?.skillCatalog?.find(entry=>entry.id===choice?.skillId);
+  // Display the current form without deriving aim or damage locally.
+  if(base&&live?.inspection)return {...base,name:live.inspection.title||live.name||base.name,_inspection:live.inspection};
+  return base;
 };
 const selectedVariant=choice=>choice?.variantId?{variantId:choice.variantId}:{};
 const supportedSkillsForSection=(unit,section)=>skillChoices(unit)
@@ -500,7 +504,7 @@ export class PvpTacticalUI {
   // online-only heading, status column or disabled prompt.
   renderTargetPrompt(){
     if(this.mode==='DECLARE_ATTACK'&&this.renderAttackPreview())return;
-    const actor=this.selectedUnit(),skill=chosenSkill(this.target);
+    const actor=this.selectedUnit(),skill=chosenSkill(this.target,actor);
     const type=this.mode, target=this.target;
     const aim=actor&&this.activeSkillAim(actor,type,target?.skillId);
     const add=(label,choose,options)=>this.add(label,choose,options);
@@ -1006,7 +1010,7 @@ export class PvpTacticalUI {
           if(this.areaAim?.x===x&&this.areaAim?.y===y)return true;
           this.areaAim={x,y};
           const cells=aim.areaFootprints[`${x},${y}`],renderer=this.bridge?.renderer;
-          if(this.areaAimConfirmButton)this.areaAimConfirmButton.textContent=battleAreaAimLabel(chosenSkill(choice)||{name:choice.skillId},cells.length);
+          if(this.areaAimConfirmButton)this.areaAimConfirmButton.textContent=battleAreaAimLabel(chosenSkill(choice,this.selectedUnit())||{name:choice.skillId},cells.length);
           // Worker-certified geometry is already available; no DOM/HUD/scene
           // rebuild for a cursor move. A stale render view takes the normal
           // interaction publication path (also used by lightweight adapters).

@@ -23,7 +23,7 @@ const CHAT_ERRORS={
   CHAT_SESSION_EXPIRED:'房間聊天已過期，請重新連線。',
   CHAT_TEXT_INVALID:'請輸入 160 字以內的訊息。',
   CHAT_RATE_LIMIT:'發得太快了，等一下再送。',
-  CHAT_PEER_OFFLINE:'其他玩家不在線，訊息未送出。',
+  CHAT_PEER_OFFLINE:'其他玩家不在線，訊息未送出，草稿已保留。',
   COOP_AI_ORDER_UNKNOWN:'可用指令：/ai 跟我、/ai 守住、/ai 自由行動。',
   COOP_AI_ORDER_CAPTAIN_ONLY:'只有房主能指揮內建 AI。',
   COOP_AI_ORDER_NO_TEAMMATE:'這個房間沒有內建 AI 隊友。',
@@ -166,7 +166,7 @@ export class PvpLobbyController {
   }
   coopChatActive(){return this.room?.scenario?.mode==='PVE_COOP';}
   chatPeerOnline(){
-    return this.coopChatActive()?this.room?.seats?.some(s=>s?.online&&s.seat!==this.session?.seat):
+    return this.coopChatActive()?this.room?.seats?.some(s=>s?.online&&s.ai!==true&&s.seat!==this.session?.seat):
       this.room?.seats?.[1-this.session?.seat]?.online===true;
   }
   canIssueCoopOrder(){
@@ -194,17 +194,20 @@ export class PvpLobbyController {
       share.checked=this.shareRoomErrors;
       share.disabled=!online;
     }
-    $('pvpChatText').disabled=(!peerOnline&&!orderAvailable)||!this.chatAvailable;
-    $('pvpChatSend').disabled=$('pvpChatText').disabled||!!this.chatPending;
+    // Typing belongs to the room, not the tactical turn or transient socket
+    // presence. Keep the existing field editable during a wait/reconnect so
+    // a presence packet cannot blur it or cancel the mobile IME.
+    $('pvpChatText').disabled=!this.session;
+    $('pvpChatSend').disabled=!this.chatAvailable||(!peerOnline&&!orderAvailable)||!!this.chatPending;
     for(const button of $('pvpChatQuick').querySelectorAll('button')){
       if(button.dataset.aiOrder){
         button.hidden=!orderAvailable;button.disabled=$('pvpChatSend').disabled;
       }else button.disabled=!peerOnline||$('pvpChatSend').disabled;
     }
     const orderLabel={FOLLOW:'跟我',HOLD:'守住',AUTO:'自由行動'}[this.room?.coopAiOrder]||'自由行動';
-    $('pvpChatStatus').textContent=message??(!online?'尚未連上房間。':
+    $('pvpChatStatus').textContent=message??(!online?(this.session?'尚未連上房間，可先輸入草稿。':'尚未連上房間。'):
       !this.chatAvailable?'等待房間確認（若未恢復，可能是 Worker 尚未更新）。':
-      this.chatPending?'傳送中…':orderAvailable?`AI 現在：${orderLabel}`:!peerOnline?'等待其他玩家連線。':'');
+      this.chatPending?'傳送中…':orderAvailable?`AI 現在：${orderLabel}`:!peerOnline?'等待其他玩家連線，可先輸入草稿。':'');
   }
   clearChatPending(){
     clearTimeout(this.chatTimeout);this.chatTimeout=null;this.chatPending=null;
@@ -217,7 +220,9 @@ export class PvpLobbyController {
     if(order!==undefined&&!this.canIssueCoopOrder()){
       this.refreshChat({message:'進入迷宮後，只有有內建 AI 隊友的房主可以下指令。'});return false;
     }
-    if(order===undefined&&!this.chatPeerOnline())return false;
+    if(order===undefined&&!this.chatPeerOnline()){
+      this.refreshChat({message:CHAT_ERRORS.CHAT_PEER_OFFLINE});return false;
+    }
     const id=++this.chatSequence;
     try{this.socket.send(JSON.stringify({type:'ROOM_CHAT',id,text}));}
     catch{this.refreshChat({message:'訊息未送出，請重試。'});return false;}

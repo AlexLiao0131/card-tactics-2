@@ -5,6 +5,18 @@
  * an attack roll or a fixed card base damage.
  */
 export const AreaSpellMechanics=Object.freeze({
+  // Within one intended impact, a body is a target, not one target per tile.
+  // A second authored impact (e.g. a separate projectile) calls this anew.
+  distinctLivingOccupants(tiles,unitAt){
+    const seen=new Set(),targets=[];
+    for(const tile of tiles){
+      const unit=unitAt(tile.x,tile.y);
+      if(!unit?.alive||seen.has(unit.id))continue;
+      seen.add(unit.id);
+      targets.push(unit);
+    }
+    return targets;
+  },
   resolveAreaPush({map,environmentState,center,affected,effect,name,
     unitAt,applyForcedMovement,logEnvironmentEvent,resolveEnvironmentEvents,pushLog}){
     if(!map||!environmentState||!center||!Array.isArray(affected)||!effect||effect.type!=='AREA_PUSH')

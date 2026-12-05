@@ -109,11 +109,19 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     });
   }
 
+  // A footprint contributes at most one unit contact per effect component.
+  // The same cells still participate independently in terrain simulation.
+  function unitContact(tile,seen){
+    const unit=ctx.unitAt(tile.x,tile.y);
+    if(!unit?.alive||seen.has(unit.id))return null;
+    seen.add(unit.id);
+    return unit;
+  }
   // One official gameplay implementation for browser (paced by animation) and
   // authoritative server (one synchronous transaction). Animation has no right
   // to determine damage, force ordering, or the committed battlefield state.
-  function resolveAreaDamageTile(card,effect,tile,s,environmentEvents){
-    const u=ctx.unitAt(tile.x,tile.y);
+  function resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted){
+    const u=unitContact(tile,contacted);
     if(u&&Number(effect.damage||0)>0)ctx.damageUnitFlat(u,effect.damage||0,card.name);
     const events=AreaSpellMechanics.applyTerrainImpact({map:s.map,environmentState:s.environmentState,
       affected:[tile],forces:effect.forces||[],logEnvironmentEvent:ctx.logEnvironmentEvent});
@@ -128,17 +136,17 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   // Server-only synchronous path: same tile and shockwave reducers, no frames,
   // timers, or uncommitted async gameplay mutations in Durable Object storage.
   function resolveAreaDamageImmediate(card,center,effect,affected,s){
-    const environmentEvents=[];
-    for(const tile of affected)resolveAreaDamageTile(card,effect,tile,s,environmentEvents);
+    const environmentEvents=[],contacted=new Set();
+    for(const tile of affected)resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted);
     finishAreaDamage(card,center,effect,environmentEvents);
     return true;
   }
   async function resolveAreaDamage(card,center,effect,affected,s,generation){
-    const environmentEvents=[];
+    const environmentEvents=[],contacted=new Set();
     let sliceStarted=performance.now();
     for(const tile of affected){
       if(state().map!==s.map||generation!==presentationGeneration)return false;
-      resolveAreaDamageTile(card,effect,tile,s,environmentEvents);
+      resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted);
       // Original browser yield budget remains unchanged. Only visual pacing
       // differs; the gameplay reducer above is shared with the server.
       if(performance.now()-sliceStarted>=8){await nextPresentationFrame();sliceStarted=performance.now();}
@@ -192,19 +200,37 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       return true;
     }
     if(effect.type==="AREA_FIRE"){
-      const environmentEvents=[];affected.forEach(tile=>{const events=EnvironmentEngine.apply({map:s.map,state:s.environmentState,x:tile.x,y:tile.y,forces:effect.forces||["FIRE"]})||[];environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);});ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`});affected.forEach(tile=>{const u=ctx.unitAt(tile.x,tile.y);if(u)ctx.applyEnvironmentHazardToUnit(u,{reason:"遭野火波及",waterTrigger:"CHECK",includeElectric:false,includeBoiling:false,includeFire:true});});
+      const environmentEvents=[];affected.forEach(tile=>{const events=EnvironmentEngine.apply({map:s.map,state:s.environmentState,x:tile.x,y:tile.y,forces:effect.forces||["FIRE"]})||[];environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);});ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`});for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt))ctx.applyEnvironmentHazardToUnit(u,{reason:"遭野火波及",waterTrigger:"CHECK",includeElectric:false,includeBoiling:false,includeFire:true});
     }else if(effect.type==="AREA_PUSH"){
       AreaSpellMechanics.resolveAreaPush({map:s.map,environmentState:s.environmentState,
         center,affected,effect,name:card.name,unitAt:ctx.unitAt,
         applyForcedMovement:ctx.applyForcedMovement,logEnvironmentEvent:ctx.logEnvironmentEvent,
         resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog});
     }else if(effect.type==="AREA_HEAL"){
-      affected.forEach(tile=>{const u=ctx.unitAt(tile.x,tile.y);if(!u?.alive||u.team!==TEAM.PLAYER)return;const before=u.hp;u.hp=Math.min(u.character.combat.hp,u.hp+Number(effect.heal||0));ctx.pushLog(`${card.name} → ${u.character.name}｜回復 ${u.hp-before} HP｜HP ${u.hp}。`,"BATTLE");});
+      for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt)){
+        if(u.team!==TEAM.PLAYER)continue;
+        const before=u.hp;u.hp=Math.min(u.character.combat.hp,u.hp+Number(effect.heal||0));
+        ctx.pushLog(`${card.name} → ${u.character.name}｜回復 ${u.hp-before} HP｜HP ${u.hp}。`,"BATTLE");
+      }
 
     }else if(effect.type==="AREA_RELATION"){
-      const source={id:"CARD_SOURCE",team:TEAM.PLAYER};affected.forEach(tile=>{const u=ctx.unitAt(tile.x,tile.y);if(!u?.alive)return;for(const e of effect.effects||[]){if(e.relation!==EffectEngine.relation(source,u))continue;const r=EffectEngine.apply({source,target:u,effect:e});if(e.type==="HEAL")ctx.pushLog(`${card.name} → ${u.character.name}｜回復 ${r.amount||0} HP｜HP ${u.hp}。`,"BATTLE");else if(e.type==="MAGIC_DAMAGE"){ctx.pushLog(`${card.name} → ${u.character.name}｜${r.amount||0} 神聖傷害｜HP ${u.hp}。`,"BATTLE");if(!u.alive)ctx.handleDefeated(u,null,card);}}});
+      const source={id:"CARD_SOURCE",team:TEAM.PLAYER};
+      for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt))for(const e of effect.effects||[]){
+        if(e.relation!==EffectEngine.relation(source,u))continue;
+        const r=EffectEngine.apply({source,target:u,effect:e});
+        if(e.type==="HEAL")ctx.pushLog(`${card.name} → ${u.character.name}｜回復 ${r.amount||0} HP｜HP ${u.hp}。`,"BATTLE");
+        else if(e.type==="MAGIC_DAMAGE"){
+          ctx.pushLog(`${card.name} → ${u.character.name}｜${r.amount||0} 神聖傷害｜HP ${u.hp}。`,"BATTLE");
+          if(!u.alive)ctx.handleDefeated(u,null,card);
+        }
+      }
     }else if(effect.type==="AREA_BUFF"){
-      const source={id:"CARD_SOURCE",team:TEAM.PLAYER};affected.forEach(tile=>{const u=ctx.unitAt(tile.x,tile.y);if(!u?.alive||!EffectEngine.targetMatches(source,u,effect.targetFilter||{}))return;EffectEngine.apply({source,target:u,effect:{type:"BUFF",duration:effect.duration,...(effect.buff||{})}});ctx.pushLog(`${card.name} → ${u.character.name}｜獲得陣地強化。`,"BATTLE");});
+      const source={id:"CARD_SOURCE",team:TEAM.PLAYER};
+      for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt)){
+        if(!EffectEngine.targetMatches(source,u,effect.targetFilter||{}))continue;
+        EffectEngine.apply({source,target:u,effect:{type:"BUFF",duration:effect.duration,...(effect.buff||{})}});
+        ctx.pushLog(`${card.name} → ${u.character.name}｜獲得陣地強化。`,"BATTLE");
+      }
     }else if(effect.type==="DISPEL"){
       const u=ctx.unitAt(center.x,center.y);if(u?.alive&&u.team===TEAM.PLAYER){const r=EffectEngine.apply({source:{id:"CARD_SOURCE",team:TEAM.PLAYER},target:u,effect:{type:"DISPEL",classification:effect.classification||"NEGATIVE"}});ctx.pushLog(`${card.name} → ${u.character.name}｜移除 ${r.removed||0} 個負面效果。`,"BATTLE");}
     }else if(effect.type==="HYDROLOGY_FLOOD"){
