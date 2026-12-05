@@ -971,7 +971,8 @@ test('co-op checkpoint does not change production features, off switch or size/s
  assert.equal((await health.json()).coopMatch,undefined);
 });
 
-async function readyCoopBattle(partySize, size='LARGE',partner=null,humanSeats=null){
+async function readyCoopBattle(partySize, size='LARGE',partner=null,humanSeats=null,
+  cards=['imperial_swordsman_card','ophi_card','colin_card','seraphina_card']){
  const service=createService(true);
  service.env.PVE_COOP_LOBBY_TEST='true';service.env.PVE_COOP_BATTLE_TEST='true';
  const created=await post(service.env,'/v1/rooms',{name:'Host',scenario:{mode:'PVE_COOP',mapSize:size,partySize,...(partner?{partner}:humanSeats?{humanSeats}:{})}});
@@ -979,7 +980,7 @@ async function readyCoopBattle(partySize, size='LARGE',partner=null,humanSeats=n
  const root='/v1/rooms/'+created.data.code,players=[created.data];
  for(let seat=1;seat<(humanSeats??(partner==='AI'?1:partySize));seat++)players.push((await post(service.env,root+'/join',{name:'Guest '+seat})).data);
  for(const [seat,player] of players.entries()){
-  assert.equal((await post(service.env,root+'/character',{cardId:['imperial_swordsman_card','ophi_card','colin_card','seraphina_card'][seat]},player.token)).status,200);
+  assert.equal((await post(service.env,root+'/character',{cardId:cards[seat]},player.token)).status,200);
   await openSocket(service,created.data.code,player.token);
  }
  const room=service.rooms.get('ct2:'+created.data.code),ws=room.ctx.getWebSockets();
@@ -1381,4 +1382,63 @@ test('captain can send an explicit order with no other human online',async()=>{
  await say('/ai 跟我');
  assert.equal((await room.ctx.storage.get('room')).coopAiOrder,'FOLLOW');
  assert.equal(ws[0].sent.at(-1).type,'ROOM_CHAT');
+});
+
+test('co-op Blood Shadow attacks real patrol and Blood Memory opens only for the acting seat',async()=>{
+ const {room,ws,players,service}=await readyCoopBattle(2,'LARGE',null,null,['seraphina_card','colin_card']);
+ const initial=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ const session=await enterMazeBranch(room,ws[0],initial);
+ const {state}=session,map=state.battlefield.map,actor=state.units.find(u=>u.id==='party_0');
+ const target=state.units.find(u=>u.team==='N'&&u.alive);
+ const controller=TacticalActionController.create({actionState:()=>({map,units:state.units,environmentState:state.environmentState})});
+ const pos=map.tiles.find(tile=>{
+   if(tile.terrain!=='HIGH_GROUND'||tile.lavaDepth||TacticalEngine.occupantAt(state.units,tile.x,tile.y,actor.id))return false;
+   putUnitAt(map,actor,tile);
+   for(const facing of ['E','W','N','S']){
+     target.facing=facing;
+     const landing=controller.bloodShadowLanding(actor,target);
+     if(landing&&!landing.lavaDepth&&(landing.x!==actor.x||landing.y!==actor.y))return true;
+   }
+   return false;
+ });
+ assert.ok(pos,'find real maze LOS and a different legal rear cell');
+ putUnitAt(map,actor,pos);
+ const rear=controller.bloodShadowLanding(actor,target);
+ assert.ok(rear);
+ const targetBefore=target.hp;
+ state.pendingMove=null;
+ await room.ctx.storage.put('authoritative-battle-session',session);
+ await openSocket(service,players[0].code,players[0].token);
+ const [host]=room.ctx.getWebSockets().filter(s=>s.deserializeAttachment().seat===0);
+ const view=(socket)=>socket.sent.findLast(f=>f.type==='MATCH_STATE').match.view;
+ assert.ok(view(host).units.find(u=>u.id===actor.id).bloodShadowOptions.some(o=>o.targetId===target.id));
+ assert.equal(view(ws[1]).units.find(u=>u.id===actor.id).bloodShadowOptions,undefined);
+ const action={type:'CAST_BLOOD_SHADOW',unitId:actor.id,targetId:target.id,skillId:'seraphina_blood_drain'};
+ const cast=await send(room,host,action);
+ assert.equal(cast.state.revision,session.revision+1,JSON.stringify(cast.messages.at(-1)));
+ const newActor=cast.state.state.units.find(u=>u.id===actor.id);
+ assert.deepEqual([newActor.x,newActor.y],[rear.x,rear.y]);
+ assert.ok(cast.state.state.units.find(u=>u.id===target.id).hp<targetBefore);
+ assert.ok(view(host).battleLog.some(row=>row.text.includes('血影瞬襲')));
+ const memory=view(host).bloodMemoryChoice;
+ assert.ok(memory?.options.length>0);
+ assert.equal(view(ws[1]).bloodMemoryChoice,null);
+ const replay=await send(room,host,action,cast.envelope.baseRevision,cast.envelope.commandId);
+ assert.equal(replay.state.revision,cast.state.revision);
+ assert.equal(host.sent.at(-1).duplicate,true);
+ const forged=await send(room,ws[1],{type:'CHOOSE_BLOOD_MEMORY',unitId:actor.id,skillId:null});
+ assert.equal(forged.state.revision,cast.state.revision);
+ assert.equal(ws[1].sent.at(-1).error,'NOT_YOUR_TURN');
+ const early=await send(room,host,{type:'END_TACTICAL_PHASE'});
+ assert.equal(early.state.revision,cast.state.revision);
+ const reopened=await post(service.env,'/v1/rooms/'+players[0].code+'/opening',{},players[0].token);
+ assert.deepEqual(reopened.data.match.view.bloodMemoryChoice,memory);
+ const selected=await send(room,host,{type:'CHOOSE_BLOOD_MEMORY',unitId:actor.id,skillId:memory.options[0].id});
+ assert.equal(selected.state.revision,cast.state.revision+1,JSON.stringify(selected.messages.at(-1)));
+ assert.equal(selected.state.state.pendingBloodMemoryChoice,null);
+ assert.ok(selected.state.state.units.find(u=>u.id===actor.id).grantedSkills.some(g=>g.skillId===memory.options[0].id));
+ const guestColin=view(ws[1]).units.find(u=>u.id==='party_1');
+ assert.deepEqual(guestColin.shieldBoardOptions,[]);
+ assert.deepEqual(guestColin.transportOptions,[]);
+ assert.deepEqual(guestColin.itemTransferTargets,[]);
 });

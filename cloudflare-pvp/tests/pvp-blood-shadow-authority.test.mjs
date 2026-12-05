@@ -235,3 +235,20 @@ test('copied skill uses original 5V unlock and blood-cost conversion, not a PvP 
   }
  });
 });
+
+test('shared Blood Shadow lands beyond a large target’s actual rear edge, never inside its footprint',()=>{
+ const {actor,victim}=setup();
+ const tiles=Array.from({length:100},(_,i)=>({x:i%10,y:Math.floor(i/10),terrain:'PLAIN',elevation:0}));
+ const map={width:10,height:10,tiles,objects:[]};
+ Object.assign(actor,{x:5,y:7,z:0});
+ Object.assign(victim,{x:3,y:3,z:0,footprint:{width:4,height:4},facing:'N'});
+ const allies=[actor,victim];
+ const controller=TacticalActionController.create({actionState:()=>({map,units:allies})});
+ let land=controller.bloodShadowLanding(actor,victim);
+ assert.deepEqual([land.x,land.y],[5,7]);
+ assert.equal(TacticalEngine.occupiesCell(victim,land.x,land.y),false);
+ map.objects.push({type:'BOULDER',x:5,y:7,blocksMovement:true});
+ land=controller.bloodShadowLanding(actor,victim);
+ assert.deepEqual([land.x,land.y],[4,7]);
+ assert.equal(TacticalEngine.occupiesCell(victim,land.x,land.y),false);
+});
