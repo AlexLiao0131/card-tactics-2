@@ -1,6 +1,16 @@
 // Room chat never applies gameplay actions; explicit co-op orders set an AI preference only.
 export const PVP_ROOM_CHAT_VERSION = 1;
 export const PVP_ROOM_CHAT_MAX_LENGTH = 160;
+export const PVP_ROOM_STICKERS = Object.freeze({
+  livia_charge:'我先上！',
+  livia_quake:'快撤，要震地了！',
+  livia_nice:'漂亮！',
+  livia_lava:'又踩岩漿了…',
+  livia_granny:'我阿嬤都比你厲害'
+});
+export function pvpRoomStickerLabel(id){
+  return typeof id==='string'&&Object.hasOwn(PVP_ROOM_STICKERS,id)?PVP_ROOM_STICKERS[id]:null;
+}
 export function normalizePvpRoomChat(text) {
   if (typeof text !== 'string' || text.length > PVP_ROOM_CHAT_MAX_LENGTH) return null;
   return text.replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ').trim() || null;
