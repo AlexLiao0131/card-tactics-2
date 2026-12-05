@@ -6,6 +6,7 @@ import {isCanonicalSynchronousTargetCard} from '../src/pvp-headless-targeted-car
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {CardDatabase} from '../../js/card-database.js';
+import {StageDatabase} from '../../js/stage-database.js';
 const deck0=Array(20).fill('imperial_archer_card'),deck1=Array(20).fill('imperial_swordsman_card');
 function fixture(){
  let g=createOpeningGame({decks:[deck0,deck1],serverSeed:20261103});
@@ -36,20 +37,22 @@ test('official targeted-card adapter accepts meteor via shared synchronous damag
 });
 test('official AREA_HEAL target card restores player HP, pays crystals, and uses canonical line-of-sight',()=>{
  const {g,unit,point}=fixture();supply(g,'miracle_card');
- unit.hp-=60;
+ unit.footprint={width:2,height:2};
+ unit.hp-=170;
  const before=unit.hp,crystals=g.cards[0].crystals;
  const r=cast(g,'miracle_card',point);
  assert.equal(r.accepted,true);
  assert.equal(crystals-g.cards[0].crystals,CardDatabase.get('miracle_card').cost);
- assert.ok(unit.hp>before);
+ assert.equal(unit.hp-before,80,'every allied body receives one heal despite covering multiple healed tiles');
  assert.equal(g.cards[0].zones.discard.includes('miracle_card'),true);
  assert.doesNotThrow(()=>structuredClone(g));
 });
 test('official AREA_BUFF target card grants faction-restricted battlefield effect, not invented buff stats',()=>{
  const {g,unit,point}=fixture();supply(g,'church_entrenchment_card');
+ unit.footprint={width:2,height:2};
  const r=cast(g,'church_entrenchment_card',point);
  assert.equal(r.accepted,true);
- assert.ok(unit.effects.some(e=>e.id==='CHURCH_ENTRENCHMENT'));
+ assert.equal(unit.effects.filter(e=>e.id==='CHURCH_ENTRENCHMENT').length,1);
 });
 test('targeted card cannot forge radius/damage or spend crystals when center is illegal',()=>{
  const {g,point}=fixture();supply(g,'miracle_card');
@@ -97,4 +100,68 @@ test('official starfall commits immediate damage + fire/impact on server, and ha
  assert.equal(health.crystals-g.cards[0].crystals,CardDatabase.get('starfall_card').cost);
  assert.ok(g.cards[0].zones.discard.includes('starfall_card'));
  assert.doesNotThrow(()=>structuredClone(g));
+});
+
+function footprintImpact() {
+ const {g,unit}=fixture();
+ const map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0});
+ map.objects=[];
+ const center={x:4,y:5};
+ Object.assign(unit,{x:4,y:4,z:0});
+ const make=(id,x,y,characterId)=>withCanonicalEngines(g,e=>e.unitRuntime.create({
+   id,team:'E',characterId,x,y,map,cores:g.battlefield.cores
+ }));
+ const dragon=make('dragon',0,2,'ancient_red_dragon');
+ dragon.footprint={width:4,height:4};
+ const soldier=make('soldier',5,5,'imperial_swordsman');
+ g.units.push(dragon,soldier);
+ supply(g,'starfall_card');
+ const impact=TacticalEngine.aoeTiles(map,center,2);
+ assert.ok(!impact.some(t=>t.x===dragon.x&&t.y===dragon.y),'dragon anchor is outside primary blast');
+ assert.ok(impact.filter(t=>TacticalEngine.occupiesCell(dragon,t.x,t.y)).length>1,'blast clips multiple dragon body tiles');
+ return {g,unit,center,dragon,soldier,map};
+}
+
+test('official Worker starfall deals one primary hit to an anchor-outside 4×4 dragon and to a distinct soldier',()=>{
+ const {g,center,dragon,soldier}=footprintImpact();
+ const before=[dragon.hp,soldier.hp];
+ const result=cast(g,'starfall_card',center);
+ assert.equal(result.accepted,true);
+ const direct=g.events.filter(e=>e.seat===0&&e.text.startsWith('星隕 → '));
+ assert.ok(direct.some(e=>e.text.includes(dragon.character.name)),JSON.stringify(g.events));
+ assert.ok(direct.some(e=>e.text.includes(soldier.character.name)),JSON.stringify(g.events));
+ assert.equal(direct.filter(e=>e.text.includes(dragon.character.name)).length,1,JSON.stringify(direct));
+ assert.equal(direct.filter(e=>e.text.includes(soldier.character.name)).length,1);
+ assert.ok(dragon.hp<=before[0]-100);
+ assert.ok(soldier.hp<=before[1]-100);
+});
+
+test('browser card impact paces terrain but hits every unit once, with the outer shockwave retained',async()=>{
+ const {g,center,dragon,soldier,map}=footprintImpact();
+ const authored=CardDatabase.get('starfall_card');
+ const card={...authored,effect:{...authored.effect,presentation:null}};
+ const primary=[],wave=[];
+ let pending=card;
+ let completed;
+ const done=new Promise(r=>{completed=r;});
+ const state=()=>({stage:StageDatabase.get(g.stageId),map,units:g.units,cores:g.battlefield.cores,round:g.round,
+   phase:'CARD',cardState:g.cards[0],environmentState:g.environmentState});
+ const ctrl=globalThis.CardPhaseController.create({
+   TEAM:{PLAYER:'P',ENEMY:'E'},PHASE:{CARD:'CARD',PLAYER:'TAC'},state,
+   getPendingCard:()=>pending,setPendingCard:v=>{pending=v;},
+   damageUnitFlat:(u,d)=>primary.push([u.id,d]),
+   applyForcedMovement:(_,u,dist,opts)=>wave.push([u.id,dist,opts.damage]),
+   aoeTiles:(tile,r)=>TacticalEngine.aoeTiles(map,tile,r),
+   unitAt:(x,y)=>TacticalEngine.occupantAt(g.units,x,y),
+   logEnvironmentEvent:()=>{},resolveEnvironmentEvents:()=>{},
+   pushLog:()=>{},checkMatchEnd:completed,render:()=>{},emitState:()=>{},deferPhaseCompletion:true
+ });
+ assert.equal(ctrl.resolveAt(card,center),true);
+ assert.deepEqual(primary,[],'browser still defers resolution until presentation callback');
+ await done;
+ assert.deepEqual(primary.filter(([id])=>id===dragon.id),[[dragon.id,100]]);
+ assert.deepEqual(primary.filter(([id])=>id===soldier.id),[[soldier.id,100]]);
+ assert.deepEqual(wave.filter(([id])=>id===dragon.id),[[dragon.id,2,35]],
+   'a distinct outer-ring shockwave component remains even if another part of the footprint was in the inner impact');
 });

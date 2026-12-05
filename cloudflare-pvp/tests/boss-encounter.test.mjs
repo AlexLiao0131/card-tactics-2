@@ -322,3 +322,35 @@ test('a public airborne raid marker is readable at night without exposing target
  assert.ok(snap.map.tiles.some(t=>t.activeFields?.some(f=>f.kind==="boss-warning"&&f.name==="高空龍焰")));
  assert.ok(snap.map.tiles.flatMap(t=>t.activeFields||[]).every(f=>f.kind!=="boss-warning"||(!f.targetId&&!f.unitId)));
 });
+
+test('red dragon breath resolves one damage roll per body even when the fan hits several occupied cells',async()=>{
+ const {resolveCanonicalNeutralMapSkill}=await import('../src/pvp-headless-map-skills.mjs');
+ const {game,boss}=setupGame('ancient_red_dragon');
+ withCanonicalEngines(game,engine=>{
+   const map=game.battlefield.map;
+   const [large,small]=add(game,engine,boss,[
+     {team:'P',x:boss.x-3,y:boss.y+1},
+     {team:'P',x:boss.x-4,y:boss.y+1}
+   ]);
+   large.footprint={width:2,height:2};
+   large.character.name='雙格測試';small.character.name='單格測試';
+   const zone=map.tiles.filter(t=>t.x>=boss.x-5&&t.x<=boss.x+3&&t.y>=boss.y&&t.y<=boss.y+3);
+   for(const tile of zone)Object.assign(tile,{terrain:'PLAIN',elevation:0,lavaDepth:0,waterDepth:0});
+   map.objects=[];
+   for(const u of [large,small,boss])VerticalMobilityEngine.syncUnit(u,TacticalEngine.tile(map,u.x,u.y),{mode:'GROUND'});
+   TacticalEngine.faceToward(boss,large);
+   const skill=SkillDatabase.get('red_dragon_breath');
+   const center=TacticalEngine.tile(map,boss.x-2,boss.y+1);
+   const cells=TacticalEngine.areaImpactTiles(map,boss,center,skill).map(({x,y})=>({x,y}));
+   assert.ok(cells.filter(t=>TacticalEngine.occupantAt(game.units,t.x,t.y)?.id===large.id).length>=2);
+   assert.ok(cells.some(t=>TacticalEngine.occupantAt(game.units,t.x,t.y)?.id===small.id));
+   const log=[],before=[large.hp,small.hp];
+   const hooks={pushLog:text=>log.push(text),handleDefeated:u=>{u.alive=false;},stageEvent(){},damageUnitFlat(){}};
+   assert.ok(resolveCanonicalNeutralMapSkill(game,boss,{type:'AREA',center,skill,warning:{cells}},engine,hooks));
+   for(const [i,target] of [large,small].entries()){
+     assert.ok(target.hp<before[i]);
+     const matches=log.filter(text=>text.includes(target.character.name)&&text.includes('HP 傷害'));
+     assert.equal(matches.length,1,JSON.stringify(log));
+   }
+ });
+});

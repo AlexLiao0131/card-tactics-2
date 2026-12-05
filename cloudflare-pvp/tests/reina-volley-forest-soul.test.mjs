@@ -72,3 +72,22 @@ test('Worker map command: full-soul volley completes with death and graveyard',(
  assert.equal(TacticalEngine.occupantAt(state.units,enemy.x,enemy.y),null);
  for(const u of [reina,ophi])assert.deepEqual([u.moved,u.acted,u.waited],[true,true,true]);
 }));
+
+test('two archers pool one official volley per distinct enemy, not per occupied cell',()=>fixture(30,t=>{
+ const {reina,ophi,enemy,survivor,skill,controller,map,logs,visuals}=t;
+ survivor.footprint={width:2,height:2};
+ survivor.character={...survivor.character,name:'多格目標'};
+ survivor.hp=999;
+ const aim=TacticalEngine.tile(map,4,2);
+ assert.ok(TacticalEngine.aoeTiles(map,aim,skill.radius)
+  .filter(tile=>TacticalEngine.occupiesCell(survivor,tile.x,tile.y)).length>=2);
+ assert.equal(controller.executeMapSkill(reina,aim,skill),true);
+ const receipts=logs.filter(text=>text.includes('｜集團齊射 → 多格目標｜'));
+ assert.equal(receipts.length,1);
+ assert.match(receipts[0],/物理 \d+＋魔法 [1-9]\d*｜/,'Ophi retains his distinct magical contribution');
+ assert.ok(survivor.hp<999&&survivor.hp>0);
+ assert.equal(enemy.alive,false,'a separate enemy is still affected');
+ assert.match(logs.at(-1),/2 名弓手.*命中 2 名目標/);
+ const action=visuals.drain().find(event=>event.skillId===skill.id&&event.projectileSources);
+ assert.deepEqual(action.projectileSources,[reina.id,ophi.id]);
+}));

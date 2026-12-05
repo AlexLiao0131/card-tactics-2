@@ -5,6 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
 import vm from 'node:vm';
 import {applyCanonicalPostEngagementEffect} from '../src/pvp-headless-post-effect.mjs';
+import {TacticalEngine} from '../../js/tactical-engine.js';
 
 function fixture(){
  const collisions=[],entered=[],messages=[],interruptions=[];
@@ -93,7 +94,7 @@ function originalEnchantmentHookFixture(){
    applyEnvironmentHazardToUnit:unit=>eventHits.push(unit.id)
  };
  const sandbox={
-   TacticalEngine:{aoeTiles:(map,center,radius)=>{tileHits.push([map,center,radius]);return[{x:1,y:1}]}},
+   TacticalEngine:{occupantAt:TacticalEngine.occupantAt,aoeTiles:(map,center,radius)=>{tileHits.push([map,center,radius]);return[{x:1,y:1}]}},
    createCanonicalEnvironmentController:(game,hooks)=>{
      assert.equal(game.battlefield.map.id,'test_map');
      assert.equal(typeof hooks.damageUnitFlat,'function');return env;
@@ -103,7 +104,8 @@ function originalEnchantmentHookFixture(){
  const game={battlefield:{map:{id:'test_map'}},units:[
    {id:'friendly',alive:true,occupiesTile:true,x:1,y:1},
    {id:'dead',alive:false,x:2,y:2},
-   {id:'airborne',alive:true,occupiesTile:false,x:3,y:3}
+   {id:'airborne',alive:true,occupiesTile:false,x:3,y:3},
+   {id:'boss',alive:true,footprint:{width:2,height:2},x:5,y:5}
  ]};
  const harm=[];
  const hooks=sandbox.hooks(game,{damageUnitFlat:(unit,n,kind)=>harm.push([unit.id,n,kind])});
