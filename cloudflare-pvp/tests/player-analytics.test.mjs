@@ -72,9 +72,9 @@ test('settled and stale matches not active, and raw rows plus daily aggregates a
 
 test('owner endpoint rejects missing/incorrect key, third-party origin and URL key',async()=>{
   const {storage}=fixture();
-  let reports=0;
+  let verdicts=[];
   const env={CT2_ANALYTICS_ADMIN_KEY:key,ROOMS:{
-    idFromName:name=>name,get:()=>({fetch:async(url,init)=>{reports++;return analyticsObjectRequest(new Request(url,init),storage,env)}})
+    idFromName:name=>name,get:()=>({fetch:async(url,init)=>{verdicts.push(init.body);return analyticsObjectRequest(new Request(url,init),storage,env)}})
   }};
   const auth={'Authorization':'Bearer '+key};
   assert.equal((await analyticsRoute(incoming('/analytics'),{})).status,404);
@@ -83,7 +83,7 @@ test('owner endpoint rejects missing/incorrect key, third-party origin and URL k
   assert.equal((await analyticsRoute(incoming('/v1/analytics?key='+key,auth),env)).status,403);
   assert.equal((await analyticsRoute(incoming('/v1/analytics',{...auth,Origin:'https://unrelated.example'}),env)).status,403);
   assert.equal((await analyticsRoute(incoming('/v1/analytics',auth,'POST'),env)).status,405);
-  assert.equal(reports,0);
+  assert.deepEqual(verdicts,['0']);
   const html=await analyticsRoute(incoming('/analytics'),env);
   assert.equal(html.status,200);
   assert.match(html.headers.get('Content-Security-Policy'),/default-src 'none';.*connect-src 'self'.*frame-ancestors 'none'/);
@@ -93,7 +93,7 @@ test('owner endpoint rejects missing/incorrect key, third-party origin and URL k
   assert.equal(report.headers.get('Cache-Control'),'no-store, private');
   assert.equal(report.headers.has('Access-Control-Allow-Origin'),false);
   assert.equal((await report.json()).ok,true);
-  assert.equal(reports,1);
+  assert.deepEqual(verdicts,['0','1']);
   assert.equal(isAnalyticsObject({id:ANALYTICS_OBJECT_NAME},env),true);
   assert.equal(isAnalyticsObject({id},env),false);
   assert.equal(isAnalyticsObject({},env),false);
@@ -175,4 +175,37 @@ test('solo reports merge only whitelisted coarse counters, never active rooms or
   assert.deepEqual(report.characters.map(x=>[x.character,x.picks]),[['colin',1],['livia',1]]);
   for(const table of ['analytics_matches','analytics_seats','analytics_picks'])
     assert.equal(store.rows('SELECT COUNT(*) AS n FROM '+table)[0].n,0);
+});
+
+test('owner login accepts an unchanged 10-character key, not only the old 64 hex characters',async()=>{
+  const {storage}=fixture(),short='Mixed-Key!';
+  assert.equal(short.length,10);
+  const calls=[];
+  const env={CT2_ANALYTICS_ADMIN_KEY:short,ROOMS:{idFromName:name=>name,
+    get:()=>({fetch:async(url,init)=>{calls.push(init.body);return analyticsObjectRequest(new Request(url,init),storage,env)}})}};
+  const html=await analyticsRoute(incoming('/analytics'),env);
+  assert.equal(html.status,200);
+  const body=await html.text();
+  assert.match(body,/minlength="10"/);
+  assert.ok(!body.includes(short));
+  assert.equal((await analyticsRoute(incoming('/analytics'),{...env,CT2_ANALYTICS_ADMIN_KEY:'too-short'})).status,404);
+  assert.equal((await analyticsRoute(incoming('/v1/analytics',{Authorization:'Bearer mixed-key!'}),env)).status,401);
+  const encoded=Buffer.from(short,'utf8').toString('base64url');
+  assert.equal((await analyticsRoute(incoming('/v1/analytics',{Authorization:'CT2-Key '+encoded}),env)).status,200);
+  env.CT2_ANALYTICS_ADMIN_KEY='測試私鑰🌋一二三四五';
+  const unicode=Buffer.from(env.CT2_ANALYTICS_ADMIN_KEY,'utf8').toString('base64url');
+  assert.equal((await analyticsRoute(incoming('/v1/analytics',{Authorization:'CT2-Key '+unicode}),env)).status,200);
+  assert.deepEqual(calls,['0','1','1']);
+  assert.equal((await analyticsObjectRequest(new Request('https://room.internal/statistics'),storage,env)).status,404);
+});
+
+test('persistent global failure budget throttles correct and incorrect guesses until the next window',()=>{
+  const {store,storage}=fixture();
+  const start=Math.floor(t/60_000)*60_000+1400;
+  for(let i=0;i<5;i++)assert.equal(store.authorizeReport(false,start+i),401);
+  assert.equal(new PlayerAnalyticsStore(storage).authorizeReport(true,start+500),429);
+  assert.equal(store.authorizeReport(false,start+1500),429);
+  assert.equal(store.authorizeReport(true,start+60_000),200);
+  assert.equal(store.authorizeReport(false,start+60_000),401);
+  assert.equal(store.authorizeReport(true,start+60_000),200);
 });
