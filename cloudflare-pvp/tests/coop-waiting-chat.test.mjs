@@ -6,7 +6,7 @@ function fixture(seat=1) {
   const nodes=new Map();
   const element=id=>{
     if(!nodes.has(id))nodes.set(id,{
-      disabled:false,value:'',textContent:'',hidden:false,
+      dataset:{},setAttribute(){},disabled:false,value:'',textContent:'',hidden:false,
       querySelectorAll:()=>[],
     });
     return nodes.get(id);
