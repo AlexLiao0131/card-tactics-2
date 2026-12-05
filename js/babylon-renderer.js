@@ -24,6 +24,7 @@ import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-syst
 
 const SKY_PROFILES=Object.freeze({
   DAY:Object.freeze({
+    VOLCANIC:Object.freeze({zenith:[.21,.14,.18],upper:[.34,.20,.20],horizon:[.66,.32,.17],cloud:.86,cloudColor:[.15,.105,.13]}),
     SCORCHING_SUN:Object.freeze({zenith:[.20,.45,.76],upper:[.48,.68,.88],horizon:[1.00,.72,.40],cloud:.04,cloudColor:[1.00,.88,.69]}),
     CLEAR:Object.freeze({zenith:[.19,.43,.73],upper:[.46,.68,.88],horizon:[.82,.86,.82],cloud:.12,cloudColor:[.95,.96,.94]}),
     FOG:Object.freeze({zenith:[.39,.47,.53],upper:[.53,.59,.62],horizon:[.69,.70,.67],cloud:.62,cloudColor:[.76,.78,.77]}),
@@ -35,6 +36,7 @@ const SKY_PROFILES=Object.freeze({
     BLIZZARD:Object.freeze({zenith:[.25,.33,.41],upper:[.42,.49,.55],horizon:[.71,.73,.72],cloud:.90,cloudColor:[.80,.82,.81]})
   }),
   NIGHT:Object.freeze({
+    VOLCANIC:Object.freeze({zenith:[.085,.058,.085],upper:[.23,.12,.16],horizon:[.63,.24,.11],cloud:.90,cloudColor:[.10,.075,.095],stars:0}),
     SCORCHING_SUN:Object.freeze({zenith:[.012,.021,.060],upper:[.026,.052,.105],horizon:[.080,.105,.145],cloud:.05,cloudColor:[.18,.21,.27],stars:.90}),
     CLEAR:Object.freeze({zenith:[.010,.018,.055],upper:[.024,.050,.105],horizon:[.075,.105,.150],cloud:.08,cloudColor:[.17,.21,.28],stars:1}),
     FOG:Object.freeze({zenith:[.045,.058,.080],upper:[.070,.088,.110],horizon:[.120,.135,.145],cloud:.62,cloudColor:[.15,.17,.19],stars:0}),
@@ -50,6 +52,7 @@ const SKY_PROFILES=Object.freeze({
 
 const LIGHTING_PROFILES=Object.freeze({
   DAY:Object.freeze({
+    VOLCANIC:Object.freeze({label:"VOLCANIC_CINDER_DAY",balance:"ASH_DIFFUSE",sun:[1,.54,.31],hemi:[.92,.76,.71],ground:[.36,.20,.15],fill:[.69,.44,.40],ambient:[.22,.13,.12],sunIntensity:.54,hemiIntensity:.80,fillIntensity:.31,ambientScale:1,shadowDarkness:.29}),
     SCORCHING_SUN:Object.freeze({label:"WARM_HARSH_DAYLIGHT",balance:"DIRECT_HARD",sun:[1.00,.84,.60],hemi:[.92,.96,1.00],ground:[.29,.24,.15],fill:[.60,.73,.96],ambient:[.19,.18,.12],sunIntensity:.93,hemiIntensity:.62,fillIntensity:.24,ambientScale:.96,shadowDarkness:.42}),
     CLEAR:Object.freeze({label:"NEUTRAL_WARM_DAYLIGHT",balance:"DIRECT_BALANCED",sun:[1.00,.95,.84],hemi:[.96,.98,1.00],ground:[.22,.27,.18],fill:[.66,.78,.94],ambient:[.18,.20,.15],sunIntensity:.82,hemiIntensity:.68,fillIntensity:.27,ambientScale:1,shadowDarkness:.34}),
     FOG:Object.freeze({label:"SOFT_COOL_OVERCAST",balance:"DIFFUSE_FLAT",sun:[.84,.87,.89],hemi:[.87,.91,.94],ground:[.24,.27,.25],fill:[.73,.81,.85],ambient:[.18,.20,.20],sunIntensity:.24,hemiIntensity:.70,fillIntensity:.31,ambientScale:1.08,shadowDarkness:.07}),
@@ -61,6 +64,7 @@ const LIGHTING_PROFILES=Object.freeze({
     BLIZZARD:Object.freeze({label:"COLD_WHITE_BLIZZARD",balance:"DIFFUSE_WHITEOUT",sun:[.72,.82,.90],hemi:[.82,.90,.96],ground:[.22,.26,.28],fill:[.64,.76,.88],ambient:[.16,.18,.20],sunIntensity:.25,hemiIntensity:.72,fillIntensity:.34,ambientScale:1,shadowDarkness:.06})
   }),
   NIGHT:Object.freeze({
+    VOLCANIC:Object.freeze({label:"VOLCANIC_CINDER_NIGHT",balance:"ASH_DIFFUSE",sun:[.92,.53,.31],hemi:[.61,.42,.48],ground:[.33,.13,.09],fill:[.62,.32,.24],ambient:[.17,.09,.085],sunIntensity:.19,hemiIntensity:.39,fillIntensity:.31,ambientScale:1,shadowDarkness:.15}),
     SCORCHING_SUN:Object.freeze({label:"COOL_MOONLIGHT",balance:"MOONLIT",sun:[.44,.55,.78],hemi:[.45,.58,.82],ground:[.055,.070,.105],fill:[.28,.38,.62],ambient:[.045,.060,.095],sunIntensity:.10,hemiIntensity:.25,fillIntensity:.08,ambientScale:.96,shadowDarkness:.08}),
     CLEAR:Object.freeze({label:"COOL_MOONLIGHT",balance:"MOONLIT",sun:[.44,.55,.78],hemi:[.45,.58,.82],ground:[.055,.070,.105],fill:[.28,.38,.62],ambient:[.045,.060,.095],sunIntensity:.10,hemiIntensity:.25,fillIntensity:.08,ambientScale:1,shadowDarkness:.08}),
     FOG:Object.freeze({label:"MUTED_MOONLIGHT",balance:"MOON_DIFFUSE",sun:[.42,.49,.61],hemi:[.48,.56,.66],ground:[.065,.075,.085],fill:[.30,.36,.48],ambient:[.055,.065,.080],sunIntensity:.035,hemiIntensity:.25,fillIntensity:.09,ambientScale:1.08,shadowDarkness:.03}),
@@ -341,7 +345,8 @@ export class BabylonRenderer{
 
   skyProfile(state){
     const environment=state?.presentation?.environment||{};
-    const weather=String(environment.weather||"CLEAR").toUpperCase();
+    const atmosphere=environment.volcanicAtmosphere;
+    const weather=atmosphere?"VOLCANIC":String(environment.weather||"CLEAR").toUpperCase();
     const blend=Math.max(0,Math.min(1,Number(this.visualDayNightBlend||0)));
     const day=SKY_PROFILES.DAY[weather]||SKY_PROFILES.DAY.CLEAR;
     const night=SKY_PROFILES.NIGHT[weather]||SKY_PROFILES.NIGHT.CLEAR;
@@ -358,13 +363,20 @@ export class BabylonRenderer{
       cloudColor:mixSkyColor(day.cloudColor||day.upper,night.cloudColor||night.upper,blend),
       stars:mixSkyNumber(day.stars||0,night.stars||0,blend)
     };
+    const ash=Math.max(0,Math.min(1,Number(atmosphere?.ash||0)));
+    if(atmosphere){
+      profile.zenith=mixSkyColor(profile.zenith,[.12,.08,.11],ash*.72);
+      profile.upper=mixSkyColor(profile.upper,[.27,.14,.14],ash*.54);
+      profile.horizon=mixSkyColor(profile.horizon,[.96,.29,.075],ash*.62);
+      profile.cloud=Math.max(profile.cloud,ash);
+    }
     const targetTimeOfDay=this.visualDayNightTarget>=.5?"NIGHT":"DAY";
-    return{weather,moonlight,moonPhase,moonExposure,targetTimeOfDay,blend,profile};
+    return{weather,ash,volcanicPhase:atmosphere?.phase??null,moonlight,moonPhase,moonExposure,targetTimeOfDay,blend,profile};
   }
 
   syncSky(state,force=false){
     if(!this.skyTexture)return;
-    const {weather,moonlight,moonPhase,moonExposure,targetTimeOfDay,blend,profile}=this.skyProfile(state),signature=`${weather}:${moonlight}:${moonPhase}:${moonExposure.toFixed(3)}:${blend.toFixed(3)}`;
+    const {weather,ash,volcanicPhase,moonlight,moonPhase,moonExposure,targetTimeOfDay,blend,profile}=this.skyProfile(state),signature=`${weather}:${moonlight}:${moonPhase}:${moonExposure.toFixed(3)}:${blend.toFixed(3)}:${ash.toFixed(3)}:${volcanicPhase??""}`;
     if(!force&&signature===this.skySignature)return;
     this.skySignature=signature;
 
@@ -372,10 +384,10 @@ export class BabylonRenderer{
 
     // Stage 13E blends the existing DAY and NIGHT presentation only. Gameplay
     // timeOfDay still switches immediately inside EnvironmentEngine.
-    const dayLowerTarget=weather==="SCORCHING_SUN"?[.30,.24,.17]:weather==="SNOW"||weather==="BLIZZARD"?[.31,.36,.38]:[.15,.22,.24];
-    const nightLowerTarget=[.012,.020,.032];
-    const dayDeepTarget=weather==="SCORCHING_SUN"?[.12,.095,.070]:[.055,.085,.10];
-    const nightDeepTarget=[.005,.010,.018];
+    const dayLowerTarget=weather==="VOLCANIC"?[.24,.13,.10]:weather==="SCORCHING_SUN"?[.30,.24,.17]:weather==="SNOW"||weather==="BLIZZARD"?[.31,.36,.38]:[.15,.22,.24];
+    const nightLowerTarget=weather==="VOLCANIC"?[.12,.055,.052]:[.012,.020,.032];
+    const dayDeepTarget=weather==="VOLCANIC"?[.092,.053,.053]:weather==="SCORCHING_SUN"?[.12,.095,.070]:[.055,.085,.10];
+    const nightDeepTarget=weather==="VOLCANIC"?[.05,.026,.032]:[.005,.010,.018];
     const lowerTarget=mixSkyColor(dayLowerTarget,nightLowerTarget,blend);
     const deepTarget=mixSkyColor(dayDeepTarget,nightDeepTarget,blend);
     const lower=mixSkyColor(profile.horizon,lowerTarget,mixSkyNumber(.70,.82,blend));
@@ -414,6 +426,19 @@ export class BabylonRenderer{
       context.restore();
     }
 
+    if(weather==="VOLCANIC"){
+      // On the existing 256px background, not a separate skydome or frame pass.
+      let seed=0x4c415641;
+      const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+      context.save();
+      for(let i=0;i<21;i++){
+        const x=rnd()*width,y=height*(.36+.18*rnd()),r=.25+rnd()*.65;
+        context.fillStyle=skyCss(i%3===0?[1,.46,.19]:[.88,.73,.62],.12+.30*ash);
+        context.beginPath();context.arc(x,y,r,0,Math.PI*2);context.fill();
+      }
+      context.restore();
+    }
+
     // Stars fade in/out with the same visual blend; bad-weather night profiles
     // still keep their existing zero-star coverage.
     const stars=Math.max(0,Math.min(1,Number(profile.stars||0)));
@@ -429,7 +454,7 @@ export class BabylonRenderer{
     }
 
     this.skyTexture.update(true);
-    this.skyState={weather,moonlight,timeOfDay:targetTimeOfDay,visualDayNightBlend:blend,transitioning:Math.abs(blend-this.visualDayNightTarget)>.001,cloudCoverage:cloud,stars,horizonStop:.58,cloudsAboveHorizonOnly:true,lowerAtmosphere:true,textureYCorrected:true};
+    this.skyState={weather,ash,volcanicPhase,moonlight,timeOfDay:targetTimeOfDay,visualDayNightBlend:blend,transitioning:Math.abs(blend-this.visualDayNightTarget)>.001,cloudCoverage:cloud,stars,horizonStop:.58,cloudsAboveHorizonOnly:true,lowerAtmosphere:true,textureYCorrected:true};
   }
 
   lightingProfile(weather,blend,moonlight="PARTIAL"){
@@ -457,7 +482,8 @@ export class BabylonRenderer{
 
   syncLighting(state){
     const environment=state?.presentation?.environment||{};
-    const weather=String(environment.weather||"CLEAR").toUpperCase();
+    const ash=Number(environment.volcanicAtmosphere?.ash||0);
+    const weather=environment.volcanicAtmosphere?"VOLCANIC":String(environment.weather||"CLEAR").toUpperCase();
     const blend=Math.max(0,Math.min(1,Number(this.visualDayNightBlend||0)));
     const targetTimeOfDay=this.visualDayNightTarget>=.5?"NIGHT":"DAY";
 
@@ -465,6 +491,11 @@ export class BabylonRenderer{
     // presentation interpolates between the already-defined DAY/NIGHT profiles.
     const moonlight=String(environment.moonlight||"PARTIAL").toUpperCase();
     const profile=this.lightingProfile(weather,blend,moonlight);
+    if(weather==="VOLCANIC"){
+      profile.sunIntensity*=1-.32*ash;
+      profile.fill=mixSkyColor(profile.fill,[1,.34,.15],ash*.55);
+      profile.fillIntensity+=ash*.18;
+    }
     const visibleMoon=Number(environment.moonExposure);
     if(Number.isFinite(visibleMoon)){
       // Moon light scales continuously with phase and sky transmission;

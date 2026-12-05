@@ -246,6 +246,28 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     return{...terrain,objects,changed:!!terrain.changed||objects.affected>0};
   }
 
+  function moltenOutflows(t,stores,byKey,rules){
+    const amount=stores.get(t);if(!(amount>0))return[];
+    const head=elevation(t)+volume(amount);
+    const receivers=DIRS.map(([dx,dy])=>byKey.get(key(t.x+dx,t.y+dy))).filter(Boolean)
+      .map(to=>({to,capacity:units(Math.max(0,head-elevation(to)-volume(stores.get(to)))/2)}))
+      .filter(e=>e.capacity>0);
+    const budget=Math.min(receivers.reduce((total,e)=>total+e.capacity,0),
+      Math.floor(amount*rules.transferNumerator/rules.transferDenominator));
+    const shares=allocate(budget,receivers.map(e=>e.capacity));
+    return receivers.flatMap(({to},i)=>shares[i]>0?[{to,amount:shares[i]}]:[]);
+  }
+
+  function initializeMoltenOutflows(map,rules){
+    const tiles=map.tiles.filter(t=>flowPassable(t)&&t.volcanic===true);
+    const byKey=new Map(tiles.map(t=>[key(t.x,t.y),t])),stores=new Map(tiles.map(t=>[t,units(t.lavaDepth)]));
+    for(const t of tiles){
+      const edges=moltenOutflows(t,stores,byKey,rules);
+      if(edges.length)t.lavaOutflows=edges.map(({to,amount})=>({x:to.x,y:to.y,volume:volume(amount)}));
+      else delete t.lavaOutflows;
+    }
+  }
+
   function advanceMolten(map,rules,{events=[],inflow=0,wet=false}={}){
     if(!map.volcano)return events;
     const source="VOLCANIC_LAVA",allowed=t=>flowPassable(t)&&t.volcanic===true;
@@ -260,18 +282,11 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       const t=byKey.get(key(vent.x,vent.y));
       if(t&&inflow>0){stores.set(t,stores.get(t)+inflow);injected+=inflow;}
     }
+    for(const t of map.tiles)if(t.lavaOutflows)delete t.lavaOutflows;
     for(const t of tiles){
-      const amount=stores.get(t);if(amount<=0)continue;
-      const head=elevation(t)+volume(amount);
-      const receivers=DIRS.map(([dx,dy])=>byKey.get(key(t.x+dx,t.y+dy))).filter(Boolean)
-        .map(to=>({to,capacity:units(Math.max(0,head-elevation(to)-volume(stores.get(to)))/2)}))
-        .filter(e=>e.capacity>0);
-      const budget=Math.min(receivers.reduce((total,e)=>total+e.capacity,0),
-        Math.floor(amount*rules.transferNumerator/rules.transferDenominator));
-      const shares=allocate(budget,receivers.map(e=>e.capacity));
-      for(let index=0;index<shares.length;index++)if(shares[index]>0){
-        add(t,-shares[index]);add(receivers[index].to,shares[index]);transferred+=shares[index];
-      }
+      const edges=moltenOutflows(t,stores,byKey,rules);
+      if(edges.length)t.lavaOutflows=edges.map(({to,amount})=>({x:to.x,y:to.y,volume:volume(amount)}));
+      for(const {to,amount} of edges){add(t,-amount);add(to,amount);transferred+=amount;}
     }
     for(const [t,amount] of stores){
       const molten=amount+(delta.get(t)||0);if(!molten)continue;
@@ -280,6 +295,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       if(remainder>0)t.lavaDepth=volume(remainder);else delete t.lavaDepth;
       if(crust>0){
         if(!t.basalt){globalThis.HydrologyEngine.setGroundMaterial(t,"ROCK",events,source);t.basalt=true;}
+        if(!remainder)t.volcanicFacies="GLASS";
         const prior=elevation(t),next=prior+volume(crust);
         events.push(...globalThis.HydrologyEngine.deformTerrain(map,t.x,t.y,{setElevation:next,source}));
         solidified+=crust;cells++;
@@ -302,6 +318,6 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       extra:terrainEvolution?{terrainEvolution}:{}});
   }
 
-  return Object.freeze({MATERIAL,CFG,advanceMolten,rockfallEvent,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
+  return Object.freeze({MATERIAL,CFG,advanceMolten,initializeMoltenOutflows,rockfallEvent,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
 })();
 globalThis.MassFlowEngine=MassFlowEngine;

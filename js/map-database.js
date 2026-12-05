@@ -2,13 +2,23 @@
 // terrain parameters are not overridden. Volume is in tile-height units (milli).
 export const VOLCANO=Object.freeze({
   id:"VOLCANO",label:"火山熔岩",size:"LARGE",summitSpan:4,
-  openingEnvironment:Object.freeze({weather:"CLEAR",climatePool:null}),naturalEcology:false,
+  openingEnvironment:Object.freeze({weather:"VOLCANIC",climatePool:null}),naturalEcology:false,
   firstEruption:3,period:6,
   geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
-    openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45}),
+    openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
+    basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),
+  atmosphere:Object.freeze({backgroundAsh:.28,warningAsh:.63,eruptionAsh:1}),
   pulseVolume:1200,ambientCrust:100,wetCrust:300,transferNumerator:1,transferDenominator:2,
   ashIntensity:1.1,ashDecay:.72,ashReach:4,
   rockRelease:.6
+});
+// Volcanic facies are presentation data; movement and material physics still
+// use the canonical ROCK profile and actual bed/surface elevations.
+export const VOLCANIC_FACIES=Object.freeze({
+  BASALT:Object.freeze({top:[.25,.24,.28],cliff:[.32,.30,.35]}),
+  SCORIA:Object.freeze({top:[.47,.27,.20],cliff:[.49,.28,.23]}),
+  ASH:Object.freeze({top:[.43,.39,.34],cliff:[.43,.35,.29]}),
+  GLASS:Object.freeze({top:[.20,.18,.24],cliff:[.23,.21,.29]})
 });
 export const isDeepVolcanicLava=tile=>Number(tile?.lavaDepth||0)>=VOLCANO.geology.blockingDepth;
 export const MAPS={

@@ -1,3 +1,4 @@
+import {VOLCANIC_FACIES} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 const BED_MATERIALS=TerrainMaterial.bedMaterials;
 import { TILE_SIZE,ELEVATION_HEIGHT } from "./coordinate-system.js";
@@ -333,6 +334,71 @@ export class VisualSurfaceResolver{
       depth:Math.max(0,point.clearance/ELEVATION_HEIGHT),
       clipped:point.clearance<=EPSILON*ELEVATION_HEIGHT*2,
       mode:"PUBLISHED_DQ_INTERSECTION"}));
+  }
+
+  // Molten rock uses the same terrain intersection as stored water. It
+  // supplies its own head and measured transfers, not waterDepth or a second
+  // terrain model. This function is read-only and can run without Babylon.
+  moltenSurfaceGeometry(tiles){
+    const indexed=new Map(tiles.map(t=>[keyOf(t.x,t.y),t]));
+    const wet=t=>Number(t?.lavaDepth||0)>0;
+    const head=t=>(elevationOf(t)+Number(t.lavaDepth||0))*ELEVATION_HEIGHT;
+    const polygons=[],falls=[];
+    const continuous=(a,b)=>{
+      if(!wet(a)||!wet(b))return false;
+      const dx=b.x-a.x,dy=b.y-a.y;
+      return !this.getRenderedCliffGeometry(a,{dx,dy})&&!this.getRenderedCliffGeometry(b,{dx:-dx,dy:-dy});
+    };
+    for(const tile of tiles){
+      if(!wet(tile))continue;
+      const terrain=this.getRenderedSurfaceGeometry(tile);if(!terrain)continue;
+      const level=head(tile),edges=tile.lavaOutflows||[];
+      const flow=edges.reduce((vector,e)=>{
+        vector.x+=(e.x-tile.x)*e.volume;vector.z+=(e.y-tile.y)*e.volume;return vector;
+      },{x:0,z:0});
+      const sharedLevel=point=>{
+        const u=point.x/TILE_SIZE-tile.x,v=point.z/TILE_SIZE-tile.y;
+        const x=Math.abs(Math.abs(u)-.5)<EPSILON?Math.sign(u):0;
+        const y=Math.abs(Math.abs(v)-.5)<EPSILON?Math.sign(v):0;
+        if(!x&&!y)return level;
+        const members=new Map([[keyOf(tile.x,tile.y),tile]]);
+        const offsets=[[0,0],[x,0],[0,y],[x,y]];
+        const neighbors=[...new Set(offsets.map(([dx,dy])=>indexed.get(keyOf(tile.x+dx,tile.y+dy))))].filter(wet);
+        for(let i=0,queue=[tile];i<queue.length;i++)for(const n of neighbors){
+          const a=queue[i],k=keyOf(n.x,n.y);
+          if(members.has(k)||Math.abs(a.x-n.x)+Math.abs(a.y-n.y)!==1||!continuous(a,n))continue;
+          members.set(k,n);queue.push(n);
+        }
+        const connected=[...members.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
+        return average(connected.map(head));
+      };
+      for(const triangle of terrain.triangles){
+        const points=this.clipPublishedWaterTriangle(triangle,sharedLevel);
+        if(points.length>=3)polygons.push({tile,points,flow});
+      }
+      for(const edge of edges){
+        const next=indexed.get(keyOf(edge.x,edge.y));
+        const dx=edge.x-tile.x,dy=edge.y-tile.y;
+        if(!next||Math.abs(dx)+Math.abs(dy)!==1||!(edge.volume>0))continue;
+        const wall=this.getRenderedCliffGeometry(tile,{dx,dy});
+        if(!wall)continue;
+        const bottom=head(next);
+        if(level<=bottom+EPSILON)continue;
+        for(const segment of wall.segments){
+          if(level<Math.max(segment.topA.y,segment.topB.y))continue;
+          // Follow the same real lip and foot used by waterfall geometry.
+          // A descending free surface connects the high pool to its receiver.
+          const lift=.014,ortho=Math.max(0,edge.volume);
+          const vertex=(p,y)=>({x:p.x+segment.normal.x*lift,y,z:p.z+segment.normal.z*lift,
+            waterY:y,depth:ortho});
+          const endA=Math.max(bottom,segment.bottomA.y),endB=Math.max(bottom,segment.bottomB.y);
+          if(level<=Math.max(endA,endB)+EPSILON)continue;
+          falls.push({tile,points:[vertex(segment.topA,level),vertex(segment.topB,level),
+            vertex(segment.bottomB,endB),vertex(segment.bottomA,endA)],flow:{x:dx*edge.volume,z:dy*edge.volume}});
+        }
+      }
+    }
+    return {polygons,falls};
   }
 
   // Clip Q's footprint analytically against the REAL terrain triangles. The
@@ -1393,19 +1459,16 @@ export class VisualSurfaceResolver{
         color=mixColor(color,SILT_BANK,.56*smooth01((wet-.38)/.62));
       }
     }
-    if(tile.basalt&&TerrainMaterial.isRock(tile))color=mixColor(color,[.13,.12,.15],.66);
-    if(Number(tile.lavaDepth)>0){
-      // Only actual molten cells use the lava palette. Coordinates are world
-      // continuous; neighboring wet tiles do not draw individual square rims.
+    if(tile.basalt&&TerrainMaterial.isRock(tile)){
+      const facies=VOLCANIC_FACIES[tile.volcanicFacies]??VOLCANIC_FACIES.BASALT;
       const x=tile.x+ox,z=tile.y+oz;
-      const heat=clamp01(Number(tile.lavaDepth)/1.2);
-      const strand=.5+.5*Math.sin(x*3.4+Math.sin(z*1.45)*1.2+z*.49);
-      const seam=smooth01((strand-.32)/.68);
-      const coolX=ox===0||Number(this.tileAt(byKey,tile.x+Math.sign(ox),tile.y)?.lavaDepth)>0?0:Math.abs(ox);
-      const coolZ=oz===0||Number(this.tileAt(byKey,tile.x,tile.y+Math.sign(oz))?.lavaDepth)>0?0:Math.abs(oz);
-      const rim=smooth01(Math.max(coolX,coolZ)*2);
-      const hot=mixColor([.58,.041,.014],[1,.31,.025],(.24+.76*seam)*(.58+.42*heat));
-      return mixColor(color,hot,.98-.36*rim);
+      const strata=.5+.5*Math.sin(x*5.7+Math.sin(z*2.3)*1.1+z*.75);
+      const fracture=.5+.5*Math.sin(x*14.3-z*8.7+Math.sin(z*4.2));
+      const scale=facies===VOLCANIC_FACIES.ASH?.86+.15*fracture:
+        facies===VOLCANIC_FACIES.SCORIA?.76+.28*strata+.18*fracture:
+        facies===VOLCANIC_FACIES.GLASS?.66+.44*smooth01((fracture-.66)/.34):
+        .77+.21*strata+.21*fracture;
+      color=mixColor(color,facies.top,.88).map(v=>v*scale);
     }
     return color;
   }

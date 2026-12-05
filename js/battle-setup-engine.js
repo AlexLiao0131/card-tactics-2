@@ -173,6 +173,7 @@ export const BattleSetupEngine=(()=>{
     const environmentState=globalThis.EnvironmentEngine
       ?EnvironmentEngine.create(resolvedEnvironment.environment)
       :null;
+    if(environmentState)EnvironmentEngine.initializeVolcano(map,environmentState);
 
     if(resolvedEnvironment.meta){
       stage.generatedEnvironment={...resolvedEnvironment.meta};

@@ -1,3 +1,4 @@
+import {VOLCANO,VOLCANIC_FACIES} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 import { TILE_SIZE,ELEVATION_HEIGHT } from "./coordinate-system.js";
 import { VisualSurfaceResolver,VISUAL_TERRAIN_COLORS } from "./visual-surface-resolver.js";
@@ -520,7 +521,7 @@ export class TerrainRenderer{
     return [tile.x,tile.y,String(tile.terrain||""),String(tile.dryTerrain||""),
       String(tile.material||""),TerrainMaterial.bedSignature(tile),Number(tile.soilCapacity??0),Math.max(0,Number(tile.waterDepth||0)),
       this.surfaceResolver.waterSurfaceOf(tile),
-      Math.max(0,Number(tile.soilMoisture||0)),tile.fogged?1:0,tile.basalt?1:0,Number(tile.lavaDepth||0)].join(":");
+      Math.max(0,Number(tile.soilMoisture||0)),tile.fogged?1:0,tile.basalt?1:0,tile.volcanicFacies??""].join(":");
   }
 
   // Rendering samples neighbouring tiles for shore/mud/biome blending. The
@@ -547,7 +548,7 @@ export class TerrainRenderer{
     // Height sampling and cliff silhouettes depend on the grid and elevations,
     // not terrain colour, moisture or visibility. Sort both data and signatures
     // so presentation tile reordering cannot misalign cached colour bindings.
-    return `${this.surfaceResolver.maxVisualSlopeDelta}|`+tiles.map(tile=>[
+    return `${this.surfaceResolver.maxVisualSlopeDelta}|${tiles.some(t=>t.basalt)?VOLCANO.geology.basementDepth:0}|`+tiles.map(tile=>[
       tile.x,tile.y,this.surfaceResolver.elevationOf(tile)
     ].join(":")).join("|");
   }
@@ -576,12 +577,15 @@ export class TerrainRenderer{
     // Cliff geometry exposes the rock substrate below the topsoil. Use the
     // existing rock palette; the upper surface keeps its own soil/forest color.
     // Actual adjacent water contact still drives the shared wet-wall shader.
-    const exposedRock=VISUAL_TERRAIN_COLORS.HIGH_GROUND;
+    const facies=tile.basalt?(VOLCANIC_FACIES[tile.volcanicFacies]??VOLCANIC_FACIES.BASALT):null;
+    const exposedRock=facies?.cliff??VISUAL_TERRAIN_COLORS.HIGH_GROUND;
     const wallColor=shade(exposedRock,Math.max(.76,.86-Math.min(.08,drop*.015))*fog);
     const bankWaterDepth=Math.max(this.surfaceResolver.waterDepthOf(tile),this.surfaceResolver.waterDepthOf(neighbor));
     const wetWallFactor=Math.max(0,Math.min(1,bankWaterDepth/.65));
     return{
       wallColor,wetWallFactor,
+      basementRock:shade([.25,.21,.24],fog), bakedTuff:shade([.47,.30,.23],fog),
+      ancientBasalt:shade([.32,.28,.32],fog),
       // Preserve the existing two-band geometry; the shader now locates wet
       // colour using water height instead of painting the bottom 46% uniformly.
       wetWallColor:[...wallColor]
@@ -650,7 +654,7 @@ export class TerrainRenderer{
       inputs.push(other?this.surfaceResolver.elevationOf(other):null);
     }
     const boundary=DIRS.some(d=>!byKey.has(keyOf(tile.x+d.dx,tile.y+d.dy)));
-    return JSON.stringify([this.surfaceResolver.maxVisualSlopeDelta,boundary?boundaryBase:null,this.textureBounds,inputs]);
+    return JSON.stringify([this.surfaceResolver.maxVisualSlopeDelta,boundary?boundaryBase:null,boundary&&tile.basalt===true,this.textureBounds,inputs]);
   }
 
   appendLandformFragment(target,fragment,kind){
@@ -722,7 +726,7 @@ export class TerrainRenderer{
     let out=merged;const previous=this.landformFragments.surface,next=new Map();
     const colorInputs=new Map(tiles.map(t=>[keyOf(t.x,t.y),this.tileColorSignature(t)]));
     const minElevation=tiles.length?Math.min(...tiles.map(tile=>this.surfaceResolver.elevationOf(tile))):0;
-    const boundaryBase=minElevation-this.surfaceResolver.maxVisualSlopeDelta-.75;
+    const boundaryBase=minElevation-this.surfaceResolver.maxVisualSlopeDelta-.75-(tiles.some(t=>t.basalt)?VOLCANO.geology.basementDepth:0);
     let skippedDegenerate=0;
     let minNormalY=1;
     let ruggedSurfaceEdges=0;
@@ -928,7 +932,7 @@ export class TerrainRenderer{
     // existing spatial light allocator, not another mesh or lighting pass.
     const lightRegions=[];
     const minElevation=tiles.length?Math.min(...tiles.map(tile=>this.surfaceResolver.elevationOf(tile))):0;
-    const boundaryBase=minElevation-this.surfaceResolver.maxVisualSlopeDelta-.75;
+    const boundaryBase=minElevation-this.surfaceResolver.maxVisualSlopeDelta-.75-(tiles.some(t=>t.basalt)?VOLCANO.geology.basementDepth:0);
     const EH=ELEVATION_HEIGHT;
 
     // The gameplay grid remains the rule boundary, while rendering uses the same
@@ -1020,12 +1024,27 @@ export class TerrainRenderer{
           // actual world Y supplied through cliffWaterContact. One actual
           // rock quad is sufficient in BOTH wet and dry states: no redundant
           // middle row, topology change, or extra shadow triangles.
-          emitRegisteredWallQuad(
-            {x:af.x,y:aBot,z:af.z},
-            {x:bf.x,y:bBot,z:bf.z},
-            {x:b.x,y:bTop,z:b.z},
-            {x:a.x,y:aTop,z:a.z},wallColor,1,0
-          );
+          if(!neighbor&&tile.basalt){
+            // The board's exposed cross-section. These are fixed world-height
+            // layers so bands continue around corners and across tile seams.
+            const rows=[[aBot,bBot]],colors=[];
+            const floor=boundaryBase*EH;
+            for(const [fraction,tint] of [[.38,"basementRock"],[.55,"bakedTuff"],[.83,"ancientBasalt"]]){
+              const level=floor+VOLCANO.geology.basementDepth*fraction*EH;
+              if(level<Math.min(aTop,bTop)){rows.push([level,level]);colors.push(out.palette[tint]);}
+            }
+            rows.push([aTop,bTop]);colors.push(wallColor);
+            for(let row=0;row<colors.length;row++){
+              const [ya,yb]=rows[row],[ta,tb]=rows[row+1];
+              emitRegisteredWallQuad({x:af.x,y:ya,z:af.z},{x:bf.x,y:yb,z:bf.z},
+                {x:b.x,y:tb,z:b.z},{x:a.x,y:ta,z:a.z},
+                colors[row],1-(ya-aBot)/(aTop-aBot),1-(ta-aBot)/(aTop-aBot));
+            }
+          }else{
+            emitRegisteredWallQuad(
+              {x:af.x,y:aBot,z:af.z},{x:bf.x,y:bBot,z:bf.z},
+              {x:b.x,y:bTop,z:b.z},{x:a.x,y:aTop,z:a.z},wallColor,1,0);
+          }
 
         }
         const pointNormal=index=>{

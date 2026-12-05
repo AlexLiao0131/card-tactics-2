@@ -3318,7 +3318,78 @@ export class WaterRenderer{
     ]);
   }
 
+  makeMoltenMaterial(){
+    const programmable=typeof BABYLON.CustomMaterial==="function";
+    const material=programmable?new BABYLON.CustomMaterial("molten-rock",this.scene):
+      new BABYLON.StandardMaterial("molten-rock",this.scene);
+    material.diffuseColor=BABYLON.Color3.White();
+    material.emissiveColor=new BABYLON.Color3(.15,.025,.007);
+    material.specularColor=new BABYLON.Color3(.10,.035,.009);
+    material.backFaceCulling=false;
+    if(programmable){
+      material.AddAttribute("lavaCurrent");
+      material.AddUniform("lavaTime","float",0);
+      material.Vertex_Definitions("attribute vec3 lavaCurrent; varying vec3 vLavaCurrent;");
+      material.Vertex_MainEnd("vLavaCurrent=lavaCurrent;");
+      material.Fragment_Definitions("varying vec3 vLavaCurrent;");
+      material.Fragment_Custom_Diffuse(`
+        vec2 p=vPositionW.xz - vLavaCurrent.xy * lavaTime * .52;
+        p.y+=vPositionW.y * vLavaCurrent.z * 1.7;
+        if(vLavaCurrent.z>.5)p.y+=lavaTime*.62;
+        float fold=sin(p.x*3.9+p.y*2.0+sin(p.y*2.7)*1.3);
+        float crust=sin(p.y*7.3+sin(p.x*3.0)*1.4)*sin(p.x*5.1-p.y*1.5);
+        float braid=smoothstep(.12,.92,.53*fold+.47*crust);
+        baseColor.rgb=mix(baseColor.rgb*vec3(.32,.38,.7),
+          min(vec3(1.0),baseColor.rgb*vec3(1.5,2.7,2.0)),braid);
+      `);
+      material.onBindObservable.add(()=>material.getEffect?.()?.setFloat("lavaTime",this.waveTime%1800));
+    }
+    return material;
+  }
+
+  syncMolten(state){
+    const tiles=tilesOf(state);
+    const key=tiles.filter(t=>Number(t.lavaDepth)>0).map(t=>[
+      t.x,t.y,t.elevation,t.lavaDepth,t.fogged===true,(t.lavaOutflows||[]).map(e=>[e.x,e.y,e.volume])
+    ]);
+    if(!key.length){
+      this.moltenMesh?.dispose?.();this.moltenMesh=null;this.moltenSignature=null;return;
+    }
+    const r=this.surfaceResolver;
+    const signature=JSON.stringify([r.renderedSurfaceGeometryRevision,r.renderedCliffGeometryRevision,key]);
+    if(signature===this.moltenSignature)return;
+    const {polygons,falls}=r.moltenSurfaceGeometry(tiles);
+    const positions=[],indices=[],normals=[],colors=[],current=[];
+    const append=(piece,isFall)=>{
+      const {points,tile,flow}=piece,start=positions.length/3;
+      const fog=tile.fogged?.54:1;
+      for(const p of points){
+        positions.push(p.x,p.waterY+SURFACE_OFFSET,p.z);
+        const heat=clamp(p.depth/.9,0,1);
+        colors.push((.54+.45*heat)*fog,(.063+.22*heat)*fog,(.02+.027*heat)*fog,1);
+        current.push(flow.x,flow.z,isFall?1:0);
+      }
+      for(let i=1;i<points.length-1;i++)indices.push(start,start+i,start+i+1);
+    };
+    for(const polygon of polygons)append(polygon,false);
+    for(const fall of falls)append(fall,true);
+    if(!positions.length){
+      this.moltenMesh?.dispose?.();this.moltenMesh=null;this.moltenSignature=signature;return;
+    }
+    BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+    const mesh=this.moltenMesh??new BABYLON.Mesh("molten-rock-surfaces",this.scene);
+    const vertices=new BABYLON.VertexData();
+    Object.assign(vertices,{positions,indices,normals,colors});
+    vertices.applyToMesh(mesh,true);
+    mesh.setVerticesData("lavaCurrent",current,true,3);
+    mesh.material=this.moltenMaterial??=this.makeMoltenMaterial();
+    mesh.useVertexColors=true;mesh.isPickable=false;
+    mesh.metadata={kind:"molten-rock",wetPolygons:polygons.length,cascadeSegments:falls.length,wetTiles:key.length};
+    this.moltenMesh=mesh;this.moltenSignature=signature;
+  }
+
   sync(state,presentationEvents=[]){
+    this.syncMolten(state);
     const signatureStart=performance.now();
     const input=waterVisualInput(state,this.surfaceResolver);
     const unchanged=sameWaterVisualInput(input,this.lastWaterVisualInput);

@@ -1,3 +1,4 @@
+import {MassFlowEngine} from "./mass-flow-engine.js";
 import {VOLCANO,isDeepVolcanicLava} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 const BED_MATERIALS=TerrainMaterial.bedMaterials;
@@ -1441,6 +1442,7 @@ export const MapGenerator=(()=>{
     const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`);
     const offset=rng()<.5?0:span-1,westVent=offset===0,north={x:left+offset,y:top-1};
     const vents=[north,opposite(north.x,north.y)];
+    const apron=elevationField(cfg.width,cfg.height,cfg,createRandom(`${resolvedSeed}:VOLCANIC_APRON`));
     // Paired ridges and collapsed benches are actual step heights. The broad
     // outer apron is bare basalt as well; elevation does not imply grass/soil.
     for(let y=0;y<cfg.height;y++)for(let x=0;x<cfg.width;x++){
@@ -1454,14 +1456,17 @@ export const MapGenerator=(()=>{
       const ridgeEdge=left-shape.ridgeInset;
       const spur=polarX<=ridgeEdge&&polarX>ridgeEdge-shape.ridgeWidth&&polarY>=border+1&&polarY<=top+1;
       const ridge=spur?Math.max(0,summitHeight-1-Math.floor((polarY-border-1)/shape.ridgeWidth)):0;
-      const elevation=summit?summitHeight:Math.min(summitHeight-1,Math.max(ridge,stepped+(ridged&&cone>0?1:0)));
+      const shelf=clamp(apron[polarY][polarX],-1,shape.terraceStep);
+      const elevation=summit?summitHeight:cone===0&&ridge===0?shelf:
+        Math.min(summitHeight-1,Math.max(ridge,stepped+(ridged?1:0)));
       map.tiles.push({x,y,terrain:"HIGH_GROUND",elevation,waterDepth:0,waterSurfaceZ:null,
-        basalt:true,...(elevation>0&&!summit?{volcanic:true}:{})});
+        basalt:true,volcanicFacies:summit?"GLASS":spur||ridged&&cone>0?"SCORIA":elevation>0?"BASALT":"ASH",...(cone>0&&elevation>0&&!summit?{volcanic:true}:{})});
     }
     map.volcano={vents,nextEruption:VOLCANO.firstEruption,summit:{x:left,y:top,width:span,height:span}};
     function rock(x,y,elevation,{hot=false,depth=0}={}){
       const t=tileAt(map,x,y);
       setDry(t,elevation,"HIGH_GROUND");t.basalt=true;
+      t.volcanicFacies=hot?"GLASS":elevation>0?"BASALT":"ASH";
       if(hot)t.volcanic=true;else delete t.volcanic;
       if(depth>0)t.lavaDepth=depth;else delete t.lavaDepth;
     }
@@ -1475,7 +1480,7 @@ export const MapGenerator=(()=>{
     for(let y=border+1;y<=north.y;y++){
       const basin=y<=border+shape.channelBankWidth;
       const courseX=north.x+inward*(y<=border+shape.channelBankWidth+1?1:0);
-      const bed=y-border-1;
+      const bed=y-border-1-Math.max(0,shape.basinCut-(y-border-1));
       if(courseX!==north.x)mirroredRock(north.x,y,bed,{hot:true,depth:shape.openingChannelDepth});
       mirroredRock(courseX,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
       mirroredRock(courseX+inward,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
@@ -1484,8 +1489,19 @@ export const MapGenerator=(()=>{
         mirroredRock(courseX+inward*2,y,bed,{hot:true,depth:shape.openingChannelDepth});
       }
     }
+    // Karst-like erosion silhouette in volcanic rock, not a separate
+    // limestone physics system. Deep slots and separated spires are real
+    // ground heights. Keep this formation off both main approaches.
+    const flank=westVent?right+1:left-1,flankDir=westVent?1:-1;
+    for(let i=0;i<shape.spireCells;i++){
+      const x=flank+flankDir*i,y=top-1-(i%2);
+      mirroredRock(x,y,summitHeight-1-(i%2));
+      const slotY=y-1,slotX=x+flankDir;
+      if(!tileAt(map,slotX,slotY)?.lavaDepth&&slotY>border)
+        mirroredRock(slotX,slotY,-shape.gullyDepth);
+    }
     const protectedKeys=new Set(),baseInfo=carveBaseZones(map,protectedKeys);
-    for(const k of protectedKeys){const [x,y]=k.split(",").map(Number);rock(x,y,0);}
+    for(const k of protectedKeys){const [x,y]=k.split(",").map(Number);mirroredRock(x,y,0);}
     const lanes=[border,cfg.height-1-border];
     const perimeter=lanes.map(y=>Array.from({length:cfg.width-2},(_,i)=>({x:i+1,y})));
     for(const route of perimeter)for(const p of route)rock(p.x,p.y,0);
@@ -1508,12 +1524,26 @@ export const MapGenerator=(()=>{
       return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
         captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
-    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules);
+    const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
+      ...capturePoints.flatMap(p=>p.area.map(t=>key(t.x,t.y)))]);
+    const deadwood=[],grove=map.tiles.filter(t=>t.y>border+1&&t.y<top&&t.x>1&&t.x<cfg.width-2&&
+      !t.lavaDepth&&t.elevation>=0&&t.elevation<summitHeight-1&&!fixed.has(key(t.x,t.y))&&
+      !fixed.has(key(cfg.width-1-t.x,cfg.height-1-t.y))&& Math.abs(t.x-north.x)<=span*2)
+      .map(t=>({t,roll:rng()})).sort((a,b)=>a.roll-b.roll);
+    for(const {t} of grove){
+      if(deadwood.some(o=>Math.abs(o.x-t.x)+Math.abs(o.y-t.y)<shape.channelBankWidth+1))continue;
+      const stump=deadwood.length===0;
+      for(const p of [t,opposite(t.x,t.y)])deadwood.push({id:`charred_${p.x}_${p.y}`,x:p.x,y:p.y,
+        type:stump?"STUMP":"DEAD_TREE",charred:true,smoldering:stump,blocksMovement:false,name:stump?"焦黑樹樁":"燒焦的枯木"});
+      if(deadwood.length>=shape.groveSize*2)break;
+    }
+    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules,deadwood);
     const summit=zoneTiles(map,left,top,span,span);
     if(perimeter.some(route=>route.some(p=>tileAt(map,p.x,p.y).volcanic))||
       cores.some(start=>!deploymentPoints.filter(p=>p.capturable).every(p=>p.captureTiles.some(end=>hasPath(map,map.objects,start,end))))||
       cores.some(start=>!summit.every(end=>hasPath(map,map.objects,start,end))))
       throw new Error("Volcano battlefield validation failed");
+    MassFlowEngine.initializeMoltenOutflows(map,VOLCANO);
     return {map,cores,deploymentPoints,meta:{generated:true,seed:resolvedSeed,size:cfg.id,label:VOLCANO.label,
       width:map.width,height:map.height,theme:VOLCANO.id,routes:lanes.length,validation:"PASS",...stats(map)}};
   }

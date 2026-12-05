@@ -15,7 +15,8 @@ const WEATHER_LABEL=Object.freeze({
   TYPHOON:["🌀","颱風"],
   SNOW:["🌨","降雪"],
   SCORCHING_SUN:["🌞","烈日"],
-  BLIZZARD:["❄","暴風雪"]
+  BLIZZARD:["❄","暴風雪"],
+  VOLCANIC:["🌋","火山"]
 });
 
 export function presentBattleOverview({snapshot,cores=snapshot?.cores||[],stage=null,phase=null,seat=0,online=false}){
@@ -68,10 +69,11 @@ export function presentBattleWeather(snapshot){
     const weather=String(env.weather||"CLEAR").toUpperCase();
     const [icon,label]=WEATHER_LABEL[weather]||["◌",weather];
     const remaining=env.weatherTurnsRemaining;
-    const suffix=weather==="CLEAR"||remaining==null?"":Number(remaining)>0?` ${Number(remaining)}T`:" 即將結束";
+    const volcanicPhase={WARNING:"噴發前兆",ERUPTING:"噴發中",AFTERMATH:"火山灰飄散"}[env.volcanicAtmosphere?.phase];
+    const suffix=weather==="VOLCANIC"&&volcanicPhase?`・${volcanicPhase}`:weather==="CLEAR"||remaining==null?"":Number(remaining)>0?` ${Number(remaining)}T`:" 即將結束";
     const [moonIcon,moonName]=WORLD_MOON_LABELS[String(env.moonPhase||"FIRST_QUARTER").toUpperCase()]||WORLD_MOON_LABELS.FIRST_QUARTER;
     node.textContent=`${icon} ${label}${suffix}｜${moonIcon}${moonName}`;
-    node.title=`目前天氣：${label}${weather==="CLEAR"||remaining==null?"":Number(remaining)>0?`｜剩餘 ${Number(remaining)} 回合`:"｜即將結束"}${env.timeOfDay==="NIGHT"?"｜夜間":"｜白天"}｜世界月相：${moonName}`;
+    node.title=`目前天氣：${label}${volcanicPhase?`｜${volcanicPhase}`:""}${weather==="CLEAR"||remaining==null?"":Number(remaining)>0?`｜剩餘 ${Number(remaining)} 回合`:"｜即將結束"}${env.timeOfDay==="NIGHT"?"｜夜間":"｜白天"}｜世界月相：${moonName}`;
     node.setAttribute("aria-label",node.title);
     node.style.pointerEvents="none";
     node.style.cursor="default";

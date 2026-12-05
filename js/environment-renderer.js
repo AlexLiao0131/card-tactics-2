@@ -1384,10 +1384,11 @@ export class EnvironmentRenderer{
 
   create(type,key,tile){
     const root=this.root(`environment-${key}`);
-    if(type==="BURNING"){
+    if(type==="BURNING"||type==="VOLCANIC_JET"){
+      const vent=type==="VOLCANIC_JET";
       const flames=[],offsets=[[-.18,.02,-.08],[.15,.03,.12],[.02,.04,-.18],[-.03,.02,.18]];
       for(let i=0;i<offsets.length;i++){
-        const height=.46+(i%3)*.16,flame=this.addMesh(root,BABYLON.MeshBuilder.CreateCylinder(`burn-${key}-${i}`,{height,diameterTop:.015,diameterBottom:.24+(i%2)*.08,tessellation:6},this.scene),i===1?this.materials.meteorHot:this.materials.fire);
+        const height=(.46+(i%3)*.16)*(vent?2.8:1),flame=this.addMesh(root,BABYLON.MeshBuilder.CreateCylinder(`burn-${key}-${i}`,{height,diameterTop:.015,diameterBottom:(.24+(i%2)*.08)*(vent?1.6:1),tessellation:6},this.scene),i===1?this.materials.meteorHot:this.materials.fire);
         flame.position.set(offsets[i][0],height*.48+offsets[i][1],offsets[i][2]);
         flame.rotation.z=(i-1.5)*.055;flame.metadata={baseY:flame.position.y,baseTilt:flame.rotation.z,scaleX:1,scaleY:1,scaleZ:1,phase:hash01(`${key}:flame:${i}`)*Math.PI*2,speed:7.2+i*.9,baseVisibility:i===1?.94:.80};flames.push(flame);
       }
@@ -1430,7 +1431,7 @@ export class EnvironmentRenderer{
   }
 
   smokeSignature(state){
-    return(state?.map?.tiles||[]).map(tile=>{if(!(tile.effects||[]).includes("SMOKE"))return null;const detail=this.effectDetail(tile,"SMOKE"),intensity=clamp(detail?.intensity??.8,0,2.5);return`${tile.x},${tile.y}:${intensity.toFixed(2)}:${surfaceOf(tile).toFixed(2)}`;}).filter(Boolean).sort().join("|");
+    return(state?.map?.tiles||[]).map(tile=>{if(!(tile.effects||[]).includes("SMOKE"))return null;const detail=this.effectDetail(tile,"SMOKE"),intensity=clamp(detail?.intensity??.8,0,2.5);return`${tile.x},${tile.y}:${intensity.toFixed(2)}:${surfaceOf(tile).toFixed(2)}:${detail?.source==="VOLCANIC_ASH"?Number(tile.lavaDepth||0).toFixed(3):""}`;}).filter(Boolean).sort().join("|");
   }
 
   disposeSmokeClusters(){
@@ -1443,18 +1444,24 @@ export class EnvironmentRenderer{
     const xs=group.map(tile=>Number(tile.x)),ys=group.map(tile=>Number(tile.y)),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
     const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2,width=(maxX-minX+1)*TILE_SIZE,depth=(maxY-minY+1)*TILE_SIZE;
     const details=group.map(tile=>this.effectDetail(tile,"SMOKE")),avgIntensity=details.reduce((sum,detail)=>sum+clamp(detail?.intensity??.8,0,2.5),0)/Math.max(1,details.length),maxIntensity=Math.max(...details.map(detail=>clamp(detail?.intensity??.8,0,2.5)));
-    const baseY=group.reduce((sum,tile)=>sum+surfaceOf(tile)*ELEVATION_HEIGHT,0)/group.length,key=`smoke-cluster-${index}-${minX},${minY}-${maxX},${maxY}`;
+    const volcanic=details.some(effect=>effect?.source==="VOLCANIC_ASH");
+    const baseY=group.reduce((sum,tile)=>sum+(volcanic?Math.max(surfaceOf(tile),Number(tile.elevation||0)+Number(tile.lavaDepth||0)):surfaceOf(tile))*ELEVATION_HEIGHT,0)/group.length,key=`smoke-cluster-${index}-${minX},${minY}-${maxX},${maxY}`;
     const root=this.root(key);root.position.set(centerX*TILE_SIZE,baseY,centerY*TILE_SIZE);root.metadata={kind:"environment-cluster",effectType:"SMOKE",tiles:group.map(tile=>({x:tile.x,y:tile.y})),clusterSize:group.length,intensity:avgIntensity};
     const hazes=[];
     for(let i=0;i<2;i++){
-      const haze=this.addMesh(root,BABYLON.MeshBuilder.CreatePlane(`${key}-haze-${i}`,{size:1},this.scene),this.smokeHazeMaterial);haze.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;haze.position.set((i?1:-1)*width*.10,.82+i*.34,(i?-1:1)*depth*.08);haze.scaling.set(width*(1.05+i*.17),(.72+avgIntensity*.20)*(1-i*.08),1);haze.visibility=clamp(.20+avgIntensity*.14-i*.04,.18,.58);haze.metadata={castShadow:false,baseY:haze.position.y,baseScaleX:haze.scaling.x,baseScaleY:haze.scaling.y,baseVisibility:haze.visibility,phase:hash01(`${key}:haze:${i}`)*Math.PI*2,speed:.42+i*.16};hazes.push(haze);
+      const haze=this.addMesh(root,BABYLON.MeshBuilder.CreatePlane(`${key}-haze-${i}`,{size:1},this.scene),this.smokeHazeMaterial);haze.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;haze.position.set((i?1:-1)*width*.10,volcanic?1.15+i*.86:.82+i*.34,(i?-1:1)*depth*.08);haze.scaling.set(width*(1.05+i*.17),(.72+avgIntensity*.20)*(1-i*.08),1);haze.visibility=clamp(.20+avgIntensity*.14-i*.04,.18,.58);haze.metadata={castShadow:false,baseY:haze.position.y,baseScaleX:haze.scaling.x,baseScaleY:haze.scaling.y,baseVisibility:haze.visibility,phase:hash01(`${key}:haze:${i}`)*Math.PI*2,speed:.42+i*.16};hazes.push(haze);
     }
     const system=new BABYLON.ParticleSystem(`${key}-particles`,Math.min(520,SMOKE_PARTICLE_CAPACITY+group.length*24),this.scene);system.particleTexture=this.smokeTexture;
     system.emitter=new BABYLON.Vector3(centerX*TILE_SIZE,baseY+.28,centerY*TILE_SIZE);system.minEmitBox=new BABYLON.Vector3(-width*.48,0,-depth*.48);system.maxEmitBox=new BABYLON.Vector3(width*.48,.24,depth*.48);
     const wind=state?.presentation?.environment?.wind||{},windX=Number(wind.x||0),windZ=Number(wind.y||0),rawStrength=Math.max(0,Number(wind.strength||0)),strength=globalThis.EnvironmentEngine?.windVisualStrength?.(rawStrength)??Math.min(8,rawStrength),drift=.06+strength*.085;
-    system.direction1.set(windX*drift,.58,windZ*drift);system.direction2.set(windX*drift*1.55,1.08,windZ*drift*1.55);system.minEmitPower=.32+avgIntensity*.05;system.maxEmitPower=.72+maxIntensity*.08;
+    system.direction1.set(windX*drift,volcanic?1.15:.58,windZ*drift);system.direction2.set(windX*drift*1.55,volcanic?1.95:1.08,windZ*drift*1.55);system.minEmitPower=.32+avgIntensity*.05;system.maxEmitPower=.72+maxIntensity*.08;
     system.color1=new BABYLON.Color4(.12,.13,.14,clamp(.30+avgIntensity*.10,.34,.58));system.color2=new BABYLON.Color4(.22,.23,.24,clamp(.18+avgIntensity*.08,.22,.44));system.colorDead=new BABYLON.Color4(.28,.29,.30,0);
-    system.minSize=.34+avgIntensity*.06;system.maxSize=.78+maxIntensity*.18;system.minLifeTime=1.8;system.maxLifeTime=3.7;system.minAngularSpeed=-.55;system.maxAngularSpeed=.55;system.updateSpeed=.018;system.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;
+    if(volcanic){
+      system.color1=new BABYLON.Color4(.31,.29,.30,.68);
+      system.color2=new BABYLON.Color4(.49,.44,.42,.49);
+      system.colorDead=new BABYLON.Color4(.36,.32,.35,0);
+    }
+    system.minSize=(.34+avgIntensity*.06)*(volcanic?1.5:1);system.maxSize=(.78+maxIntensity*.18)*(volcanic?1.55:1);system.minLifeTime=1.8;system.maxLifeTime=3.7;system.minAngularSpeed=-.55;system.maxAngularSpeed=.55;system.updateSpeed=.018;system.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;
     system.addSizeGradient?.(0,.55);system.addSizeGradient?.(.45,1.05);system.addSizeGradient?.(1,1.55);
     const baseEmitRate=Math.min(170,24+group.length*11+avgIntensity*20);system.emitRate=baseEmitRate;system.start();
     const animated={node:root,spin:false,smokeCluster:true,hazes,phase:hash01(key)*Math.PI*2,startedAt:this.weatherTime};this.animated.set(key,animated);
@@ -2420,12 +2427,18 @@ export class EnvironmentRenderer{
     this.timedEnvironmentSync("fireGlows",()=>this.syncFireGlows(state));
     const visibleLights=new Set((state?.presentation?.environment?.lightSources||[]).filter(light=>light.visible).map(light=>`${light.x},${light.y}:${light.source}`));
     const alive=new Set();
+    const env=state?.presentation?.environment;
+    const jets=env?.volcanicAtmosphere?.phase==="ERUPTING"
+      ?new Set((env.volcanicVents||[]).map(p=>`${p.x},${p.y}`)):null;
     for(const tile of state?.map?.tiles||[]){
       const surface=surfaceOf(tile)*ELEVATION_HEIGHT;
-      for(const type of this.desiredNodeTypes(tile)){
+      const types=this.desiredNodeTypes(tile);
+      if(jets?.has(`${tile.x},${tile.y}`)&&Number(tile.lavaDepth)>0)types.add("VOLCANIC_JET");
+      for(const type of types){
         const key=keyOf(tile,type);alive.add(key);let node=this.nodes.get(key);
         if(!node){node=this.create(type,key,tile);if(!node)continue;this.nodes.set(key,node);}
-        node.position.set(tile.x*TILE_SIZE,surface,tile.y*TILE_SIZE);
+        const level=type==="VOLCANIC_JET"?(Number(tile.elevation||0)+Number(tile.lavaDepth||0))*ELEVATION_HEIGHT:surface;
+        node.position.set(tile.x*TILE_SIZE,level,tile.y*TILE_SIZE);
         let visible=tile.fogged?(visibleLights.has(key)?.70:0):1;
         // Steam follows the same LOS-derived local clarity as mist and smoke;
         // keep a substantial physical cloud because it still obstructs a ray.

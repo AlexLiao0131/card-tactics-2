@@ -467,7 +467,7 @@ export class MapObjectRenderer{
   createEntry(object){
     const type=canonicalType(object),node=this.root(object),model=type==="HOLY_WING_BARRIER"
       ?this.createHolyWingWall(object):type==="RUBBLE"?this.createRubble(object):this.createObject(object);
-    model.parent=node;
+    model.parent=node;node.metadata.charred=object.charred===true;
     if(type==="HOLY_WING_BARRIER")return{node,model,signature:this.signature(object),detail:null,swayMeshes:[],
       placementSignature:null,tintSignature:null,detailSignature:null,visibility:null,groundGeometry:null};
     // One shared StandardMaterial remains the only draw material. Per-prop material
@@ -512,12 +512,15 @@ export class MapObjectRenderer{
   }
 
   materialColor(entry,mesh,base,point,normal,worldNormal,vertexIndex){
-    const role=mesh.metadata?.visualMaterialRole||"generic",objectId=entry.node.metadata?.objectId||"object";
+    const role=entry.node.metadata?.charred?"charred-wood":mesh.metadata?.visualMaterialRole||"generic",objectId=entry.node.metadata?.objectId||"object";
     const seed=hash01(`${objectId}:${mesh.name}:material`),noise=hash01(`${objectId}:${mesh.name}:${vertexIndex}`);
     const angle=Math.atan2(point.z,point.x),up=clamp((worldNormal.y+1)*.5,0,1);
     let color=base;
 
-    if(role==="live-bark"){
+    if(role==="charred-wood"){
+      const split=.5+.5*Math.sin(angle*8+point.y*4.4+seed*9);
+      color=mixColor([.075,.051,.041],[.29,.23,.19],.54*split+.13*noise);
+    }else if(role==="live-bark"){
       // Vertical furrows are tied to the cylinder angle, with a slower height
       // modulation to keep trunks readable even on very low-poly geometry.
       const grain=.5+.5*Math.sin(angle*7.0+point.y*1.65+seed*12.0);
@@ -650,7 +653,7 @@ export class MapObjectRenderer{
   }
 
   // Geometry only: movement, weather and durability do not rebuild the body.
-  signature(object){const type=canonicalType(object);return type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:type;}
+  signature(object){const type=canonicalType(object);return type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.charred?`${type}:CHARRED`:type;}
 
   placementSignature(object,tile){
     // World transform needs the actual published ground, a float-on-water
