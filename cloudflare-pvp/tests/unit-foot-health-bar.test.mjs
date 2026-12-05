@@ -69,6 +69,10 @@ test('existing preference persists and broadcasts with one settings checkbox; ol
 test('production wiring uses shared renderer terrain and actual tap callback; aim drag cannot focus HP',()=>{
   const s=read('js/babylon-renderer.js');assert.match(s,/new UnitRenderer\(this\.scene,\{terrain:this\.terrain\}\)/);assert.match(s,/UnitHudOverlay\.subscribeHealthBars\(enabled=>this\.units\.setHealthBarsEnabled\(enabled\)\)/);assert.match(s,/new UnitHudOverlay\(this\.scene,this\.engine,canvas,this\.camera\.camera,this\.vfxManager\)/);
   assert.match(s,/onTilePicked:\(x,y,options\)=>\{if\(!options\?\.aimOnly\)this\.units\.pickGroundHealthTarget\(x,y,this\.lastState\);return onTilePicked\?\.\(x,y,options\);\}/);
-  assert.match(s,/unit-hud-overlay\.js\?v=20261203-ground-ring/);assert.match(read('js/shell-ui.js'),/unit-hud-overlay\.js\?v=20261203-ground-ring/);
+  const hudVersion=s.match(/unit-hud-overlay\.js\?v=([\w-]+)/)?.[1];
+  assert.ok(hudVersion,'renderer must import a versioned shared HUD');
+  assert.equal(read('js/shell-ui.js').match(/unit-hud-overlay\.js\?v=([\w-]+)/)?.[1],hudVersion);
+  for(const page of ['index.html','battletestindex.html'])
+    assert.equal(read(page).match(/unit-hud\.css\?v=([\w-]+)/)?.[1],hudVersion);
   assert.match(read('js/unit-renderer.js'),/if\(this\.hasDeathPending\(id\)\)\{this\.hideGroundMarker/);assert.match(read('js/unit-renderer.js'),/!visible\.has\(this\.groundHealthTarget\)/);
 });

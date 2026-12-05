@@ -30,6 +30,26 @@ test('actual HUD update uses canonical color even for legacy PvP payload without
     assert.equal(byKey.reputation.children[1].children[0].style.boxShadow,'0 0 7px #EC4899');
   }finally{globalThis.document=prior;}
 });
+test('shared HUD renders one faceted duality crystal at the true fill while keeping the value legible',()=>{
+  const prior=globalThis.document;globalThis.document={createElement:element,baseURI:'https://example.test/'};
+  try{
+    const hud=Object.fromEntries(['name','hp','fill','manaRow','manaTrack','mana','manaFill','resourceBox','equipment','statuses','statusSection','node','image','fallback'].map(k=>[k,element()]));
+    for(const [value,max,level,width] of [[50,100,'mixed','50%'],[0,100,'blue','0%'],[100,100,'purple','100%'],[1,4,'mixed','25%']]){
+      const u={...unit('duality'),resources:{duality:{value,max,label:'雙極'}}};
+      const before=JSON.stringify(u);
+      UnitHudOverlay.prototype.updateContent.call({},hud,u);
+      const [crystal]=hud.resourceBox.children;
+      const [label,track]=crystal.children;
+      const [liquid]=track.children;
+      assert.equal(crystal.dataset.dualityLevel,level);
+      assert.equal(label.textContent,`水晶掛墜 ${value}/${max}`);
+      assert.equal(liquid.className,'unit-hud-duality-liquid');
+      assert.equal(track.children.length,1);
+      assert.equal(liquid.children[0].style.width,width);
+      assert.equal(JSON.stringify(u),before);
+    }
+  }finally{globalThis.document=prior;}
+});
 test('actual hero card and detail resolve same color as HUD while retaining faith card contrast',()=>{
   const old=globalThis.CHARACTERS;globalThis.CHARACTERS={test:{id:'test',name:'測試',combat:{hp:100},skills:[],passives:[],resourceRules:{sanity:{label:'Sanity',max:100,initial:100},faith:{label:'信仰',max:100,initial:50}}}};
   try{

@@ -80,3 +80,23 @@ test('waiting co-op chat uses its existing confirmation path and preserves newer
     assert.equal(sent.length,1);
   }finally{restore();}
 });
+
+test('stickers use negotiated room chat, not the AI command or text draft',()=>{
+  const {p,element,sent,rows,restore}=fixture();
+  try{
+    const draft=element('pvpChatText');
+    draft.value='我還有藥水';
+    assert.equal(p.sendChat(null,{stickerId:'livia_lava'}),false,'old Worker has no sticker capability');
+    p.chatStickersAvailable=true;
+    assert.equal(p.sendChat(null,{stickerId:'https://invalid.example/file'}),false);
+    p.room.seats[0].online=false;
+    assert.equal(p.sendChat(null,{stickerId:'livia_lava'}),false,'AI is not a chat peer');
+    p.room.seats[0].online=true;
+    assert.equal(p.sendChat(null,{stickerId:'livia_lava'}),true);
+    assert.deepEqual(sent,[{type:'ROOM_CHAT',id:1,stickerId:'livia_lava'}]);
+    p.receiveChat({type:'ROOM_CHAT',id:1,seat:1,stickerId:'livia_lava',text:'又踩岩漿了…'});
+    assert.equal(rows[0][2].stickerId,'livia_lava');
+    assert.equal(draft.value,'我還有藥水');
+    assert.equal(p.chatPending,null);
+  }finally{restore();}
+});

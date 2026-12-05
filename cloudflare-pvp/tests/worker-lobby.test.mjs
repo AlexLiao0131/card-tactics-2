@@ -161,6 +161,7 @@ test('room chat only reaches its two authenticated seats without touching battle
  const send=(ws,id,text,extra={})=>firstRoom.do.webSocketMessage(ws,
    JSON.stringify({type:'ROOM_CHAT',id,text,...extra}));
  assert.equal(wsA.sent[0].chatVersion,1);
+ assert.equal(wsA.sent[0].roomStickers,true);
  await send(wsA,1,'還沒進房');
  assert.deepEqual(wsA.sent.at(-1),{type:'ROOM_CHAT_ERROR',id:1,error:'CHAT_PEER_OFFLINE'});
  const wsB=await connect({...guest,code:host.code});
@@ -186,6 +187,23 @@ test('room chat only reaches its two authenticated seats without touching battle
  assert.equal(wsB.sent.length,opponentCount);
  await send(wsB,1,'你也是');
  assert.deepEqual(wsA.sent.at(-1),{type:'ROOM_CHAT',seat:1,text:'你也是'});
+ // Sticker IDs share delivery, cooldown and isolation with plain text.
+ const sticker=(ws,id,stickerId,extra={})=>firstRoom.do.webSocketMessage(ws,
+   JSON.stringify({type:'ROOM_CHAT',id,stickerId,...extra}));
+ await sticker(wsB,2,'livia_nice');
+ assert.equal(wsB.sent.at(-1).error,'CHAT_RATE_LIMIT');
+ firstRoom.do=new PvpRoom(firstRoom.ctx,{});
+ for(const invalid of ['https://example.test/a.webp','__proto__','toString',['livia_nice']]){
+   await sticker(wsB,3,invalid);
+   assert.equal(wsB.sent.at(-1).error,'CHAT_STICKER_INVALID');
+ }
+ await sticker(wsB,4,'livia_nice',{text:'/ai 守住'});
+ assert.equal(wsB.sent.at(-1).error,'CHAT_STICKER_INVALID');
+ await sticker(wsB,5,'livia_nice',{seat:0,room:outsider.code});
+ const stickerFrame={type:'ROOM_CHAT',seat:1,stickerId:'livia_nice',text:'漂亮！'};
+ assert.deepEqual(wsA.sent.at(-1),stickerFrame);
+ assert.deepEqual(wsB.sent.at(-1),{...stickerFrame,id:5});
+ assert.equal(third.sent.length,thirdCount);
  const expired=new Socket();
  expired.serializeAttachment({seat:0,expiresAt:0});
  await send(expired,5,'不該出現');

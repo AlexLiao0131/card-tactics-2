@@ -38,18 +38,14 @@ test('the spatial distortion round boundary is exclusive and shared by contact t
   assert.equal(L.onEnterTile(map,[],enemy(),8,{random:()=>0}).distorted,false);
 });
 
-test("the HUD's live width fills purple from the RIGHT over solid blue",()=>{
+test("the duality crystal preserves the formal colors and limits the blend to intermediate values",()=>{
   const css=fs.readFileSync(new URL('../../css/unit-hud.css',import.meta.url),'utf8');
-  const track=css.match(/\[data-resource="duality"\] \.unit-hud-track \{([^}]+)\}/)?.[1]||'';
+  const liquid=css.match(/\.unit-hud-duality-liquid \{([^}]+)\}/)?.[1]||'';
   const fill=css.match(/\[data-resource="duality"\] \.unit-hud-fill \{([^}]+)\}/)?.[1]||'';
-  assert.match(track,/background:var\(--resource-track-color,#2459df\)/);
-  assert.doesNotMatch(track,/linear-gradient/);
+  const meniscus=css.match(/\[data-duality-level="mixed"\] \.unit-hud-fill::before \{([^}]+)\}/)?.[1]||'';
+  assert.match(liquid,/background:var\(--resource-track-color,#2459df\)/);
   assert.match(fill,/background:var\(--resource-color,#8429c8\)/);
-  assert.match(fill,/right:0/);
-  assert.match(fill,/left:auto/);
-  const purpleWidthFor=value=>Math.max(0,Math.min(100,value));
-  for(const [value,blue,purple] of [[0,100,0],[50,50,50],[100,0,100]]){
-    assert.equal(purpleWidthFor(value),purple);
-    assert.equal(100-purpleWidthFor(value),blue);
-  }
+  assert.match(fill,/inset:0 0 0 auto/);
+  assert.match(meniscus,/width:min\(12px,100%\)/);
+  assert.doesNotMatch(css.slice(css.indexOf('/* One faceted crystal')), /animation:|transition:|backdrop-filter:/);
 });

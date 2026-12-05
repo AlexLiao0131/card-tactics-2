@@ -9,14 +9,17 @@ const unit=(id,resourceRules={},attrs={int:20,wil:20})=>({id,alive:true,team:'P'
 test('one declarative duality entry initializes exactly once in shared core',()=>{
  const u=unit('livia',{mana:true,duality:{}});
  runtime.syncResources(u,{initialize:true});
- assert.deepEqual(u.resources.duality,{value:50,max:100,label:'雙極'});
+ assert.deepEqual(u.resources.duality,{value:50,max:100,label:'水晶掛墜'});
  const obj=u.resources.duality;
  assert.equal(livia.initialize(u),obj);
  assert.equal(core.change(u,'duality',15),15);
  assert.equal(u.resources.duality.value,65);
  assert.equal(livia.setPolarity(u,100),35);
  assert.equal(core.value(u,'duality'),100);
- assert.equal(runtime.resourceSnapshot(u).duality.value,100);
+ for (const value of [100,50,0]){
+   livia.setPolarity(u,value);
+   assert.deepEqual(runtime.resourceSnapshot(u).duality,{value,max:100,label:'水晶掛墜',color:'#8429C8',berserk:false});
+ }
 });
 
 test('cannot fabricate duality resource on another unit via generic runtime',()=>{
