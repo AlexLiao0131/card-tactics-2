@@ -760,6 +760,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       const encounters=game.stageState?.encounterState?.spawned;
       const encounterCount=encounters?.length;
       let movement={completed:true};
+      const formationPath=game.stageState?.coopParty?[{x:initial.x,y:initial.y}]:null;
       let previousTile=TacticalEngine.tile(game.battlefield.map,unit.x,unit.y);
       BattlefieldFieldEngine.beginMove(unit);
       for(const step of path){
@@ -771,6 +772,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           movement={completed:false,reason:'SPACE_DISTORTION'};break;
         }
         if(!movement.completed)break;
+        formationPath?.push({x:step.x,y:step.y});
         if(encounters?.length!==encounterCount){
           movement={completed:false,reason:'ENCOUNTER_DISCOVERED'};break;
         }
@@ -798,6 +800,9 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       // As in the local game, an interrupted/forced movement is committed.
       game.pendingMove=unit.alive&&movement?.completed===true&&!consumedWell?initial:null;
       if(!game.pendingMove)globalThis.BattleEnvironmentController.commitAlchemyHarvest(unit);
+      // Co-op AI consumes the traversed voluntary prefix, not the planned
+      // route or presentation events. Forced displacement never becomes a trail.
+      if(formationPath?.length>1)movement={...movement,formationPath};
       return {accepted:true,state:game,movement};
     }
     if(action?.type==='END_TACTICAL_PHASE'){

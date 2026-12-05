@@ -19,6 +19,22 @@ import {canonicalTargetPlan,createCanonicalTargetPlanner} from './pvp-headless-t
 const fail=code=>{throw new PvpCommandError(code)};
 const partyOf=state=>state.stageState?.coopParty;
 const teamView=0;
+const trailKey=({x,y})=>`${x},${y}`;
+function appendFormationTrail(state,{unitId,mapId,path}){
+  if(mapId!==state.battlefield.map.id||path.length<2)return;
+  const party=partyOf(state);
+  if(party.formationRoute?.mapId!==mapId)party.formationRoute={mapId,trails:{}};
+  const trails=party.formationRoute.trails;
+  const trail=trails[unitId]||[];
+  const origin=trail.findIndex(point=>trailKey(point)===trailKey(path[0]));
+  const next=origin>=0?trail.slice(0,origin+1):[path[0]];
+  for(const point of path.slice(1)){
+    const i=next.findIndex(previous=>trailKey(previous)===trailKey(point));
+    if(i>=0)next.length=i+1;else next.push(point);
+  }
+  trails[unitId]=next;
+}
+
 // Only the trusted built-in roster fills these seats; they have no human
 // token. Seat 0 remains the party captain even if their own unit falls.
 const aiSeat=(state,seat)=>MapGenerator.isCoopAiSeat(state.scenario,seat);
@@ -81,10 +97,28 @@ export const cooperativeTacticalCore=Object.freeze({
       const actorId=action.type==='DECLARE_ATTACK'?action.attackerId:action.unitId;
       if(!owns(state,seat,state.units.find(u=>u.id===actorId)))fail('COOP_WRONG_ACTOR');
     }
+    const pendingFormation=state.pendingMove?.formationRoute;
+    const mapId=state.battlefield.map.id;
     const {result:next,groundItems}=ItemInventoryEngine.withBattleGroundState(state.battleGroundItems||[],()=>
       experimentalTacticalCore.reduce(state,action,{seat:teamView,revision}));
     if(next?.accepted===true){
       next.state.battleGroundItems=groundItems;
+      const resultState=next.state;
+      const activeParty=partyOf(resultState);
+      if(activeParty.formationRoute&&activeParty.formationRoute.mapId!==resultState.battlefield.map.id)
+        delete activeParty.formationRoute;
+      if(pendingFormation&&action.type!=='CANCEL_MOVE'&&resultState.pendingMove?.formationRoute!==pendingFormation)
+        appendFormationTrail(resultState,pendingFormation);
+      const walked=next.movement?.formationPath;
+      if(walked){
+        delete next.movement.formationPath;
+        if(!aiSeat(resultState,seat)&&action.unitId===activeParty.unitIds[seat]){
+          const record={unitId:action.unitId,path:walked,mapId};
+          if(resultState.pendingMove?.unitId===action.unitId)resultState.pendingMove.formationRoute=record;
+          else appendFormationTrail(resultState,record);
+        }
+      }
+
       if(state.matchResult==='VICTORY'&&state.matchEndReason==='BOSS_DEFEATED'&&
          state.units.some(u=>u.encounterId===partyOf(state)?.goalEncounter&&u.monsterId==='ancient_red_dragon'&&u.alive===false&&!u.hallucination))
         state.expeditionClearReward??={...REWARD_RULES.volcanicExpedition,clearedRound:state.round};
@@ -141,13 +175,59 @@ function teammateCommand(state,seat,order){
       .map(id=>units.find(other=>other.id===id&&other.alive&&other.team==='P')).filter(Boolean);
     const captain=humans.find(other=>other.id===party.unitIds[0]);
     const distance=(a,b)=>TacticalEngine.distanceBetween(a,b);
+    const followLeader=order==="FOLLOW"?(captain??humans[0]):null;
+    const followRoute=party.formationRoute?.mapId===map.id&&followLeader
+      ?party.formationRoute.trails[followLeader.id]:null;
+    const safeStep=point=>TacticalEngine.occupiedCells(unit,point).every(({x,y})=>{
+      const tile=TacticalEngine.tile(map,x,y);
+      return tile&&!(Number(tile.lavaDepth)>0)&&!globalThis.EnvironmentEngine.isBurning(environmentState,x,y);
+    });
     const moveToward=goals=>{
       if(unit.moved||order==="HOLD"||!goals.length)return null;
-      const step=TacticalEngine.strategicDestination(map,units,unit,goals,
-        TacticalEngine.reachable(map,units,unit),{goalRadius:1});
+      const legal=TacticalEngine.reachable(map,units,unit);
+      const inspected=new Map();
+      const routeTo=key=>{
+        if(!inspected.has(key)){
+          const [x,y]=key.split(',').map(Number);
+          const route=TacticalEngine.pathTo(map,units,{...unit},x,y);
+          inspected.set(key,route.length&&route.every(p=>safeStep(p)&&
+            (!p.shieldTransit?.via||safeStep(p.shieldTransit.via)))?route:null);
+        }
+        return inspected.get(key);
+      };
+      let step=null;
+      if(followRoute?.length>1){
+        const indices=new Map(followRoute.map((point,i)=>[trailKey(point),i]));
+        const here=indices.get(trailKey(unit));
+        const front=indices.get(trailKey(followLeader))??followRoute.length;
+        if(here!==undefined){
+          // Follow the same bends in sequence. Do not cut across a parallel
+          // corridor or pass the leader to improve straight-line distance.
+          for(let i=front-1;i>here;i--){
+            const point=followRoute[i],key=trailKey(point);
+            if(!legal.has(key))continue;
+            const route=routeTo(key);
+            let index=here;
+            if(route&&route.every(p=>(indices.get(trailKey(p))===++index)&&
+              (!p.shieldTransit?.via||indices.has(trailKey(p.shieldTransit.via))))){step=point;break;}
+          }
+        }else{
+          // Rejoin the back of the line, not the captain's end of a fork.
+          const entry=followRoute.find((point,i)=>i<front&&legal.has(trailKey(point))&&routeTo(trailKey(point)));
+          step=entry??TacticalEngine.strategicDestination(map,units,unit,[followRoute[0]],legal,{allowStep:safeStep});
+          if(step&&!routeTo(trailKey(step)))step=null;
+        }
+      }else if(followLeader){
+        // No confirmed trail yet (or an old room): keep the original anchor,
+        // but reject any command whose actual canonical route crosses a hazard.
+        step=TacticalEngine.strategicDestination(map,units,unit,[followLeader],legal,{goalRadius:1,allowStep:safeStep});
+        if(step&&!routeTo(trailKey(step)))step=null;
+      }else{
+        step=TacticalEngine.strategicDestination(map,units,unit,goals,legal,{goalRadius:1});
+      }
       return step?{type:'MOVE_UNIT',unitId:unit.id,x:step.x,y:step.y}:null;
     };
-    const goalHumans=order==="FOLLOW"&&captain?[captain]:humans;
+    const goalHumans=followLeader?[followLeader]:humans;
     // An isolated teammate should rejoin via a legal route before looking for
     // another fight. If there is no legal route back, let it defend in place.
     if(autonomous&&humans.length&&!humans.some(human=>distance(unit,human)<=COOP_AI_SUPPORT_RADIUS)){
