@@ -207,7 +207,7 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 }
 .pvp-room-chat::backdrop{background:#050a1280}
 .pvp-chat-inner{
-  display:grid;gap:6px;grid-template-rows:auto auto minmax(42px,1fr) auto auto auto;
+  display:grid;gap:6px;grid-template-rows:auto auto minmax(42px,1fr) auto auto auto auto;
   box-sizing:border-box;height:min(375px,calc(var(--pvp-chat-viewport,100dvh) - 12px));
   padding:10px 12px max(10px,env(safe-area-inset-bottom))
 }
@@ -220,6 +220,12 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 .pvp-chat-log p+p{margin-top:4px}
 .pvp-chat-log b{color:#98cff5}
 .pvp-chat-quick{display:flex;gap:4px;flex-wrap:wrap}
+.pvp-chat-stickers{display:flex;gap:4px;overflow-x:auto;min-width:0}
+.pvp-chat-stickers[hidden],#pvpChatStickerToggle[hidden]{display:none}
+.pvp-chat-stickers button{flex:0 0 52px;min-height:48px;padding:2px}
+.pvp-chat-stickers img,.pvp-chat-sticker{object-fit:contain;vertical-align:middle}
+.pvp-chat-stickers img{width:44px;height:44px}
+.pvp-chat-sticker{width:112px;height:112px}
 .pvp-chat-form input{
   flex:1;min-width:0;padding:8px;border:1px solid #526b7c;border-radius:6px;
   background:#08111b;color:inherit;font-size:16px
