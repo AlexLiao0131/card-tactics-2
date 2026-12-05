@@ -25,7 +25,7 @@ export function createRoom({ code, name, tokenHash, now, scenario=null }) {
     phase: 'LOBBY',...(validatedScenario?{scenario:validatedScenario}:{}),
     seats: Array.from({length:validatedScenario?.partySize ?? 2},(_,i)=>i===0
       ? { name: normalizeName(name), tokenHash, ready: false, deckSubmitted: false }
-      : validatedScenario?.partner === 'AI' ? expeditionTeammate(i) : null),
+      : MapGenerator.isCoopAiSeat(validatedScenario,i) ? expeditionTeammate(i) : null),
   };
 }
 function expeditionTeammate(seat) {
@@ -39,7 +39,7 @@ export function joinRoom(room, { name, tokenHash }) {
   if (seat < 0) throw Error('ROOM_FULL');
   if (!normalizeName(name) || !tokenHash) throw Error('INVALID_JOIN');
   room.seats[seat] = { name: normalizeName(name), tokenHash, ready: false, deckSubmitted: false };
-  for (const participant of room.seats) if (participant) participant.ready = false;
+  for (const participant of room.seats) if (participant && participant.ai!==true) participant.ready = false;
   room.version++;
   return seat;
 }
@@ -70,7 +70,7 @@ export function markDeckSubmitted(room, seat) {
   room.seats[seat].deckSubmitted = true;
   // A changed deck invalidates prior ready choices, so neither player can
   // silently switch decks after both have declared ready.
-  for (const participant of room.seats) if (participant) participant.ready = false;
+  for (const participant of room.seats) if (participant && participant.ai!==true) participant.ready = false;
   room.version++;
   return room;
 }
@@ -89,6 +89,7 @@ export function roomView(room, connections = []) {
   return {
     protocol: PROTOCOL, code: room.code, version: room.version, phase: room.phase,...(room.scenario?{scenario:{...room.scenario}}:{}),
     bothReady: allReady(room),
+    ...(room.coopAiOrder?{coopAiOrder:room.coopAiOrder}:{}),
     // Strictly public lobby-only data; NEVER send secret hashes, decks or enemy hands.
     seats: room.seats.map((seat, i) => seat && ({
       seat: i, name: seat.name, ready: seat.ready,

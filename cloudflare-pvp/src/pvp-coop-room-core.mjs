@@ -19,8 +19,7 @@ const partyOf=state=>state.stageState?.coopParty;
 const teamView=0;
 // Only the trusted built-in roster fills these seats; they have no human
 // token. Seat 0 remains the party captain even if their own unit falls.
-const aiSeat=(state,seat)=>state.scenario?.partner==='AI'&&Number.isInteger(seat)&&
-  seat>0&&seat<(partyOf(state)?.unitIds.length??0);
+const aiSeat=(state,seat)=>MapGenerator.isCoopAiSeat(state.scenario,seat);
 function owns(state,seat,unit){
   const id=partyOf(state)?.unitIds[seat];
   return !!id&&!!unit?.alive&&unit.team==='P'&&(unit.id===id||unit.ownerUnitId===id);
@@ -92,7 +91,8 @@ export const cooperativeTacticalCore=Object.freeze({
       const party=partyOf(state),sameRound=state.round===party.lastRound;
       if(!sameRound){
         party.lastRound=state.round;
-        party.activeSeat=state.scenario?.partner==='AI'?0:firstLiving(state);
+        const first=firstLiving(state);
+        party.activeSeat=aiSeat(state,first)?0:first;
       }else if(!state.units.some(u=>u.id===party.unitIds[party.activeSeat]&&u.alive)){
         const remaining=firstLiving(state,party.activeSeat);
         // If an actor dies mid-command, leave the same seat only when it needs
@@ -123,7 +123,7 @@ export const cooperativeTacticalCore=Object.freeze({
 // Choose commands, never roll dice or execute movement/attacks here. Enemy
 // selection uses the official role, fog and skills; the native pathfinder
 // follows the captain or closes on an already-observed expedition monster.
-function teammateCommand(state,seat){
+function teammateCommand(state,seat,order){
   const unit=state.units.find(other=>owns(state,seat,other)&&other.id===partyOf(state).unitIds[seat]);
   if(!unit||unit.acted||unit.waited)return {type:'END_TACTICAL_PHASE'};
   return withCanonicalEngines(state,engine=>{
@@ -146,11 +146,11 @@ function teammateCommand(state,seat){
         if(!plan.path.length)return attack;
         approach??=attack;
       }
-      if(approach)return approach;
+      if(approach&&order!=="HOLD"&&order!=="FOLLOW")return approach;
     }
-    if(!unit.moved){
+    if(!unit.moved&&order!=="HOLD"){
       const captain=state.units.find(other=>other.id===partyOf(state).unitIds[0]&&other.alive);
-      const goals=threats.length?TacticalEngine.occupiedCells(threats[0]):captain?[captain]:[];
+      const goals=order!=="FOLLOW"&&threats.length?TacticalEngine.occupiedCells(threats[0]):captain?[captain]:[];
       const step=goals.length?TacticalEngine.strategicDestination(map,units,unit,goals,
         TacticalEngine.reachable(map,units,unit),{goalRadius:1}):null;
       if(step)return {type:'MOVE_UNIT',unitId:unit.id,x:step.x,y:step.y};
@@ -163,15 +163,16 @@ function teammateCommand(state,seat){
 // command. It returns each intermediate revision for the native event stream.
 // Every bot gets at most a move, a direct action and a pass; it never starts
 // another team round by itself, even if only computer-controlled units live.
-export function advanceCooperativeAiTurns(session){
+export function advanceCooperativeAiTurns(session,{order}={}){
   const steps=[];
-  if(session.state.scenario?.partner!=='AI')return steps;
-  const budget=(session.seatCount-1)*3;
+  if(!partyOf(session.state))return steps;
+  const budget=(session.seatCount-MapGenerator.coopHumanSeats(session.state.scenario))*3;
+  if(budget<=0)return steps;
   let next=session;
   for(let count=0;count<budget;count++){
     const seat=cooperativeTacticalCore.activeSeat(next.state);
     if(!aiSeat(next.state,seat))break;
-    const action=teammateCommand(structuredClone(next.state),seat);
+    const action=teammateCommand(structuredClone(next.state),seat,order);
     const result=commitAuthorityCommand({session:next,seat,core:cooperativeTacticalCore,envelope:{
       protocol:PVP_COMMAND_PROTOCOL,baseRevision:next.revision,
       commandId:`coop-ai-${next.revision}-${seat}`,action}});

@@ -1,3 +1,4 @@
+import {MapGenerator} from '../../js/map-generator.js';
 import {BattlefieldFieldEngine} from '../../js/battlefield-field-engine.js';
 import {isCanonicalEnvironmentContactSkill} from './pvp-headless-environment-contact.mjs';
 /**
@@ -46,7 +47,7 @@ export function cooperativeActorSeat(game,unit){
 export const isCooperativeNeutralReaction=p=>p?.kind==='COOP_NEUTRAL';
 export function beginCooperativeNeutralReaction(game,attacker,defender,skill){
   const seat=cooperativeActorSeat(game,defender);
-  if(seat<0||(seat>0&&game.scenario?.partner==='AI')||
+  if(seat<0||MapGenerator.isCoopAiSeat(game.scenario,seat)||
      !TacticalEngine.canSee(game.battlefield.map,defender,attacker,game.environmentState))return false;
   game.pendingAttack={kind:'COOP_NEUTRAL',attackerId:attacker.id,targetId:defender.id,
     skillId:skill.id,attackingSeat:1,defendingSeat:0,coopDefenderSeat:seat};
