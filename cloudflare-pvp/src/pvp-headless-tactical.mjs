@@ -667,7 +667,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
            typeof action.payloadId!=='string'||typeof action.targetUnitId!=='string')
           fail('INVALID_ITEM_INTERACTION');
         const target=game.units.find(u=>u.id===action.targetUnitId&&u.alive&&u.team===UNIT_TEAM[seat]);
-        if(!target)fail('INVALID_ITEM_RECIPIENT');
+        if(!target||target.id===unit.id)fail('INVALID_ITEM_RECIPIENT');
         result=ItemRuntimeEngine.transfer(unit,target,action.payloadId);
       }
       if(!result?.ok)fail(result?.reason||'ITEM_INTERACTION_DENIED');
@@ -1033,13 +1033,17 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
             ?ColinShieldMobilityEngine.dismountOptions(world.map,game.units,unit):[],
           itemInteractionAvailable:ItemRuntimeEngine.interactionAvailable(unit),
           expeditionPortal:BattleSetupEngine.expeditionPortal(game.stageState,world.map,game.units,unit),
-          chestChoices:Object.values(game.stageState.expeditionChests||{})
-            .filter(chest=>ItemRuntimeEngine.canOpenFieldChest(unit,chest,world.map))
-            .map(({id,name})=>({chestId:id,name})),
+          chestChoices:allowsCommand("OPEN_EXPEDITION_CHEST")&&game.stageState?.coopParty&&
+            ItemRuntimeEngine.interactionAvailable(unit)
+            ?Object.values(game.stageState.expeditionChests||{})
+              .filter(chest=>ItemRuntimeEngine.canOpenFieldChest(unit,chest,world.map)&&
+                ItemRuntimeEngine.canAdd(unit,chest.itemId))
+              .map(({id,name})=>({chestId:id,name})):[],
           groundItemChoices:(game.battleGroundItems||[])
             .filter(entry=>entry.x===unit.x&&entry.y===unit.y)
             .map(entry=>({groundId:entry.id,itemId:entry.itemId,
-              name:globalThis.ItemDatabase.get(entry.itemId)?.name||entry.itemId})),
+              name:globalThis.ItemDatabase.get(entry.itemId)?.name||entry.itemId,
+              usable:ItemRuntimeEngine.canAdd(unit,entry.itemId)})),
           itemTransferTargets:allowsCommand("TRANSFER_BATTLE_ITEM")?game.units.filter(other=>other.id!==unit.id&&other.alive&&
             other.team===unit.team&&
             Math.abs(other.x-unit.x)+Math.abs(other.y-unit.y)<=1&&

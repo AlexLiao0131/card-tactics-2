@@ -60,13 +60,16 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
       if(!TacticalEngine.teamCanSee(map,game.units,viewer,
           {x:object.x,y:object.y},game.environmentState))delete object.ophiForestSoul;
     }
-    // Expedition loot has one gameplay owner, ItemInventoryEngine. Publish
-    // only visible ground supplies as non-blocking models in the original UI.
-    if(game.stageState?.coopParty)for(const item of game.battleGroundItems||[]){
-      if(item.source!=="EXPEDITION_SUPPLY"||!TacticalEngine.teamCanSee(map,game.units,viewer,
+    // Ground inventory stays authoritative. Show visible drops regardless of
+    // payload provenance (e.g. a potion previously obtained from a chest).
+    for(const item of game.battleGroundItems||[]){
+      const name=globalThis.ItemDatabase.get(item.itemId)?.name;
+      if(!name||!TacticalEngine.teamCanSee(map,game.units,viewer,
         {x:item.x,y:item.y},game.environmentState))continue;
-      snapshot.map.objects.push({id:`supply_${item.id}`,type:"SUPPLY_CRATE",x:item.x,y:item.y,
-        name:globalThis.ItemDatabase.get(item.itemId)?.name??"遠征補給",blocksMovement:false});
+      const supply=item.source==="EXPEDITION_SUPPLY";
+      snapshot.map.objects.push({id:`${supply?"supply":"ground"}_${item.id}`,
+        type:supply?"SUPPLY_CRATE":"EXPEDITION_GROUND_ITEM",x:item.x,y:item.y,
+        name,blocksMovement:false});
     }
     for(const chest of Object.values(game.stageState.expeditionChests||{})){
       if(!TacticalEngine.teamCanSee(map,game.units,viewer,chest,game.environmentState))continue;
