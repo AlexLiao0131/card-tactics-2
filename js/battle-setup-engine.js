@@ -115,7 +115,7 @@ export const BattleSetupEngine=(()=>{
     const last=leg===campaign.chamberBosses.length-1,definitions=[],clearIds=[];
     if(section==="ARENA"){
       definitions.push({id:boss.id,monsterId:boss.monsterId,announcedAs:`王房 ${leg+1}｜${boss.name}`,
-        trigger:{type:"BATTLE_START"},spawn:{tiles:[bossAnchor],dry:true}});
+        trigger:{type:"BATTLE_START"},spawn:{tiles:[bossAnchor],dry:true,partySize:scenario.partySize}});
       clearIds.push(boss.id);
     }else{
       for(const [i,room] of chambers.entries()){

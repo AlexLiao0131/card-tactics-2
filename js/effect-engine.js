@@ -306,7 +306,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     unit.character.attributes=clone(unit._effectBaseAttributes);
     unit.character.modifiers=clone(unit._effectBaseModifiers);
     let damageTakenMultiplier=1,damageDealtMultiplier=1,guardMultiplier=1,moveEffectDelta=0;
-    let waterMagicPowerMultiplier=1,maxHpMultiplier=1;const combatStatMultipliers={atk:1,matk:1,def:1,mdef:1};
+    let waterMagicPowerMultiplier=1,maxHpMultiplier=unit.boss?.healthScale??1;const combatStatMultipliers={atk:1,matk:1,def:1,mdef:1};
     for(const e of state(unit)){
       // Once the physical shield becomes a boat/sled/passenger platform it
       // cannot simultaneously provide the full-shield defensive stance buff.

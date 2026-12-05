@@ -202,7 +202,10 @@ function terrainBossPlan({map,units,unit,round,runtime,random,environmentState})
   if(!p)return null;
   state.firstTurn??=round;
   const n=round-state.firstTurn+1;
-  if(n>=p.firstWarning&&(n-p.firstWarning)%p.every===0&&state.lastQuakeWarning!==round){
+  const phase=BossEncounter.phase(unit);
+  const phaseQuake=phase?.opener===p.quake&&state.phaseOpener!==phase.id;
+  const scheduledQuake=n>=p.firstWarning&&(n-p.firstWarning)%p.every===0;
+  if((phaseQuake||scheduledQuake)&&state.lastQuakeWarning!==round){
     const skill=runtime.skillForUnit(unit,globalThis.SkillDatabase.get(p.quake));
     const center=TacticalEngine.tile(map,unit.x,unit.y);
     if(skill&&runtime.canUseSkill(unit,skill)&&bossAreaAim(map,unit,center,skill,environmentState)){
