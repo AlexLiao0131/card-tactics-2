@@ -364,11 +364,13 @@ test('same original native item menu handles drop, pickup and ally transfer with
    groundItemChoices:[{groundId:'ground-torch',itemId:'torch',name:'火把'}],
    itemTransferTargets:[{unitId:'friend',name:'友軍'}]};
   f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',80,[actor]));clickActor(f);f.click('道具');
-  f.click('放下／轉交');
-  f.click('放下｜小型生命藥水');
+  f.click('放到地上');
+  f.click('放到地上｜小型生命藥水');
+  f.click('返回');
+  f.click('交付隊友');
   f.click('交給 友軍｜小型生命藥水');
   f.click('返回');
-  f.click('拾取｜火把');
+  f.click('撿拾｜火把');
   assert.deepEqual(f.commands,[
    {type:'DROP_BATTLE_ITEM',unitId:'unit1',payloadId:'owned-potion'},
    {type:'TRANSFER_BATTLE_ITEM',unitId:'unit1',payloadId:'owned-potion',targetUnitId:'friend'},
@@ -726,4 +728,51 @@ test('PVP reaction zoom waits for matching snapshot, ignores hidden units and de
   f.ui.setPresented(false);
   assert.deepEqual(cancels,['PVP_BATTLE_HIDDEN']);
  }finally{f.restore();}
+});
+
+test('co-op renders distinct ground drop, direct ally transfer and exact-cell pickup controls',()=>{
+  const f=fixture();try{
+    const potion={payloadId:'potion',itemId:'hp_potion_small',name:'小型生命藥水',usable:true};
+    const actor={...soldier,controlled:true,itemInteractionAvailable:true,itemChoices:[potion],
+      groundItemChoices:[{groundId:'ground-torch',itemId:'torch',name:'火把'}],
+      itemTransferTargets:[{unitId:'friend',name:'友軍'}]};
+    const match=game(0,'PLAYER_TACTICAL_PHASE',80,[actor]);
+    match.view.coop=true;
+    f.ui.receiveMatch(match);clickActor(f);f.click('道具');
+    assert.equal(f.root.children.some(x=>x.textContent==='放下／轉交'),false);
+    f.click('放到地上');
+    assert.equal(f.root.children.some(x=>x.textContent.startsWith('交給 ')),false);
+    f.click('放到地上｜小型生命藥水');
+    f.click('返回');
+    f.click('交付隊友');
+    assert.equal(f.root.children.some(x=>x.textContent.startsWith('放到地上')),false);
+    f.click('交給 友軍｜小型生命藥水');
+    f.click('返回');
+    f.click('撿拾｜火把');
+    assert.deepEqual(f.commands,[
+      {type:'DROP_BATTLE_ITEM',unitId:'unit1',payloadId:'potion'},
+      {type:'TRANSFER_BATTLE_ITEM',unitId:'unit1',payloadId:'potion',targetUnitId:'friend'},
+      {type:'PICKUP_BATTLE_ITEM',unitId:'unit1',groundId:'ground-torch'}
+    ]);
+  }finally{f.restore()}
+});
+
+test('only an eligible co-op chest is offered directly in the native unit menu',()=>{
+ const f=fixture();try{
+  const actor={...soldier,controlled:true,itemInteractionAvailable:true,
+    chestChoices:[{chestId:'safe-chest',name:'前線補給'}]};
+  const state=game(0,'PLAYER_TACTICAL_PHASE',80,[actor]);
+  state.view.coop=true;
+  f.ui.receiveMatch(state);clickActor(f);
+  f.click('開箱｜前線補給');
+  assert.deepEqual(f.commands,[{type:'OPEN_EXPEDITION_CHEST',unitId:actor.id,chestId:'safe-chest'}]);
+  f.click('道具');
+  assert.ok(!f.root.children.some(x=>x.textContent.includes('前線補給')));
+  const exhausted=game(0,'PLAYER_TACTICAL_PHASE',81,[{...actor,itemInteractionAvailable:false}]);
+  exhausted.view.coop=true;
+  f.ui.receiveMatch(exhausted);f.click('返回');
+  assert.ok(!f.root.children.some(x=>x.textContent==='開箱｜前線補給'));
+  f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',82,[actor]));
+  assert.ok(!f.root.children.some(x=>x.textContent==='開箱｜前線補給'));
+ }finally{f.restore()}
 });

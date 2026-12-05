@@ -3,6 +3,7 @@ import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
 import '../src/pvp-canonical-setup.mjs';
 import {ItemInventoryEngine} from '../../js/item-inventory-engine.js';
+import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 
 const deck=Array(20).fill('imperial_swordsman_card');
 function prepared(items=[],position=0){
@@ -50,11 +51,11 @@ test('official inventory local consumption receipts are idempotent across reconn
  }finally{globalThis.localStorage=previous;}
 });
 
-test('same original battle item runtime handles authoritative drop, pickup and ally transfer with room-persisted ground',async()=>{
+for(const mode of ['PVP','PVPVE']) test(`${mode}: authoritative drop projects visible ground, can be picked up, and transfers only to an ally`,async()=>{
  const {createOpeningGame,openingGameCore}=await import('../src/pvp-match-core.mjs');
  const {pvpAuthoritativeMatchCore}=await import('../src/pvp-authoritative-match-core.mjs');
  const first=prepared(['torch','hp_potion_small']);
- let state=createOpeningGame({decks:[deck,deck],serverSeed:2457,preparedInventories:[first,null]});
+ let state=createOpeningGame({decks:[deck,deck],serverSeed:2457,preparedInventories:[first,null],scenario:mode==='PVPVE'?{mode,mapSize:'LARGE'}:null});
  state=openingGameCore.reduce(state,{type:'KEEP_OPENING_HAND'},{seat:0}).state;
  state=openingGameCore.reduce(state,{type:'KEEP_OPENING_HAND'},{seat:1}).state;
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'BEGIN_BATTLE'},{seat:0}).state;
@@ -73,6 +74,11 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  assert.equal(currentSoldier().inventory.length,1);
  assert.equal(state.battleGroundItems.length,1);
  assert.equal(state.battleGroundItems[0].id,torch.id);
+ const markAt=seat=>projectCanonicalRendererSnapshot(structuredClone(state),seat)
+   .map.objects.find(o=>o.id===`ground_${torch.id}`);
+ assert.deepEqual(markAt(0),{id:`ground_${torch.id}`,type:'EXPEDITION_GROUND_ITEM',
+   x:soldier.x,y:soldier.y,blocksMovement:false,name:'火把'});
+ assert.equal(markAt(1),undefined,'a drop on the unseen opposing base must not leak through fog');
  const persisted=structuredClone(state);
  assert.throws(()=>pvpAuthoritativeMatchCore.reduce(state,{type:'PICKUP_BATTLE_ITEM',unitId:soldier.id,groundId:torch.id},{seat:1}),
    {code:'NOT_YOUR_TURN'});
@@ -81,14 +87,17 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  currentSoldier().itemInteractionUsed=0;
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'PICKUP_BATTLE_ITEM',unitId:soldier.id,groundId:torch.id},{seat:0}).state;
  assert.equal(state.battleGroundItems.length,0);
+ assert.equal(markAt(0),undefined);
  assert.deepEqual(currentSoldier().inventory.map(p=>p.itemId).sort(),['hp_potion_small','torch']);
  const recipients=state.battlefield.map.tiles.filter(tile=>tile.x>=0&&tile.y>=0&&
    Math.abs(tile.x-base.x)+Math.abs(tile.y-base.y)===1&&tile.terrain!=='WALL');
  assert.ok(recipients.length);
  const ally=structuredClone(currentSoldier());ally.id='fixture_ally';ally.x=recipients[0].x;ally.y=recipients[0].y;
  ally.inventory=[];ally.itemInteractionUsed=0;
- state.units.push(ally);
+ state.units.push(ally,{...structuredClone(ally),id:'fixture_enemy',team:'E'});
  currentSoldier().itemInteractionUsed=0;
+ assert.throws(()=>pvpAuthoritativeMatchCore.reduce(state,{type:'TRANSFER_BATTLE_ITEM',
+   unitId:soldier.id,payloadId:torch.id,targetUnitId:'fixture_enemy'},{seat:0}),{code:'INVALID_ITEM_RECIPIENT'});
  state=pvpAuthoritativeMatchCore.reduce(state,{type:'TRANSFER_BATTLE_ITEM',unitId:soldier.id,payloadId:torch.id,targetUnitId:ally.id},{seat:0}).state;
  assert.deepEqual(state.units.find(u=>u.id===ally.id).inventory.map(p=>p.itemId),['torch']);
  assert.deepEqual(currentSoldier().inventory.map(p=>p.itemId),['hp_potion_small']);
