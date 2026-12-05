@@ -1,0 +1,134 @@
+V25 base: cdfe3b7b5115084d70d9333732b85188fba4d8fa
+Original V24 blobs:
+1d1c09a04278d1f22f253eacce52854b515c6106
+f1e4478d1cf9d0947545cff3446f3510ae99359d
+570aa303a39a2c39f132342c64b419743033b8ed
+Updated blobs:
+3c7f187b6dd154e74e2fbd2bf1c60a67fef87eff
+542b0452332d5adf013ce4d05907fc574ec25b24
+b38d983471f422049eea2e11d45dcfc1497849b8
+7d933b24aba894cff88adfb58a48b30f57d44b67
+Syntax checks:
+PASS
+TAP version 13
+# Subtest: 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+ok 1 - 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+  ---
+  duration_ms: 470.284299
+  type: 'test'
+  ...
+# Subtest: one-shot death stays down; loop and seek are deterministic
+ok 2 - one-shot death stays down; loop and seek are deterministic
+  ---
+  duration_ms: 6.558804
+  type: 'test'
+  ...
+# Subtest: parry and strike are different phases; attacks repeat their authored counts
+ok 3 - parry and strike are different phases; attacks repeat their authored counts
+  ---
+  duration_ms: 7.885682
+  type: 'test'
+  ...
+# Subtest: two-link solver honors measured lengths even when unreachable
+ok 4 - two-link solver honors measured lengths even when unreachable
+  ---
+  duration_ms: 0.214594
+  type: 'test'
+  ...
+# Subtest: only lab displacement, explicit forward/back and fall direction
+ok 5 - only lab displacement, explicit forward/back and fall direction
+  ---
+  duration_ms: 1.388961
+  type: 'test'
+  ...
+# worst wrist dot 0.8191520442889901
+# Shot 0 {
+#   front: [
+#     9.194034422677078e-17,
+#     -3.3290427706167414e-16,
+#     1.0000000000000002
+#   ],
+#   up: [
+#     -5.689893001203927e-16,
+#     1.0000000000000002,
+#     1.0570971181733668e-17
+#   ],
+#   draw: 0.6248535515199629,
+#   contact: 1.9432000404524038e-16
+# }
+# TripleShot 0 {
+#   front: [
+#     9.194034422677078e-17,
+#     -3.3290427706167414e-16,
+#     1.0000000000000002
+#   ],
+#   up: [
+#     -5.689893001203927e-16,
+#     1.0000000000000002,
+#     1.0570971181733668e-17
+#   ],
+#   draw: 0.6248535515199629,
+#   contact: 1.9432000404524038e-16
+# }
+# TripleShot 1 {
+#   front: [
+#     9.194034422677078e-17,
+#     -3.3290427706167414e-16,
+#     1.0000000000000002
+#   ],
+#   up: [
+#     -5.689893001203927e-16,
+#     1.0000000000000002,
+#     1.0570971181733668e-17
+#   ],
+#   draw: 0.6248535515199631,
+#   contact: 2.6370079266951707e-16
+# }
+# TripleShot 2 {
+#   front: [
+#     9.194034422677078e-17,
+#     -3.3290427706167414e-16,
+#     1.0000000000000002
+#   ],
+#   up: [
+#     -5.689893001203927e-16,
+#     1.0000000000000002,
+#     1.0570971181733668e-17
+#   ],
+#   draw: 0.6248535515199631,
+#   contact: 2.6370079266951707e-16
+# }
+# Subtest: measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+ok 6 - measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+  ---
+  duration_ms: 0.78355
+  type: 'test'
+  ...
+# Subtest: actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+ok 7 - actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+  ---
+  duration_ms: 850.359188
+  type: 'test'
+  ...
+# Subtest: full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+ok 8 - full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+  ---
+  duration_ms: 3.112566
+  type: 'test'
+  ...
+# Subtest: actual sword handle positions fit both measured palms and stay on the hilt
+ok 9 - actual sword handle positions fit both measured palms and stay on the hilt
+  ---
+  duration_ms: 0.242375
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 916.420743
+Scope: isolated Node fixture and actual source joint measurements; no complete GLB browser or GPU rendering.

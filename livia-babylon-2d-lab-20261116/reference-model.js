@@ -60,12 +60,13 @@ const cast=[-5,0,0,0,[-.35,.62,.48],[.4,.30,.51]];
 const cast2=[-7,0,0,.02,[-.22,.52,.70],[.22,.52,.70]];
 const fear=[-16,0,9,.15,[.20,.45,.55],[-.20,.45,.55]];
 const down=[65,8,18,.38,[-.3,-.60,.45],[.40,-.58,.45]];
-const shot=[0,-36,0,.03,[-.05,.04,.97],[-.58,.18,.35]];
-const shotDraw=[-4,-39,0,.03,[-.04,.08,.96],[-.62,.18,.02]];
+const shot=[0,-72,0,.03,[0,.04,.45],[.10,.15,.48]];
+const shotDraw=[-4,-76,0,.03,[0,.04,.89],[.10,.15,.16]];
+const shotRelease=[0,-72,0,.03,[0,.04,.89],[.10,.15,.16]];
 const poses={
  GreatSlash:[[0,neutral],[.25,[-15,-35,0,.16,[-.18,.70,.44],[-.65,.52,.38]]],[.46,[18,45,0,.18,[.4,-.18,.68],[-.4,-.12,.62]]],[.73,strike],[1,neutral]],
  Thrust:[[0,neutral],[.28,ready],[.49,[24,12,0,.12,[0,-.10,.99],[.42,-.30,-.20]]],[.70,strike],[1,neutral]],
- Shot:[[0,neutral],[.30,shot],[.60,shotDraw],[.69,shot],[1,neutral]],
+ Shot:[[0,neutral],[.30,shot],[.60,shotDraw],[.72,shotRelease],[1,neutral]],
  Parry:[[0,ready],[.32,parry],[.56,guard],[1,neutral]],Block:[[0,neutral],[.28,guard],[.60,recoil],[1,neutral]],
  Dodge:[[0,neutral],[.22,ready],[.48,[19,18,-28,.28,[-.6,-.25,.32],[.55,-.30,.30]]],[.75,ready],[1,neutral]],
  Hurt:[[0,neutral],[.25,recoil],[.55,[-13,3,9,.12,[-.3,-.48,.24],[.4,-.48,.2]]],[1,neutral]],
@@ -86,9 +87,82 @@ const poses={
 };
 function interpolatePose(name,t){const rows=poses[name];let i=0;while(i<rows.length-2&&t>rows[i+1][0])i++;const [a,v]=rows[i],[b,w]=rows[i+1],f=ease((t-a)/(b-a));return v.map((x,k)=>Array.isArray(x)?x.map((y,j)=>y+(w[k][j]-y)*f):x+(w[k]-x)*f);}
 export function previewDisplacement(name,t){t=sat(t);const p=pulse(t);switch(name){case'Dodge':return [.43*p,0,0];case'Knockback':return [0,.75*p,-.85*ease(t)];case'Fall':return [0,.65*(1-ease(t)),0];case'Jump':return [0,.53*p,0];case'GroundSmash':return [0,.64*pulse((t-.18)/.54),.60*ease((t-.18)/.53)];case'LionFlash':return [0,0,1.65*ease((t-.30)/.45)];case'ShadowSlash':{const k=Math.min(3,Math.floor(t*4)),f=pulse(t*4-k);return [Math.sin(k*Math.PI/2)*.52*f,0,Math.cos(k*Math.PI/2)*.52*f];}case'SwordDance':return [Math.sin(t*Math.PI*2)*.43,0,.25*p];case'Drown':return [0,-.20-.12*Math.sin(t*Math.PI*2),0];case'Swim':return [0,-.30,0];default:return [0,0,0];}}
+// V25: derive anatomical axes from actual hand bind joints. A wrist is a joint,
+// not a weapon origin. The metacarpal socket is separate from the wrist.
+const projectPlane=(v,n)=>sub(v,scale(n,dot(v,n)));
+function frameRotation(a,b,c,d){
+ a=unit(a);c=unit(c);const q=align(a,c),u=unit(projectPlane(rot(q,b),c)),v=unit(projectPlane(d,c));
+ if(Math.hypot(...u)<.5||Math.hypot(...v)<.5)return q;
+ return unit(mul(axisAngle(c,Math.atan2(dot(c,cross(u,v)),dot(u,v))*180/Math.PI),q));
+}
+export function handBindFrame(tn,tw,side){
+ const w=tw[tn.get('hand_'+side)],j=name=>tw[tn.get(name+'_'+side)].p;
+ const knuckles=['index_01','middle_01','ring_01','pinky_01'].map(j);
+ const knuckle=scale(knuckles.reduce(add),1/knuckles.length);
+ const f=unit(sub(knuckle,w.p)),u=unit(projectPlane(sub(j('index_01'),j('pinky_01')),f));
+ if(Math.hypot(...f)<.5||Math.hypot(...u)<.5)throw Error('Invalid hand socket '+side);
+ return {forward:rot(inv(w.q),f),up:rot(inv(w.q),u),width:Math.abs(dot(sub(j('index_01'),j('pinky_01')),u)),grip:rot(inv(w.q),scale(sub(knuckle,w.p),.5)),
+   pinch:rot(inv(w.q),sub(scale(add(j('index_01'),j('thumb_01')),.5),w.p))};
+}
+// The source bow string is a separate straight tube; identify the actual
+// central handle cross-section at its midpoint, not the old hand origin.
+export function measurePreviewBow(body,string){
+ const lo=Math.min(...string.map(v=>v[1])),hi=Math.max(...string.map(v=>v[1]));
+ const mean=pts=>scale(pts.reduce(add),1/pts.length);
+ const top=mean(string.filter(v=>Math.abs(v[1]-hi)<1e-5)),bottom=mean(string.filter(v=>Math.abs(v[1]-lo)<1e-5));
+ const midpoint=scale(add(top,bottom),.5),up=unit(sub(top,bottom));
+ const nearest=Math.min(...body.map(p=>Math.abs(dot(sub(p,midpoint),up))));
+ const section=body.filter(p=>Math.abs(dot(sub(p,midpoint),up))<nearest+1e-5);
+ const grip=[0,1,2].map(k=>(Math.min(...section.map(p=>p[k]))+Math.max(...section.map(p=>p[k])))/2);
+ const front=unit(projectPlane(sub(grip,midpoint),up)),right=unit(cross(up,front));
+ if(Math.hypot(...front)<.5||hi<=lo)throw Error('Invalid bow handle/string geometry');
+ const radius=Math.max(...string.map(p=>Math.hypot(...projectPlane(sub(p,midpoint),up))));
+ return {grip,up,front,right,top,bottom,midpoint,radius};
+}
+export function bowSocketPoint(p,bow,hand){
+ const d=sub(p,bow.grip),x=unit(cross(hand.up,hand.forward));
+ return add(hand.grip,add(scale(x,dot(d,bow.right)),add(scale(hand.up,dot(d,bow.up)),scale(hand.forward,dot(d,bow.front)))));
+}
+// Native drawn sword mesh uses +Z along its grip towards the blade. Its
+// measured handle spans both palms; place the main hand at the blade end.
+export function measurePreviewSword(points,left,right){
+ const lo=[0,1,2].map(k=>Math.min(...points.map(p=>p[k]))),hi=[0,1,2].map(k=>Math.max(...points.map(p=>p[k]))),center=scale(add(lo,hi),.5),length=hi[2]-lo[2];
+ if(length<=0)throw Error('Invalid sword grip geometry');
+ const primary=add(center,[0,0,Math.max(0,(length-left.width)*.5)]),secondary=add(center,[0,0,-Math.max(0,(length-right.width)*.5)]);
+ return {primary,secondary,length,twoHandsFit:length>=left.width+right.width};
+}
+export function swordSocketPoint(p,sword,hand){const d=sub(p,sword.primary),y=scale(hand.forward,-1),z=hand.up,x=unit(cross(y,z));return add(hand.grip,add(scale(x,d[0]),add(scale(y,d[1]),scale(z,d[2]))));}
+// Direction for a joint is set in world space using its actual bind frame.
+// This removes the arbitrary roll introduced by shortest-arc aim alone.
+function limbOrientation(bindA,bindB,bindNormal,poseA,poseB,poseNormal,bindQ){
+ return unit(mul(frameRotation(sub(bindB,bindA),bindNormal,sub(poseB,poseA),poseNormal),bindQ));
+}
 // Solve a two-link chain in actual model units, preserving both segment lengths.
 export function solvePreviewLimb(origin,target,pole,l1,l2){const delta=sub(target,origin),distance=Math.hypot(...delta),d=Math.max(Math.abs(l1-l2)+1e-6,Math.min(l1+l2-1e-6,distance)),dir=distance>1e-8?unit(delta):[0,-1,0];let bend=sub(pole,scale(dir,dot(pole,dir)));if(Math.hypot(...bend)<1e-8)bend=cross(dir,Math.abs(dir[0])<.8?[1,0,0]:[0,1,0]);bend=unit(bend);const along=(l1*l1-l2*l2+d*d)/(2*d);return {elbow:add(origin,add(scale(dir,along),scale(bend,Math.sqrt(Math.max(0,l1*l1-along*along))))),end:add(origin,scale(dir,d))};}
-function authoredPose(name,t,base,ctx){const {th,tn,tw}=ctx;const out=base.out.map(l=>({p:[...l.p],q:[...l.q]}));let world=fk(out,th);const index=n=>tn.get(n);function rotateWorld(n,q){const i=index(n);if(i==null)return;const p=th.parents[i],parent=p<0?I:world[p].q;out[i].q=unit(mul(inv(parent),mul(q,world[i].q)));world=fk(out,th);}function aim(n,child,target){const i=index(n),j=index(child);if(i==null||j==null)return;const from=sub(world[j].p,world[i].p),to=sub(target,world[i].p);if(Math.hypot(...from)>1e-7&&Math.hypot(...to)>1e-7)rotateWorld(n,align(from,to));}function limb(side,kind,target,pole){const names=(kind==='arm'?['upperarm','lowerarm','hand']:['thigh','calf','foot']).map(n=>n+'_'+side),[a,b,c]=names.map(index);if([a,b,c].some(i=>i==null))return;const l1=Math.hypot(...sub(tw[b].p,tw[a].p)),l2=Math.hypot(...sub(tw[c].p,tw[b].p));if(Math.min(l1,l2)<1e-6)return;const solved=solvePreviewLimb(world[a].p,target,pole,l1,l2);aim(names[0],names[1],solved.elbow);aim(names[1],names[2],solved.end);}
+export function authoredPose(name,t,base,ctx){const {th,tn,tw,bind,bow,sword}=ctx;const out=base.out.map(l=>({p:[...l.p],q:[...l.q]}));let world=fk(out,th);const index=n=>tn.get(n);
+ function setWorld(n,q){const i=index(n);if(i==null)return;const p=th.parents[i];out[i].q=unit(mul(inv(p<0?I:world[p].q),q));world=fk(out,th);}
+ function rotateWorld(n,q){const i=index(n);if(i!=null)setWorld(n,mul(q,world[i].q));}
+ function limb(side,kind,target,pole){const names=(kind==='arm'?['upperarm','lowerarm','hand']:['thigh','calf','foot']).map(n=>n+'_'+side),[a,b,c]=names.map(index);if([a,b,c].some(i=>i==null))return;const l1=Math.hypot(...sub(tw[b].p,tw[a].p)),l2=Math.hypot(...sub(tw[c].p,tw[b].p));if(Math.min(l1,l2)<1e-6)return;
+ const solved=solvePreviewLimb(world[a].p,target,pole,l1,l2);
+ // Legs are outside this correction: retain V24's original aiming behavior.
+ if(kind!=='arm'){const aim=(i,j,p)=>{const from=sub(world[j].p,world[i].p),to=sub(p,world[i].p);if(Math.hypot(...from)>1e-7&&Math.hypot(...to)>1e-7)rotateWorld(names[i===a?0:1],align(from,to));};aim(a,b,solved.elbow);aim(b,c,solved.end);return;}
+ const first=sub(tw[b].p,tw[a].p),second=sub(tw[c].p,tw[b].p),n=cross(first,second),pn=cross(sub(solved.elbow,world[a].p),sub(solved.end,solved.elbow));
+ const normal=Math.hypot(...n)>1e-6?unit(n):unit(cross(first,kind==='arm'?[0,0,1]:[1,0,0]));
+ const poseNormal=Math.hypot(...pn)>1e-8?unit(pn):unit(cross(sub(solved.end,world[a].p),pole));
+ setWorld(names[0],limbOrientation(tw[a].p,tw[b].p,normal,world[a].p,solved.elbow,poseNormal,tw[a].q));
+ setWorld(names[1],limbOrientation(tw[b].p,tw[c].p,normal,world[b].p,solved.end,poseNormal,tw[b].q));
+ // The hand retains its actual bind-local rotation and is
+ // never independently translated or allowed to inherit the old Idle twist.
+ if(bind){out[c].q=[...bind[c].q];world=fk(out,th);}
+ }
+ function handAim(side,forward,up,weight=1){const h=index('hand_'+side),e=index('lowerarm_'+side);if(h==null||e==null)return;
+ const frame=handBindFrame(tn,tw,side),axis=unit(sub(world[h].p,world[e].p)),desired=unit(forward),angle=Math.acos(Math.max(-1,Math.min(1,dot(axis,desired))));
+ // Presentation joint limit, not a grip offset: keep wrist flexion within 35°.
+ const f=angle>radians(35)?rot(slerp(I,align(axis,desired),radians(35)/angle),axis):desired;
+ const q=frameRotation(frame.forward,frame.up,f,up);setWorld('hand_'+side,slerp(world[h].q,q,weight));
+ }
+ function socket(side,local){const w=world[index('hand_'+side)];return add(w.p,rot(w.q,local));}
+
  let phase=t,kind=name;if(name==='TripleShot'){kind='Shot';phase=Math.min(1,t*3-Math.min(2,Math.floor(t*3)));}if(name==='ShadowSlash'||name==='SwordDance'){const count=name==='ShadowSlash'?4:3;phase=Math.min(1,t*count-Math.min(count-1,Math.floor(t*count)));kind='Strike';}
  let v;if(kind==='Swim'||kind==='Drown'){const q=t*Math.PI*2,w=Math.sin(q),c=Math.cos(q);v=kind==='Swim'?[64,0,8*w,.02,[-.34,.62*w,.64*c], [.34,-.62*w,-.64*c]]:[-12,0,10*w,.08,[-.55,.55+.24*w,.32],[.55,.55-.24*w,.32]];}else v=interpolatePose(kind,phase);
  const [pitch,yaw,roll,lower,left,right]=v,hip=index('pelvis'),thigh=index('thigh_l'),calf=index('calf_l'),foot=index('foot_l');const leg=thigh==null||calf==null||foot==null?0:Math.hypot(...sub(tw[calf].p,tw[thigh].p))+Math.hypot(...sub(tw[foot].p,tw[calf].p));
@@ -96,12 +170,41 @@ function authoredPose(name,t,base,ctx){const {th,tn,tw}=ctx;const out=base.out.m
  // Grounded clips bend spine while the pelvis remains a stance anchor.
  rotateWorld('spine_01',axisAngle([1,0,0],pitch*.40));rotateWorld('spine_02',axisAngle([1,0,0],pitch*.35));rotateWorld('spine_03',mul(axisAngle([0,1,0],yaw),mul(axisAngle([0,0,1],roll),axisAngle([1,0,0],pitch*.25))));
  const airborne=['Swim','Drown','Knockback','Fall','Jump','GroundSmash','Death'].includes(kind);if(airborne){rotateWorld('pelvis',axisAngle([1,0,0],kind==='Swim'?48:kind==='Death'?70*ease((t-.45)/.55):kind==='Knockback'?-28*pulse(t):0));}
- for(const [side,hand] of [['l',left],['r',right]]){const a=index('upperarm_'+side),b=index('lowerarm_'+side),c=index('hand_'+side);if(a==null||b==null||c==null)continue;const length=Math.hypot(...sub(tw[b].p,tw[a].p))+Math.hypot(...sub(tw[c].p,tw[b].p));limb(side,'arm',add(world[a].p,scale(hand,length)),[side==='l'?-1:1,-.65,-.4]);}
+ for(const [side,hand] of [['l',left],['r',right]]){const a=index('upperarm_'+side),b=index('lowerarm_'+side),c=index('hand_'+side);if(a==null||b==null||c==null)continue;const length=Math.hypot(...sub(tw[b].p,tw[a].p))+Math.hypot(...sub(tw[c].p,tw[b].p));const sign=Math.sign(tw[a].p[0]-tw[index('pelvis')].p[0])||1;limb(side,'arm',add(world[a].p,scale(hand,length)),[sign,-.65,-.4]);}
  for(const side of ['l','r']){const i=index('foot_'+side);if(i==null)continue;const step=kind==='Dodge'?(side==='l'?-.22:.22)*leg*pulse(t):kind==='LionFlash'?(side==='l'?.23:-.20)*leg*pulse(t):0;const kick=kind==='Swim'?(side==='l'?1:-1)*Math.sin(t*Math.PI*2)*leg*.22:0;const target=add(base.world[i].p,[step,airborne?leg*.22*pulse(t):0,kick+(kind==='LionFlash'?step:0)]);if(kind!=='Death'||t<.55)limb(side,'leg',target,[0,0,1]);}
- if(kind==='Shot'){const h=index('hand_l'),r=index('upperarm_r');if(h!=null&&r!=null){const draw=ease((phase-.30)/.30)*(1-ease((phase-.60)/.10)),aimWeight=ease(phase/.30)*(1-ease((phase-.72)/.28)),start=world[index('hand_r')]?.p;const target=add(world[h].p,scale(sub(world[r].p,world[h].p),draw*.80));if(start)limb('r','arm',add(scale(start,1-aimWeight),scale(target,aimWeight)),[.8,-.55,-.3]);}}
- if(kind==='GreatSlash'||kind==='GroundSmash'||kind==='LionFlash'){const h=index('hand_l'),j=index('middle_01_l');if(h!=null&&j!=null){const palm=sub(world[j].p,world[h].p);limb('r','arm',sub(world[h].p,palm),[.8,-.6,-.35]);}}
+ let bowNock=null;
+ if(kind==='Shot'){
+  const h=index('hand_l'),r=index('upperarm_r'),rh=index('hand_r');
+  if(h!=null&&r!=null&&rh!=null){
+   const aimWeight=ease(phase/.26)*(1-ease((phase-.77)/.23)),draw=ease((phase-.30)/.30),hold=1-ease((phase-.61)/.10);
+   const lf=handBindFrame(tn,tw,'l'),rf=handBindFrame(tn,tw,'r');
+   handAim('l',[0,0,1],[0,1,0],aimWeight);
+   const left=world[h],grip=socket('l',lf.grip),forward=rot(left.q,lf.forward),string=bow?socket('l',bowSocketPoint(bow.midpoint,bow,lf)):grip;
+   // Reach the real bowstring first, then draw it backwards toward the archer.
+   // Use the neck's projected position as the draw anchor. A release
+   // stops constraining the string, but the right arm follows through.
+   const chin=world[index('neck_01')]?.p||world[r].p;
+   const drawDistance=Math.max(0,dot(sub(string,chin),forward));
+   const pull=scale(forward,-drawDistance*draw),target=add(string,pull),start=world[rh].p;
+   const pole=[Math.sign(tw[r].p[0]-tw[index('pelvis')].p[0]),.15,-1];
+   // Refine the actual palm socket after the wrist orientation changes.
+   handAim('r',forward,[0,1,0],aimWeight);
+   for(let k=0;k<3;k++){const desiredWrist=sub(target,rot(world[rh].q,rf.pinch));limb('r','arm',add(scale(start,1-aimWeight),scale(desiredWrist,aimWeight)),pole);handAim('r',forward,[0,1,0],aimWeight);}
+   const actual=socket('r',rf.pinch),engaged=draw>0?hold:0,point=add(scale(string,1-engaged),scale(actual,engaged));
+   bowNock=rot(inv(left.q),sub(point,left.p));
+  }
+ }
+ if(kind==='GreatSlash'||kind==='GroundSmash'||kind==='LionFlash'){
+  const h=index('hand_l'),r=index('hand_r');if(h!=null&&r!=null){
+   const lf=handBindFrame(tn,tw,'l'),rf=handBindFrame(tn,tw,'r'),left=world[h],axis=rot(left.q,lf.up);
+   // The support hand targets the measured lower hilt socket, not the left wrist.
+   const target=sword?socket('l',swordSocketPoint(sword.secondary,sword,lf)):sub(socket('l',lf.grip),scale(axis,lf.width+rf.width));
+   const pole=[Math.sign(tw[index('upperarm_r')].p[0]-tw[index('pelvis')].p[0]),-.6,-.35];
+   for(let k=0;k<3;k++){handAim('r',rot(left.q,lf.forward),axis);limb('r','arm',sub(target,rot(world[r].q,rf.grip)),pole);}handAim('r',rot(left.q,lf.forward),axis);
+  }
+ }
  if(kind==='Stun'||kind==='Fear'||kind==='Silence')rotateWorld('Head',axisAngle([0,0,1],kind==='Stun'?13*Math.sin(t*Math.PI*2):5*Math.sin(t*Math.PI*2)));
- return {out,world};}
+ return {out,world,bowNock};}
 
 export function retarget(source,target){const sj=source.j,tj=target.j,sh=hierarchy(sj),th=hierarchy(tj),sl=rest(sj),tl=rest(tj),sw=fk(sl,sh),tw=fk(tl,th),sn=new Map(sj.nodes.map((n,i)=>[n.name,i])),tn=new Map(tj.skins[0].joints.map(i=>[tj.nodes[i].name,i]));const ids=tj.skins[0].joints, mapping=new Map();for(const i of ids){const n=srcName(tj.nodes[i].name);if(n&&sn.has(n))mapping.set(i,sn.get(n));}if(mapping.size<50)throw Error('映射不足 '+mapping.size);const sm=new Set(mapping.values()),tm=new Set(mapping.keys());function direction(j,w,i,set){const c=(j.nodes[i].children||[]).filter(k=>set.has(k));return c.length===1?sub(w[c[0]].p,w[i].p):null;}
  const correction=new Map();for(const [ti,si] of mapping){const a=direction(tj,tw,ti,tm),b=direction(sj,sw,si,sm),q=a&&b?align(a,b):I;correction.set(ti,mul(mul(inv(sw[si].q),q),tw[ti].q));}
@@ -109,8 +212,8 @@ export function retarget(source,target){const sj=source.j,tj=target.j,sh=hierarc
  function sampleSource(name,t){const c=clips[name]||clips.Idle;t=name==='Slash'?Math.max(0,Math.min(c.duration,t)):((t%c.duration)+c.duration)%c.duration;const local=sl.map(l=>({...l}));for(const tr of c.tracks){let i=0;while(i<tr.t.length-2&&tr.t[i+1]<t)i++;const f=Math.max(0,Math.min(1,(t-tr.t[i])/(tr.t[i+1]-tr.t[i]||1))),a=tr.v[i],b=tr.v[Math.min(i+1,tr.v.length-1)];local[tr.i][tr.q?'q':'p']=tr.q?slerp(a,b,f):a.map((x,k)=>x+(b[k]-x)*f);}
  const w=fk(local,sh),out=tl.map(l=>({...l})),world=[];const mirror=name==='Slash';for(const i of th.order){const p=th.parents[i],parent=p<0?{p:Z,q:I}:world[p],si=mapping.get(i);let l=out[i];if(si!==undefined){let q=w[si].q;if(mirror){const oi=sn.get(opposite(sj.nodes[si].name));const k=oi??si,delta=mul(w[k].q,inv(sw[k].q));q=mul([delta[0],-delta[1],-delta[2],delta[3]],sw[si].q);}const g=unit(mul(q,correction.get(i)));l.q=unit(mul(inv(parent.q),g));if(i===hip){let d=sub(w[srcHip].p,sw[srcHip].p);if(mirror)d=[-d[0],d[1],d[2]];l.p=rot(inv(parent.q),sub(add(tw[i].p,scale(d,height)),parent.p));}}world[i]={q:unit(mul(parent.q,l.q)),p:add(parent.p,rot(parent.q,l.p))};}return {out,world};}
  const sourceClips={...clips};for(const [name,def] of Object.entries(MOTION_PREVIEWS))if(def.duration)clips[name]={duration:def.duration,loop:!!def.loop,authored:true};
- function sample(name,t){if(sourceClips[name])return sampleSource(name,t);const def=MOTION_PREVIEWS[name];if(!def?.duration)return sampleSource('Idle',t);const f=def.loop?((t%def.duration)+def.duration)%def.duration/def.duration:sat(t/def.duration);return authoredPose(name,f,sampleSource('Idle',0),{th,tn,tw});}
- return {clips,sample,tw,tn,ids,mapped:mapping.size};}
+ let bow=null,sword=null;function sample(name,t){if(sourceClips[name])return sampleSource(name,t);const def=MOTION_PREVIEWS[name];if(!def?.duration)return sampleSource('Idle',t);const f=def.loop?((t%def.duration)+def.duration)%def.duration/def.duration:sat(t/def.duration);return authoredPose(name,f,sampleSource('Idle',0),{th,tn,tw,bind:tl,bow,sword});}
+ return {clips,sample,tw,tn,ids,mapped:mapping.size,setBowCalibration:value=>{bow=value;},setSwordCalibration:value=>{sword=value;}};}
 async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await B.SceneLoader.ImportMeshAsync('', '', url,scene,undefined,'.glb');for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.
 // Keep the original normal/roughness/metallic maps and all skin weights.
@@ -187,14 +290,23 @@ async function customizeAppearance(B,scene,sets,assets){
 }
 
 async function accessories(B,scene,root,head,rig,custom,design=false){const [a,b]=await Promise.all([fetch(new URL('./native-assets/model.json',import.meta.url)),fetch(new URL('./native-assets/model.bin',import.meta.url))]);if(!a.ok||!b.ok)throw Error('V12 配件資料不存在');const data=await a.json(),bin=await b.arrayBuffer(),read=v=>v.type==='u32'?new Uint32Array(bin,v.offset,v.length):new Float32Array(bin,v.offset,v.length),old=[];for(let i=0;i<data.joints.length;i++){const j=data.joints[i];old[i]=j.parent<0?j.rest:add(old[j.parent],j.rest);}
- const name='hand_l',hand=rig.tn.get(name),chest=rig.tn.get('spine_03'),hw=rig.tw[hand],cw=rig.tw[chest],hip=rig.tn.get('pelvis'),pw=rig.tw[hip],anchor=head.map.get(name),chestAnchor=head.map.get('spine_03'),hipAnchor=head.map.get('pelvis');if(!anchor||!chestAnchor)throw Error('模型武器掛點缺失');const finger=rig.tw[rig.tn.get('middle_01_l')].p,idx=rig.tw[rig.tn.get('index_01_l')].p,pinky=rig.tw[rig.tn.get('pinky_01_l')].p,y=scale(unit(sub(finger,hw.p)),-1),z0=sub(idx,pinky),z=unit(sub(z0,scale(y,dot(y,z0)))),x=unit(cross(y,z));const mapGrip=v=>add(add(scale(x,v[0]),scale(y,v[1])),scale(z,v[2]));const mats=new Map(),meshes=[];
+ const rawPoints=p=>{const v=read(p.position);return Array.from({length:v.length/3},(_,i)=>Array.from(v.slice(3*i,3*i+3)));};
+ const bowParts=data.parts.filter(p=>p.group==='ranger_bow'),stringPart=bowParts.find(p=>data.materials[p.material]?.name==='feather'),bodyPart=bowParts.find(p=>data.materials[p.material]?.name==='darkleather');
+ if(!stringPart||!bodyPart)throw Error('Missing actual bow grip/string geometry');const bowGeometry=measurePreviewBow(rawPoints(bodyPart),rawPoints(stringPart)),bowHand=handBindFrame(rig.tn,rig.tw,'l');rig.setBowCalibration(bowGeometry);
+ const swordPart=data.parts.find(p=>p.group==='ranger_sword'&&p.mode===2&&data.materials[p.material]?.name==='darkleather');
+ if(!swordPart)throw Error('Missing actual sword hilt geometry');const swordGeometry=measurePreviewSword(rawPoints(swordPart).map(p=>[-p[0],p[1],p[2]]),bowHand,handBindFrame(rig.tn,rig.tw,'r'));rig.setSwordCalibration(swordGeometry);
+ const name='hand_l',hand=rig.tn.get(name),chest=rig.tn.get('spine_03'),hw=rig.tw[hand],cw=rig.tw[chest],hip=rig.tn.get('pelvis'),pw=rig.tw[hip],anchor=head.map.get(name),chestAnchor=head.map.get('spine_03'),hipAnchor=head.map.get('pelvis');if(!anchor||!chestAnchor)throw Error('模型武器掛點缺失');const mats=new Map(),meshes=[];
  for(const p of data.parts){const drawn=p.group==='ranger_sword'&&p.mode===2,bow=p.group==='ranger_bow',cloak=!design&&p.group==='ranger_cloak',quiver=p.group==='ranger_quiver';const scabbard=custom&&p.group==='ranger_sword'&&p.mode!==2,sheathed=scabbard&&p.mode===1;
  const braid=custom&&!design&&p.group==='base'&&['hair','hairlight','hairdark'].includes(data.materials[p.material]?.name);
  if(!(drawn||bow||cloak||quiver||scabbard||braid))continue;
  const held=drawn||bow,anchorNode=held?anchor:scabbard?hipAnchor:chestAnchor,w=held?hw:scabbard?pw:cw,oldOrigin=held?old[9]:scabbard?old[0]:old[2],v=read(p.position).slice(),n=read(p.normal).slice();let ind=read(p.indices).slice();
  if(braid){const joints=read(p.joints),weights=read(p.weights),keep=i=>{let sum=0;for(let k=0;k<4;k++)if(joints[i*4+k]===2)sum+=weights[i*4+k];return sum>.99;};const selected=[];for(let k=0;k<ind.length;k+=3)if(keep(ind[k])&&keep(ind[k+1])&&keep(ind[k+2]))selected.push(ind[k],ind[k+1],ind[k+2]);if(!selected.length)continue;ind=new Uint32Array(selected);}
-for(let k=0;k<v.length;k+=3){let vv=Array.from(v.slice(k,k+3)),nn=Array.from(n.slice(k,k+3));if(drawn){vv[0]*=-1;nn[0]*=-1;}const d=sub(vv,oldOrigin);let local,norm;if(held){local=rot(inv(w.q),mapGrip(d));norm=rot(inv(w.q),mapGrip(nn));}else{let offset=design&&quiver?[0,0,0]:[0,0,-.075];if(scabbard)offset=design?[0,0,0]:[-.035,0,0];if(braid){const desiredTop=rig.tw[rig.tn.get('Head')].p[1]-.035;offset=[.01,desiredTop-(cw.p[1]+1.58038-old[2][1]),mix(.025,.085,clamp((1.58038-vv[1])/.40,0,1))];}if(custom&&cloak)offset=[0,.025,-.095];local=rot(inv(w.q),add(d,offset));norm=rot(inv(w.q),nn);}v.set(local,k);n.set(norm,k);}if(drawn)for(let i=0;i<ind.length;i+=3){const t=ind[i+1];ind[i+1]=ind[i+2];ind[i+2]=t;}
-  const mesh=new B.Mesh('Livia-'+(braid?'braid':p.group)+'-'+p.mode,scene),vd=new B.VertexData();vd.positions=v;vd.normals=n;vd.uvs=read(p.uv);vd.indices=ind;vd.applyToMesh(mesh);mesh.parent=anchorNode;mesh.isPickable=false;const m=data.materials[p.material];if(!mats.has(p.material)){const mat=new B.StandardMaterial('V15-accessory-'+m.name,scene);mat.diffuseTexture=new B.Texture(new URL('./native-assets/'+m.texture,import.meta.url).href,scene);mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);mats.set(p.material,mat);}mesh.material=mats.get(p.material);meshes.push({mesh,drawn,bow,cloak,sheathed,braid,quiver,scabbard,sourceMaterial:m.name});}
+for(let k=0;k<v.length;k+=3){let vv=Array.from(v.slice(k,k+3)),nn=Array.from(n.slice(k,k+3));if(drawn){vv[0]*=-1;nn[0]*=-1;}const d=sub(vv,oldOrigin);let local,norm;if(bow){local=bowSocketPoint(vv,bowGeometry,bowHand);norm=sub(bowSocketPoint(add(bowGeometry.grip,nn),bowGeometry,bowHand),bowHand.grip);}else if(drawn){local=swordSocketPoint(vv,swordGeometry,bowHand);norm=sub(swordSocketPoint(add(swordGeometry.primary,nn),swordGeometry,bowHand),bowHand.grip);}else{let offset=design&&quiver?[0,0,0]:[0,0,-.075];if(scabbard)offset=design?[0,0,0]:[-.035,0,0];if(braid){const desiredTop=rig.tw[rig.tn.get('Head')].p[1]-.035;offset=[.01,desiredTop-(cw.p[1]+1.58038-old[2][1]),mix(.025,.085,clamp((1.58038-vv[1])/.40,0,1))];}if(custom&&cloak)offset=[0,.025,-.095];local=rot(inv(w.q),add(d,offset));norm=rot(inv(w.q),nn);}v.set(local,k);n.set(norm,k);}if(drawn)for(let i=0;i<ind.length;i+=3){const t=ind[i+1];ind[i+1]=ind[i+2];ind[i+2]=t;}
+  const mesh=new B.Mesh('Livia-'+(braid?'braid':p.group)+'-'+p.mode,scene),vd=new B.VertexData();vd.positions=v;vd.normals=n;vd.uvs=read(p.uv);vd.indices=ind;vd.applyToMesh(mesh);mesh.parent=anchorNode;mesh.isPickable=false;const m=data.materials[p.material];if(!mats.has(p.material)){const mat=new B.StandardMaterial('V15-accessory-'+m.name,scene);mat.diffuseTexture=new B.Texture(new URL('./native-assets/'+m.texture,import.meta.url).href,scene);mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);mats.set(p.material,mat);}mesh.material=mats.get(p.material);if(p===stringPart){
+   const top=bowSocketPoint(bowGeometry.top,bowGeometry,bowHand),bottom=bowSocketPoint(bowGeometry.bottom,bowGeometry,bowHand),middle=bowSocketPoint(bowGeometry.midpoint,bowGeometry,bowHand),path=[top,middle,bottom].map(v=>new B.Vector3(...v));
+   const tube=B.MeshBuilder.CreateTube('Livia-bow-string',{path,radius:bowGeometry.radius,tessellation:6,updatable:true},scene);tube.parent=anchorNode;tube.material=mesh.material;tube.isPickable=false;mesh.dispose(false,false);
+   let previous=middle;meshes.push({mesh:tube,bow:true,sourceMaterial:m.name,updateString(nock){const next=nock||middle;if(Math.hypot(...sub(next,previous))<1e-6)return;path[1].set(...next);B.MeshBuilder.CreateTube('Livia-bow-string',{path,radius:bowGeometry.radius,tessellation:6,instance:tube});previous=[...next];}});
+ }else meshes.push({mesh,drawn,bow,cloak,sheathed,braid,quiver,scabbard,sourceMaterial:m.name});}
  return meshes;}
 // V18: Fit existing licensed meshes to the design. Never regenerate the body or motion.
 // Clothing and cape fitting values are appearance parameters, not gameplay values.
@@ -533,7 +645,7 @@ export async function createReferenceLivia(scene,progress=()=>{}){
   else for(const m of hair.r.meshes){if(m.name==='Hair_Long'&&m.material?.albedoColor)m.material.albedoColor=new B.Color3(.72,.43,.26);}
   progress('掛載既有武器及箭袋');let props;try{props=[...appearance.props,...await accessories(B,scene,root,head,rig,custom||design,design)];}catch(e){throw Error('掛載配件失敗：'+e.message);}let cape=true;
   const attachments=design?createAttachmentSystem(B,scene,head,loaded,rig,props,props.find(p=>p.profile),fitBody(B,loaded,rig)):null;
-  function sample(name,t,stepSeconds){const {out,world}=rig.sample(name,t);for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}const weapon=MOTION_PREVIEWS[name]?.weapon||'bow';for(const p of props)p.mesh.setEnabled(p.cloak?cape:p.drawn?weapon==='sword':p.bow?weapon==='bow':p.sheathed?weapon!=='sword':true);attachments?.update(world,weapon==='sword'?'Slash':name,stepSeconds);}
+  function sample(name,t,stepSeconds){const {out,world,bowNock}=rig.sample(name,t);for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}const weapon=MOTION_PREVIEWS[name]?.weapon||'bow';for(const p of props){p.mesh.setEnabled(p.cloak?cape:p.drawn?weapon==='sword':p.bow?weapon==='bow':p.sheathed?weapon!=='sword':true);if(p.updateString&&weapon==='bow')p.updateString(bowNock);}attachments?.update(world,weapon==='sword'?'Slash':name,stepSeconds);}
   function setOutfit(v){cape=v!=='scout';for(const p of props)if(p.cloak)p.mesh.setEnabled(cape);}
   sample('Idle',0);const model=design?'V23 披風外側箭袋／固定髮辮':custom?'V16 莉維亞設計配色':'V15 Quaternius 65-joint reference mesh';
   return {root,clips:rig.clips,sample,setOutfit,attachments,motionSource:model,stats:{joints:rig.ids.length,mapped:rig.mapped,triangles:[...loaded.flatMap(set=>set.r.meshes),...props.map(p=>p.mesh)].filter(m=>m.isEnabled()&&m.getTotalIndices).reduce((sum,m)=>sum+m.getTotalIndices()/3,0),source:'CC0',appearance:{changes:appearance.changes,warnings:appearance.warnings}},skeleton:head.r.skeletons[0]};

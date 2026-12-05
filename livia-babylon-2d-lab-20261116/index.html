@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Card Tactics 2.0｜莉維亞 Babylon V24 骨架動作預覽</title>
+<title>Card Tactics 2.0｜莉維亞 Babylon V25 骨架動作預覽</title>
 <link rel="stylesheet" href="../css/app.css" />
 <link rel="stylesheet" href="../css/unit-hud.css" />
 <link rel="stylesheet" href="../css/unit-inspector.css" />
@@ -28,7 +28,7 @@
 </section>
 <button id="motionOpen" type="button" hidden>骨架動作預覽</button>
 <aside id="motionPanel" hidden aria-label="骨架動作預覽">
- <header><strong>V24｜骨架動作預覽</strong><button id="motionHide" type="button">收起</button></header>
+ <header><strong>V25｜骨架動作預覽</strong><button id="motionHide" type="button">收起</button></header>
  <label>動作<select id="motionSelect"></select></label>
  <label>速度<select id="motionSpeed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
  <div class="motionRow"><button id="motionPlay" type="button">播放</button><button id="motionPause" type="button">暫停</button><button id="motionStop" type="button">還原</button></div>
@@ -43,7 +43,7 @@
 const params=new URLSearchParams(location.search);const legacy=params.get('legacy')==='1';
 const reference=params.get('model')!=='native'&&(params.get('model')==='reference'||params.get('motion')!=='v13');
 if(!legacy&&reference){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{globalThis.LiviaGLTFLoaderError=e.message;document.getElementById('turnStatus').textContent=e.message;});}
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261205-v24-motion-preview').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261206-v25-grip-fix').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
 </body>
 </html>
