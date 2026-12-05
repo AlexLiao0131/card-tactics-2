@@ -814,17 +814,19 @@ export class PvpTacticalUI {
       ATTACK:()=>{this.menu='attack';this.update();},
       STATUS:()=>this.onInspect(unit.id),
       ITEMS:()=>{this.menu='items';this.update();},
+      OPEN_CHEST:entry=>this.request({type:'OPEN_EXPEDITION_CHEST',unitId:unit.id,chestId:entry.chestId}),
       DIALOGUE:()=>{}, // Original game has no conversation target in this battle.
       SPECIAL:()=>{this.menu='special';this.update();},
       WAIT:()=>this.request({type:'WAIT_UNIT',unitId:unit.id})
     };
     for(const entry of battleCommandEntries({capture:unit.capturePoint,portal:unit.expeditionPortal,
+      chests:this.isCoop()&&unit.itemInteractionAvailable?unit.chestChoices||[]:[],
       canAttack:unit.canAttack!==false&&(supportedSkillsForSection(unit,'attack').length>0||
         unit.mapSkills?.some(s=>s.category==='ATTACK')||
         unit.effectSkills?.some(s=>battleSkillCategory(knownSkill(s.id))==='attack')||
         unit.transportOptions?.some(s=>battleSkillCategory(knownSkill(s.skillId))==='attack')||
         unit.skillCatalog?.some(s=>s.category==='ATTACK'))}))
-      this.add(entry.label,commands[entry.id],{disabled:entry.disabled===true||entry.id==='DIALOGUE'});
+      this.add(entry.label,()=>commands[entry.id](entry),{disabled:entry.disabled===true||entry.id==='DIALOGUE'});
     for(const choice of unit.shieldBoardOptions||[])
       this.add(`搭載｜${choice.name}`,
         ()=>this.request({type:'BOARD_SHIELD_PASSENGER',unitId:unit.id,passengerId:choice.passengerId}));
@@ -902,24 +904,24 @@ export class PvpTacticalUI {
       this.menuUI.close(()=>{this.menuUI.clear();this.menu='closed';});
       this.renderSkillFlow(actor,this.menu==='attack'?'attack-menu':this.menu==='blood-memory'?'blood-memory-menu':'special-menu');return;
     }
-    if(this.menu==='items'||this.menu==='item-manage'){
+    if(['items','item-drop','item-transfer'].includes(this.menu)){
       this.menuUI.close(()=>{this.menu='closed';this.update();});
       const items=(actor.itemChoices||[]).map(item=>({
         payloadId:item.payloadId,name:item.name,usable:item.usable===true
       }));
       const ground=(actor.groundItemChoices||[]).map(item=>({
-        groundId:item.groundId,name:item.name,usable:!!actor.itemInteractionAvailable
+        groundId:item.groundId,name:item.name,usable:!!actor.itemInteractionAvailable&&item.usable!==false
       }));
       const allies=(actor.itemTransferTargets||[]).map(item=>({
         unitId:item.unitId,name:item.name
       }));
-      for(const entry of battleItemMenuEntries({mode:this.menu==='items'?'item-menu':'item-manage',
-        items,ground,chests:actor.chestChoices||[],allies,interactionAvailable:!!actor.itemInteractionAvailable})){
+      for(const entry of battleItemMenuEntries({mode:this.menu==='items'?'item-menu':this.menu,
+        items,ground,allies,interactionAvailable:!!actor.itemInteractionAvailable,separateLogistics:true})){
         const actions={
           USE:()=>this.request({type:'USE_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId}),
-          OPEN_CHEST:()=>this.request({type:'OPEN_EXPEDITION_CHEST',unitId:actor.id,chestId:entry.chestId}),
           PICKUP:()=>this.request({type:'PICKUP_BATTLE_ITEM',unitId:actor.id,groundId:entry.groundId}),
-          OPEN_MANAGE:()=>{this.menu='item-manage';this.update();},
+          OPEN_DROP:()=>{this.menu='item-drop';this.update();},
+          OPEN_TRANSFER:()=>{this.menu='item-transfer';this.update();},
           DROP:()=>this.request({type:'DROP_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId}),
           TRANSFER:()=>this.request({type:'TRANSFER_BATTLE_ITEM',unitId:actor.id,
             payloadId:entry.payloadId,targetUnitId:entry.targetUnitId}),
@@ -927,7 +929,7 @@ export class PvpTacticalUI {
         };
         this.add(entry.label,actions[entry.id],{disabled:entry.disabled});
       }
-      this.menuBack(this.menu==='item-manage'?'items':'command');return;
+      this.menuBack(this.menu==='items'?'command':'items');return;
     }
     if(this.menu==='enchant-variant'){this.renderEnchantmentVariants(actor);return;}
     if(this.menu==='enchant-weapon'){this.renderEnchantmentWeapons(actor);return;}

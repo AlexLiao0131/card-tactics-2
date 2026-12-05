@@ -426,6 +426,16 @@ export class MapObjectRenderer{
     const root=this.root(object),mesh=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`prop-${object.id}`,{width:.8,height:.8,depth:.8},this.scene),this.materials.generic),"generic");mesh.position.y=.4;return root;
   }
 
+  createExpeditionGroundItem(object){
+    const root=this.root(object);
+    // Offset within the same cell so the model stays visible beside its owner.
+    this.expeditionGroundItemMaterial??=this.mat("expedition-ground-item",new BABYLON.Color3(1,.78,.29));
+    const marker=this.mesh(root,BABYLON.MeshBuilder.CreatePolyhedron(`ground-item-${object.id}`,
+      {type:0,size:.28},this.scene),this.expeditionGroundItemMaterial);
+    marker.position.set(.62,.31,.62);
+    return root;
+  }
+
   createSupplyCrate(object){
     const root=this.root(object);
     const body=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`supply-${object.id}`,
@@ -468,6 +478,7 @@ export class MapObjectRenderer{
       case"DEAD_TREE":return this.createTree(object,true);
       case"STUMP":return this.createStump(object);
       case"EXPEDITION_PORTAL":return this.createExpeditionPortal(object);
+      case"EXPEDITION_GROUND_ITEM":return this.createExpeditionGroundItem(object);
       case"SUPPLY_CRATE":return this.createSupplyCrate(object);
       case"LOG":return this.createLog(object);
       case"BUSH":return this.createBush(object);

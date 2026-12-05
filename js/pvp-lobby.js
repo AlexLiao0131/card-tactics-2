@@ -33,6 +33,7 @@ const CHAT_ERRORS={
   COOP_AI_ORDER_NOT_SAVED:'指令未儲存，請重試。'
 };
 const SESSION_KEY='ct2:pvp-lobby-session:v1';
+const COOP_PARTY_ID=/^party_([0-3])$/; // Existing BattleSetupEngine seat identity, never inferred from a character name.
 const GAME_PHASES=new Set(['BATTLEFIELD_READY','PLAYER_CARD_PHASE','PLAYER_TACTICAL_PHASE',
   'ENEMY_CARD_PHASE','ENEMY_TACTICAL_PHASE','PVP_REACTION_PENDING','MATCH_ENDED']);
 function codeOrNull(input){
@@ -78,6 +79,8 @@ export class PvpLobbyController {
     this.battleVisible=false;
     this.suspendedBattle=false;
     this.pendingRender=null;
+    this.coopPartyRows=new Map();
+    this.coopPartyRoster=null;
     this.renderBaseline=null;
     this.renderResyncPending=false;
     this.renderFailureRevisions=new Map();
@@ -392,6 +395,7 @@ export class PvpLobbyController {
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
     this.battleVisible=false;
+    this.clearCoopPartyRoster();
     this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
@@ -408,6 +412,7 @@ export class PvpLobbyController {
     // packets continue to be received without stealing the native battle UI.
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.clearCoopPartyRoster();
     this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
@@ -422,6 +427,7 @@ export class PvpLobbyController {
     delete document.body.dataset.pvpPhase;
     this.suspendedBattle=true;
     this.battleVisible=false;
+    this.clearCoopPartyRoster();
     this.syncSurrenderControl();
     this.refreshChat();
     this.tacticalUI?.setPresented(false);
@@ -463,6 +469,7 @@ export class PvpLobbyController {
     this.session=value;
     this.room=null;this.match=null;this.ownCoopCharacter=null;
     this.readyToBattle=false;this.battleVisible=false;
+    this.clearCoopPartyRoster();
     this.suspendedBattle=false;this.pendingRender=null;
     this.renderBaseline=null;this.renderResyncPending=false;
     this.renderError=null;
@@ -631,6 +638,116 @@ export class PvpLobbyController {
     });
     if(opening)$('turnStatus').textContent='PVP｜起手牌確認';
   }
+  clearCoopPartyRoster(){
+    this.coopPartyRoster?.remove();
+    this.coopPartyRoster=null;
+    this.coopPartyRows?.clear();
+  }
+  syncCoopPartyRoster(snapshot=this.tacticalUI?.serverSnapshot){
+    const view=this.match?.view;
+    if(!this.battleVisible||view?.coop!==true||view.seat!==this.session?.seat){
+      this.clearCoopPartyRoster();return;
+    }
+    const host=$('battleScreen');
+    if(!host)return;
+    // Only already authorized PLAYER heroes with the canonical co-op seat
+    // identity belong here. Allied summons, neutral bosses, enemies and the
+    // seat-private skill/loadout payload never enter this presentation.
+    const party=(view.units||[]).flatMap(unit=>{
+      const id=unit?.team==='P'&&COOP_PARTY_ID.exec(unit.id);
+      return id?[{unit,seat:Number(id[1])}]:[];
+    }).sort((a,b)=>a.seat-b.seat);
+    if(!party.length){this.clearCoopPartyRoster();return;}
+    if(!this.coopPartyRoster){
+      this.coopPartyRoster=document.createElement('ul');
+      this.coopPartyRoster.className='coop-party-roster';
+      this.coopPartyRoster.setAttribute('aria-label','合作隊伍血量與行動順序');
+      host.appendChild(this.coopPartyRoster);
+    }
+    const rows=this.coopPartyRows;
+    const kept=new Set(party.map(({unit})=>unit.id));
+    for(const [id,row] of rows)if(!kept.has(id)){row.node.remove();rows.delete(id);}
+    const art=globalThis.VisualDatabase;
+    // The scene snapshot adds max HP/name to the same authenticated units.
+    // Defeated units are removed from the scene, so retain their last observed
+    // max HP, never invent an unknown cap after joining an ongoing battle.
+    const presentUnits=new Map((snapshot?.units||[]).filter(u=>u.team==='PLAYER').map(u=>[u.id,u]));
+    // In ordinary cooperative tactics the authority advances through living
+    // seats in order. A reaction's activeSeat is instead its defender; do
+    // not mistake it (or a neutral phase) for the team's position in line.
+    const activeOrder=view.phase==='PLAYER_TACTICAL_PHASE'&&Number.isInteger(view.activeSeat);
+    const activePosition=activeOrder?party.findIndex(({seat})=>seat===view.activeSeat):-1;
+    const remainingPositions=new Map();
+    if(activePosition>=0){
+      let away=0;
+      for(const {unit,seat} of party.slice(activePosition+1))
+        if(unit.alive!==false)remainingPositions.set(seat,++away);
+    }
+    for(const {unit,seat} of party){
+      let row=rows.get(unit.id);
+      if(!row){
+        const node=document.createElement('li'),ring=document.createElement('span'),portrait=document.createElement('span'),
+          image=document.createElement('img'),letter=document.createElement('span'),numbers=document.createElement('span'),
+          swipe=document.createElement('span'),number=document.createElement('b'),marker=document.createElement('span');
+        ring.className='coop-party-hp-ring';
+        ring.setAttribute('aria-hidden','true');
+        portrait.className='coop-party-portrait';
+        image.alt='';image.decoding='async';image.hidden=true;
+        image.addEventListener('error',()=>{image.hidden=true;});
+        image.addEventListener('load',()=>{image.hidden=false;});
+        swipe.className='coop-party-swipe';
+        portrait.append(letter,image,swipe);
+        number.className='coop-party-order';
+        number.textContent=String(seat+1);
+        marker.className='coop-party-state';
+        ring.append(portrait,number,marker);
+        numbers.className='coop-party-hp';
+        node.append(ring,numbers);
+        const later=[...rows.values()].filter(candidate=>candidate.seat>seat).sort((a,b)=>a.seat-b.seat)[0];
+        this.coopPartyRoster.insertBefore(node,later?.node||null);
+        row={node,image,letter,numbers,ring,number,marker,seat,maxHp:null,portraitPath:null};
+        rows.set(unit.id,row);
+      }
+      const present=presentUnits.get(unit.id);
+      if(Number.isFinite(present?.maxHp)&&present.maxHp>0)row.maxHp=present.maxHp;
+      const name=present?.name||globalThis.CharacterDatabase?.get?.(unit.characterId)?.name||`隊員 ${seat+1}`;
+      const path=art?.characterHudPortrait?.(unit.characterId)||null;
+      if(path!==row.portraitPath){
+        row.portraitPath=path;row.image.hidden=true;
+        if(path)row.image.src=new URL(path,document.baseURI).href;
+        else row.image.removeAttribute('src');
+      }
+      const fallen=unit.alive===false,self=seat===view.seat;
+      const active=!fallen&&activePosition>=0&&view.activeSeat===seat;
+      const reacting=!fallen&&view.phase==='PVP_REACTION_PENDING'&&view.activeSeat===seat;
+      const orderState=fallen?'fallen':active?'active':reacting?'reaction':activePosition<0?'paused':
+        seat<view.activeSeat?'completed':'waiting';
+      // The discrete swipe visual encodes ordered steps, not seconds.
+      const swipeAngle=orderState==='waiting'?Math.min(3,remainingPositions.get(seat)??1)*90:0;
+      const hp=fallen?0:Number.isFinite(unit.hp)?Math.max(0,unit.hp):null;
+      const displayHp=hp==null?'—':String(Math.round(hp));
+      const displayMax=row.maxHp==null?'—':String(Math.round(row.maxHp));
+      const healthAngle=(row.maxHp!=null&&hp!=null?Math.min(1,hp/row.maxHp):0)*360;
+      const label=`${name}${self?'（你）':''}`;
+      const status={fallen:'倒下',active:'行動中',reaction:'受擊應對',paused:'行動順序暫停',
+        completed:'已完成行動',waiting:'等待行動'}[orderState];
+      const numbers=`${displayHp}/${displayMax}`;
+      // A local selection can request the same revision. No DOM or image
+      // recreation and no timer: the next authoritative turn moves the swipe.
+      const key=JSON.stringify([label,numbers,status,hp,row.maxHp,orderState,swipeAngle]);
+      if(row.key===key)continue;
+      row.key=key;
+      row.letter.textContent=name.slice(0,1);
+      row.numbers.textContent=numbers;
+      row.node.setAttribute('aria-label',`${label}｜血量 ${numbers}｜隊伍順序 ${seat+1}・${status}`);
+      row.node.dataset.self=String(self);row.node.dataset.active=String(active);
+      row.node.dataset.fallen=String(fallen);row.node.dataset.orderState=orderState;
+      row.ring.style.setProperty('--coop-health-angle',`${healthAngle}deg`);
+      row.ring.style.setProperty('--coop-order-swipe',`${swipeAngle}deg`);
+      row.marker.textContent={completed:'✓',reaction:'應',fallen:'倒'}[orderState]||'';
+      row.marker.hidden=!row.marker.textContent;
+    }
+  }
   // Same original Core presenter, updated from the lightweight authority view.
   // It must not depend on completion of an unrelated Babylon rendering cycle.
   syncMatchCoreHud(){
@@ -697,6 +814,7 @@ export class PvpLobbyController {
       this.createTacticalUI().receiveMatch(data);
       this.syncNativeCards();
       this.syncMatchCoreHud();
+      this.syncCoopPartyRoster();
       this.syncSurrenderControl();
       if(view.phase==='MATCH_ENDED'&&this.battleVisible&&$('turnStatus'))
         $('turnStatus').textContent=this.matchOutcomeLabel()||'戰鬥結束';
@@ -719,6 +837,7 @@ export class PvpLobbyController {
     this.refreshChat();
     this.syncSurrenderControl();
     this.syncMatchCoreHud();
+    this.syncCoopPartyRoster();
     this.tacticalUI?.setPresented(true);
     if(this.pendingRender){
       const latest=this.pendingRender;this.pendingRender=null;
@@ -726,6 +845,7 @@ export class PvpLobbyController {
     }
   }
   presentServerBattle(snapshot){
+    this.syncCoopPartyRoster(snapshot);
     // HUD is the SAME presenter used by the single-player BattleUI. Server
     // presentation is read-only; this never derives or changes battle rules.
     const battlefield=this.match?.view?.battlefield;

@@ -11,13 +11,14 @@
  * official engine or server projection; never invent options on the client.
  */
 export function battleCommandEntries({capture=null,portal=null,canAttack=true,
-  hasItems=true,hasDialogue=true,hasSpecial=true}={}) {
+  hasItems=true,hasDialogue=true,hasSpecial=true,chests=[]}={}) {
   const entries=[];
   if(portal?.reachable)entries.push({id:'EXPEDITION_PORTAL',label:portal.ready?portal.label:'傳送門尚未開啟',disabled:!portal.ready});
   if(capture)entries.push({id:'CAPTURE',label:`佔領｜${capture.name}`});
   if(canAttack)entries.push({id:'ATTACK',label:'攻擊'});
   entries.push({id:'STATUS',label:'狀態'});
   if(hasItems)entries.push({id:'ITEMS',label:'道具'});
+  for(const chest of chests)entries.push({id:'OPEN_CHEST',chestId:chest.chestId,label:`開箱｜${chest.name}`});
   if(hasDialogue)entries.push({id:'DIALOGUE',label:'對話'});
   if(hasSpecial)entries.push({id:'SPECIAL',label:'魔法／特殊技能'});
   entries.push({id:'WAIT',label:'待機'});
@@ -28,22 +29,25 @@ export function battleCommandEntries({capture=null,portal=null,canAttack=true,
  * All availability booleans are certified by the caller's official rule engine;
  * this function never checks resources, adjacency or inventory itself.
  */
-export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chests=[],allies=[],interactionAvailable=false}={}){
+export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chests=[],allies=[],interactionAvailable=false,separateLogistics=false}={}){
   const result=[];
   if(mode==='item-menu'){
     if(!items.length&&!ground.length&&!chests.length)result.push({id:'EMPTY',label:'沒有可用道具',disabled:true});
     for(const item of items)result.push({id:'USE',payloadId:item.payloadId,
       label:`使用｜${item.name}`,disabled:item.usable!==true});
     for(const entry of ground)result.push({id:'PICKUP',groundId:entry.groundId,
-      label:`拾取｜${entry.name}`,disabled:entry.usable!==true});
+      label:`${separateLogistics?'撿拾':'拾取'}｜${entry.name}`,disabled:entry.usable!==true});
     for(const chest of chests)result.push({id:'OPEN_CHEST',chestId:chest.chestId,
       label:`開啟｜${chest.name}`,disabled:!interactionAvailable});
-    if(items.length)result.push({id:'OPEN_MANAGE',label:'放下／轉交',disabled:!interactionAvailable});
-  }else if(mode==='item-manage'){
+    if(items.length&&separateLogistics){
+      result.push({id:'OPEN_DROP',label:'放到地上',disabled:!interactionAvailable});
+      result.push({id:'OPEN_TRANSFER',label:'交付隊友',disabled:!interactionAvailable||!allies.some(ally=>ally.canReceive!==false)});
+    }else if(items.length)result.push({id:'OPEN_MANAGE',label:'放下／轉交',disabled:!interactionAvailable});
+  }else if(['item-manage','item-drop','item-transfer'].includes(mode)){
     for(const item of items){
-      result.push({id:'DROP',payloadId:item.payloadId,
-        label:`放下｜${item.name}`,disabled:!interactionAvailable});
-      for(const ally of allies)result.push({id:'TRANSFER',payloadId:item.payloadId,targetUnitId:ally.unitId,
+      if(mode!=='item-transfer')result.push({id:'DROP',payloadId:item.payloadId,
+        label:`${mode==='item-drop'?'放到地上':'放下'}｜${item.name}`,disabled:!interactionAvailable});
+      if(mode!=='item-drop')for(const ally of allies)result.push({id:'TRANSFER',payloadId:item.payloadId,targetUnitId:ally.unitId,
         label:`交給 ${ally.name}｜${item.name}`,disabled:!interactionAvailable||ally.canReceive===false});
     }
   }
