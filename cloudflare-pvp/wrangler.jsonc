@@ -4,6 +4,8 @@
   "main": "src/worker.mjs",
   "compatibility_date": "2026-10-20",
   "workers_dev": true,
+  // The live test switches are operator-managed in the Cloudflare dashboard.
+  "keep_vars": true,
   "vars": {
     "APP_ORIGIN": "https://alexliao0131.github.io",
     "PVP_INTERNAL_TACTICAL_TEST": "true"
