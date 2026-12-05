@@ -4,20 +4,22 @@ import '../src/pvp-canonical-setup.mjs';
 import {initializeCooperativeBattle,cooperativeTacticalCore} from '../src/pvp-coop-room-core.mjs';
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {NeutralActorEngine as AI} from '../../js/neutral-actor-engine.js';
+import {BossEncounter} from '../../js/monster-database.js';
+import {createEffectEngine} from '../../js/effect-engine.js';
 import {createCanonicalEnvironmentController} from '../src/pvp-environment-controller.mjs';
 import {applyCanonicalPostEngagementEffect} from '../src/pvp-headless-post-effect.mjs';
 
-function arena(){
- const game=initializeCooperativeBattle({scenario:{mode:'PVE_COOP',mapSize:'LARGE',partySize:2},serverSeed:2112,
-   partyCards:['imperial_swordsman_card','imperial_swordsman_card']});
+function arena(partyCards=['imperial_swordsman_card','imperial_swordsman_card'],leg=0){
+ const game=initializeCooperativeBattle({scenario:{mode:'PVE_COOP',mapSize:'LARGE',partySize:partyCards.length},serverSeed:2112,partyCards});
  cooperativeTacticalCore.reduce(game,{type:'BEGIN_BATTLE'},{seat:0,revision:0});
  const map=game.battlefield.map;
+ game.stageState.expedition.leg=leg; // Prior legs are outside this tuning fixture.
  Object.assign(game.units[0],map.dungeon.exit);
  // The preceding room integration test fights the patrols. Here the
  // gate-clear fixture leaves the actual portal and boss creation untouched.
  game.stageState.encounterState.spawned.push({encounterId:game.stageState.expedition.clearIds[0],unitId:'finished-patrol-fixture'});
  cooperativeTacticalCore.reduce(game,{type:'ENTER_EXPEDITION_PORTAL',unitId:'party_0'},{seat:0,revision:1});
- const [p1,p2,boss]=game.units,map2=game.battlefield.map;
+ const [p1,p2]=game.units,boss=game.units.find(u=>u.id.startsWith('n_')&&u.boss),map2=game.battlefield.map;
  const put=(u,x,y)=>{
    const tile=TacticalEngine.tile(map2,x,y);
    assert.equal(tile.terrain,'HIGH_GROUND');
@@ -109,5 +111,90 @@ test('random grab sends the selected role through the official trajectory and ap
    assert.equal(f.p1.y,1);
    assert.ok(TacticalEngine.tile(f.map,f.p1.x,f.p1.y).lavaDepth>0);
    assert.ok(logs.some(s=>/熔岩/.test(s)),JSON.stringify(logs));
+ });
+});
+
+test('arena scales the real boss and projected parts by seat count, not by reconnect or effect refresh',()=>{
+ const cards=['livia_card','colin_card','ophi_card','imperial_swordsman_card'];
+ const bosses=cards.map((_,i)=>arena(cards.slice(0,i+1)).boss);
+ const solo=bosses[0],partsScale=[1,1.5,2,2.5];
+ bosses.forEach((boss,i)=>{
+   assert.equal(boss.hp,Math.round(solo.hp*(i+1)));
+   assert.equal(boss.character.combat.hp,boss.hp);
+   const base=BossEncounter.snapshot(solo).parts;
+   const parts=BossEncounter.snapshot(boss).parts;
+   assert.deepEqual(parts.map(p=>p.maxHp),base.map(p=>Math.round(p.maxHp*partsScale[i])));
+   assert.deepEqual(parts.map(p=>p.hp),parts.map(p=>p.maxHp));
+   const reloaded=JSON.parse(JSON.stringify(boss));
+   const effects=createEffectEngine();
+   reloaded.hp-=37;effects.syncModifiers(reloaded);effects.syncModifiers(reloaded);
+   assert.equal(reloaded.character.combat.hp,boss.character.combat.hp);
+   assert.equal(reloaded.hp,boss.hp-37);
+   assert.deepEqual(BossEncounter.snapshot(reloaded),BossEncounter.snapshot(boss));
+ });
+});
+
+test('the first boss survives a real 400-plus four-person opening without suppressing damage',()=>{
+ const f=arena(['livia_card','colin_card','ophi_card','leon_card']);
+ const skills=['nether_slash','colin_armor_breaking_strike','ophi_triple_shot','leon_slash'];
+ const max=f.boss.character.combat.hp;
+ let rev=2;
+ for(const [seat,skillId] of skills.entries()){
+   const u=f.game.units.find(u=>u.id===`party_${seat}`);
+   const drop=TacticalEngine.occupiedCells(f.boss).flatMap(({x,y})=>
+     [[0,1],[0,-1],[-1,0],[1,0]].map(([dx,dy])=>TacticalEngine.tile(f.map,x+dx,y+dy)))
+     .find(tile=>tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth&&!TacticalEngine.occupantAt(f.game.units,tile.x,tile.y));
+   assert.ok(drop,'legal adjacent position for seat '+seat);
+   f.put(u,drop.x,drop.y);u.facing='E';u.moved=true;
+   assert.equal(cooperativeTacticalCore.reduce(f.game,{type:'DECLARE_ATTACK',attackerId:u.id,
+     targetId:f.boss.id,skillId},{seat,revision:rev++}).accepted,true);
+   assert.equal(cooperativeTacticalCore.reduce(f.game,{type:'END_TACTICAL_PHASE'},{seat,revision:rev++}).accepted,true);
+ }
+ assert.equal(f.game.round,2);
+ assert.ok(f.boss.hp>max/2);
+ assert.equal(max-f.boss.hp,419,'the authoritative attacks still inflict their full damage');
+ assert.ok(f.boss.hp>=4*400,'four substantial follow-up rounds of health remain');
+ assert.equal(BossEncounter.snapshot(f.boss).parts.filter(p=>p.broken).length,1,
+   'focused attacks can still disable one limb without killing the boss');
+});
+
+test('half-health phase calls a readable off-cycle quake without skipping the dodge round or repeating forever',()=>{
+ const f=arena();
+ f.put(f.boss,3,3);f.put(f.p1,2,3);f.put(f.p2,5,4);
+ withCanonicalEngines(f.game,engine=>{
+   f.boss.boss.firstTurn=1;
+   const loss=Math.ceil(f.boss.hp/2);
+   const damage=engine.effect.applyDamage(f.boss,loss,{source:f.p1,kind:'INTERNAL'});
+   assert.equal(damage.hpLoss,loss);
+   assert.equal(BossEncounter.phase(f.boss).id,'FRACTURED_CORE');
+   const before=plan(f,engine,3);
+   assert.equal(before.type,'WARNING');
+   assert.equal(before.warning.resolveRound,4);
+   assert.ok(before.warning.cells.some(cell=>cell.x===2&&cell.y===3));
+   f.put(f.p1,2,6);
+   assert.ok(!before.warning.cells.some(cell=>cell.x===f.p1.x&&cell.y===f.p1.y));
+   const after=plan(f,engine,4);
+   assert.equal(after.type,'AREA');
+   assert.deepEqual(after.warning.cells,before.warning.cells);
+   assert.notEqual(plan(f,engine,5).type,'WARNING');
+ });
+});
+
+test('the four-seat final arena dragon has a longer damage budget without weakening its normal flight or parts',()=>{
+ const cards=['livia_card','colin_card','ophi_card','leon_card'];
+ const solo=arena(cards.slice(0,1),3),full=arena(cards,3);
+ assert.equal(full.boss.monsterId,'ancient_red_dragon');
+ assert.equal(full.game.stageState.expedition.finalArena,true);
+ assert.equal(solo.boss.hp,826);
+ assert.equal(full.boss.hp,3304);
+ const wings=BossEncounter.snapshot(full.boss).parts.find(p=>p.id==='wings');
+ assert.equal(wings.maxHp,300);
+ withCanonicalEngines(full.game,engine=>{
+   for(let n=0;n<5;n++)assert.equal(engine.effect.applyDamage(full.boss,419,
+     {source:full.p1,kind:'INTERNAL'}).hpLoss,419);
+   assert.ok(full.boss.hp>=3*400);
+   assert.equal(BossEncounter.phase(full.boss).id,'FRENZY');
+   assert.deepEqual(full.boss.boss.profile.flightCycle,solo.boss.boss.profile.flightCycle);
+   assert.equal(BossEncounter.skillDisabled(full.boss,'red_dragon_aerial_breath'),false);
  });
 });
