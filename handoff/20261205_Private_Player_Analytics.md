@@ -19,7 +19,7 @@
 ## 上傳、啟用、驗證
 
 1. 解壓新版，按原路徑一次上傳。舊統計包不必先傳；不要在新版之後再覆蓋舊統計。無需上傳 `wrangler.jsonc`。此包同時包含聊天下排調整；先前合作交棒修復已在 main，不會再次覆蓋。
-2. 等 GitHub Pages 與 Cloudflare Worker 都更新。若還沒設定過，在現有 Worker 的 **Settings → Variables and Secrets** 新增 **Secret** `CT2_ANALYTICS_ADMIN_KEY`，填自己產生的 64 位小寫十六進位亂碼（電腦可用 `openssl rand -hex 32`）。不要貼聊天室、GitHub 或網址。若已設定，毋須重建。[Cloudflare 官方操作](https://developers.cloudflare.com/workers/configuration/secrets/#via-the-dashboard)
+2. 等 GitHub Pages 與 Cloudflare Worker 都更新。若還沒設定過，在現有 Worker 的 **Settings → Variables and Secrets** 新增 **Secret** `CT2_ANALYTICS_ADMIN_KEY`，填自己的管理金鑰（支援 10–128 個字元的既有值與原本的 64 位亂碼）。不要貼聊天室、GitHub 或網址。若已設定，毋須重建。[Cloudflare 官方操作](https://developers.cloudflare.com/workers/configuration/secrets/#via-the-dashboard)
 3. 用金鑰開啟 [私人遊玩統計](https://card-tactics-pvp.as315012.workers.dev/analytics)。從遊戲首頁開打一局單機、部署角色，等一分鐘或離開戰場後，回統計頁按重新整理。驗證關閉單機開關後再開局不累加。未設定金鑰前不收資料。
 4. 統計會增加少量 Worker 與內部物件請求。用戶關閉單機開關只停該瀏覽器；營運方移除 Secret 並部署會停止整個統計。若要回退到舊線上版，優先在 GitHub Revert 此次提交，不必清空資料；不要使用較早的整包覆寫其他新版檔案。
 
@@ -28,3 +28,13 @@
 - 新增以實際 SQLite 測試模式、角色、時數彙總與過期，核對單機沒有進入房間／席位索引；測試缺少／不符的來源、暫停／關閉、重複角色、非法欄位及私有管理 API。無人帳號、裝置或對局識別欄位。
 - 本機 Worker 與 390×844 觸控 Chromium，從遊戲首頁進入內建 AI、實際部署角色並停留一段有效時間，返回後管理頁顯示正確單機局數、粗略時間和出戰角色。沒有用正式玩家資料，未部署；不宣稱已在實機 iPhone Safari 測試。
 - 已走本機 `wrangler deploy --dry-run`，無正式上傳。多人聊天實測紀錄見同包的「房間聊天移到戰場下排」交接。
+
+## 12/6：支援既有 10 字元管理金鑰
+
+基準 GitHub main `cdfe3b7`。這個小更新只更動統計登入，不需改已設好的 Production Secret、遊戲或網址。原 64 字元格式仍可用。表單與 Worker 不再要求十六進位；保留大小寫，避免把金鑰貼到聊天室與 GitHub。
+
+每分鐘五次有效格式但比對失敗的嘗試，超過後統計查詢暫停到下一個分鐘窗口。不以 IP 或裝置識別限速，不儲存金鑰、嘗試字串或玩家資料，也不限制戰鬥與單機上報。短金鑰仍不宜使用常見密碼。
+
+這個小包依原路徑覆蓋。若 GitHub 手機介面要分開提交，請先上傳 `cloudflare-pvp/tests/player-analytics.test.mjs`，最後上傳 `cloudflare-pvp/src/player-analytics.mjs` 觸發部署，讓最終 Worker 建置同時包含兩者。交接檔可同批上傳，無需更新設定或金鑰。
+
+本機 Wrangler 加 390×844 Chromium 實測：10 字元登入、錯誤金鑰拒絕、鎖定正常，以及外部不能呼叫內部統計路由。另以 SQLite 驗證失敗限速跨物件重建，以及原本 64 字元、單機上報、過期清理不退步。Wrangler dry-run 通過，未部署。
