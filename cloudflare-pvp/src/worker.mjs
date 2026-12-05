@@ -23,7 +23,7 @@ import { createAuthoritySession, commitAuthorityCommand, projectAuthoritySession
 import { BATTLE_STORAGE_KEY } from './battle-store.mjs';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
 
-import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, readCoopChatOrder, roomCommandErrorCode } from '../../shared/pvp-room-chat.mjs';
+import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, pvpRoomStickerLabel, readCoopChatOrder, roomCommandErrorCode } from '../../shared/pvp-room-chat.mjs';
 
 // One short frame per seat per second; no background timers or database writes.
 const ROOM_CHAT_INTERVAL_MS = 1000;
@@ -350,8 +350,8 @@ export class PvpRoom extends DurableObject {
         ...(isCoopRoom(current)?{coopLobby:true}:{})});
       this.sendSocketFrame(server,{type:'WELCOME',seat,room:this.snapshot(current),
         ...(isCoopRoom(current)?{ownCharacterCardId:current.seats[seat].characterCardId??null,
-          ...(coopBattleEnabled(this.env)?{chatVersion:PVP_ROOM_CHAT_VERSION,coopAiChatOrders:true}:{})}:
-          {chatVersion:PVP_ROOM_CHAT_VERSION,roomErrorSharing:true})});
+          ...(coopBattleEnabled(this.env)?{chatVersion:PVP_ROOM_CHAT_VERSION,roomStickers:true,coopAiChatOrders:true}:{})}:
+          {chatVersion:PVP_ROOM_CHAT_VERSION,roomStickers:true,roomErrorSharing:true})});
       const opening=await this.ctx.storage.get(BATTLE_STORAGE_KEY);
       if (opening&&(!isCoopRoom(current)||coopBattleEnabled(this.env))) this.sendMatchState(server,opening,seat,current.code);
       this.broadcast(current);
@@ -405,7 +405,10 @@ export class PvpRoom extends DurableObject {
     const reject = error => this.sendSocketFrame(ws,{type:'ROOM_CHAT_ERROR',id,error});
     const now = Date.now();
     if (!Number.isFinite(expiresAt) || expiresAt <= now) return reject('CHAT_SESSION_EXPIRED');
-    const text = normalizePvpRoomChat(action.text);
+    const hasSticker = Object.hasOwn(action,'stickerId');
+    const stickerText = hasSticker ? pvpRoomStickerLabel(action.stickerId) : null;
+    if (hasSticker && (!stickerText || Object.hasOwn(action,'text'))) return reject('CHAT_STICKER_INVALID');
+    const text = hasSticker ? stickerText : normalizePvpRoomChat(action.text);
     if (!text || id === null) return reject('CHAT_TEXT_INVALID');
     if (now - (this.lastChatBySeat.get(seat) ?? -Infinity) < ROOM_CHAT_INTERVAL_MS)
       return reject('CHAT_RATE_LIMIT');
@@ -413,7 +416,7 @@ export class PvpRoom extends DurableObject {
     if (!sockets.includes(ws)) return reject('CHAT_SESSION_EXPIRED');
     const peers=sockets.filter(socket=>socket.readyState===WebSocket.OPEN&&
       (coopLobby?socket!==ws:socket.deserializeAttachment()?.seat===1-seat));
-    const order=coopLobby?readCoopChatOrder(text):undefined;
+    const order=coopLobby&&!hasSticker?readCoopChatOrder(text):undefined;
     if(order===null)return reject('COOP_AI_ORDER_UNKNOWN');
     if(order===undefined&&!peers.length)return reject('CHAT_PEER_OFFLINE');
     this.lastChatBySeat.set(seat,now);
@@ -436,7 +439,7 @@ export class PvpRoom extends DurableObject {
         this.broadcast(room);
       }catch(error){return reject(['CHAT_SESSION_EXPIRED','COOP_AI_ORDER_NO_TEAMMATE','COOP_AI_ORDER_BATTLE_ONLY'].includes(error?.message)?error.message:'COOP_AI_ORDER_NOT_SAVED');}
     }
-    const frame={type:'ROOM_CHAT',seat,text};
+    const frame={type:'ROOM_CHAT',seat,text,...(hasSticker?{stickerId:action.stickerId}:{})};
     const delivered=peers.map(peer=>this.sendSocketFrame(peer,frame)).some(Boolean);
     if(order===undefined&&!delivered)return reject('CHAT_PEER_OFFLINE');
     this.sendSocketFrame(ws,{...frame,id});
