@@ -1,0 +1,43 @@
+TAP version 13
+# Subtest: 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+ok 1 - 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+  ---
+  duration_ms: 459.272833
+  type: 'test'
+  ...
+# Subtest: one-shot death stays down; loop and seek are deterministic
+ok 2 - one-shot death stays down; loop and seek are deterministic
+  ---
+  duration_ms: 5.847422
+  type: 'test'
+  ...
+# Subtest: parry and strike are different phases; attacks repeat their authored counts
+ok 3 - parry and strike are different phases; attacks repeat their authored counts
+  ---
+  duration_ms: 5.241958
+  type: 'test'
+  ...
+# Subtest: two-link solver honors measured lengths even when unreachable
+ok 4 - two-link solver honors measured lengths even when unreachable
+  ---
+  duration_ms: 0.171479
+  type: 'test'
+  ...
+# Subtest: only lab displacement, explicit forward/back and fall direction
+ok 5 - only lab displacement, explicit forward/back and fall direction
+  ---
+  duration_ms: 1.126141
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 570.879666
+
+390x844 Chromium: PASS (actual preview controls with mocked rig; no GLB).
+Base SHA verified against main 1de0970602d79e193eff443eea533291b7c04bd3.

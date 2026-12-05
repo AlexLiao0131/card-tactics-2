@@ -28,11 +28,88 @@ function accessor(g,i){const a=g.j.accessors[i],v=g.j.bufferViews[a.bufferView],
 function readClip(g,name){const a=g.j.animations.find(x=>x.name===name);if(!a)throw Error('Missing clip '+name);const tracks=a.channels.filter(x=>['rotation','translation'].includes(x.target.path)).map(c=>{const s=a.samplers[c.sampler];return {i:c.target.node,q:c.target.path==='rotation',t:accessor(g,s.input).flat(),v:accessor(g,s.output)};});return {duration:Math.max(...tracks.map(t=>t.t.at(-1))),tracks};}
 function srcName(n){if(n==='pelvis')return 'DEF-hips';if(n==='Head')return 'DEF-head';if(n==='neck_01')return 'DEF-neck';if(/^spine_0[123]$/.test(n))return 'DEF-spine.00'+n.at(-1);const m=n.match(/^(clavicle|upperarm|lowerarm|hand|thigh|calf|foot|ball)_([lr])$/);if(m)return 'DEF-'+({clavicle:'shoulder',upperarm:'upper_arm',lowerarm:'forearm',hand:'hand',thigh:'thigh',calf:'shin',foot:'foot',ball:'toe'}[m[1]])+'.'+m[2].toUpperCase();const f=n.match(/^(index|middle|ring|pinky|thumb)_0([123])_([lr])$/);if(f)return 'DEF-'+(f[1]==='thumb'?'':'f_')+f[1]+'.0'+f[2]+'.'+f[3].toUpperCase();return null;}
 const opposite=n=>n.endsWith('.L')?n.slice(0,-2)+'.R':n.endsWith('.R')?n.slice(0,-2)+'.L':n;
+// V24: lab-only authored skeletal poses. Existing imported clips are unchanged.
+// Vectors are model-space directions (+Y up, +Z front), not joint Euler guesses.
+// Limb lengths, rest rotations and chain hierarchy are taken from the actual GLB.
+export const MOTION_PREVIEWS=Object.freeze({
+ Idle:{label:'待機',loop:true},Walk:{label:'跑步',loop:true},Slash:{label:'單手斬擊',weapon:'sword'},
+ GreatSlash:{label:'雙手重斬（黑劍代用）',duration:1.45,weapon:'sword'},Thrust:{label:'突刺',duration:.82,weapon:'sword'},
+ Shot:{label:'射箭・拉弓放箭',duration:1.15,weapon:'bow'},TripleShot:{label:'連續三箭',duration:2.4,weapon:'bow'},
+ Parry:{label:'招架',duration:.65,weapon:'sword'},Block:{label:'格擋（黑劍代盾）',duration:.85,weapon:'sword'},
+ Dodge:{label:'側身迴避',duration:.72,weapon:'none'},Hurt:{label:'受傷',duration:.68,weapon:'none'},
+ Knockback:{label:'擊飛',duration:1.05,weapon:'none'},Fall:{label:'摔落',duration:1.15,weapon:'none'},Death:{label:'死亡倒地',duration:1.65,weapon:'none'},
+ Stun:{label:'暈眩',duration:1.5,loop:true,weapon:'none'},Fear:{label:'恐懼',duration:1.25,loop:true,weapon:'none'},Silence:{label:'沉默・施法中斷',duration:1,weapon:'none'},
+ Swim:{label:'游泳',duration:1.2,loop:true,weapon:'none'},Drown:{label:'溺水掙扎',duration:1.4,loop:true,weapon:'none'},
+ Cast:{label:'單手施法',duration:1.2,weapon:'none'},CastTwo:{label:'雙手施法',duration:1.6,weapon:'none'},Heal:{label:'治療',duration:1.4,weapon:'none'},Channel:{label:'引導施法',duration:1.8,loop:true,weapon:'none'},
+ Jump:{label:'跳躍',duration:.95,weapon:'none'},Ganfan:{label:'雁反・招架 → 返斬',duration:1.6,weapon:'sword'},
+ LionFlash:{label:'奧義・獅子瞬斬（黑劍代用）',duration:1.35,weapon:'sword'},ShadowSlash:{label:'幽影連斬・四段',duration:2.1,weapon:'sword'},
+ GroundSmash:{label:'跳躍震地斬',duration:1.35,weapon:'sword'},SwordDance:{label:'劍舞・三段',duration:2.0,weapon:'sword'}
+});
+const sat=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=sat(x);return x*x*(3-2*x);},pulse=x=>Math.sin(Math.PI*sat(x));
+const radians=x=>x*Math.PI/180;
+function axisAngle(axis,degrees){const a=radians(degrees)/2;return [...scale(unit(axis),Math.sin(a)),Math.cos(a)];}
+// Each row: time, body pitch, yaw, roll, pelvis lower (fraction of leg length),
+// left hand / right hand targets relative to shoulders in arm lengths.
+const neutral=[0,0,0,0,[0,-.96,.05],[0,-.96,.05]];
+const ready=[12,-18,0,.09,[-.28,-.32,.65],[.3,-.42,.4]];
+const parry=[-9,20,0,.10,[.35,.27,.65],[-.28,-.35,.5]];
+const strike=[21,43,-9,.10,[.52,-.18,.72],[.55,-.35,-.22]];
+const recoil=[-27,-15,12,.10,[-.48,-.25,.52],[.5,-.28,.47]];
+const guard=[-8,0,0,.13,[.30,.12,.60],[-.25,.08,.64]];
+const cast=[-5,0,0,0,[-.35,.62,.48],[.4,.30,.51]];
+const cast2=[-7,0,0,.02,[-.22,.52,.70],[.22,.52,.70]];
+const fear=[-16,0,9,.15,[.20,.45,.55],[-.20,.45,.55]];
+const down=[65,8,18,.38,[-.3,-.60,.45],[.40,-.58,.45]];
+const shot=[0,-36,0,.03,[-.05,.04,.97],[-.58,.18,.35]];
+const shotDraw=[-4,-39,0,.03,[-.04,.08,.96],[-.62,.18,.02]];
+const poses={
+ GreatSlash:[[0,neutral],[.25,[-15,-35,0,.16,[-.18,.70,.44],[-.65,.52,.38]]],[.46,[18,45,0,.18,[.4,-.18,.68],[-.4,-.12,.62]]],[.73,strike],[1,neutral]],
+ Thrust:[[0,neutral],[.28,ready],[.49,[24,12,0,.12,[0,-.10,.99],[.42,-.30,-.20]]],[.70,strike],[1,neutral]],
+ Shot:[[0,neutral],[.30,shot],[.60,shotDraw],[.69,shot],[1,neutral]],
+ Parry:[[0,ready],[.32,parry],[.56,guard],[1,neutral]],Block:[[0,neutral],[.28,guard],[.60,recoil],[1,neutral]],
+ Dodge:[[0,neutral],[.22,ready],[.48,[19,18,-28,.28,[-.6,-.25,.32],[.55,-.30,.30]]],[.75,ready],[1,neutral]],
+ Hurt:[[0,neutral],[.25,recoil],[.55,[-13,3,9,.12,[-.3,-.48,.24],[.4,-.48,.2]]],[1,neutral]],
+ Knockback:[[0,neutral],[.24,recoil],[.52,[-57,-16,23,.02,[-.75,.30,.15],[.75,.38,.10]]],[.85,down],[1,neutral]],
+ Fall:[[0,neutral],[.35,[-16,0,0,.04,[-.72,.3,.2],[.72,.3,.2]]],[.74,down],[1,neutral]],
+ Death:[[0,neutral],[.22,recoil],[.55,down],[.85,[82,5,14,.43,[-.55,-.35,.2],[.55,-.38,.2]]],[1,[88,5,14,.48,[-.55,-.35,.2],[.55,-.38,.2]]]],
+ Stun:[[0,[-6,-9,10,.10,[-.2,-.85,.1],[.2,-.85,.1]]],[.5,[10,9,-10,.16,[-.15,-.90,.15],[.15,-.9,.15]]],[1,[-6,-9,10,.10,[-.2,-.85,.1],[.2,-.85,.1]]]],
+ Fear:[[0,fear],[.5,[-20,-7,-7,.17,[.22,.52,.5],[-.22,.51,.5]]],[1,fear]],
+ Silence:[[0,cast],[.3,cast2],[.46,recoil],[.70,down],[1,neutral]],
+ Cast:[[0,neutral],[.27,ready],[.56,cast],[.8,[-2,7,0,0,[-.28,.16,.88],[.35,-.42,.25]]],[1,neutral]],
+ CastTwo:[[0,neutral],[.30,cast2],[.65,[-12,0,0,.03,[-.45,.78,.30],[.45,.78,.30]]],[.82,cast2],[1,neutral]],
+ Heal:[[0,neutral],[.28,guard],[.64,cast2],[.86,cast],[1,neutral]],Channel:[[0,cast2],[.5,[-10,0,0,.02,[-.25,.72,.55],[.25,.72,.55]]],[1,cast2]],
+ Jump:[[0,neutral],[.26,down],[.53,[-10,0,0,.12,[-.42,.40,.3],[.42,.40,.3]]],[.81,down],[1,neutral]],
+ Strike:[[0,neutral],[.24,ready],[.53,strike],[.76,[-3,36,0,.05,[.48,-.5,.45],[.4,-.55,.0]]],[1,neutral]],
+ Ganfan:[[0,ready],[.25,parry],[.43,guard],[.57,ready],[.72,strike],[1,neutral]],
+ LionFlash:[[0,neutral],[.32,[28,-32,0,.22,[-.45,-.24,.5],[.32,-.5,-.2]]],[.52,strike],[.78,[14,38,0,.08,[.68,-.32,.55],[.4,-.45,-.2]]],[1,neutral]],
+ GroundSmash:[[0,neutral],[.20,down],[.43,[-12,0,0,.03,[-.1,.90,.3],[-.50,.66,.3]]],[.69,[45,0,0,.34,[.06,-.5,.82],[-.34,-.5,.65]]],[1,neutral]]
+};
+function interpolatePose(name,t){const rows=poses[name];let i=0;while(i<rows.length-2&&t>rows[i+1][0])i++;const [a,v]=rows[i],[b,w]=rows[i+1],f=ease((t-a)/(b-a));return v.map((x,k)=>Array.isArray(x)?x.map((y,j)=>y+(w[k][j]-y)*f):x+(w[k]-x)*f);}
+export function previewDisplacement(name,t){t=sat(t);const p=pulse(t);switch(name){case'Dodge':return [.43*p,0,0];case'Knockback':return [0,.75*p,-.85*ease(t)];case'Fall':return [0,.65*(1-ease(t)),0];case'Jump':return [0,.53*p,0];case'GroundSmash':return [0,.64*pulse((t-.18)/.54),.60*ease((t-.18)/.53)];case'LionFlash':return [0,0,1.65*ease((t-.30)/.45)];case'ShadowSlash':{const k=Math.min(3,Math.floor(t*4)),f=pulse(t*4-k);return [Math.sin(k*Math.PI/2)*.52*f,0,Math.cos(k*Math.PI/2)*.52*f];}case'SwordDance':return [Math.sin(t*Math.PI*2)*.43,0,.25*p];case'Drown':return [0,-.20-.12*Math.sin(t*Math.PI*2),0];case'Swim':return [0,-.30,0];default:return [0,0,0];}}
+// Solve a two-link chain in actual model units, preserving both segment lengths.
+export function solvePreviewLimb(origin,target,pole,l1,l2){const delta=sub(target,origin),distance=Math.hypot(...delta),d=Math.max(Math.abs(l1-l2)+1e-6,Math.min(l1+l2-1e-6,distance)),dir=distance>1e-8?unit(delta):[0,-1,0];let bend=sub(pole,scale(dir,dot(pole,dir)));if(Math.hypot(...bend)<1e-8)bend=cross(dir,Math.abs(dir[0])<.8?[1,0,0]:[0,1,0]);bend=unit(bend);const along=(l1*l1-l2*l2+d*d)/(2*d);return {elbow:add(origin,add(scale(dir,along),scale(bend,Math.sqrt(Math.max(0,l1*l1-along*along))))),end:add(origin,scale(dir,d))};}
+function authoredPose(name,t,base,ctx){const {th,tn,tw}=ctx;const out=base.out.map(l=>({p:[...l.p],q:[...l.q]}));let world=fk(out,th);const index=n=>tn.get(n);function rotateWorld(n,q){const i=index(n);if(i==null)return;const p=th.parents[i],parent=p<0?I:world[p].q;out[i].q=unit(mul(inv(parent),mul(q,world[i].q)));world=fk(out,th);}function aim(n,child,target){const i=index(n),j=index(child);if(i==null||j==null)return;const from=sub(world[j].p,world[i].p),to=sub(target,world[i].p);if(Math.hypot(...from)>1e-7&&Math.hypot(...to)>1e-7)rotateWorld(n,align(from,to));}function limb(side,kind,target,pole){const names=(kind==='arm'?['upperarm','lowerarm','hand']:['thigh','calf','foot']).map(n=>n+'_'+side),[a,b,c]=names.map(index);if([a,b,c].some(i=>i==null))return;const l1=Math.hypot(...sub(tw[b].p,tw[a].p)),l2=Math.hypot(...sub(tw[c].p,tw[b].p));if(Math.min(l1,l2)<1e-6)return;const solved=solvePreviewLimb(world[a].p,target,pole,l1,l2);aim(names[0],names[1],solved.elbow);aim(names[1],names[2],solved.end);}
+ let phase=t,kind=name;if(name==='TripleShot'){kind='Shot';phase=Math.min(1,t*3-Math.min(2,Math.floor(t*3)));}if(name==='ShadowSlash'||name==='SwordDance'){const count=name==='ShadowSlash'?4:3;phase=Math.min(1,t*count-Math.min(count-1,Math.floor(t*count)));kind='Strike';}
+ let v;if(kind==='Swim'||kind==='Drown'){const q=t*Math.PI*2,w=Math.sin(q),c=Math.cos(q);v=kind==='Swim'?[64,0,8*w,.02,[-.34,.62*w,.64*c], [.34,-.62*w,-.64*c]]:[-12,0,10*w,.08,[-.55,.55+.24*w,.32],[.55,.55-.24*w,.32]];}else v=interpolatePose(kind,phase);
+ const [pitch,yaw,roll,lower,left,right]=v,hip=index('pelvis'),thigh=index('thigh_l'),calf=index('calf_l'),foot=index('foot_l');const leg=thigh==null||calf==null||foot==null?0:Math.hypot(...sub(tw[calf].p,tw[thigh].p))+Math.hypot(...sub(tw[foot].p,tw[calf].p));
+ if(hip!=null){const parent=th.parents[hip];out[hip].p=add(out[hip].p,rot(inv(parent<0?I:world[parent].q),[0,-leg*lower,0]));world=fk(out,th);}
+ // Grounded clips bend spine while the pelvis remains a stance anchor.
+ rotateWorld('spine_01',axisAngle([1,0,0],pitch*.40));rotateWorld('spine_02',axisAngle([1,0,0],pitch*.35));rotateWorld('spine_03',mul(axisAngle([0,1,0],yaw),mul(axisAngle([0,0,1],roll),axisAngle([1,0,0],pitch*.25))));
+ const airborne=['Swim','Drown','Knockback','Fall','Jump','GroundSmash','Death'].includes(kind);if(airborne){rotateWorld('pelvis',axisAngle([1,0,0],kind==='Swim'?48:kind==='Death'?70*ease((t-.45)/.55):kind==='Knockback'?-28*pulse(t):0));}
+ for(const [side,hand] of [['l',left],['r',right]]){const a=index('upperarm_'+side),b=index('lowerarm_'+side),c=index('hand_'+side);if(a==null||b==null||c==null)continue;const length=Math.hypot(...sub(tw[b].p,tw[a].p))+Math.hypot(...sub(tw[c].p,tw[b].p));limb(side,'arm',add(world[a].p,scale(hand,length)),[side==='l'?-1:1,-.65,-.4]);}
+ for(const side of ['l','r']){const i=index('foot_'+side);if(i==null)continue;const step=kind==='Dodge'?(side==='l'?-.22:.22)*leg*pulse(t):kind==='LionFlash'?(side==='l'?.23:-.20)*leg*pulse(t):0;const kick=kind==='Swim'?(side==='l'?1:-1)*Math.sin(t*Math.PI*2)*leg*.22:0;const target=add(base.world[i].p,[step,airborne?leg*.22*pulse(t):0,kick+(kind==='LionFlash'?step:0)]);if(kind!=='Death'||t<.55)limb(side,'leg',target,[0,0,1]);}
+ if(kind==='Shot'){const h=index('hand_l'),r=index('upperarm_r');if(h!=null&&r!=null){const draw=ease((phase-.30)/.30)*(1-ease((phase-.60)/.10)),aimWeight=ease(phase/.30)*(1-ease((phase-.72)/.28)),start=world[index('hand_r')]?.p;const target=add(world[h].p,scale(sub(world[r].p,world[h].p),draw*.80));if(start)limb('r','arm',add(scale(start,1-aimWeight),scale(target,aimWeight)),[.8,-.55,-.3]);}}
+ if(kind==='GreatSlash'||kind==='GroundSmash'||kind==='LionFlash'){const h=index('hand_l'),j=index('middle_01_l');if(h!=null&&j!=null){const palm=sub(world[j].p,world[h].p);limb('r','arm',sub(world[h].p,palm),[.8,-.6,-.35]);}}
+ if(kind==='Stun'||kind==='Fear'||kind==='Silence')rotateWorld('Head',axisAngle([0,0,1],kind==='Stun'?13*Math.sin(t*Math.PI*2):5*Math.sin(t*Math.PI*2)));
+ return {out,world};}
+
 export function retarget(source,target){const sj=source.j,tj=target.j,sh=hierarchy(sj),th=hierarchy(tj),sl=rest(sj),tl=rest(tj),sw=fk(sl,sh),tw=fk(tl,th),sn=new Map(sj.nodes.map((n,i)=>[n.name,i])),tn=new Map(tj.skins[0].joints.map(i=>[tj.nodes[i].name,i]));const ids=tj.skins[0].joints, mapping=new Map();for(const i of ids){const n=srcName(tj.nodes[i].name);if(n&&sn.has(n))mapping.set(i,sn.get(n));}if(mapping.size<50)throw Error('映射不足 '+mapping.size);const sm=new Set(mapping.values()),tm=new Set(mapping.keys());function direction(j,w,i,set){const c=(j.nodes[i].children||[]).filter(k=>set.has(k));return c.length===1?sub(w[c[0]].p,w[i].p):null;}
  const correction=new Map();for(const [ti,si] of mapping){const a=direction(tj,tw,ti,tm),b=direction(sj,sw,si,sm),q=a&&b?align(a,b):I;correction.set(ti,mul(mul(inv(sw[si].q),q),tw[ti].q));}
  const hip=tn.get('pelvis'),srcHip=sn.get('DEF-hips'),height=tw[hip].p[1]/sw[srcHip].p[1];const clips={Idle:readClip(source,'Idle_Loop'),Walk:readClip(source,'Jog_Fwd_Loop'),Slash:readClip(source,'Sword_Attack')};
- function sample(name,t){const c=clips[name]||clips.Idle;t=name==='Slash'?Math.max(0,Math.min(c.duration,t)):((t%c.duration)+c.duration)%c.duration;const local=sl.map(l=>({...l}));for(const tr of c.tracks){let i=0;while(i<tr.t.length-2&&tr.t[i+1]<t)i++;const f=Math.max(0,Math.min(1,(t-tr.t[i])/(tr.t[i+1]-tr.t[i]||1))),a=tr.v[i],b=tr.v[Math.min(i+1,tr.v.length-1)];local[tr.i][tr.q?'q':'p']=tr.q?slerp(a,b,f):a.map((x,k)=>x+(b[k]-x)*f);}
+ function sampleSource(name,t){const c=clips[name]||clips.Idle;t=name==='Slash'?Math.max(0,Math.min(c.duration,t)):((t%c.duration)+c.duration)%c.duration;const local=sl.map(l=>({...l}));for(const tr of c.tracks){let i=0;while(i<tr.t.length-2&&tr.t[i+1]<t)i++;const f=Math.max(0,Math.min(1,(t-tr.t[i])/(tr.t[i+1]-tr.t[i]||1))),a=tr.v[i],b=tr.v[Math.min(i+1,tr.v.length-1)];local[tr.i][tr.q?'q':'p']=tr.q?slerp(a,b,f):a.map((x,k)=>x+(b[k]-x)*f);}
  const w=fk(local,sh),out=tl.map(l=>({...l})),world=[];const mirror=name==='Slash';for(const i of th.order){const p=th.parents[i],parent=p<0?{p:Z,q:I}:world[p],si=mapping.get(i);let l=out[i];if(si!==undefined){let q=w[si].q;if(mirror){const oi=sn.get(opposite(sj.nodes[si].name));const k=oi??si,delta=mul(w[k].q,inv(sw[k].q));q=mul([delta[0],-delta[1],-delta[2],delta[3]],sw[si].q);}const g=unit(mul(q,correction.get(i)));l.q=unit(mul(inv(parent.q),g));if(i===hip){let d=sub(w[srcHip].p,sw[srcHip].p);if(mirror)d=[-d[0],d[1],d[2]];l.p=rot(inv(parent.q),sub(add(tw[i].p,scale(d,height)),parent.p));}}world[i]={q:unit(mul(parent.q,l.q)),p:add(parent.p,rot(parent.q,l.p))};}return {out,world};}
+ const sourceClips={...clips};for(const [name,def] of Object.entries(MOTION_PREVIEWS))if(def.duration)clips[name]={duration:def.duration,loop:!!def.loop,authored:true};
+ function sample(name,t){if(sourceClips[name])return sampleSource(name,t);const def=MOTION_PREVIEWS[name];if(!def?.duration)return sampleSource('Idle',t);const f=def.loop?((t%def.duration)+def.duration)%def.duration/def.duration:sat(t/def.duration);return authoredPose(name,f,sampleSource('Idle',0),{th,tn,tw});}
  return {clips,sample,tw,tn,ids,mapped:mapping.size};}
 async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await B.SceneLoader.ImportMeshAsync('', '', url,scene,undefined,'.glb');for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.
@@ -456,7 +533,7 @@ export async function createReferenceLivia(scene,progress=()=>{}){
   else for(const m of hair.r.meshes){if(m.name==='Hair_Long'&&m.material?.albedoColor)m.material.albedoColor=new B.Color3(.72,.43,.26);}
   progress('掛載既有武器及箭袋');let props;try{props=[...appearance.props,...await accessories(B,scene,root,head,rig,custom||design,design)];}catch(e){throw Error('掛載配件失敗：'+e.message);}let cape=true;
   const attachments=design?createAttachmentSystem(B,scene,head,loaded,rig,props,props.find(p=>p.profile),fitBody(B,loaded,rig)):null;
-  function sample(name,t,stepSeconds){const {out,world}=rig.sample(name,t);for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}for(const p of props)p.mesh.setEnabled(p.cloak?cape:p.drawn?name==='Slash':p.bow||p.sheathed?name!=='Slash':true);attachments?.update(world,name,stepSeconds);}
+  function sample(name,t,stepSeconds){const {out,world}=rig.sample(name,t);for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}const weapon=MOTION_PREVIEWS[name]?.weapon||'bow';for(const p of props)p.mesh.setEnabled(p.cloak?cape:p.drawn?weapon==='sword':p.bow?weapon==='bow':p.sheathed?weapon!=='sword':true);attachments?.update(world,weapon==='sword'?'Slash':name,stepSeconds);}
   function setOutfit(v){cape=v!=='scout';for(const p of props)if(p.cloak)p.mesh.setEnabled(cape);}
   sample('Idle',0);const model=design?'V23 披風外側箭袋／固定髮辮':custom?'V16 莉維亞設計配色':'V15 Quaternius 65-joint reference mesh';
   return {root,clips:rig.clips,sample,setOutfit,attachments,motionSource:model,stats:{joints:rig.ids.length,mapped:rig.mapped,triangles:[...loaded.flatMap(set=>set.r.meshes),...props.map(p=>p.mesh)].filter(m=>m.isEnabled()&&m.getTotalIndices).reduce((sum,m)=>sum+m.getTotalIndices()/3,0),source:'CC0',appearance:{changes:appearance.changes,warnings:appearance.warnings}},skeleton:head.r.skeletons[0]};

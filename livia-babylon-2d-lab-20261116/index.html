@@ -3,13 +3,17 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Card Tactics 2.0｜莉維亞 Babylon V23 披風外側箭袋測試</title>
+<title>Card Tactics 2.0｜莉維亞 Babylon V24 骨架動作預覽</title>
 <link rel="stylesheet" href="../css/app.css" />
 <link rel="stylesheet" href="../css/unit-hud.css" />
 <link rel="stylesheet" href="../css/unit-inspector.css" />
 <link rel="stylesheet" href="../css/item-ui.css" />
 <link rel="stylesheet" href="./lab.css" />
-</head>
+<style>
+#motionOpen{position:fixed;z-index:160;top:calc(65px + env(safe-area-inset-top,0px));left:10px;background:#173c53;color:#fff;border:1px solid #83bdd1;border-radius:8px;padding:9px 12px;font-weight:700}
+#motionPanel{position:fixed;z-index:170;left:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(330px,calc(100vw - 20px));max-height:65dvh;overflow:auto;background:#102b3aee;color:#eef7ff;border:1px solid #668b9c;border-radius:10px;padding:10px;box-sizing:border-box;font:13px/1.4 system-ui;box-shadow:0 4px 18px #0008}
+#motionPanel[hidden],#motionOpen[hidden]{display:none!important}#motionPanel header{display:flex;align-items:center;justify-content:space-between;gap:6px}#motionPanel label{display:block;margin:6px 0}#motionPanel select,#motionPanel input[type=range]{width:100%;box-sizing:border-box}#motionPanel button,#motionPanel select{background:#21465a;color:#fff;border:1px solid #7aa0b2;border-radius:6px;padding:6px;min-height:32px}#motionPanel .motionRow{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}#motionPanel .motionRow button{flex:1}#motionPanel small{color:#b4cbd5}#motionTime{font-variant-numeric:tabular-nums}
+</style></head>
 <body>
 <section id="battleScreen" class="game-screen battle-screen active">
  <canvas id="battleCanvas" touch-action="none"></canvas>
@@ -22,13 +26,24 @@
  <aside id="mapInfoShell" class="map-info-shell" aria-hidden="true"><header><strong>地圖資訊</strong><button id="mapClose" type="button">×</button></header><div id="mapMeta" class="map-meta"></div><div id="mapStageInfo" class="map-stage-info"></div></aside>
  <aside id="battleLogShell" class="battle-log-shell"><header><strong>Battle Log</strong><button id="logClose" type="button">×</button></header><div id="battleLogTabs" class="battle-log-tabs" role="tablist" aria-label="戰鬥紀錄分類"><button type="button" data-log-type="BATTLE">戰鬥</button><button type="button" data-log-type="SYSTEM">系統</button><button type="button" data-log-type="DETAIL">詳細</button></div><div id="battleLog" class="battle-log"></div></aside>
 </section>
+<button id="motionOpen" type="button" hidden>骨架動作預覽</button>
+<aside id="motionPanel" hidden aria-label="骨架動作預覽">
+ <header><strong>V24｜骨架動作預覽</strong><button id="motionHide" type="button">收起</button></header>
+ <label>動作<select id="motionSelect"></select></label>
+ <label>速度<select id="motionSpeed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+ <div class="motionRow"><button id="motionPlay" type="button">播放</button><button id="motionPause" type="button">暫停</button><button id="motionStop" type="button">還原</button></div>
+ <label><input id="motionLoop" type="checkbox"/> 循環播放</label>
+ <label><span id="motionTime">0.00 / 0.00 s</span><input id="motionSeek" aria-label="播放進度" type="range" min="0" max="1" step=".001" value="0"/></label>
+ <div class="motionRow"><button id="motionPrev" type="button">上一幀</button><button id="motionNext" type="button">下一幀</button><button id="motionFacing" type="button">轉向</button><button id="motionFocus" type="button">聚焦角色</button></div>
+ <small>只演示莉維亞的真實骨架；重斬及格擋為現有黑劍替代道具。拖動鏡頭檢查配件。</small>
+</aside>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
 <script type="module">
 const params=new URLSearchParams(location.search);const legacy=params.get('legacy')==='1';
 const reference=params.get('model')!=='native'&&(params.get('model')==='reference'||params.get('motion')!=='v13');
 if(!legacy&&reference){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{globalThis.LiviaGLTFLoaderError=e.message;document.getElementById('turnStatus').textContent=e.message;});}
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261205-v23-cape-contact').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261205-v24-motion-preview').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
 </body>
 </html>
