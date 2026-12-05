@@ -9,13 +9,31 @@ const ACTIVE_MS=5*60_000;
 const MAX_CREDIT_MS=2*60_000;
 const UPDATE_MS=45_000;
 const DAYS=30;
-const HEX=/^[a-f0-9]{64}$/;
+const HEX=/^[a-f0-9]{64}$/; // Internal room object IDs, not admin keys.
+const ADMIN_KEY_MIN=10, ADMIN_KEY_MAX=128;
+const AUTH_FAILURE_LIMIT=5, AUTH_WINDOW_MS=60_000;
+function usableAdminKey(value){
+  if(typeof value!=='string'||value.length>ADMIN_KEY_MAX*2||
+      /[\x00-\x1f\x7f]/u.test(value)||!value.trim())return false;
+  const size=[...value].length;
+  return size>=ADMIN_KEY_MIN&&size<=ADMIN_KEY_MAX;
+}
+function suppliedAdminKey(value){
+  if(value.startsWith('Bearer '))return value.slice(7); // Existing integrations.
+  if(!value.startsWith('CT2-Key '))return null;
+  const encoded=value.slice(8);
+  if(!/^[a-zA-Z0-9_-]{1,684}$/.test(encoded))return null;
+  try{
+    const raw=atob(encoded.replace(/-/g,'+').replace(/_/g,'/'));
+    return new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(raw,c=>c.charCodeAt(0)));
+  }catch{return null;}
+}
 export const ANALYTICS_OBJECT_NAME='analytics:card-tactics:owner:v1';
 const MODES={'PVP':'PVP 對戰','PVPVE':'PVPVE 火山混戰','PVE_COOP':'PVE 合作副本'};
 const REPORT_MODES={...MODES,...SOLO_USAGE_MODES};
 const SOLO_MAX_BYTES=4096, SOLO_AGGREGATE_PER_MINUTE=1800;
 const dayOf=now=>Math.floor(now/DAY);
-export const analyticsEnabled=env=>typeof env?.CT2_ANALYTICS_ADMIN_KEY==='string'&&HEX.test(env.CT2_ANALYTICS_ADMIN_KEY);
+export const analyticsEnabled=env=>usableAdminKey(env?.CT2_ANALYTICS_ADMIN_KEY);
 export const isAnalyticsPath=path=>path==='/analytics'||path==='/v1/analytics';
 export const isAnalyticsObject=(ctx,env)=>!!ctx?.id&&
   typeof env?.ROOMS?.idFromName==='function'&&
@@ -30,7 +48,6 @@ const error=(status)=>json({ok:false},status);
 const stub=env=>env.ROOMS.get(env.ROOMS.idFromName(ANALYTICS_OBJECT_NAME));
 
 async function sameKey(a,b){
-  if(!HEX.test(a))return false;
   const enc=new TextEncoder();
   const [left,right]=await Promise.all([a,b].map(async key=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(key)))));
   let difference=0;
@@ -44,11 +61,14 @@ export async function analyticsRoute(request,env){
   const origin=request.headers.get('Origin');
   if((origin&&origin!==url.origin)||url.search)return error(403);
   if(url.pathname==='/analytics')return dashboard();
-  const authorization=request.headers.get('Authorization')||'';
-  if(!authorization.startsWith('Bearer ')||
-     !await sameKey(authorization.slice(7),env.CT2_ANALYTICS_ADMIN_KEY))return error(401);
-  try{return await stub(env).fetch('https://room.internal/statistics');}
-  catch{return error(503);}
+  const candidate=suppliedAdminKey(request.headers.get('Authorization')||'');
+  if(!usableAdminKey(candidate))return error(401);
+  try{
+    const matched=await sameKey(candidate,env.CT2_ANALYTICS_ADMIN_KEY);
+    // Only the decision goes to the private Durable Object. The user key,
+    // supplied guesses, IP and browser identifiers never enter its storage.
+    return await stub(env).fetch('https://room.internal/statistics',{method:'POST',body:matched?'1':'0'});
+  }catch{return error(503);}
 }
 
 function soloAggregate(value){
@@ -145,6 +165,7 @@ export class PlayerAnalyticsStore{
     this.storage=storage;
     this.sql=storage.sql;
     this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS analytics_admin_limit (id INTEGER PRIMARY KEY CHECK(id=1), window INTEGER, failures INTEGER);
       CREATE TABLE IF NOT EXISTS analytics_solo_budget (id INTEGER PRIMARY KEY CHECK(id=1), minute INTEGER, count INTEGER);
       CREATE TABLE IF NOT EXISTS analytics_matches(id TEXT PRIMARY KEY, mode TEXT NOT NULL, last_at INTEGER NOT NULL, closed INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS analytics_matches_active ON analytics_matches(closed,last_at);
@@ -201,6 +222,19 @@ export class PlayerAnalyticsStore{
       return true;
     });
   }
+  authorizeReport(matched,now){
+    return this.storage.transactionSync(()=>{
+      // A global failure window, intentionally not tied to an IP/device.
+      const window=Math.floor(now/AUTH_WINDOW_MS);
+      const last=this.rows('SELECT window,failures FROM analytics_admin_limit WHERE id=1')[0];
+      if(last?.window===window&&last.failures>=AUTH_FAILURE_LIMIT)return 429;
+      if(matched)return 200;
+      this.sql.exec(`INSERT INTO analytics_admin_limit VALUES(1,?,1)
+        ON CONFLICT(id) DO UPDATE SET window=excluded.window,
+        failures=CASE WHEN window=excluded.window THEN failures+1 ELSE 1 END`,window);
+      return 401;
+    });
+  }
   report(now){
     const cutoff=dayOf(now)-DAYS+1;
     const activity=this.rows('SELECT mode,COUNT(*) AS active FROM analytics_matches WHERE closed=0 AND last_at>=? GROUP BY mode',now-ACTIVE_MS);
@@ -218,6 +252,7 @@ export class PlayerAnalyticsStore{
   }
   prune(now){
     this.storage.transactionSync(()=>{
+      this.sql.exec('DELETE FROM analytics_admin_limit WHERE window<?',Math.floor(now/AUTH_WINDOW_MS));
       this.sql.exec('DELETE FROM analytics_solo_budget WHERE minute<?',Math.floor((now-ACTIVE_MS)/60_000));
       for(const table of ['analytics_seats','analytics_picks'])
         this.sql.exec(`DELETE FROM ${table} WHERE id IN (SELECT id FROM analytics_matches WHERE last_at<=?)`,now-DAY);
@@ -235,8 +270,17 @@ export async function analyticsObjectRequest(request,storage,env){
   if(!analyticsEnabled(env))return error(404);
   try{
     const now=Date.now(),path=new URL(request.url).pathname;
-    if(path==='/statistics'&&request.method==='GET')
-      return json(new PlayerAnalyticsStore(storage).report(now));
+    if(path==='/statistics'&&request.method==='POST'){
+      const verdict=await request.text();
+      if(verdict!=='0'&&verdict!=='1')return error(400);
+      const store=new PlayerAnalyticsStore(storage);
+      const status=store.authorizeReport(verdict==='1',now);
+      if(status===429)return Response.json({ok:false},{status,headers:{
+        ...responseHeaders,'Retry-After':String(Math.ceil((AUTH_WINDOW_MS-now%AUTH_WINDOW_MS)/1000))
+      }});
+      if(status!==200)return error(status);
+      return json(store.report(now));
+    }
     if(path==='/record-solo'&&request.method==='POST'){
       const aggregate=soloAggregate(await boundedJson(request));
       if(!aggregate)return error(400);
@@ -271,7 +315,7 @@ input{max-width:100%;margin:.25rem .25rem .25rem 0} button{background:#594273;cu
 .kpis strong{display:block;font-size:1.5rem}.table{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:.55rem;border-bottom:1px solid #46374e}th{color:#e0b8ff}
 </style></head><body><main>
 <header>Card Tactics 2.0<h1>遊玩統計</h1>私人管理頁，只顯示彙總數字。</header>
-<form id="unlock" autocomplete="off"><label for="key">管理金鑰</label><div><input id="key" type="password" required minlength="64" maxlength="64" autocapitalize="none" spellcheck="false" autocomplete="off"><button>查看統計</button></div></form>
+<form id="unlock" autocomplete="off"><label for="key">管理金鑰</label><div><input id="key" type="password" required minlength="${ADMIN_KEY_MIN}" maxlength="${2*ADMIN_KEY_MAX}" autocapitalize="none" spellcheck="false" autocomplete="off"><button>查看統計</button></div></form>
 <p id="status" role="status" aria-live="polite"></p>
 <div id="stats" hidden>
 <div><button id="refresh" type="button">重新整理資料</button> <button id="lock" type="button">鎖定</button></div>
@@ -309,9 +353,14 @@ async function load(){
   const ticket=++generation;
   showText('status','正在讀取…');
   try{
-    const response=await fetch('/v1/analytics',{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'});
+    const encoded=btoa(String.fromCharCode(...new TextEncoder().encode(key)))
+      .split('+').join('-').split('/').join('_').split('=')[0];
+    const response=await fetch('/v1/analytics',{headers:{Authorization:'CT2-Key '+encoded},cache:'no-store',redirect:'error'});
     if(ticket!==generation)return;
     if(response.status===401){lock();return showText('status','金鑰不正確。')}
+    if(response.status===429){
+      lock();return showText('status','嘗試次數太多，請稍候 '+(response.headers.get('Retry-After')||'60')+' 秒再試。');
+    }
     if(!response.ok)throw Error();
     const payload=await response.json();
     if(ticket!==generation)return;
@@ -327,7 +376,7 @@ async function load(){
     showText('status','更新時間：'+new Date(data.updatedAt).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));
   }catch{if(ticket===generation)showText('status','暫時無法讀取。請重試或檢查 Worker 設定。')}
 }
-get('unlock').addEventListener('submit',e=>{e.preventDefault();key=get('key').value.trim();get('key').value='';load()});
+get('unlock').addEventListener('submit',e=>{e.preventDefault();key=get('key').value;get('key').value='';load()});
 get('filter').addEventListener('change',renderCharacters);
 get('refresh').addEventListener('click',load);
 get('lock').addEventListener('click',()=>{lock();showText('status','已鎖定。')});
