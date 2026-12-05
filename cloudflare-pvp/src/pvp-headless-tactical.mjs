@@ -934,7 +934,7 @@ export function settleCanonicalPhases(game,{onTransition=()=>{}}={}){
   }
   return transitions;
 }
-export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionVisible=true}={}){
+export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionVisible=true,allowsCommand=()=>true,bloodActionsActive=true}={}){
   requireReady(game);if(seat!==0&&seat!==1)fail('BAD_SEAT');
   // A non-affected player must see the authoritative real world, never the
   // isolated perception battle or its fake units. This is a read-only view.
@@ -975,18 +975,19 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
         // their buffs never enter this seat-private tactical projection.
         positiveBuffs:engine.effect.positiveBuffChoices(unit),
         ...(unit.team===UNIT_TEAM[seat]&&canControl(unit)?{
-          bloodShadowOptions:canonicalBloodShadowTargets(game,unit,engine),
+          bloodShadowOptions:bloodActionsActive&&allowsCommand("CAST_BLOOD_SHADOW")
+            ?canonicalBloodShadowTargets(game,unit,engine):[],
           bloodMemorySkillIds:unit._bloodAwakened?engine.effect.bloodMemorySkills(unit).map(skill=>skill.id):[],
           currentForm:engine.unitRuntime.currentForm(unit),
           areaFieldSkills:canonicalAreaFieldSkillOptions(unit,engine)
             .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
             .map(skill=>({id:skill.id,name:skill.name})),
-          transportOptions:game.activeSeat===seat&&game.phase===TACTICAL_PHASE[seat]
+          transportOptions:allowsCommand("CAST_TRANSPORT")&&game.activeSeat===seat&&game.phase===TACTICAL_PHASE[seat]
             ?canonicalTransportOptions(game,unit,engine):[],
-          chargeOptions:canonicalChargeOptions(unit,engine),
-          pickpocketOptions:canonicalPickpocketOptions(game,unit,engine),
-          perceptionSkills:canonicalPerceptionOptions(unit,engine)
-            .map(skill=>({id:skill.id,name:skill.name})),
+          chargeOptions:allowsCommand("CAST_CHARGE")?canonicalChargeOptions(unit,engine):[],
+          pickpocketOptions:allowsCommand("CAST_PICKPOCKET")?canonicalPickpocketOptions(game,unit,engine):[],
+          perceptionSkills:allowsCommand("CAST_PERCEPTION")?canonicalPerceptionOptions(unit,engine)
+            .map(skill=>({id:skill.id,name:skill.name})):[],
           mapSkills:canonicalImmediateMapSkillOptions(unit,engine)
             .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
             .map(skill=>({...officialSkillView(unit,skill,engine),category:skill.category})),
@@ -999,8 +1000,8 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
            // a conditional command has no targets this frame.
            aimOptions:(()=>{
              const aims=projectCanonicalAimOptions(game,seat,unit,engine,{
-               coreAttackSkillIds:canonicalCoreAttackSkills(unit,engine)
-                 .map(skill=>skill.id)
+               coreAttackSkillIds:allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
+                 .map(skill=>skill.id):[]
              });
              return aims.map(aim=>{
                const skill=SkillDatabase.get(aim.skillId);
@@ -1020,10 +1021,10 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
            }),
           // The same DeploymentEngine legality drives the offline and online
           // command menu. A capture option is absent until a real point is legal.
-          shieldBoardOptions:ColinShieldMobilityEngine.hasShield(unit)&&!unit.shieldPassengerId
+          shieldBoardOptions:allowsCommand("BOARD_SHIELD_PASSENGER")&&ColinShieldMobilityEngine.hasShield(unit)&&!unit.shieldPassengerId
             ?game.units.filter(passenger=>ColinShieldMobilityEngine.canBoard(world.map,game.units,unit,passenger))
               .map(passenger=>({passengerId:passenger.id,name:passenger.character.name})):[],
-          shieldDismountOptions:ColinShieldMobilityEngine.hasShield(unit)&&unit.shieldPassengerId
+          shieldDismountOptions:allowsCommand("DISEMBARK_SHIELD_PASSENGER")&&ColinShieldMobilityEngine.hasShield(unit)&&unit.shieldPassengerId
             ?ColinShieldMobilityEngine.dismountOptions(world.map,game.units,unit):[],
           itemInteractionAvailable:ItemRuntimeEngine.interactionAvailable(unit),
           expeditionPortal:BattleSetupEngine.expeditionPortal(game.stageState,world.map,game.units,unit),
@@ -1034,20 +1035,20 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
             .filter(entry=>entry.x===unit.x&&entry.y===unit.y)
             .map(entry=>({groundId:entry.id,itemId:entry.itemId,
               name:globalThis.ItemDatabase.get(entry.itemId)?.name||entry.itemId})),
-          itemTransferTargets:game.units.filter(other=>other.id!==unit.id&&other.alive&&
+          itemTransferTargets:allowsCommand("TRANSFER_BATTLE_ITEM")?game.units.filter(other=>other.id!==unit.id&&other.alive&&
             other.team===unit.team&&
             Math.abs(other.x-unit.x)+Math.abs(other.y-unit.y)<=1&&
             ItemRuntimeEngine.list(other).length<ItemRuntimeEngine.capacity(other))
-            .map(other=>({unitId:other.id,name:other.character?.name||other.id})),
+            .map(other=>({unitId:other.id,name:other.character?.name||other.id})):[],
           itemChoices:ItemRuntimeEngine.list(unit).map(({payload,item})=>({
             payloadId:payload.id,itemId:item.id,name:item.name,
             usable:payload.owned!==true&&ItemRuntimeEngine.canUse(unit,payload.id)
           })),
-          capturePoint:(()=>{
+          capturePoint:allowsCommand("CAPTURE_POINT")?(()=>{
             const point=DeploymentEngine.pointAt(stage,unit.x,unit.y);
             return point&&DeploymentEngine.canCapture({stage,units:game.units,unit,point})
               ?{id:point.id,name:point.name}:null;
-          })(),
+          })():null,
           reachableTiles:game.activeSeat===seat&&game.phase===TACTICAL_PHASE[seat]&&
             !unit.acted&&!unit.moved&&!unit.waited
               ?[...TacticalEngine.reachable(world.map,game.units,unit).entries()].map(([key,cost])=>{
@@ -1074,8 +1075,8 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
           attackSkills:canonicalDirectAttackSkillOptions(unit)
             .map(skill=>({...officialSkillView(unit,skill,engine),weaponSlot:skill.weapon,
               usable:engine.unitRuntime.canUseSkill(unit,skill)})),
-          coreAttackSkillIds:canonicalCoreAttackSkills(unit,engine)
-            .map(skill=>skill.id),
+          coreAttackSkillIds:allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
+            .map(skill=>skill.id):[],
           selfUtilitySkills:canonicalSelfUtilityOptions(unit,engine,game.battlefield.map),
           environmentContactSkillIds:canonicalEnvironmentContactOptions(unit,engine)
             .map(skill=>skill.id),
@@ -1095,7 +1096,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
       opponent:{handCount:game.cards[1-seat].zones.hand.length},
       reactionOptions:reactionVisible&&game.pendingAttack?.defendingSeat===seat
         ?pendingReactionOptions(game,seat,engine):null,
-      bloodMemoryChoice:bloodMemoryOptionsForSeat(game,seat),
+      bloodMemoryChoice:allowsCommand("CHOOSE_BLOOD_MEMORY")?bloodMemoryOptionsForSeat(game,seat):null,
       enchantmentFollowup:game.pendingEnchantmentFollowup?.unitId &&
         game.units.some(u=>u.id===game.pendingEnchantmentFollowup.unitId&&u.team===UNIT_TEAM[seat])
           ?{...game.pendingEnchantmentFollowup}:null,

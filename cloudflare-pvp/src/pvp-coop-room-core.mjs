@@ -53,7 +53,7 @@ const bridgeActions=new Set([
   'MOVE_UNIT','CANCEL_MOVE','ROTATE_UNIT','WAIT_UNIT','ADJUST_FLIGHT_ALTITUDE','ADJUST_DIVE_MODE',
   'DECLARE_ATTACK','CAST_MAP_SKILL','CAST_AREA_FIELD','CAST_BLOOD_BURST','CAST_ENCHANTMENT',
   'END_ENCHANT_FOLLOWUP','ATTACK_ENCHANTED_TERRAIN','CAST_ENVIRONMENT_CONTACT','CAST_SELF_UTILITY',
-  'CAST_EFFECT_SKILL','OPEN_EXPEDITION_CHEST','ENTER_EXPEDITION_PORTAL','DROP_BATTLE_ITEM','PICKUP_BATTLE_ITEM','USE_BATTLE_ITEM'
+  'CAST_EFFECT_SKILL','CAST_BLOOD_SHADOW','CHOOSE_BLOOD_MEMORY','OPEN_EXPEDITION_CHEST','ENTER_EXPEDITION_PORTAL','DROP_BATTLE_ITEM','PICKUP_BATTLE_ITEM','USE_BATTLE_ITEM'
 ]);
 function activeRoomSeat(state){
   if(state.matchResult)return null;
@@ -106,14 +106,16 @@ export const cooperativeTacticalCore=Object.freeze({
     const active=activeRoomSeat(state);
     const canControl=unit=>owns(state,seat,unit);
     const isActive=active===seat,canReact=isActive&&isCooperativeNeutralReaction(state.pendingAttack);
-    const view=tacticalDebugProjection(state,teamView,{canControl,reactionVisible:canReact});
+    const view=tacticalDebugProjection(state,teamView,{canControl,reactionVisible:canReact,
+      allowsCommand:type=>bridgeActions.has(type),bloodActionsActive:isActive&&!canReact});
+    const ownChoice=choice=>isActive&&choice&&canControl(state.units.find(u=>u.id===choice.unitId))?choice:null;
     return {...view,stageId:state.stageId,seat,activeSeat:active,coop:true,expedition:{leg:state.stageState.expedition?.leg,section:state.stageState.expedition?.section,
         title:state.stageState.expedition?.title},coopAiActive:aiSeat(state,active),canSurrender:false,
       own:{hand:[],playableCardIds:[],deckCount:0,discardCount:0,graveyardCount:0,crystals:0},
       opponent:{handCount:0,deckCount:0},expeditionClearReward:aiSeat(state,seat)?null:state.expeditionClearReward??null,deployableTiles:[],reactionOptions:canReact?view.reactionOptions:null,
-      pendingAttack:canReact?{...view.pendingAttack,defendingSeat:seat,deadlineAt:state.pendingAttack.deadlineAt??null}:null,bloodMemoryChoice:null,
+      pendingAttack:canReact?{...view.pendingAttack,defendingSeat:seat,deadlineAt:state.pendingAttack.deadlineAt??null}:null,bloodMemoryChoice:ownChoice(view.bloodMemoryChoice),
       pendingMoveUnitId:isActive?view.pendingMoveUnitId:null,
-      enchantmentFollowup:isActive?view.enchantmentFollowup:null,
+      enchantmentFollowup:ownChoice(view.enchantmentFollowup),
       battlefield:{map:{id:state.battlefield.map.id,width:state.battlefield.map.width,height:state.battlefield.map.height},
         meta:state.battlefield.meta,cores:state.battlefield.cores,deploymentPoints:state.battlefield.deploymentPoints},
       units:view.units.map(u=>({...u,controlled:canControl(u),...(isActive?{}:{reachableTiles:[]})}))};

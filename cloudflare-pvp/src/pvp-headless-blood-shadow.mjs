@@ -10,6 +10,7 @@ import '../../js/tactical-action-controller.js';
 import {createCanonicalEnvironmentController} from './pvp-environment-controller.mjs';
 import {applyCanonicalPostEngagementEffect} from './pvp-headless-post-effect.mjs';
 import {createOfficialEnchantmentController} from './pvp-headless-enchantment.mjs';
+import {isScenarioAutonomousTarget} from './pvp-headless-engagement.mjs';
 import {PvpCommandError} from '../../shared/pvp-command-contract.mjs';
 
 const PHASE=['PLAYER_TACTICAL_PHASE','ENEMY_TACTICAL_PHASE'];
@@ -19,6 +20,13 @@ const exact=(action,fields)=>!!action&&typeof action==='object'&&!Array.isArray(
   Object.keys(action).sort().join('|')===fields.slice().sort().join('|');
 const isId=value=>typeof value==='string'&&value.length>0;
 const ownerUnit=(game,seat,id)=>game.units.find(u=>u.id===id&&u.team===TEAM[seat]&&u.alive);
+
+function isBloodShadowTarget(game,actor,target){
+  if(!target?.alive||target.team===actor.team)return false;
+  if(target.team==='N')
+    return !!game.stageState?.coopParty&&!game.perceptionState?.session?.active&&isScenarioAutonomousTarget(game,target);
+  return target.team===TEAM.find(team=>team!==actor.team);
+}
 
 export function canonicalBloodShadowSkills(unit,engine){
   if(!unit?.alive)return [];
@@ -38,7 +46,7 @@ export function canonicalBloodShadowTargets(game,actor,engine){
     actionState:()=>({map:game.battlefield.map,units:game.units,
       environmentState:game.environmentState})
   });
-  return skills.flatMap(skill=>game.units.filter(unit=>unit.alive&&unit.team!==actor.team&&
+  return skills.flatMap(skill=>game.units.filter(unit=>isBloodShadowTarget(game,actor,unit)&&
     controller.bloodShadowLanding(actor,unit)).map(target=>({
       skillId:skill.id,skillName:skill.name,targetId:target.id,
       targetName:target.character?.name||target.id
@@ -90,7 +98,7 @@ export function castCanonicalBloodShadow(game,action,seat,engine,hooks,checkMatc
     fail('INVALID_BLOOD_SHADOW_COMMAND');
   if(game.pendingBloodMemoryChoice)fail('BLOOD_MEMORY_CHOICE_PENDING');
   const actor=ownerUnit(game,seat,action.unitId);
-  const target=game.units.find(u=>u.id===action.targetId&&u.team===TEAM[1-seat]&&u.alive);
+  const target=game.units.find(u=>u.id===action.targetId&&actor&&isBloodShadowTarget(game,actor,u));
   if(!actor||actor.acted||actor.waited||!target)fail('BLOOD_SHADOW_ACTOR_OR_TARGET_UNAVAILABLE');
   const skill=canonicalBloodShadowSkills(actor,engine).find(s=>s.id===action.skillId);
   if(!skill||!engine.unitRuntime.canUseSkill(actor,skill))fail('BLOOD_SHADOW_SKILL_UNAVAILABLE');
@@ -127,7 +135,7 @@ export function chooseCanonicalBloodMemory(game,action,seat,engine,hooks,checkMa
       fail('ILLEGAL_BLOOD_MEMORY_SKILL');
     if(!engine.effect.rememberBloodSkill(actor,action.skillId,target))
       fail('BLOOD_MEMORY_GRANT_FAILED');
-    hooks.pushLog(`${actor.character.name} 記下「${SkillDatabase.get(action.skillId)?.name||action.skillId}」的血液記憶。`,'BATTLE');
+    hooks.pushLog(`${actor.character.name} 記下「${SkillDatabase.get(action.skillId)?.name||action.skillId}」的血液記憶。`,'BATTLE',{viewerTeam:actor.team,units:[actor]});
   }
   const controller=officialController(game,engine,hooks,checkMatchEnd,actor);
   if(controller.finishActiveSkill(actor)!==true)fail('OFFICIAL_BLOOD_MEMORY_FINISH_FAILED');
