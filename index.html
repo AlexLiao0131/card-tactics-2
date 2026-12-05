@@ -44,6 +44,7 @@
       <label class="field-row" id="versusMapThemeRow"><span>地圖</span><select id="versusMapTheme"><option value="">自然地形</option><option value="VOLCANO">火山熔岩（環境試玩）</option></select></label>
       <label class="field-row" id="versusMapSizeRow"><span>地圖尺寸</span><select id="versusMapSize"><option value="SMALL">小型 14 × 10</option><option value="MEDIUM" selected>中型 20 × 14</option><option value="LARGE">大型 26 × 18</option><option value="XLARGE">超大型 32 × 22</option></select></label>
       <label class="field-row" id="versusFixedMapRow" style="display:none"><span>地圖</span><select id="versusFixedMap" disabled><option></option></select></label>
+      <label class="field-row" id="versusPartySizeRow" hidden><span>隊伍人數</span><select id="versusPartySize"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
       <div id="versusMapMeta" class="minor-info" role="status"></div>
       <button id="versusAi" class="primary-button" type="button">VS AI｜開始整備</button>
       <button id="versusPvp" class="primary-button" type="button" hidden>前往雙人連線房間</button>
@@ -56,7 +57,7 @@
        battle screens are shared by local and remote modes. -->
   <section id="pvpRoomScreen" class="game-screen shell-screen">
     <div class="shell-panel pvp-room-shell">
-      <header><div><h2>雙人連線 PVP</h2><p>配對與房間管理｜使用原本出擊整備與全畫面戰場</p></div><button id="pvpRoomBack" type="button">返回對戰</button></header>
+      <header><div><h2 id="pvpRoomTitle">雙人連線 PVP</h2><p>配對與房間管理｜使用原本出擊整備與全畫面戰場</p></div><button id="pvpRoomBack" type="button">返回對戰</button></header>
       <p id="connect" class="minor-info"></p>
       <section id="setupView" class="pvp-room-entry">
         <label class="field-row"><span>玩家暱稱</span><input id="playerName" maxlength="24" placeholder="玩家名稱"></label>
@@ -69,7 +70,10 @@
         <div class="pvp-room-seats">
           <div id="seatA"><strong>玩家 A</strong><span data-name>—</span><small data-status>—</small></div>
           <div id="seatB"><strong>玩家 B</strong><span data-name>—</span><small data-status>—</small></div>
+          <div id="seatC" hidden><strong>玩家 C</strong><span data-name>—</span><small data-status>—</small></div>
+          <div id="seatD" hidden><strong>玩家 D</strong><span data-name>—</span><small data-status>—</small></div>
         </div>
+        <label class="field-row" id="coopCharacterRow" hidden><span>出擊角色</span><select id="coopCharacter"><option value="">選一張角色卡</option></select></label>
         <p id="pvpDeckSummary" class="minor-info">尚未提交出擊牌組</p>
         <button id="pvpPrepareDeck" class="deploy-button" type="button">使用正式出擊整備畫面選擇 20 張牌</button>
         <button id="pvpResumeBattle" class="deploy-button" type="button" hidden>返回全畫面對戰</button>
