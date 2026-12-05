@@ -19,8 +19,8 @@ function make(id='avreshi',options={}){
  return unit;
 }
 const simple=['hp','atk','matk','def','mdef'];
-check('54 character entries including sea, demon, treant and dragon units + 37 independent baselines exactly preserved',()=>{
- assert.equal(Object.keys(CHARACTERS).length,54);assert.equal(Object.keys(historic).length,37);
+check('55 character entries including sea, demon, treant, dragon and stone giant units + 37 independent baselines exactly preserved',()=>{
+ assert.equal(Object.keys(CHARACTERS).length,55);assert.equal(Object.keys(historic).length,37);
  for(const [id,stats] of Object.entries(historic)){for(const [key,n] of Object.entries(stats))assert.equal(CHARACTERS[id].combat[key],n,`${id}.${key}`);}
  assert.equal(CHARACTERS.imperial_spearman_test,CHARACTERS.imperial_spearman);
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);

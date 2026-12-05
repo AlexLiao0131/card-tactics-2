@@ -180,3 +180,21 @@ test('a rejected PVP move/deployment is NOT presented as a network disconnect',(
    assert.equal(node('turnStatus').textContent,'連線中斷，重試中…');
  }finally{restore()}
 });
+
+test('co-op character picker waits for the authenticated room, not only an open socket',()=>{
+ const {node,restore}=fakeDom(),oldMap=globalThis.MapGenerator;
+ try{
+   globalThis.MapGenerator={roomMapPreset:()=>({width:38,height:26})};
+   const p=new PvpLobbyController({shell:{show(){}},cardUI:{clearRemoteCards(){},setRemoteCards(){}},createSharedRenderer:()=>({})});
+   const s={mode:'PVE_COOP',mapSize:'LARGE',partySize:1};
+   p.setSession({code:'ABCDEFGH',token:'a'.repeat(64),seat:0});
+   p.requestedScenario=s;p.socket={readyState:WebSocket.OPEN};
+   p.refreshRoom();
+   assert.equal(node('coopCharacterRow').hidden,false);
+   assert.equal(node('coopCharacter').disabled,true);
+   p.room={scenario:s,phase:'LOBBY',seats:[{name:'host',online:true,characterSelected:false}]};
+   p.refreshRoom();
+   assert.equal(node('coopCharacter').disabled,false);
+   assert.equal(node('readyToggle').disabled,true);
+ }finally{restore();globalThis.MapGenerator=oldMap;}
+});

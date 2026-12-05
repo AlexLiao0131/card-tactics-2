@@ -20,7 +20,8 @@ test('PVP 使用既有 EncounterEngine 水域生態生成，不用客戶端偽�
 });
 test('PVP 中立回合依現有動作與正式 BattleResolution 執行並標記每回合僅一次',()=>{
   assert.match(tac,/NeutralActorEngine\.availableActors\(game\.units,game\.round\)/);
-  assert.match(tac,/NeutralActorEngine\.markActed\(neutral,game\.round\)/);
+  assert.match(tac,/finishNeutralActor\(neutral,game\.round,berserkActors\)/);
+  assert.match(tac,/else NeutralActorEngine\.markActed\(unit,round\)/);
   assert.match(tac,/engine\.battleResolution\.resolve\(/);
   assert.match(neutral,/neutralActionRound!==round/);
   assert.match(turns,/MonsterDatabase\.get\(u\.monsterId\)&&u\.neutralActionRound===game\.round/);

@@ -99,3 +99,36 @@ test('objects with reordered properties are still the same command for replay sa
   const retry={action:{target:{y:2,x:1},type:'TEST_PASS'},baseRevision:0,commandId:'host_001',protocol:PVP_COMMAND_PROTOCOL};
   assert.equal(commitAuthorityCommand({session:first.nextSession,seat:0,envelope:retry,core}).duplicate,true);
 });
+
+test('explicit core seat count permits 1–4 private projections without changing old rooms',()=>{
+ const coop={
+  seatCount:s=>s.roster.length,activeSeat:s=>s.seat,
+  project:(s,seat)=>({seat,own:s.roster[seat]}),
+  reduce:(s,action,{seat})=>{
+   if(action.type==='TEST_SHRINK')s.roster.pop();
+   else s.seat=(seat+1)%s.roster.length;
+   return {accepted:true,state:s};
+  }
+ };
+ for(const size of [1,2,3,4]){
+   const roster=Array.from({length:size},(_,i)=>'private'+i);
+   let session=createAuthoritySession({initialState:{roster,seat:0},core:coop});
+   assert.equal(session.seatCount,size);
+   assert.throws(()=>projectAuthoritySession(session,size,coop),err('BAD_SEAT'));
+   assert.throws(()=>commitAuthorityCommand({session,core:coop,seat:0,envelope:envelope('coop-test-bad',0,{type:'TEST_SHRINK'})}),err('BAD_SEAT_COUNT'));
+   const sameId='coop-test-ready';
+   for(let seat=0;seat<size;seat++){
+     const {view}=projectAuthoritySession(structuredClone(session),seat,coop);
+     assert.deepEqual(view,{seat,own:roster[seat]});
+     if(seat<size-1)assert.throws(()=>commitAuthorityCommand({session,core:coop,seat:seat+1,envelope:envelope(sameId,seat)}),err('NOT_YOUR_TURN'));
+     const result=commitAuthorityCommand({session,core:coop,seat,envelope:envelope(sameId,seat)});
+     assert.equal(result.duplicate,false);
+     session=result.nextSession;
+   }
+   assert.equal(session.revision,size);
+   assert.equal(commitAuthorityCommand({session,core:coop,seat:0,envelope:envelope(sameId,0)}).duplicate,true);
+ }
+ const legacy=createAuthoritySession({initialState:initial(),core});
+ assert.equal(Object.hasOwn(legacy,'seatCount'),false);
+ assert.throws(()=>projectAuthoritySession(legacy,2,core),err('BAD_SEAT'));
+});

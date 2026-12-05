@@ -96,3 +96,21 @@ test('same original battle item runtime handles authoritative drop, pickup and a
  assert.doesNotThrow(()=>structuredClone(state));
  assert.deepEqual(persisted.battleGroundItems.map(x=>x.id),[torch.id]);
 });
+
+test('expedition clear credits only Dragon Crystal, just once per authenticated room seat in the existing profile',()=>{
+ const previous=globalThis.localStorage;
+ const db=new Map();globalThis.localStorage={getItem:k=>db.get(k)||null,setItem:(k,v)=>db.set(k,v),removeItem:k=>db.delete(k)};
+ try{
+  assert.equal(ItemInventoryEngine.expeditionCurrency(),0);
+  const reward={id:'DRAGON_CRYSTAL',amount:1,clearedRound:14};
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('ABCDEFGH',0,reward),true);
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('ABCDEFGH',0,reward),false);
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('ABCDEFGH',0,{...reward,clearedRound:22}),false);
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('ABCDEFGH',1,{...reward,id:'torch'}),false);
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('ABCDEFGHI',1,reward),false);
+  assert.equal(ItemInventoryEngine.reconcileExpeditionClear('JKLMNPQR',0,reward),true);
+  assert.equal(ItemInventoryEngine.expeditionCurrency(),2);
+  assert.deepEqual(ItemInventoryEngine.stash(),{});
+  assert.equal(ItemInventoryEngine.gold(),0);
+ }finally{globalThis.localStorage=previous;}
+});

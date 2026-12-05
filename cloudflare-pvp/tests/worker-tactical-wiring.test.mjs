@@ -1,3 +1,4 @@
+import {createUnitRuntimeEngine} from "../../js/unit-runtime-engine.js";
 import test from 'node:test';
 import {addReserve} from './fixtures/reserve-actor.mjs';
 import assert from 'node:assert/strict';
@@ -35,7 +36,7 @@ class Storage{
   async put(k,v){this.db.set(k,structuredClone(v));}
   async delete(k){this.db.delete(k);}
   async deleteAll(){this.db.clear();}
-  async setAlarm(){}
+  async setAlarm(when){this.alarmTime=when;}
   transaction(callback){const x=this.lock.then(()=>callback(this));this.lock=x.catch(()=>{});return x;}
 }
 class Context{
@@ -906,4 +907,405 @@ test('volcano does not credit environmental or neutral dragon deaths to either s
  const next=await send(match.room,match.ws[1],{type:'END_CARD_PHASE'});
  assert.notEqual(next.state.state.phase,'MATCH_ENDED');
  assert.equal(next.state.state.matchResult??null,null);
+});
+
+for(const partySize of [1,2,3,4])test(`co-op checkpoint: ${partySize} private selections, readiness and authenticated rejoin`,async()=>{
+ const service=createService(true);service.env.PVE_COOP_LOBBY_TEST='true';
+ const create=await post(service.env,'/v1/rooms',{name:'Host',scenario:{mode:'PVE_COOP',mapSize:'LARGE',partySize}});
+ assert.equal(create.status,201);
+ const {code}=create.data,root=`/v1/rooms/${code}`,players=[create.data];
+ const cards=['livia_card','ophi_card','colin_card','seraphina_card'];
+ for(let i=1;i<partySize;i++){
+   const join=await post(service.env,root+'/join',{name:'Guest '+i});
+   assert.equal(join.status,200);assert.equal(join.data.seat,i);players.push(join.data);
+ }
+ assert.equal((await post(service.env,root+'/join',{name:'Extra'})).data.error,'ROOM_FULL');
+ for(const player of players)await openSocket(service,code,player.token);
+ const room=service.rooms.get(`ct2:${code}`),serverSockets=room.ctx.getWebSockets();
+ const ready=(i,enabled=true)=>room.do.webSocketMessage(serverSockets[i],JSON.stringify({type:'SET_READY',ready:enabled}));
+ await ready(0);
+ assert.equal(serverSockets[0].sent.at(-1).error,'CHARACTER_REQUIRED');
+ assert.equal((await post(service.env,root+'/character',{cardId:'ophi_eagle_card'},players[0].token)).data.error,'INVALID_COOP_CHARACTER');
+ assert.equal((await post(service.env,root+'/character',{cardId:'livia_card'},'a'.repeat(64))).status,401);
+ assert.equal((await post(service.env,root+'/deck',{cards:Array(20).fill('imperial_swordsman_card')},players[0].token)).data.error,'COOP_CHARACTER_REQUIRED');
+ for(let i=0;i<players.length;i++){
+   const selected=await post(service.env,root+'/character',{seat:(i+1)%partySize,cardId:cards[i]},players[i].token);
+   assert.equal(selected.status,200);assert.equal(selected.data.seat,i);assert.equal(selected.data.ownCharacterCardId,cards[i]);
+   await ready(i);
+ }
+ const session=await post(service.env,root+'/session',{},players.at(-1).token);
+ assert.equal(session.data.ownCharacterCardId,cards[partySize-1]);
+ assert.equal(session.data.room.bothReady,true);
+ assert.equal(session.data.room.phase,'LOBBY');
+ assert.deepEqual(session.data.room.seats.map(s=>s.online),Array(partySize).fill(true));
+ assert.ok(!JSON.stringify(session.data.room).includes('_card'));
+ assert.ok(!JSON.stringify(session.data.room).includes('tokenHash'));
+ assert.equal(await room.ctx.storage.get('authoritative-battle-session'),undefined);
+ await openSocket(service,code,players.at(-1).token);
+ assert.equal(serverSockets.at(-1).reason,'RECONNECTED');
+ const rejoined=room.ctx.getWebSockets().at(-1);
+ const hello=rejoined.sent.find(m=>m.type==='WELCOME');
+ assert.equal(hello.ownCharacterCardId,cards[partySize-1]);assert.equal(hello.seat,partySize-1);
+ await room.do.webSocketMessage(rejoined,JSON.stringify({type:'MATCH_COMMAND',envelope:{action:{type:'BEGIN_BATTLE'}}}));
+ assert.equal(rejoined.sent.at(-1).error,'COOP_BATTLE_NOT_AVAILABLE');
+ const changed=await post(service.env,root+'/character',{cardId:'imperial_mage_card'},players.at(-1).token);
+ assert.equal(changed.status,200);
+ const latest=await post(service.env,root+'/session',{},players[0].token);
+ assert.equal(latest.data.room.bothReady,false);
+ assert.ok(latest.data.room.seats.slice(0,-1).every(s=>s.ready===true));
+ assert.equal((await post(service.env,root+'/opening',{},players[0].token)).data.error,'OPENING_NOT_STARTED');
+});
+
+test('co-op checkpoint does not change production features, off switch or size/seat bounds',async()=>{
+ const service=createService(true),create=scenario=>post(service.env,'/v1/rooms',{name:'Host',scenario});
+ const scenario={mode:'PVE_COOP',mapSize:'XLARGE',partySize:4};
+ assert.equal((await create(scenario)).data.error,'COOP_MATCH_UNAVAILABLE');
+ service.env.PVE_COOP_LOBBY_TEST='true';
+ for(const invalid of [{mapSize:'SMALL'},{mapSize:'MEDIUM'},{partySize:0},{partySize:5},{partySize:2.5},{seed:1},{partner:'PLAYER'},{partySize:1,partner:'AI'},{aiSeats:2}]){
+   assert.equal((await create({...scenario,...invalid})).data.error,'INVALID_COOP_MATCH');
+ }
+ assert.equal((await create(scenario)).status,201);
+ service.env.PVP_INTERNAL_TACTICAL_TEST='false';
+ assert.equal((await create(scenario)).data.error,'COOP_MATCH_UNAVAILABLE');
+ const health=await worker.fetch(new Request('https://worker.test/health'),service.env);
+ assert.equal((await health.json()).coopMatch,undefined);
+});
+
+async function readyCoopBattle(partySize, size='LARGE',partner=null){
+ const service=createService(true);
+ service.env.PVE_COOP_LOBBY_TEST='true';service.env.PVE_COOP_BATTLE_TEST='true';
+ const created=await post(service.env,'/v1/rooms',{name:'Host',scenario:{mode:'PVE_COOP',mapSize:size,partySize,...(partner?{partner}:{})}});
+ assert.equal(created.status,201);
+ const root='/v1/rooms/'+created.data.code,players=[created.data];
+ for(let seat=1;seat<(partner==='AI'?1:partySize);seat++)players.push((await post(service.env,root+'/join',{name:'Guest '+seat})).data);
+ for(const [seat,player] of players.entries()){
+  assert.equal((await post(service.env,root+'/character',{cardId:['imperial_swordsman_card','ophi_card','colin_card','seraphina_card'][seat]},player.token)).status,200);
+  await openSocket(service,created.data.code,player.token);
+ }
+ const room=service.rooms.get('ct2:'+created.data.code),ws=room.ctx.getWebSockets();
+ for(const socket of ws)await room.do.webSocketMessage(socket,JSON.stringify({type:'SET_READY',ready:true}));
+ return {room,ws,players,service,root};
+}
+for(const count of [1,2,3,4])test(`co-op battle draft runs ${count} authenticated seats through real moves and neutral round`,async()=>{
+ const {room,ws,players,service,root}=await readyCoopBattle(count,count>2?'XLARGE':'LARGE');
+ const start=await room.ctx.storage.get('authoritative-battle-session');
+ assert.ok(start,JSON.stringify(ws.at(-1).sent.slice(-2)));
+ assert.equal(start.seatCount,count);assert.equal(start.state.phase,'BATTLEFIELD_READY');
+ for(let i=0;i<count;i++){
+  const packet=ws[i].sent.findLast(m=>m.type==='PVP_RENDER_SNAPSHOT');
+  assert.equal(packet?.seat,i);
+ }
+ let match=await send(room,ws[0],{type:'BEGIN_BATTLE'});
+ assert.equal(match.state.state.phase,'PLAYER_TACTICAL_PHASE');
+ for(let i=0;i<count;i++){
+  const view=ws[i].sent.findLast(m=>m.type==='MATCH_STATE').match.view;
+  assert.equal(view.activeSeat,i);assert.equal(view.seat,i);
+  assert.deepEqual(view.units.filter(u=>u.controlled).map(u=>u.id),['party_'+i]);
+  assert.equal(view.units.find(u=>u.id==='party_'+((i+1)%count))?.skillCatalog!=null,count===1);
+  const actor=view.units.find(u=>u.controlled);
+  if(count>1){
+   const failed=await send(room,ws[i],{type:'WAIT_UNIT',unitId:'party_'+((i+1)%count)});
+   assert.equal(failed.state.revision,match.state.revision);
+   assert.equal(ws[i].sent.at(-1).error,'COOP_WRONG_ACTOR');
+   const wrong=await send(room,ws[(i+1)%count],{type:'END_TACTICAL_PHASE'});
+   assert.equal(wrong.state.revision,match.state.revision);
+   assert.equal(ws[(i+1)%count].sent.at(-1).error,'NOT_YOUR_TURN');
+  }
+  const to=actor.reachableTiles.find(p=>p.x!==actor.x||p.y!==actor.y);
+  assert.ok(to);
+  match=await send(room,ws[i],{type:'MOVE_UNIT',unitId:actor.id,x:to.x,y:to.y});
+  assert.equal(match.state.state.units.find(u=>u.id===actor.id).x,to.x);
+  assert.equal(match.state.state.units.find(u=>u.id===actor.id).y,to.y);
+  const outcome=await send(room,ws[i],{type:'END_TACTICAL_PHASE'});
+  assert.equal(outcome.state.revision,match.state.revision+1,JSON.stringify(ws[i].sent.at(-1)));
+  match=outcome;
+ }
+ assert.equal(match.state.state.round,2);assert.equal(match.state.state.phase,'PLAYER_TACTICAL_PHASE');
+ assert.equal(match.state.state.stageState.coopParty.activeSeat,0);
+ const last=players.at(-1);
+ await openSocket(service,last.code,last.token);
+ assert.equal(ws.at(-1).reason,'RECONNECTED');
+ const packet=room.ctx.getWebSockets().at(-1).sent.findLast(m=>m.type==='MATCH_STATE');
+ assert.equal(packet.match.revision,match.state.revision);
+ assert.deepEqual(packet.match.view.units.filter(u=>u.controlled).map(u=>u.id),['party_'+last.seat]);
+ const reconnect=await post(service.env,root+'/opening',{},last.token);
+ assert.equal(reconnect.data.match.view.seat,last.seat);
+});
+
+function putUnitAt(map,unit,tile){
+ assert.ok(tile&&tile.terrain==='HIGH_GROUND'&&!tile.lavaDepth);
+ Object.assign(unit,{x:tile.x,y:tile.y,moved:false,acted:false,waited:false});
+ VerticalMobilityEngine.syncUnit(unit,tile,{mode:'GROUND'});
+}
+async function enterMazeBranch(room,ws,session,branch=0){
+ const {state}=session,map=state.battlefield.map,actor=state.units.find(u=>u.id==='party_0');
+ const wave=state.stageState.encounterState.definitions.filter(d=>d.trigger.type==='TILE_ENTER')[branch];
+ const trigger=wave.trigger.tiles;
+ const pair=trigger.flatMap(t=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
+    ({tile:TacticalEngine.tile(map,t.x+dx,t.y+dy),to:t}))).find(({tile,to})=>
+  tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth&&!trigger.some(p=>p.x===tile.x&&p.y===tile.y)&&
+  !TacticalEngine.occupantAt(state.units,tile.x,tile.y)&&!TacticalEngine.occupantAt(state.units,to.x,to.y));
+ assert.ok(pair);
+ putUnitAt(map,actor,pair.tile);
+ await room.ctx.storage.put('authoritative-battle-session',session);
+ const moved=(await send(room,ws,{type:'MOVE_UNIT',unitId:actor.id,x:pair.to.x,y:pair.to.y})).state;
+ assert.equal(moved.revision,session.revision+1,JSON.stringify(ws.sent.at(-1)));
+ assert.ok(moved.state.units.some(u=>u.encounterId===wave.id&&u.alive));
+ return moved;
+}
+async function defeatPortalMob(room,ws,session,targetId){
+ const {state}=session,actor=state.units.find(u=>u.id==='party_0');
+ const target=state.units.find(u=>u.id===targetId);
+ assert.ok(target?.alive);
+ const map=state.battlefield.map,options=TacticalEngine.occupiedCells(target)
+   .flatMap(({x,y})=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>TacticalEngine.tile(map,x+dx,y+dy))).filter(Boolean);
+ const place=options.find(t=>{
+  if(t.terrain!=='HIGH_GROUND'||t.lavaDepth||TacticalEngine.occupantAt(state.units,t.x,t.y))return false;
+  const probe=structuredClone(actor);putUnitAt(map,probe,t);probe.moved=true;
+  return TacticalEngine.canTarget(map,probe,target,SkillDatabase.get('slash'),state.environmentState);
+ });
+ assert.ok(place,target.monsterId);
+ putUnitAt(map,actor,place);actor.moved=true;
+ target.hp=1;state.randomState=1972;state.pendingMove=null;
+ await room.ctx.storage.put('authoritative-battle-session',session);
+ const next=(await send(room,ws,{type:'DECLARE_ATTACK',attackerId:actor.id,targetId,skillId:'slash'})).state;
+ assert.equal(next.revision,session.revision+1,JSON.stringify(ws.sent.at(-1)));
+ assert.equal(next.state.units.find(u=>u.id===targetId).alive,false);
+ return next;
+}
+for(const [branch,size,capacity] of [[0,'LARGE',1],[1,'XLARGE',4]])
+test(`co-op maze opens branch ${branch} in a compact ${size} room and rejoins without resetting patrol`,async()=>{
+ const {room,ws,players,service,root}=await readyCoopBattle(capacity,size);
+ let result=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ const m=result.state.battlefield.map;
+ assert.equal(m.width,size==='LARGE'?16:20);
+ assert.deepEqual(result.state.battlefield.cores,[]);
+ assert.equal(result.state.units.filter(u=>u.team==='N').length,0);
+ result=await enterMazeBranch(room,ws[0],result,branch);
+ const mobs=result.state.units.filter(u=>u.team==='N');
+ assert.equal(mobs.length,capacity>=3?2:1);
+ assert.equal(result.state.pendingMove,null);
+ const player=players.at(-1);
+ const opening=await post(service.env,root+'/opening',{},player.token);
+ assert.equal(opening.data.match.revision,result.revision);
+ assert.equal(opening.data.match.view.expedition.section,'MAZE');
+});
+
+test('co-op eight real section commits preserve field gear and pay the red dragon reward once',async()=>{
+ const {room,ws}=await readyCoopBattle(1);
+ const sock=ws[0],portal={type:'ENTER_EXPEDITION_PORTAL',unitId:'party_0'};
+ let cur=(await send(room,sock,{type:'BEGIN_BATTLE'})).state;
+ const floorIds=new Set();
+ const bossOrder=['lava_stone_giant','basalt_warden','emberroot_colossus','ancient_red_dragon'];
+ for(let leg=0;leg<bossOrder.length;leg++){
+  const maze=cur.state.battlefield.map,unit=cur.state.units.find(u=>u.id==='party_0');
+  assert.equal(cur.state.stageState.expedition.leg,leg);assert.equal(cur.state.stageState.expedition.section,'MAZE');
+  floorIds.add(maze.id);
+  if(leg===0){
+    putUnitAt(maze,unit,TacticalEngine.tile(maze,maze.dungeon.exit.x,maze.dungeon.exit.y));
+    await room.ctx.storage.put('authoritative-battle-session',cur);
+    const blocked=await send(room,sock,portal);
+    assert.equal(blocked.state.revision,cur.revision);assert.equal(sock.sent.at(-1).error,'EXPEDITION_PORTAL_LOCKED');
+    const chest=Object.values(cur.state.stageState.expeditionChests).find(c=>c.itemId==='torch');
+    putUnitAt(maze,unit,TacticalEngine.tile(maze,chest.x,chest.y));
+    // Return to the normal maze entrance after testing the one-use site.
+    await room.ctx.storage.put('authoritative-battle-session',cur);
+    const open={type:'OPEN_EXPEDITION_CHEST',unitId:unit.id,chestId:chest.id};
+    cur=(await send(room,sock,open)).state;
+    assert.equal(cur.state.stageState.expeditionChests[chest.id].opened,true);
+    assert.ok(cur.state.units[0].inventory.some(p=>p.itemId==='torch'&&!p.owned));
+    const repeated=await send(room,sock,open);assert.equal(repeated.state.revision,cur.revision);
+  }
+  cur=await enterMazeBranch(room,sock,cur,0);
+  for(let remaining=0;remaining<6;remaining++){
+   const target=cur.state.units.find(u=>u.team==='N'&&u.alive);
+   if(!target)break;
+   cur=await defeatPortalMob(room,sock,cur,target.id);
+  }
+  const runner=cur.state.units.find(u=>u.id==='party_0');
+  runner.hp-=5;
+  putUnitAt(maze,runner,TacticalEngine.tile(maze,maze.dungeon.exit.x,maze.dungeon.exit.y));
+  runner.moved=true;
+  await room.ctx.storage.put('authoritative-battle-session',cur);
+  const change=await send(room,sock,portal);
+  assert.equal(change.state.revision,cur.revision+1,JSON.stringify(sock.sent.at(-1)));
+  cur=change.state;
+  const arena=cur.state.battlefield.map,chamberUnit=cur.state.units.find(u=>u.id==='party_0');
+  const boss=cur.state.units.find(u=>u.boss&&u.alive);
+  floorIds.add(arena.id);
+  assert.equal(cur.state.stageState.expedition.leg,leg);assert.equal(cur.state.stageState.expedition.section,'ARENA');
+  assert.equal(boss.monsterId,bossOrder[leg]);assert.equal(chamberUnit.hp,runner.hp);
+  assert.ok(chamberUnit.inventory.some(p=>p.itemId==='torch'&&!p.owned));
+  assert.equal(chamberUnit.moved,true);
+  assert.equal(cur.state.units.filter(u=>u.team==='N').length,1);
+  assert.equal(cur.state.expeditionClearReward,undefined);
+  const retry=await send(room,sock,portal,change.envelope.baseRevision,change.envelope.commandId);
+  assert.equal(retry.state.revision,cur.revision);assert.equal(sock.sent.at(-1).duplicate,true);
+  cur=await defeatPortalMob(room,sock,cur,boss.id);
+  if(leg<bossOrder.length-1){
+    assert.ok(!cur.state.matchResult);assert.equal(cur.state.expeditionClearReward,undefined);
+    putUnitAt(arena,cur.state.units.find(u=>u.id==='party_0'),TacticalEngine.tile(arena,arena.dungeon.exit.x,arena.dungeon.exit.y));
+    await room.ctx.storage.put('authoritative-battle-session',cur);
+    cur=(await send(room,sock,portal)).state;
+  }
+ }
+ assert.equal(floorIds.size,8);
+ assert.equal(cur.state.matchResult,'VICTORY');assert.equal(cur.state.expeditionClearReward.id,'DRAGON_CRYSTAL');
+ assert.deepEqual(sock.sent.findLast(f=>f.type==='MATCH_STATE').match.view.expeditionClearReward,cur.state.expeditionClearReward);
+});
+
+for(const count of [2,4])test(`co-op AI roster runs ${count-1} server-controlled seats with one real captain and reconnects`,async()=>{
+ const {room,ws,players,service,root}=await readyCoopBattle(count,count===4?'XLARGE':'LARGE','AI');
+ assert.equal(ws.length,1);
+ const {data:view}=await post(service.env,root+'/join',{name:'Guest'});
+ assert.equal(view.error,'NOT_JOINABLE');
+ const lobby=ws[0].sent.findLast(m=>m.type==='ROOM_STATE').room;
+ assert.ok(lobby.bothReady);
+ assert.equal(lobby.seats.filter(s=>s?.ai).length,count-1);
+ assert.ok(lobby.seats.slice(1).every(s=>s.ready&&s.characterSelected&&!s.online));
+ let session=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ assert.equal(session.seatCount,count);
+ assert.equal(session.state.units.filter(u=>u.team==='P').length,count);
+ const human=()=>session.state.units.find(u=>u.id==='party_0');
+ const beforeAi=new Map(session.state.units.filter(u=>u.id!=='party_0').map(u=>[u.id,[u.x,u.y].join(',')]));
+ const blocked=await send(room,ws[0],{type:'WAIT_UNIT',unitId:'party_1'});
+ assert.equal(blocked.state.revision,session.revision);
+ assert.equal(ws[0].sent.at(-1).error,'COOP_WRONG_ACTOR');
+ // Start in a genuine camp and use the ordinary legal tactical click route.
+ const map=session.state.battlefield.map,units=session.state.units,entry=map.dungeon.chambers[0];
+ const best=[...TacticalEngine.reachable(map,units,human())].map(([key])=>{
+   const [x,y]=key.split(',').map(Number);return{x,y};
+ }).sort((a,b)=>Math.abs(a.x-entry.x)+Math.abs(a.y-entry.y)-Math.abs(b.x-entry.x)-Math.abs(b.y-entry.y)).find(p=>{
+   const moved={...human(),...p},roster=units.map(u=>u.id==='party_0'?moved:u);
+   return units.some(bot=>bot.id.startsWith('party_')&&bot.id!=='party_0'&&
+     TacticalEngine.strategicDestination(map,roster,bot,[moved],TacticalEngine.reachable(map,roster,bot),{goalRadius:1}));
+ });
+ assert.ok(best);
+ session=(await send(room,ws[0],{type:'MOVE_UNIT',unitId:human().id,...best})).state;
+ const startRev=session.revision,packetStart=ws[0].sent.length;
+ const turn=await send(room,ws[0],{type:'END_TACTICAL_PHASE'});
+ session=turn.state;
+ // Depending on the generated maze, the legitimately moving captain may
+ // bring a patrol into reach. Settle each real prompt before asserting the
+ // next round; this test must not assume that guards never get close.
+ for(let n=0;n<8&&session.state.phase==='PVP_REACTION_PENDING';n++)
+   session=(await send(room,ws[0],{type:'REACT_ATTACK',reaction:'ACCEPT'})).state;
+ assert.equal(session.state.round,2,JSON.stringify(ws[0].sent.at(-1)));
+ assert.equal(session.state.stageState.coopParty.activeSeat,0);
+ const bots=session.receipts.filter(r=>r.seat>0);
+ assert.equal(new Set(bots.map(r=>r.seat)).size,count-1);
+ assert.ok(bots.some(r=>['MOVE_UNIT','DECLARE_ATTACK'].includes(JSON.parse(r.fingerprint).action.type)));
+ assert.ok(session.state.units.some(u=>beforeAi.has(u.id)&&beforeAi.get(u.id)!==[u.x,u.y].join(',')));
+ const revisions=ws[0].sent.slice(packetStart).filter(f=>f.type==='MATCH_STATE').map(f=>f.match.revision);
+ assert.deepEqual(revisions,Array.from({length:session.revision-startRev},(_,i)=>startRev+i+1));
+ assert.equal(ws[0].sent.slice(packetStart).some(f=>f.type==='PVP_RENDER_ERROR'),false);
+ const replay=await send(room,ws[0],{type:'END_TACTICAL_PHASE'},turn.envelope.baseRevision,turn.envelope.commandId);
+ assert.equal(replay.state.revision,session.revision);
+ assert.equal(ws[0].sent.at(-1).duplicate,true);
+ await openSocket(service,players[0].code,players[0].token);
+ const again=room.ctx.getWebSockets()[0].sent.findLast(f=>f.type==='MATCH_STATE');
+ assert.equal(again.match.revision,session.revision);
+ assert.deepEqual(again.match.view.units.filter(u=>u.controlled).map(u=>u.id),['party_0']);
+});
+
+test('co-op AI waits for the fallen captain between rounds instead of looping or giving away bot control',async()=>{
+ const {room,ws}=await readyCoopBattle(2,'LARGE','AI');
+ const start=await send(room,ws[0],{type:'BEGIN_BATTLE'});
+ const fixture=start.state;
+ const fallen=fixture.state.units.find(u=>u.id==='party_0');
+ fallen.hp=0;fallen.alive=false;
+ await room.ctx.storage.put('authoritative-battle-session',fixture);
+ const after=(await send(room,ws[0],{type:'END_TACTICAL_PHASE'})).state;
+ assert.equal(after.state.round,fixture.state.round+1);
+ assert.equal(after.state.stageState.coopParty.activeSeat,0);
+ assert.ok(!after.state.matchResult);
+ assert.ok(after.state.units.find(u=>u.id==='party_1').alive);
+ const client=ws[0].sent.findLast(f=>f.type==='MATCH_STATE').match;
+ assert.equal(client.view.activeSeat,0);
+ assert.equal(client.view.coopAiActive,false);
+ assert.ok(!client.view.units.some(u=>u.controlled));
+});
+
+
+async function cooperativeContactFixture(){
+ const match=await readyCoopBattle(2);
+ const {room,ws}=match;
+ let session=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ session=await enterMazeBranch(room,ws[0],session);
+ const {state}=session,map=state.battlefield.map;
+ const scout=state.units.find(u=>u.id.startsWith('n_leg_0_cinder_shore')&&u.alive);
+ const captain=state.units.find(u=>u.id==='party_0');
+ const guard=state.units.find(u=>u.id==='party_1');
+ assert.ok(scout);
+ // Set up a clean, legitimate contact after a truly triggered encounter.
+ // No fake attack or pending record; the neutral turn chooses and reserves it.
+ const opposite=TacticalEngine.tile(map,map.dungeon.exit.x,map.dungeon.exit.y);
+ Object.assign(captain,{x:opposite.x,y:opposite.y});
+ VerticalMobilityEngine.syncUnit(captain,opposite);
+ const skill=scout.character.skills.map(id=>SkillDatabase.get(id)).find(s=>s.target==='ENEMY'&&s.weapon);
+ const landing=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>TacticalEngine.tile(map,scout.x+dx,scout.y+dy)).find(tile=>{
+   if(!tile||!TacticalEngine.canOccupyTerrain(guard,tile)||TacticalEngine.occupantAt(state.units,tile.x,tile.y))return false;
+   const probe=structuredClone(guard);Object.assign(probe,{x:tile.x,y:tile.y});
+   VerticalMobilityEngine.syncUnit(probe,tile);
+   return TacticalEngine.canTarget(map,scout,probe,skill,state.environmentState)&&
+      TacticalEngine.canSee(map,probe,scout,state.environmentState);
+ });
+ assert.ok(landing);
+ Object.assign(guard,{x:landing.x,y:landing.y});
+ VerticalMobilityEngine.syncUnit(guard,landing);
+ state.pendingMove=null;
+ await room.ctx.storage.put('authoritative-battle-session',session);
+ await send(room,ws[0],{type:'END_TACTICAL_PHASE'});
+ const paused=(await send(room,ws[1],{type:'END_TACTICAL_PHASE'})).state;
+ assert.equal(paused.state.phase,'PVP_REACTION_PENDING',JSON.stringify(ws[1].sent.at(-1)));
+ assert.equal(paused.state.pendingAttack.coopDefenderSeat,1);
+ assert.equal(paused.state.pendingAttack.attackerId,scout.id);
+ assert.equal(paused.state.units.find(u=>u.id===guard.id).hp,guard.hp);
+ assert.equal(room.ctx.storage.alarmTime,paused.state.pendingAttack.deadlineAt);
+ return {...match,paused,guard,scout};
+}
+
+test('co-op neutral contact pauses for just the attacked human and resumes exactly once after rejoin',async()=>{
+ const {room,ws,players,service,root,paused,guard,scout}=await cooperativeContactFixture();
+ const original=ws[0].sent.findLast(f=>f.type==='MATCH_STATE').match.view;
+ assert.equal(original.activeSeat,1);
+ assert.equal(original.reactionOptions,null);assert.equal(original.pendingAttack,null);
+ const wrong=await send(room,ws[0],{type:'REACT_ATTACK',reaction:'ACCEPT'});
+ assert.equal(wrong.state.revision,paused.revision);
+ const internal=await send(room,ws[1],{type:'COOP_AUTO_REACT'});
+ assert.equal(internal.state.revision,paused.revision);
+ const http=await post(service.env,root+'/opening',{},players[1].token);
+ assert.equal(http.data.match.view.reactionOptions.targetId,guard.id);
+ await openSocket(service,players[1].code,players[1].token);
+ const active=room.ctx.getWebSockets().find(s=>s.deserializeAttachment().seat===1);
+ const view=active.sent.findLast(f=>f.type==='MATCH_STATE').match.view;
+ assert.equal(view.pendingAttack.attackerId,scout.id);
+ assert.equal(view.pendingAttack.deadlineAt,paused.state.pendingAttack.deadlineAt);
+ const reaction=view.reactionOptions.defenses.length?
+   {type:'REACT_ATTACK',reaction:'DEFENSE',methodId:view.reactionOptions.defenses[0].id}:{type:'REACT_ATTACK',reaction:'ACCEPT'};
+ const result=await send(room,active,reaction);
+ assert.equal(result.state.state.round,paused.state.round+1,JSON.stringify(active.sent.at(-1)));
+ assert.equal(result.state.state.pendingAttack,null);
+ assert.equal(result.state.state.coopNeutralRemaining,undefined);
+ const repeated=await send(room,active,reaction,result.envelope.baseRevision,result.envelope.commandId);
+ assert.deepEqual(repeated.state,result.state);
+ assert.equal(active.sent.at(-1).duplicate,true);
+});
+
+test('co-op expired neutral reaction uses one canonical automatic response, even if the player is offline',async()=>{
+ const {room,ws,paused}=await cooperativeContactFixture();
+ paused.state.pendingAttack.deadlineAt=Date.now()-1;
+ await room.ctx.storage.put('authoritative-battle-session',paused);
+ ws[1].close(1000,'OFFLINE');
+ await room.do.alarm();
+ const final=await room.ctx.storage.get('authoritative-battle-session');
+ assert.equal(final.revision,paused.revision+1);
+ assert.equal(final.state.pendingAttack,null);
+ assert.equal(final.state.round,paused.state.round+1);
+ assert.equal(final.receipts.filter(r=>r.commandId===`coop-timeout-${paused.revision}`).length,1);
+ const live=ws[0].sent.findLast(f=>f.type==='MATCH_STATE').match;
+ assert.equal(live.revision,final.revision);
+ assert.ok(live.view.battleLog.some(e=>e.text.includes('採用自動應對')));
+ await room.do.alarm();
+ assert.deepEqual(await room.ctx.storage.get('authoritative-battle-session'),final);
 });
