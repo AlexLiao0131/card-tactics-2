@@ -6,7 +6,7 @@ export class ShellUI{
     this.runtime=runtime;this.renderer=renderer;this.screens=[...document.querySelectorAll(".game-screen")];
     this.deck=[...globalThis.DeckEngine.getActive()];this.activeGroup=globalThis.PackDatabase.list()[0]?.id||null;
     this.deckReturn="menuScreen";this.deckCanDeploy=false;this.activeShopPack=globalThis.PackDatabase.products?.({season:"TEST_SEASON"})?.[0]?.id||null;
-    this.shopMode="PACK";this.geminiWanted=false;this.startingBattle=false;this.pvp=null;this.prepSelectedKey=null;this.cardInspector=null;this.cardInspectorOrigin=null;
+    this.shopMode="PACK";this.geminiWanted=false;this.startingBattle=false;this.pvp=null;this.coopAvailability="unknown";this.prepSelectedKey=null;this.cardInspector=null;this.cardInspectorOrigin=null;
   }
   attachPvp(controller){this.pvp=controller;}
   show(id){this.pvp?.closeChat?.();this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
@@ -18,7 +18,10 @@ export class ShellUI{
   validDeck(){const result=globalThis.DeckEngine.validate(this.deck);if(!result.valid){alert(result.errors.join("\n"));return false;}return true;}
   bind(){
     globalThis.CardTacticsHeroCard?.ensureStyles?.();
-    $("pressStart").onclick=()=>this.show("menuScreen");$("menuCampaign").onclick=()=>this.show("campaignScreen");$("menuVersus").onclick=()=>{this.updateVersusMeta();this.show("versusScreen")};$("menuCards").onclick=()=>this.openDeck({from:"menuScreen",deploy:false});$("menuShop").onclick=()=>{this.renderShop();this.show("shopScreen")};$("menuSave").onclick=()=>this.show("saveScreen");$("menuSettings").onclick=()=>this.show("settingsScreen");
+    $("pressStart").onclick=()=>this.show("menuScreen");$("menuCampaign").onclick=()=>this.show("campaignScreen");$("menuVersus").onclick=()=>{
+      this.updateVersusMeta();this.show("versusScreen");
+      if($("versusMode")?.value==="PVE")void this.refreshCoopAvailability();
+    };$("menuCards").onclick=()=>this.openDeck({from:"menuScreen",deploy:false});$("menuShop").onclick=()=>{this.renderShop();this.show("shopScreen")};$("menuSave").onclick=()=>this.show("saveScreen");$("menuSettings").onclick=()=>this.show("settingsScreen");
     document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>this.show(b.dataset.back));
     $("campaignPrototype").onclick=()=>{this.geminiWanted=false;this.openDeck({from:"campaignScreen",deploy:true})};
     $("versusAi").onclick=()=>{this.geminiWanted=false;this.openDeck({from:"versusScreen",deploy:true})};
@@ -26,8 +29,11 @@ export class ShellUI{
     geminiButton.textContent="VS Gemini｜AI 指揮官";geminiButton.onclick=()=>{this.geminiWanted=true;this.openDeck({from:"versusScreen",deploy:true})};
     $("versusAi").insertAdjacentElement("afterend",geminiButton);
     $("versusPvp").onclick=()=>this.pvp?.openLobby(this.versusScenario());
-    for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize","versusPartySize"]){
-      if($(id))$(id).onchange=()=>this.updateVersusMeta();
+    for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize","versusPartySize","versusHumanSeats"]){
+      if($(id))$(id).onchange=()=>{
+        this.updateVersusMeta();
+        if(id==="versusMode"&&$(id).value==="PVE")void this.refreshCoopAvailability();
+      };
     }
     $("deckBack").onclick=()=>this.show(this.deckReturn);
     $("autoDeck").onclick=()=>this.replaceDeck(globalThis.DeckEngine.autoBuild(this.activeGroup));
@@ -39,6 +45,7 @@ export class ShellUI{
     this.bindBattleOptions();
     document.querySelectorAll("[data-shop-mode]").forEach(b=>b.onclick=()=>{this.shopMode=b.dataset.shopMode;this.renderShop()});
     document.addEventListener("keydown",event=>{if(event.key!=="Escape"||!this.cardInspector)return;const info=this.cardInspector.querySelector(".hero-info-overlay");if(info)info.remove();else this.closeCardPreview();});
+    if(new URLSearchParams(globalThis.location?.search||"").get("mode")==="cooptest")$("versusMode").value="PVE";
     this.updateVersusMeta();this.show("titleScreen");
   }
   bindHealthBarSetting(){
@@ -205,11 +212,22 @@ export class ShellUI{
       alert(`無法開始對戰：${String(error?.message||error).slice(0,180)}`);
     }finally{this.startingBattle=false;}
   }
-  coopTest(){return new URLSearchParams(globalThis.location?.search||"").get("mode")==="cooptest";}
+  async refreshCoopAvailability(){
+    if(this.coopAvailability==="checking"||!this.pvp)return;
+    this.coopAvailability="checking";this.updateVersusMeta();
+    try{
+      const health=await this.pvp.api("/health");
+      this.coopAvailability=health.coopBattleTest===true?"ready":"closed";
+      this.coopMixedAvailable=health.coopMixedParty===true;
+    }catch{this.coopAvailability="offline";}
+    this.updateVersusMeta();
+  }
   versusScenario(){
-    if(this.coopTest()&&$("versusMode")?.value==="PVE")
-      return globalThis.MapGenerator.normalizeRoomScenario({mode:"PVE_COOP",mapSize:$("versusMapSize").value,
-        partySize:Number($("versusPartySize").value),...($("versusPartner")?.value==="AI"?{partner:"AI"}:{})});
+    if($("versusMode")?.value==="PVE"){
+      const partySize=Number($("versusPartySize").value),humanSeats=Number($("versusHumanSeats").value);
+      const mix=humanSeats===partySize?{}:humanSeats===1?{partner:"AI"}:{humanSeats};
+      return globalThis.MapGenerator.normalizeRoomScenario({mode:"PVE_COOP",mapSize:$("versusMapSize").value,partySize,...mix});
+    }
     if($("versusMode")?.value!=="PVPVE")return null;
     return globalThis.MapGenerator.normalizeVolcanoMatch({mode:"PVPVE",mapSize:$("versusMapSize").value});
   }
@@ -221,18 +239,23 @@ export class ShellUI{
   }
   updateVersusMeta(){
     const mode=$("versusMode")?.value,pve=mode==="PVE",dragon=mode==="PVPVE",player=$("versusPartner")?.value==="PLAYER";
-    const coopTest=pve&&this.coopTest(),largeOnly=dragon||pve;
-    if($("versusPartySizeRow"))$("versusPartySizeRow").hidden=!coopTest;
-    const partySize=$("versusPartySize"),solo=partySize?.querySelector('option[value="1"]');
-    if(solo){
-      solo.disabled=coopTest&&!player;
-      if(solo.disabled&&partySize.value==="1")partySize.value="2";
-    }
+    const largeOnly=dragon||pve;
+    $("versusPartnerRow").style.display=pve?"none":"";
+    $("versusPartySizeRow").hidden=!pve;
+    $("versusHumanSeatsRow").hidden=!pve;
+    const partySize=Number($("versusPartySize").value),humans=$("versusHumanSeats");
+    for(const option of humans.options)option.disabled=Number(option.value)>partySize;
+    if(Number(humans.value)>partySize)humans.value=String(partySize);
+    const humanSeats=Number(humans.value),aiSeats=partySize-humanSeats;
+    const mixed=humanSeats>1&&aiSeats>0;
     const local=!pve&&!player,localClassic=local&&!dragon,volcano=$("versusMapTheme")?.value===VOLCANO.id;
     const generator=globalThis.MapGenerator, size=$("versusMapSize");
     for(const option of size.options)option.disabled=largeOnly&&!generator.supportsLargeScenario(generator.SIZE_PRESETS[option.value]);
     if(largeOnly&&size.selectedOptions?.[0]?.disabled)size.value=VOLCANO.size;
     const p=this.versusMapPreset();
+    const coopStatus={ready:"合作內測已開放",closed:"伺服器尚未開放合作內測",offline:"無法確認合作伺服器狀態，返回再進入對戰可重試"};
+    const availability=this.coopAvailability==="ready"&&mixed&&!this.coopMixedAvailable
+      ?"伺服器尚未支援混編隊伍":coopStatus[this.coopAvailability]||"正在確認合作伺服器狀態…";
     const online=generator.preset(globalThis.StageDatabase.get("versus_core_battle").battlefield.defaultSize);
     if($("versusMapThemeRow")){
       $("versusMapThemeRow").style.display=localClassic?"":"none";
@@ -240,14 +263,15 @@ export class ShellUI{
       $("versusFixedMapRow").style.display=localClassic?"none":"";
       $("versusFixedMap").options[0].textContent=pve?"四段火山迷宮":dragon?"火山熔岩｜遠古紅龍":`自然地形｜${online.label} ${online.width} × ${online.height}`;
       for(const id of ["versusAi","versusGemini","versusPvp"]){
-        if($(id))$(id).style.display=(id==="versusPvp"?(coopTest||!pve&&player):local)?"":"none";
+        if($(id))$(id).style.display=(id==="versusPvp"?(pve||player):local)?"":"none";
       }
-      $("versusPvp").hidden=!(coopTest||!pve&&player);
-      $("versusPvp").textContent=coopTest?(player?"前往合作測試房間":"與 AI 隊友出發"):"前往雙人連線房間";
+      $("versusPvp").hidden=!(pve||player);
+      $("versusPvp").disabled=pve&&(this.coopAvailability!=="ready"||mixed&&!this.coopMixedAvailable);
+      $("versusPvp").textContent=pve?"前往合作測試房間":"前往雙人連線房間";
     }
     if($("bossTrialRow"))$("bossTrialRow").style.display=localClassic&&volcano?"":"none";
     size.disabled=!largeOnly&&(!local||volcano);
-    $("versusMapMeta").textContent=pve?(coopTest?`合作戰鬥測試｜每段迷宮 ${p.width} × ${p.height}｜${player?"每人選一張角色卡":"選一張角色卡，其餘席由 AI 操控"}`:"合作副本尚未開放。"):dragon?
+    $("versusMapMeta").textContent=pve?`${availability}｜每段迷宮 ${p.width} × ${p.height}｜${humanSeats} 位真人${aiSeats?`＋${aiSeats} 位內建 AI`:""}`:dragon?
       `${p.label}｜${p.width} × ${p.height}｜摧毀敵方 Core 或先擊殺遠古紅龍`:player?"現行連線房間使用伺服器的標準戰場。":
       `${p.label}｜${p.width} × ${p.height}｜${volcano?"火山環境試玩，沿用 Core 勝負規則":"對戰專用程序生成地圖"}`;
   }

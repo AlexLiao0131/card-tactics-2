@@ -15,7 +15,7 @@ import { PvpTacticalUI } from './pvp-tactical-ui.js';
 import { PvpBattleRenderBridge } from './pvp-battle-render-bridge.js';
 import { applyRenderUpdate } from './pvp-render-delta.js';
 import { presentBattleOverview, presentBattleWeather } from './battle-ui.js';
-import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, normalizePvpRoomChat, roomCommandErrorCode } from '../shared/pvp-room-chat.mjs';
+import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, normalizePvpRoomChat, readCoopChatOrder, roomCommandErrorCode } from '../shared/pvp-room-chat.mjs';
 
 const $=id=>document.getElementById(id);
 const CHAT_LOCAL_LIMIT=40;
@@ -23,7 +23,12 @@ const CHAT_ERRORS={
   CHAT_SESSION_EXPIRED:'房間聊天已過期，請重新連線。',
   CHAT_TEXT_INVALID:'請輸入 160 字以內的訊息。',
   CHAT_RATE_LIMIT:'發得太快了，等一下再送。',
-  CHAT_PEER_OFFLINE:'對手不在線，訊息未送出。'
+  CHAT_PEER_OFFLINE:'其他玩家不在線，訊息未送出。',
+  COOP_AI_ORDER_UNKNOWN:'可用指令：/ai 跟我、/ai 守住、/ai 自由行動。',
+  COOP_AI_ORDER_CAPTAIN_ONLY:'只有房主能指揮內建 AI。',
+  COOP_AI_ORDER_NO_TEAMMATE:'這個房間沒有內建 AI 隊友。',
+  COOP_AI_ORDER_BATTLE_ONLY:'進入迷宮後才可指揮 AI。',
+  COOP_AI_ORDER_NOT_SAVED:'指令未儲存，請重試。'
 };
 const SESSION_KEY='ct2:pvp-lobby-session:v1';
 const GAME_PHASES=new Set(['BATTLEFIELD_READY','PLAYER_CARD_PHASE','PLAYER_TACTICAL_PHASE',
@@ -133,7 +138,7 @@ export class PvpLobbyController {
     input.oncompositionstart=()=>{this.chatComposing=true;};
     input.oncompositionend=()=>{this.chatComposing=false;};
     for(const button of $('pvpChatQuick').querySelectorAll('button'))
-      button.onclick=()=>this.sendChat(button.textContent);
+      button.onclick=()=>this.sendChat(button.dataset.aiOrder||button.textContent);
     const viewport=globalThis.visualViewport;
     const adjust=()=>{
       if(!dialog.open||!viewport)return;
@@ -159,6 +164,15 @@ export class PvpLobbyController {
     if(dialog?.open)dialog.close();
     this.chatComposing=false;
   }
+  coopChatActive(){return this.room?.scenario?.mode==='PVE_COOP';}
+  chatPeerOnline(){
+    return this.coopChatActive()?this.room?.seats?.some(s=>s?.online&&s.seat!==this.session?.seat):
+      this.room?.seats?.[1-this.session?.seat]?.online===true;
+  }
+  canIssueCoopOrder(){
+    return this.coopChatActive()&&this.coopAiChatOrders===true&&this.session?.seat===0&&
+      this.battleVisible&&this.room.seats.some(s=>s?.ai===true)&&this.room.phase!=='MATCH_ENDED';
+  }
   refreshChat({message}={}){
     if(!this.chatDialog)return;
     const battleButton=$('pvpBattleChat'),lobbyButton=$('pvpLobbyChat');
@@ -173,28 +187,37 @@ export class PvpLobbyController {
       summary.setAttribute('aria-label',unread?'戰場選單，房間聊天有新訊息':'戰場選單');
     }
     const online=this.session&&this.isConnected();
-    const peerOnline=online&&this.room?.seats?.[1-this.session.seat]?.online===true;
+    const peerOnline=online&&this.chatPeerOnline(),orderAvailable=online&&this.canIssueCoopOrder();
     const share=$('pvpChatShareErrors'),shareOptions=$('pvpChatShareOptions');
     if(share&&shareOptions){
       shareOptions.hidden=!this.chatErrorSharingAvailable;
       share.checked=this.shareRoomErrors;
       share.disabled=!online;
     }
-    $('pvpChatText').disabled=!peerOnline||!this.chatAvailable;
+    $('pvpChatText').disabled=(!peerOnline&&!orderAvailable)||!this.chatAvailable;
     $('pvpChatSend').disabled=$('pvpChatText').disabled||!!this.chatPending;
-    for(const button of $('pvpChatQuick').querySelectorAll('button'))button.disabled=$('pvpChatSend').disabled;
+    for(const button of $('pvpChatQuick').querySelectorAll('button')){
+      if(button.dataset.aiOrder){
+        button.hidden=!orderAvailable;button.disabled=$('pvpChatSend').disabled;
+      }else button.disabled=!peerOnline||$('pvpChatSend').disabled;
+    }
+    const orderLabel={FOLLOW:'跟我',HOLD:'守住',AUTO:'自由行動'}[this.room?.coopAiOrder]||'自由行動';
     $('pvpChatStatus').textContent=message??(!online?'尚未連上房間。':
       !this.chatAvailable?'等待房間確認（若未恢復，可能是 Worker 尚未更新）。':
-      !peerOnline?'等待對手連線。':this.chatPending?'傳送中…':'');
+      this.chatPending?'傳送中…':orderAvailable?`AI 現在：${orderLabel}`:!peerOnline?'等待其他玩家連線。':'');
   }
   clearChatPending(){
     clearTimeout(this.chatTimeout);this.chatTimeout=null;this.chatPending=null;
   }
   sendChat(raw,{draft=null}={}){
-    if(!this.session||!this.chatAvailable||!this.isConnected()||this.chatPending||
-      this.room?.seats?.[1-this.session.seat]?.online!==true)return false;
+    if(!this.session||!this.chatAvailable||!this.isConnected()||this.chatPending)return false;
     const text=normalizePvpRoomChat(raw);
     if(!text){this.refreshChat({message:CHAT_ERRORS.CHAT_TEXT_INVALID});return false;}
+    const order=this.coopChatActive()?readCoopChatOrder(text):undefined;
+    if(order!==undefined&&!this.canIssueCoopOrder()){
+      this.refreshChat({message:'進入迷宮後，只有有內建 AI 隊友的房主可以下指令。'});return false;
+    }
+    if(order===undefined&&!this.chatPeerOnline())return false;
     const id=++this.chatSequence;
     try{this.socket.send(JSON.stringify({type:'ROOM_CHAT',id,text}));}
     catch{this.refreshChat({message:'訊息未送出，請重試。'});return false;}
@@ -254,7 +277,7 @@ export class PvpLobbyController {
       return;
     }
     const text=normalizePvpRoomChat(packet.text);
-    if(!text||![0,1].includes(packet.seat))return;
+    if(!text||!Number.isInteger(packet.seat)||packet.seat<0||packet.seat>=(this.coopChatActive()?4:2))return;
     const mine=packet.seat===this.session.seat;
     this.appendChatRow(mine?'你':this.room?.seats?.[packet.seat]?.name||'對手',text,
       {unread:!mine,forceScroll:mine});
@@ -312,7 +335,10 @@ export class PvpLobbyController {
     if($("versusMode"))$("versusMode").value=scenario?.mode==="PVE_COOP"?"PVE":scenario?.mode||"PVP";
     if(scenario&&$("versusMapSize"))$("versusMapSize").value=scenario.mapSize;
     if($("versusPartner"))$("versusPartner").value=scenario?.partner==="AI"?"AI":"PLAYER";
-    if(scenario?.mode==="PVE_COOP"&&$("versusPartySize"))$("versusPartySize").value=String(scenario.partySize);
+    if(scenario?.mode==="PVE_COOP"){
+      if($("versusPartySize"))$("versusPartySize").value=String(scenario.partySize);
+      if($("versusHumanSeats"))$("versusHumanSeats").value=String(globalThis.MapGenerator.coopHumanSeats(scenario));
+    }
     this.shell.updateVersusMeta?.();
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
@@ -424,11 +450,12 @@ export class PvpLobbyController {
         const health=await this.api('/health');
         if(scenario.mode==='PVE_COOP'){
           if(health.coopBattleTest!==true)throw Error('伺服器未開放合作戰鬥測試。');
+          if(scenario.humanSeats!==undefined&&health.coopMixedParty!==true)throw Error('伺服器尚未支援混編隊伍。');
         }else if(health.volcanoMatch!==true)throw Error('伺服器尚未開放火山屠龍戰，未建立房間。');
       }
       const response=await this.api('/v1/rooms',{name,scenario});
-      if(scenario&&(response.scenario?.mode!==scenario.mode||response.scenario?.mapSize!==scenario.mapSize||response.scenario?.partySize!==scenario.partySize||response.scenario?.partner!==scenario.partner))
-        throw Error('伺服器未接受指定的屠龍地圖，未加入該房。');
+      if(scenario&&(response.scenario?.mode!==scenario.mode||response.scenario?.mapSize!==scenario.mapSize||response.scenario?.partySize!==scenario.partySize||response.scenario?.partner!==scenario.partner||response.scenario?.humanSeats!==scenario.humanSeats))
+        throw Error('伺服器未接受指定的地圖或隊伍編制，未加入該房。');
       this.setSession({code:response.code,token:response.token,seat:response.seat});
       await this.connect();
     }catch(error){this.status(`建立房間失敗：${error.message}`,true);}
@@ -476,7 +503,8 @@ export class PvpLobbyController {
       region.hidden=!scenario;
       if(scenario){
         const map=globalThis.MapGenerator.roomMapPreset(scenario);
-        region.textContent=coop?`合作屠龍測試｜${map.width} × ${map.height}｜${scenario.partner==="AI"?`1 人＋${scenario.partySize-1} AI`:`${scenario.partySize} 人`}`:`火山屠龍戰｜${map.label} ${map.width} × ${map.height}｜拆 Core 或先擊殺遠古紅龍`;
+        const humans=globalThis.MapGenerator.coopHumanSeats(scenario),bots=scenario.partySize-humans;
+        region.textContent=coop?`合作屠龍測試｜${map.width} × ${map.height}｜${humans} 位真人${bots?`＋${bots} 位內建 AI`:""}`:`火山屠龍戰｜${map.label} ${map.width} × ${map.height}｜拆 Core 或先擊殺遠古紅龍`;
       }
     }
     for(let i=0;i<4;i++){
@@ -775,6 +803,7 @@ export class PvpLobbyController {
             if(packet.type==='WELCOME'&&packet.seat===session.seat){
               this.ownCoopCharacter=packet.ownCharacterCardId??null;
               this.chatAvailable=packet.chatVersion===PVP_ROOM_CHAT_VERSION;
+              this.coopAiChatOrders=packet.coopAiChatOrders===true;
               this.chatErrorSharingAvailable=this.chatAvailable&&packet.roomErrorSharing===true;
               if(this.shareRoomErrors)this.syncRoomErrorSharing();
             }

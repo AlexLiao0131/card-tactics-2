@@ -1443,13 +1443,22 @@ export const MapGenerator=(()=>{
   // Room capacity is a lobby setting, not a client-supplied battlefield rule.
   function normalizeCoopMatch(value){
     if(typeof value!=="object"||value===null||Array.isArray(value)||
-       !["mapSize,mode,partySize","mapSize,mode,partner,partySize"].includes(Object.keys(value).sort().join(","))||
+       !["mapSize,mode,partySize","mapSize,mode,partner,partySize","humanSeats,mapSize,mode,partySize"].includes(Object.keys(value).sort().join(","))||
        (Object.hasOwn(value,"partner")&&(value.partner!=="AI"||value.partySize<2))||
+       (Object.hasOwn(value,"humanSeats")&&(!Number.isInteger(value.humanSeats)||value.humanSeats<2||value.humanSeats>=value.partySize))||
        value.mode!=="PVE_COOP"||!Object.hasOwn(SIZE_PRESETS,value.mapSize)||
        !supportsLargeScenario(SIZE_PRESETS[value.mapSize])||
        !Number.isInteger(value.partySize)||value.partySize<1||value.partySize>4)
       throw new Error("INVALID_COOP_MATCH");
-    return {mode:"PVE_COOP",mapSize:value.mapSize,partySize:value.partySize,...(value.partner==="AI"?{partner:"AI"}:{})};
+    return {mode:"PVE_COOP",mapSize:value.mapSize,partySize:value.partySize,...(value.partner==="AI"?{partner:"AI"}:Object.hasOwn(value,"humanSeats")?{humanSeats:value.humanSeats}:{})};
+  }
+  // Human seats are contiguous at the front. Existing all-human and
+  // captain-plus-AI rooms retain their serialized scenario format.
+  function coopHumanSeats(scenario){
+    return scenario?.mode==="PVE_COOP"?(scenario.humanSeats??(scenario.partner==="AI"?1:scenario.partySize)):0;
+  }
+  function isCoopAiSeat(scenario,seat){
+    return scenario?.mode==="PVE_COOP"&&Number.isInteger(seat)&&seat>=coopHumanSeats(scenario)&&seat<scenario.partySize;
   }
   function normalizeRoomScenario(value){
     return value?.mode==="PVE_COOP"?normalizeCoopMatch(value):normalizeVolcanoMatch(value);
@@ -1700,6 +1709,6 @@ export const MapGenerator=(()=>{
     return Number.isSafeInteger(map?.width)&&Number.isSafeInteger(map.height)&&
       map.width>=SIZE_PRESETS.LARGE.width&&map.height>=SIZE_PRESETS.LARGE.height;
   }
-  return Object.freeze({SIZE_PRESETS,preset,roomMapPreset,randomSeed,generateVersus,generateExpeditionSegment,expeditionBattlefield,validateBattlefield,supportsLargeScenario,normalizeVolcanoMatch,normalizeRoomScenario});
+  return Object.freeze({SIZE_PRESETS,preset,roomMapPreset,randomSeed,generateVersus,generateExpeditionSegment,expeditionBattlefield,validateBattlefield,supportsLargeScenario,normalizeVolcanoMatch,normalizeRoomScenario,coopHumanSeats,isCoopAiSeat});
 })();
 globalThis.MapGenerator=MapGenerator;
