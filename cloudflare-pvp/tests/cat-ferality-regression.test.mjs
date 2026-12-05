@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {UnitRenderer} from '../../js/unit-renderer.js';
 import {RESOURCE_PROFILES,resourceAppearance} from '../../js/resource-profile-database.js';
 const src=name=>readFileSync(new URL('../../js/'+name,import.meta.url),'utf8');
 const context=(extras={})=>{const c={attackWeaponFor,...extras};c.globalThis=c;return c;};
@@ -206,11 +207,51 @@ test('local, Gemini and Worker reach the same shared round and neutral authority
   assert.match(src('tactical-game.js'),/NeutralActorEngine/);
 });
 
-test('Babylon uses four canonical weapon beats and resource-driven feral pose without new meshes',()=>{
-  const visual=src('unit-renderer.js');
-  assert.match(visual,/event\?\.skillId==='cat_feral_feast'/);
-  assert.match(visual,/Math\.floor\(clamp01\(progress\)\*4\)/);
-  assert.match(visual,/unit\.characterId==='cat_thief_hero'\?unit\.resources\?\.ferality/);
-  assert.match(visual,/feral\.berserk\?1/);
-  assert.doesNotMatch(visual.slice(visual.indexOf("event?.skillId==='cat_feral_feast'"),visual.indexOf("event?.skillId==='cat_feral_feast'")+1400),/new BABYLON\.Mesh|MeshBuilder/);
+test('Babylon renders four alternating dagger contacts and no phantom fourth strike after an early kill',()=>{
+  const renderer=Object.create(UnitRenderer.prototype);
+  renderer.figureAttackType=()=> 'SLASH';
+  const unit={id:'cat',facing:'E',x:1,y:2};
+  const node=()=>({rotation:{x:0,y:0,z:0}});
+  const figure=()=>({kind:'FIGURE',definition:{figure:{dualDaggers:true}},
+    root:{position:{x:0,y:0,z:0}},
+    figureParts:{leftArm:node(),rightArm:node(),leftWeapon:node(),rightWeapon:node(),body:node(),tail:node()}});
+  const action={skillId:'cat_feral_feast',hitCount:4,performedContacts:4};
+  const activeHands=[];
+  for(const progress of [.125,.375,.625,.875]){
+    const entry=figure();
+    assert.equal(renderer.applyFigureAttack(entry,unit,action,progress),true);
+    const {leftWeapon,rightWeapon}=entry.figureParts;
+    const [left,right]=[leftWeapon,rightWeapon].map(weapon=>Math.abs(weapon.rotation.z));
+    assert.ok(Math.max(left,right)>1,'a real weapon pivot moved');
+    activeHands.push(left>right?'LEFT':'RIGHT');
+    assert.ok(entry.root.position.x>0,'the pose lunges in the facing direction');
+  }
+  assert.deepEqual(activeHands,['LEFT','RIGHT','LEFT','RIGHT']);
+  const entry=figure();
+  assert.equal(renderer.applyFigureAttack(entry,unit,{...action,performedContacts:3},.875),true);
+  assert.equal(entry.figureParts.leftWeapon.rotation.z,0);
+  assert.equal(entry.figureParts.rightWeapon.rotation.z,0);
+  assert.equal(entry.root.position.x,0);
+  assert.deepEqual([unit.x,unit.y],[1,2],'presentation must not mutate game coordinates');
+});
+
+test('the canonical ferality resource changes the real figure pose, not the battle state',()=>{
+  const render=(id,value,berserk=false)=>{
+    const unit={id:'pawn',characterId:id,facing:'E',x:1,y:2,resources:{ferality:{value,max:100,berserk}}};
+    const body={rotation:{x:0},position:{y:0}};
+    const entry={kind:'FIGURE',lastUnit:unit,figureParts:{body}};
+    const renderer=Object.create(UnitRenderer.prototype);
+    Object.assign(renderer,{entries:new Map([[unit.id,entry]]),activeAnimations:new Map()});
+    for(const method of ['startNext','resetPose','animationDefinition','applyFacing','setBillboardAsset',
+      'applyDrawnSword','applyProcedural','applyColinShieldPose','updateAnimationBadge',
+      'syncShieldPassengers','refreshGroundMarker','updateFormMorphs'])renderer[method]=()=>{};
+    renderer.updateFrame(100);
+    assert.deepEqual([unit.x,unit.y,unit.resources.ferality.value],[1,2,value]);
+    return body;
+  };
+  const idle=render('cat_thief_hero',0), charged=render('cat_thief_hero',100);
+  const berserk=render('cat_thief_hero',0,true), other=render('livia',100,true);
+  assert.equal(idle.rotation.x,0);assert.equal(other.rotation.x,0);
+  assert.ok(charged.rotation.x>0&&berserk.rotation.x>charged.rotation.x);
+  assert.ok(charged.position.y<0&&berserk.position.y<charged.position.y);
 });

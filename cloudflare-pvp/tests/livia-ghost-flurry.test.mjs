@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {UnitRenderer} from '../../js/unit-renderer.js';
 const src=(file)=>readFileSync(new URL('../../js/'+file,import.meta.url),'utf8');
 const sword={id:'black_sword',weaponKind:'SWORD',attackType:'SLASH'};
 const nether={id:'nether_slash',name:'奧義・幽影連斬',weapon:'black_sword',power:1.25,range:{min:1,max:3},attackType:'SLASH',target:'ENEMY',hitCount:4};
@@ -35,7 +36,7 @@ function scene({blocked=[],actorX=1,actorY=2,enemyX=3,enemyY=2,hp=500}={}){
     UnitRuntimeEngine:{applyResourceScaling:(u,s)=>s,rollSanityMisfire:()=>false,beginBloodTransaction:()=>{},endBloodTransaction:()=>{},criticalManaRefund:()=>0,attackEnhancement:()=>1},
     EffectEngine:{consumeWeaponEnchantment:()=>null,interruptChannel:()=>{},breakStealth:()=>{},applyDamage:(u,d)=>{const actual=Math.min(u.hp,Math.max(0,d));u.hp-=actual;return{hpLoss:actual,absorbed:0}},markVengeance:()=>{},consumeVengeance:()=>{}},
     PostEngagementEngine:{process:({queue})=>({queue,results:[]})},
-    UnitAnimationEngine:{emitAction:(...args)=>{events.push({type:'ATTACK',actorId:args[0].id,detail:args[3]});return{}},emitResolvedHit:()=>{},emitHit:()=>{},emitOutcome:()=>{},emitMove:(u,info)=>events.push({type:'MOVE',...info}),emitPresentation:(type,info)=>events.push({type,...info})},
+    UnitAnimationEngine:{emitAction:(actor,target,skill,detail)=>{const event={type:'ATTACK',unitId:actor.id,skillId:skill.id,...detail};events.push(event);return event},emitResolvedHit:()=>{},emitHit:()=>{},emitOutcome:()=>{},emitMove:(u,info)=>events.push({type:'MOVE',...info}),emitPresentation:(type,info)=>events.push({type,...info})},
   };
   sandbox.globalThis=sandbox;
   const code=src('battle-resolution.js').replace(/^import .+;$/gm,'').replace(/^export (function|const) /gm,'$1 ');
@@ -62,7 +63,27 @@ test('real four-contact combo commits one skill and lands on valid neighboring t
   }
   assert.equal(t.a.x,event.path.at(-1).x);
   assert.equal(t.a.y,event.path.at(-1).y);
-  assert.equal(t.events.filter(e=>e.type==='MOVE').length,1);
+  const attacks=t.events.filter(e=>e.type==='ATTACK');
+  assert.equal(attacks.length,1);
+  const [attack]=attacks;
+  assert.equal(attack.transitCommitted,true);
+  assert.equal(attack.performedContacts,4);
+  assert.equal(attack.path,event.path,'animation and VFX share the committed path');
+  assert.equal(t.events.filter(e=>e.type==='MOVE').length,0,'no redundant movement receipt');
+  const transform=()=>({x:0,y:0,z:0,copyFrom(p){Object.assign(this,p);}});
+  const renderer=Object.assign(Object.create(UnitRenderer.prototype),{
+    positionFor:(_,p)=>({x:p.x,y:p.z,z:p.y}),
+    markerPositionFor:p=>({x:p.x,y:p.z,z:p.y}),
+    applyFacing(){},applyFigureAttackBeat:()=>true
+  });
+  const entry={root:{position:transform()},facingMarker:{root:{position:transform()}}};
+  event.path.forEach((point,i)=>{
+    assert.equal(renderer.applyFigureAttack(entry,t.a,attack,(i+.25)/4),true);
+    assert.deepEqual([entry.root.position.x,entry.root.position.z],[point.x,point.y]);
+    assert.deepEqual([entry.facingMarker.root.position.x,entry.facingMarker.root.position.z],[point.x,point.y]);
+  });
+  assert.equal(renderer.applyFigureAttack(entry,t.a,attack,1),true);
+  assert.deepEqual([entry.root.position.x,entry.root.position.z],[t.a.x,t.a.y]);
 });
 test('blocked ring tiles prevent invented relocation while all four original contacts still settle',()=>{
   const t=scene({blocked:[{x:3,y:1},{x:4,y:2},{x:3,y:3},{x:2,y:2}]});

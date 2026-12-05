@@ -89,13 +89,14 @@ test('Real FIGURE choreography raises its right-hand sword, then swings; combat 
     const rot=()=>({x:0,y:0,z:0}),vec=()=>({x:0,y:0,z:0});
     Object.assign(entry.figureParts,{rightArm:{rotation:rot()},leftArm:{rotation:rot()},body:{rotation:rot()},cape:{rotation:rot()},hairBack:{rotation:rot()}});
     entry.figureParts.weapon.rotation=rot();entry.root={position:vec()};
-    const pretend={figureAttackType:()=>type};
+    const renderer=Object.create(UnitRenderer.prototype);
+    renderer.attackTypeFor=()=> 'MAGIC';
     const unit={id:'templar',facing:'E'};
-    assert.equal(UnitRenderer.prototype.applyFigureAttack.call(pretend,entry,unit,slash(),.20),true);
+    assert.equal(renderer.applyFigureAttack(entry,unit,slash(),.20),true);
     const windup=entry.figureParts.rightArm.rotation.z;
     assert.ok(windup<0,'weapon arm raises before release');
     for(const part of Object.values(entry.figureParts))if(part.rotation){part.rotation.x=0;part.rotation.y=0;part.rotation.z=0;}
-    assert.equal(UnitRenderer.prototype.applyFigureAttack.call(pretend,entry,unit,slash(),.60),true);
+    assert.equal(renderer.applyFigureAttack(entry,unit,slash(),.60),true);
     assert.ok(entry.figureParts.rightArm.rotation.z<windup,'arm makes a stronger forward cut after charge');
     assert.ok(entry.root.position.x>0,'Alicia commits body weight in the facing direction');
   }finally{globalThis.SkillDatabase=reg;}
