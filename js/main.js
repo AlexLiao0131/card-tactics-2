@@ -224,6 +224,11 @@ try{
   loadingStep="shell-ui";
   AudioManager.bind(document);
   shell.bind();
+  // Optional aggregate statistics may fail independently of the game shell.
+  void load("./solo-usage.js").then(({bindSoloUsage})=>bindSoloUsage({
+    screen:document.getElementById("battleScreen"),
+    settings:document.querySelector("#settingsScreen .settings-panel")
+  })).catch(()=>{});
   AudioManager.setScreen(document.querySelector(".game-screen.active")?.id);
   // The existing ShellUI/PVP navigation owns screen visibility. Observe only
   // its active screen, including PVP transitions and Battletest.

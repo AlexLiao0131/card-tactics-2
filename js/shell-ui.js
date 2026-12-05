@@ -9,7 +9,7 @@ export class ShellUI{
     this.shopMode="PACK";this.geminiWanted=false;this.startingBattle=false;this.pvp=null;this.coopAvailability="unknown";this.prepSelectedKey=null;this.cardInspector=null;this.cardInspectorOrigin=null;
   }
   attachPvp(controller){this.pvp=controller;}
-  show(id){this.pvp?.closeChat?.();this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
+  show(id){this.pvp?.closeChat?.({restoreFocus:false});this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
       if(!$("battleScreen")?.classList.contains("active"))return;
       // Scene startup is lazy; the registered event creates it on first entry.
       if(this.renderer){this.renderer.resize();this.renderer.resetView();}
@@ -64,13 +64,20 @@ export class ShellUI{
     const toggle=document.createElement("summary");toggle.textContent="⚙";toggle.title="戰場選單";toggle.setAttribute("aria-label","戰場選單");
     const menu=document.createElement("div");menu.className="battle-options-menu";
     const settings=document.createElement("button");settings.type="button";settings.textContent="設定";
-    const chat=document.createElement("button");chat.type="button";chat.id="pvpBattleChat";chat.hidden=true;
-    chat.textContent="房間聊天";chat.setAttribute("aria-haspopup","dialog");
-    chat.onclick=()=>{options.open=false;this.pvp?.openChat?.();};
+    const rail=$("endTurn")?.parentElement;
+    if(rail){
+      const chat=document.createElement("button");chat.type="button";chat.id="pvpBattleChat";chat.hidden=true;
+      chat.textContent="聊天";chat.setAttribute("aria-label","房間聊天");
+      chat.setAttribute("aria-haspopup","dialog");chat.setAttribute("aria-controls","pvpRoomChat");
+      chat.setAttribute("aria-expanded","false");
+      // Keep one dynamically mounted entry if HTML and JS update at different times.
+      chat.onclick=()=>{options.open=false;this.pvp?.openChat?.(chat);};
+      rail.append(chat);
+    }
     const surrender=document.createElement("button");surrender.type="button";surrender.id="pvpSurrender";
     surrender.hidden=true;surrender.textContent="投降";
     surrender.onclick=()=>{options.open=false;this.pvp?.requestSurrender?.();};
-    back.before(options);menu.append(settings,chat,surrender,back);options.append(toggle,menu);
+    back.before(options);menu.append(settings,surrender,back);options.append(toggle,menu);
     const dialog=document.createElement("dialog");dialog.className="battle-settings-dialog";dialog.setAttribute("aria-label","戰場設定");document.body.append(dialog);
     this.battleOptions=options;this.battleSettings={dialog,screen,panel,returnButton};
     settings.onclick=()=>{options.open=false;if(dialog.open)return;dialog.append(panel);returnButton.textContent="返回戰場";try{dialog.showModal();}catch{this.restoreBattleSettings();}};

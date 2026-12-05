@@ -85,6 +85,7 @@ export class PvpLobbyController {
     this.renderResyncPending=false;
     this.renderFailureRevisions=new Map();
     this.chatDialog=null;
+    this.chatTrigger=null;
     this.chatAvailable=false;this.chatStickersAvailable=false;
     this.chatErrorSharingAvailable=false;
     this.shareRoomErrors=false;
@@ -133,7 +134,8 @@ export class PvpLobbyController {
     }
     const input=$('pvpChatText');
     input.maxLength=PVP_ROOM_CHAT_MAX_LENGTH;
-    $('pvpLobbyChat').onclick=()=>this.openChat();
+    const lobbyChat=$('pvpLobbyChat');
+    if(lobbyChat)lobbyChat.onclick=()=>this.openChat(lobbyChat);
     $('pvpChatClose').onclick=()=>this.closeChat();
     const share=$('pvpChatShareErrors');
     if(share)share.onchange=()=>{
@@ -159,7 +161,16 @@ export class PvpLobbyController {
     this.adjustChatViewport=adjust;
     viewport?.addEventListener('resize',adjust);
     viewport?.addEventListener('scroll',adjust);
-    dialog.addEventListener('close',()=>{this.chatComposing=false;this.showStickerTray(false);});
+    dialog.addEventListener('close',()=>{
+      if(dialog.open)return;
+      this.chatComposing=false;
+      this.showStickerTray(false);
+      const trigger=this.chatTrigger;
+      this.chatTrigger=null;
+      trigger?.setAttribute('aria-expanded','false');
+      if(trigger?.isConnected&&!trigger.hidden&&trigger.getClientRects().length)
+        trigger.focus({preventScroll:true});
+    });
   }
   showStickerTray(open){
     const tray=this.stickerTray,toggle=this.stickerToggle;
@@ -183,16 +194,22 @@ export class PvpLobbyController {
     if(!open&&tray.contains(document.activeElement))toggle.focus();
     tray.hidden=!open;toggle.setAttribute('aria-expanded',String(open));
   }
-  openChat(){
+  openChat(trigger){
     const dialog=this.chatDialog;
     if(!this.session||!dialog||dialog.open)return;
     dialog.showModal();
+    this.chatTrigger=trigger??null;
+    trigger?.setAttribute('aria-expanded','true');
     this.chatUnread=false;this.refreshChat();
     this.adjustChatViewport?.();
     const log=$('pvpChatLog');log.scrollTop=log.scrollHeight;
   }
-  closeChat(){
+  closeChat({restoreFocus=true}={}){
     const dialog=this.chatDialog;
+    if(!restoreFocus){
+      this.chatTrigger?.setAttribute('aria-expanded','false');
+      this.chatTrigger=null;
+    }
     if(dialog?.open)dialog.close();
     this.chatComposing=false;
   }
@@ -208,16 +225,12 @@ export class PvpLobbyController {
   refreshChat({message}={}){
     if(!this.chatDialog)return;
     const battleButton=$('pvpBattleChat'),lobbyButton=$('pvpLobbyChat');
-    if(battleButton)battleButton.hidden=!this.session||!this.battleVisible;
-    for(const button of [lobbyButton,battleButton]){
-      if(button)button.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
+    if(battleButton){
+      battleButton.hidden=!this.session||!this.battleVisible;
+      battleButton.dataset.chatUnread=String(this.chatUnread);
+      battleButton.setAttribute('aria-label',this.chatUnread?'房間聊天，有新訊息':'房間聊天');
     }
-    const summary=this.shell.battleOptions?.querySelector('summary');
-    if(summary){
-      const unread=this.battleVisible&&this.chatUnread;
-      summary.dataset.chatUnread=String(unread);
-      summary.setAttribute('aria-label',unread?'戰場選單，房間聊天有新訊息':'戰場選單');
-    }
+    if(lobbyButton)lobbyButton.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
     const online=this.session&&this.isConnected();
     const peerOnline=online&&this.chatPeerOnline(),orderAvailable=online&&this.canIssueCoopOrder();
     const share=$('pvpChatShareErrors'),shareOptions=$('pvpChatShareOptions');
@@ -462,7 +475,7 @@ export class PvpLobbyController {
     this.closeSocket();
     this.tacticalUI?.close();this.tacticalUI=null;
     this.battleUI?.leaveOnline?.();
-    this.closeChat();
+    this.closeChat({restoreFocus:false});
     this.chatUnread=false;
     if(this.chatDialog){$('pvpChatLog').replaceChildren();$('pvpChatText').value='';}
     this.shareRoomErrors=false;
