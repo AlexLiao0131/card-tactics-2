@@ -961,7 +961,7 @@ test('co-op checkpoint does not change production features, off switch or size/s
  const scenario={mode:'PVE_COOP',mapSize:'XLARGE',partySize:4};
  assert.equal((await create(scenario)).data.error,'COOP_MATCH_UNAVAILABLE');
  service.env.PVE_COOP_LOBBY_TEST='true';
- for(const invalid of [{mapSize:'SMALL'},{mapSize:'MEDIUM'},{partySize:0},{partySize:5},{partySize:2.5},{seed:1},{partner:'PLAYER'},{partySize:1,partner:'AI'},{aiSeats:2}]){
+ for(const invalid of [{mapSize:'SMALL'},{mapSize:'MEDIUM'},{partySize:0},{partySize:5},{partySize:2.5},{seed:1},{partner:'PLAYER'},{partySize:1,partner:'AI'},{aiSeats:2},{humanSeats:0},{humanSeats:1},{humanSeats:4},{humanSeats:2.5},{humanSeats:2,partner:"AI"}]){
    assert.equal((await create({...scenario,...invalid})).data.error,'INVALID_COOP_MATCH');
  }
  assert.equal((await create(scenario)).status,201);
@@ -971,13 +971,13 @@ test('co-op checkpoint does not change production features, off switch or size/s
  assert.equal((await health.json()).coopMatch,undefined);
 });
 
-async function readyCoopBattle(partySize, size='LARGE',partner=null){
+async function readyCoopBattle(partySize, size='LARGE',partner=null,humanSeats=null){
  const service=createService(true);
  service.env.PVE_COOP_LOBBY_TEST='true';service.env.PVE_COOP_BATTLE_TEST='true';
- const created=await post(service.env,'/v1/rooms',{name:'Host',scenario:{mode:'PVE_COOP',mapSize:size,partySize,...(partner?{partner}:{})}});
+ const created=await post(service.env,'/v1/rooms',{name:'Host',scenario:{mode:'PVE_COOP',mapSize:size,partySize,...(partner?{partner}:humanSeats?{humanSeats}:{})}});
  assert.equal(created.status,201);
  const root='/v1/rooms/'+created.data.code,players=[created.data];
- for(let seat=1;seat<(partner==='AI'?1:partySize);seat++)players.push((await post(service.env,root+'/join',{name:'Guest '+seat})).data);
+ for(let seat=1;seat<(humanSeats??(partner==='AI'?1:partySize));seat++)players.push((await post(service.env,root+'/join',{name:'Guest '+seat})).data);
  for(const [seat,player] of players.entries()){
   assert.equal((await post(service.env,root+'/character',{cardId:['imperial_swordsman_card','ophi_card','colin_card','seraphina_card'][seat]},player.token)).status,200);
   await openSocket(service,created.data.code,player.token);
@@ -1308,4 +1308,77 @@ test('co-op expired neutral reaction uses one canonical automatic response, even
  assert.ok(live.view.battleLog.some(e=>e.text.includes('採用自動應對')));
  await room.do.alarm();
  assert.deepEqual(await room.ctx.storage.get('authoritative-battle-session'),final);
+});
+
+for(const [partySize,humanSeats] of [[3,2],[4,2],[4,3]])test(`mixed co-op ${humanSeats} humans plus ${partySize-humanSeats} built-in AI`,async()=>{
+ const {room,ws,players,root,service}=await readyCoopBattle(partySize,'LARGE',null,humanSeats);
+ const health=await worker.fetch(new Request('https://worker.test/health'),service.env);
+ assert.equal((await health.json()).coopMixedParty,true);
+ let session=await room.ctx.storage.get('authoritative-battle-session');
+ assert.ok(session);
+ assert.equal(session.seatCount,partySize);
+ const lobby=ws[0].sent.filter(f=>f.room).at(-1).room;
+ assert.ok(lobby.seats.slice(humanSeats).every(s=>s.ai&&s.ready&&!s.online));
+ assert.equal((await post(service.env,root+'/join',{name:'Extra'})).status,409);
+ session=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ for(let seat=0;seat<humanSeats;seat++){
+   const client=ws[seat].sent.findLast(f=>f.type==='MATCH_STATE');
+   assert.equal(client.match.view.activeSeat,seat);
+   assert.deepEqual(client.match.view.units.filter(u=>u.controlled).map(u=>u.id),[`party_${seat}`]);
+   const rejected=await send(room,ws[seat],{type:'WAIT_UNIT',unitId:`party_${humanSeats}`});
+   assert.equal(rejected.state.revision,session.revision);
+   assert.equal(ws[seat].sent.at(-1).error,'COOP_WRONG_ACTOR');
+   session=(await send(room,ws[seat],{type:'END_TACTICAL_PHASE'})).state;
+ }
+ for(let i=0;i<8&&session.state.phase==='PVP_REACTION_PENDING';i++){
+   const seat=session.state.pendingAttack.coopDefenderSeat;
+   assert.ok(seat<humanSeats);
+   session=(await send(room,ws[seat],{type:'REACT_ATTACK',reaction:'ACCEPT'})).state;
+ }
+ assert.equal(session.state.round,2);
+ assert.equal(session.state.stageState.coopParty.activeSeat,0);
+ assert.deepEqual([...new Set(session.receipts.filter(x=>x.commandId.startsWith('coop-ai-')).map(x=>x.seat))],
+   Array.from({length:partySize-humanSeats},(_,i)=>humanSeats+i));
+ await openSocket(service,players[1].code,players[1].token);
+ const view=room.ctx.getWebSockets().at(-1).sent.findLast(f=>f.type==='MATCH_STATE').match;
+ assert.equal(view.revision,session.revision);
+ assert.deepEqual(view.view.units.filter(u=>u.controlled).map(u=>u.id),['party_1']);
+});
+
+test('co-op room chat broadcasts to players and only explicit captain orders change built-in AI tactics',async()=>{
+ const {room,ws,players,service}=await readyCoopBattle(4,'LARGE',null,3);
+ const say=(seat,text,id)=>room.do.webSocketMessage(ws[seat],JSON.stringify({type:'ROOM_CHAT',id,text}));
+ const storage=room.ctx.storage;
+ await say(2,'我們一起守住',1);
+ for(const socket of ws)assert.ok(socket.sent.some(f=>f.type==='ROOM_CHAT'&&f.seat===2&&f.text==='我們一起守住'));
+ assert.equal((await storage.get('room')).coopAiOrder,undefined);
+ await say(1,'/ai 守住',2);
+ assert.equal(ws[1].sent.at(-1).error,'COOP_AI_ORDER_CAPTAIN_ONLY');
+ assert.equal((await storage.get('room')).coopAiOrder,undefined);
+ await say(0,'/ai constructor',3);
+ assert.equal(ws[0].sent.at(-1).error,'COOP_AI_ORDER_UNKNOWN');
+ let session=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ const before=session.state.units.find(u=>u.id==='party_3'),beforeRevision=session.revision;
+ await say(0,'/ai 守住',4);
+ assert.equal((await storage.get('room')).coopAiOrder,'HOLD');
+ assert.equal((await storage.get('authoritative-battle-session')).revision,beforeRevision);
+ assert.ok(ws[2].sent.some(f=>f.type==='ROOM_CHAT'&&f.text==='/ai 守住'));
+ for(let seat=0;seat<3;seat++)session=(await send(room,ws[seat],{type:'END_TACTICAL_PHASE'})).state;
+ const after=session.state.units.find(u=>u.id==='party_3');
+ assert.deepEqual([after.x,after.y],[before.x,before.y]);
+ assert.ok(session.receipts.some(r=>r.seat===3&&r.commandId.startsWith('coop-ai-')));
+ await openSocket(service,players[1].code,players[1].token);
+ const welcome=room.ctx.getWebSockets().at(-1).sent.find(f=>f.type==='WELCOME');
+ assert.equal(welcome.room.coopAiOrder,'HOLD');
+ assert.equal(welcome.coopAiChatOrders,true);
+});
+
+test('captain can send an explicit order with no other human online',async()=>{
+ const {room,ws}=await readyCoopBattle(2,'LARGE','AI');
+ const say=text=>room.do.webSocketMessage(ws[0],JSON.stringify({type:'ROOM_CHAT',id:1,text}));
+ await say('普通聊天');
+ assert.equal(ws[0].sent.at(-1).error,'CHAT_PEER_OFFLINE');
+ await say('/ai 跟我');
+ assert.equal((await room.ctx.storage.get('room')).coopAiOrder,'FOLLOW');
+ assert.equal(ws[0].sent.at(-1).type,'ROOM_CHAT');
 });

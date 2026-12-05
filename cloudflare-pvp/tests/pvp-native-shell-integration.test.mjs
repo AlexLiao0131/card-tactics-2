@@ -184,7 +184,7 @@ test('a rejected PVP move/deployment is NOT presented as a network disconnect',(
 test('co-op character picker waits for the authenticated room, not only an open socket',()=>{
  const {node,restore}=fakeDom(),oldMap=globalThis.MapGenerator;
  try{
-   globalThis.MapGenerator={roomMapPreset:()=>({width:38,height:26})};
+   globalThis.MapGenerator={roomMapPreset:()=>({width:16,height:12}),coopHumanSeats:scenario=>scenario.partySize};
    const p=new PvpLobbyController({shell:{show(){}},cardUI:{clearRemoteCards(){},setRemoteCards(){}},createSharedRenderer:()=>({})});
    const s={mode:'PVE_COOP',mapSize:'LARGE',partySize:1};
    p.setSession({code:'ABCDEFGH',token:'a'.repeat(64),seat:0});
