@@ -163,7 +163,11 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
 .pvp-room-seats{grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
 .pvp-room-seats>div{display:grid;gap:6px;padding:14px;border:1px solid #37536b;border-radius:10px}
 .pvp-room-seats small{font-size:12px;opacity:.78}
-.pvp-room-actions{grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:14px 0}
+.pvp-room-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}
+.pvp-room-actions button,.pvp-room-exit button{min-height:44px;touch-action:manipulation}
+.pvp-room-actions #pvpLobbyChat{grid-column:1/-1}
+.pvp-room-exit{display:flex;justify-content:flex-end;padding-top:12px;border-top:1px solid #37536b}
+.pvp-room-exit button{width:auto}
 .pvp-room-code{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0}
 .pvp-room-code strong{font-size:24px;letter-spacing:.13em}
 #lobbyStatus[data-error="true"]{color:#ffb7ad}
@@ -194,11 +198,24 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 .audio-diagnostics textarea[hidden]{display:none}
 @media(max-width:700px),(max-height:500px){.battle-options summary{min-width:34px;min-height:30px;font-size:16px}.battle-settings-dialog .settings-panel{padding:12px}.battle-settings-dialog .settings-panel label{margin:10px 0;grid-template-columns:minmax(82px,120px) 1fr}}
 
-/* One optional room chat sheet for lobby and battle. No new battle HUD space. */
-.battle-options summary[data-chat-unread="true"]::after{
-  content:"";position:absolute;top:1px;right:1px;width:8px;height:8px;
+/* Dock room chat in the bottom control row, away from top-right navigation. */
+#pvpBattleChat{
+  position:relative;min-height:44px;min-width:44px;touch-action:manipulation;
+  border-color:#6685a0
+}
+#pvpBattleChat[hidden]{display:none!important}
+#pvpBattleChat[data-chat-unread="true"]::after{
+  content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;
   background:#ff756e;border-radius:50%;box-shadow:0 0 0 2px #0f1b28;pointer-events:none
 }
+body[data-battle-mode="PVP"] .battle-right-rail{right:max(8px,env(safe-area-inset-right))}
+@media(max-height:540px){
+  /* A short landscape screen already stacks four or five turn controls.
+     Dock below them without moving their top edge into the settings menu. */
+  #pvpBattleChat{position:absolute;right:0;top:calc(100% + 8px)}
+}
+.pvp-chat-inner button{min-height:44px;touch-action:manipulation}
+.pvp-chat-inner #pvpChatClose{min-width:44px}
 .pvp-room-chat{
   position:fixed;inset:auto 0 var(--pvp-chat-ime,0px);box-sizing:border-box;width:min(100% - 16px,480px);
   max-height:calc(var(--pvp-chat-viewport,100dvh) - 12px);margin:0 auto;
@@ -209,7 +226,7 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 .pvp-chat-inner{
   display:grid;gap:6px;grid-template-rows:auto auto minmax(42px,1fr) auto auto auto auto;
   box-sizing:border-box;height:min(375px,calc(var(--pvp-chat-viewport,100dvh) - 12px));
-  padding:10px 12px max(10px,env(safe-area-inset-bottom))
+  padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))
 }
 .pvp-chat-inner header,.pvp-chat-form{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .pvp-chat-inner h2,.pvp-chat-inner p{margin:0}
