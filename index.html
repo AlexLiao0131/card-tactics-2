@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Card Tactics 2.0</title>
-  <link rel="stylesheet" href="./css/app.css" />
-  <link rel="stylesheet" href="./css/unit-hud.css?v=20261203-foot-hp" />
+  <link rel="stylesheet" href="./css/app.css?v=20261205-livia-chat" />
+  <link rel="stylesheet" href="./css/unit-hud.css?v=20261205-crystal-pendant" />
   <link rel="stylesheet" href="./css/unit-inspector.css" />
   <link rel="stylesheet" href="./css/item-ui.css" />
 </head>
@@ -149,8 +149,10 @@
         <button type="button">好棋！</button><button type="button">等我一下</button><button type="button">這局有意思</button>
         <button type="button" data-ai-order="/ai 跟我" hidden>AI 跟我</button><button type="button" data-ai-order="/ai 守住" hidden>AI 守住</button><button type="button" data-ai-order="/ai 自由行動" hidden>AI 自由行動</button>
       </div>
+      <div id="pvpChatStickers" class="pvp-chat-stickers" aria-label="莉維亞貼圖" hidden></div>
       <form id="pvpChatForm" class="pvp-chat-form">
         <input id="pvpChatText" type="text" enterkeyhint="send" autocomplete="off" placeholder="輸入訊息" aria-label="聊天訊息">
+        <button id="pvpChatStickerToggle" type="button" aria-controls="pvpChatStickers" aria-expanded="false" hidden>貼圖</button>
         <button id="pvpChatSend" type="submit">送出</button>
       </form>
     </div>
