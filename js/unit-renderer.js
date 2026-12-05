@@ -23,6 +23,48 @@ function facingFromDelta(dx,dy,fallback="S"){
 
 function lerp(a,b,t){return Number(a||0)+(Number(b||0)-Number(a||0))*t;}
 function clamp01(value){return Math.max(0,Math.min(1,Number(value||0)));}
+const vadd=(a,b)=>a.map((x,i)=>x+b[i]),vsub=(a,b)=>a.map((x,i)=>x-b[i]),vmul=(a,k)=>a.map(x=>x*k),vdot=(a,b)=>a.reduce((n,x,i)=>n+x*b[i],0),vlen=a=>Math.hypot(...a),vunit=a=>vmul(a,1/(vlen(a)||1));
+// Analytic two-link elbow: preserve the actual lengths of both limb segments.
+// All values are in the figure's own coordinate space, not world/grid units.
+export function solveGripElbow(shoulder,target,upperLength,lowerLength,pole){
+  const delta=vsub(target,shoulder),length=vlen(delta),axis=length>1e-9?vunit(delta):[0,-1,0];
+  const d=Math.max(Math.abs(upperLength-lowerLength)+1e-7,Math.min(upperLength+lowerLength-1e-7,length));
+  let bend=vsub(pole,vmul(axis,vdot(pole,axis)));
+  if(vlen(bend)<1e-8){const spare=Math.abs(axis[0])<.9?[1,0,0]:[0,0,1];bend=vsub(spare,vmul(axis,vdot(spare,axis)));}
+  const along=(upperLength**2-lowerLength**2+d*d)/(2*d),height=Math.sqrt(Math.max(0,upperLength**2-along**2));
+  return {elbow:vadd(shoulder,vadd(vmul(axis,along),vmul(vunit(bend),height))),hand:vadd(shoulder,vmul(axis,d))};
+}
+export function fitGripTranslation(primary,secondary,shoulderR,shoulderL,reachR,reachL){
+  // Project the shared weapon translation into the intersection of the two
+  // reach spheres. Both sockets move together; the hilt never stretches.
+  const offset=vsub(secondary,primary),c1=shoulderR,c2=vsub(shoulderL,offset);
+  const r1=Math.max(0,reachR-1e-5),r2=Math.max(0,reachL-1e-5);
+  let point=primary.slice();
+  for(let i=0;i<12;i++)for(const [center,r] of [[c1,r1],[c2,r2]]){
+    const d=vsub(point,center),n=vlen(d);if(n>r)point=vadd(center,vmul(d,r/n));
+  }
+  if(vlen(vsub(point,c1))>r1+1e-6||vlen(vsub(point,c2))>r2+1e-6){
+    const d=vsub(c2,c1),n=vlen(d);
+    if(n<=r1+r2&&n>0)point=vadd(c1,vmul(d,Math.max(0,n-r2)/n));
+  }
+  return vsub(point,primary);
+}
+// The same dimensions are consumed by the hilt mesh and the two grip anchors.
+function twoHandHilt(figure){
+  if(!figure.twoHanded)return null;
+  if(figure.fieldGreatsword)return {center:[.275,1.18,.075],length:.29,tilt:-.04,long:true};
+  if(figure.arenaGreatsword)return {center:[.275,1.17,.075],length:.30,tilt:-.04,long:true};
+  if(figure.greatsword)return {center:[.275,1.145,.075],length:.25,tilt:-.04,long:true};
+  if(figure.blessedGreatsword)return {center:[.307,.775,.07],length:.355,tilt:0,long:false};
+  return null;
+}
+function hiltSocket(hilt,sign){return vadd(hilt.center,vmul([-Math.sin(hilt.tilt),Math.cos(hilt.tilt),0],sign*hilt.length/4));}
+function motionBeat(event,progress){
+  const count=Math.max(1,Math.floor(Number(event?.hitCount)||1)),t=clamp01(progress)*count;
+  const index=Math.min(count-1,Math.floor(t));
+  return {index,phase:t-index,finished:index>=Number(event?.performedContacts??count)};
+}
+export {motionBeat};
 
 // Articulated aquatic visual builder. The only live unit registry, root,
 // event queue and disposal owner is UnitRenderer; this helper owns materials.
@@ -847,7 +889,7 @@ export class UnitRenderer{
         new BABYLON.Vector3(positions[i],positions[i+1],positions[i+2]),toPivot);
       points.push([p.x,p.y,p.z]);
     }
-    return{part:mesh.metadata.figurePart,points,
+    return{part:mesh.metadata.figurePart,points,bowString:mesh.metadata.bowString===true,
       color:[mesh.color?.r??1,mesh.color?.g??1,mesh.color?.b??1]};
   }
 
@@ -875,14 +917,15 @@ export class UnitRenderer{
     }
     for(let i=0;i<template.lines.length;i++){
       const item=template.lines[i];
+      const pts=item.points.length===2&&item.bowString?[item.points[0],item.points[0].map((v,k)=>(v+item.points[1][k])/2),item.points[1]]:item.points;
       const mesh=BABYLON.MeshBuilder.CreateLines(`figure-line-${i}-${unit.id}`,{
-        points:item.points.map(v=>new BABYLON.Vector3(v[0],v[1],v[2]))
+        points:pts.map(v=>new BABYLON.Vector3(v[0],v[1],v[2])),updatable:!!item.bowString
       },this.scene);
       mesh.parent=figureParts[item.part]||root;
       mesh.color=new BABYLON.Color3(...item.color);
       mesh.isPickable=false;
       mesh.metadata={kind:"unit-part",unitId:unit.id,figurePart:item.part,
-        castShadow:false,lineOnly:true};
+        castShadow:false,lineOnly:true,...(item.bowString?{bowString:true,restString:pts.flat()}: {})};
       meshes.push(mesh);
     }
     return{root,meshes,[kind==="BIRD"?"birdParts":"figureParts"]:figureParts,
@@ -1038,14 +1081,34 @@ export class UnitRenderer{
         figureParts[part].metadata.figureBase.scaling.copyFrom(figureParts[part].scaling);
       }
     }
-    if(figure.armingSword||figure.blessedGreatsword||figure.greatsword||figure.arenaGreatsword||figure.fieldWarHammer||figure.fieldWarAxe){
+    const hilt=twoHandHilt(figure),archer=figure.bow===true||figure.holyBow||figure.fieldBow;
+    // Split only the rigs that require a contact constraint. Dragon/animals,
+    // ordinary one-hand characters and their existing batched meshes are untouched.
+    for(const side of hilt?['left','right']:archer?['right']:[]){
+      const sign=side==='left'?-1:1,upper=figureParts[side+'Arm'];
+      const elbow=[sign*(.265+.295)/2,(1.20+.94)/2,(0+.035)/2];
+      const lower=makePart(side+'Forearm',elbow);
+      lower.parent=upper;
+      lower.position.set(...elbow.map((v,i)=>(v-upper.metadata.figurePivot[i])*scale));
+      lower.metadata.figureBase.position.copyFrom(lower.position);
+      lower.metadata.handOffset=[sign*.307-elbow[0],.70-elbow[1],.070-elbow[2]].map(v=>v*scale);
+    }
+    if(figure.armingSword||figure.blessedGreatsword||figure.greatsword||figure.arenaGreatsword||figure.fieldGreatsword||figure.fieldWarHammer||figure.fieldWarAxe){
       // The hilt is centered inside the RIGHT glove. Rotating that arm carries
       // the entire arming sword; it cannot drift when walking or slashing.
       const hand=[.307,.70,.070],shoulder=figureParts.rightArm.metadata.figurePivot;
       const swordRoot=figureParts.weapon;
       swordRoot.parent=figureParts.rightArm;
       swordRoot.position.set((hand[0]-shoulder[0])*scale,(hand[1]-shoulder[1])*scale,(hand[2]-shoulder[2])*scale);
-      swordRoot.metadata.figurePivot=[...hand];
+      swordRoot.metadata.figurePivot=hilt?hiltSocket(hilt,-1):[...hand];
+      if(hilt){
+        const secondary=hiltSocket(hilt,1);
+        swordRoot.metadata.secondaryGrip=vsub(secondary,swordRoot.metadata.figurePivot).map(v=>v*scale);
+        // Long blades originally pointed through the glove. Hold their real
+        // hilt and turn the downward blade forward so the idle tip clears ground.
+        if(hilt.long)swordRoot.rotation.x=-Math.PI/2;
+        swordRoot.metadata.figureBase.rotation.copyFrom(swordRoot.rotation);
+      }
       swordRoot.metadata.figureBase.position.copyFrom(swordRoot.position);
     }
 
@@ -1072,14 +1135,14 @@ export class UnitRenderer{
       spearRoot.metadata.figureBase.position.copyFrom(spearRoot.position);
     }
 
-    if(figure.holyBow||figure.fieldBow){
+    if(archer){
       // Hand attachment: the bow pivot belongs to the LEFT arm, not the scene.
       // Keep its stored base transform consistent with resetPose().
       const hand=[-.305,.70,.09],shoulder=figureParts.leftArm.metadata.figurePivot;
       const bowRoot=figureParts.bow;
       bowRoot.parent=figureParts.leftArm;
       bowRoot.position.set((hand[0]-shoulder[0])*scale,(hand[1]-shoulder[1])*scale,(hand[2]-shoulder[2])*scale);
-      bowRoot.metadata.figurePivot=[...hand];
+      bowRoot.metadata.figurePivot=figure.holyBow||figure.fieldBow?[-.305,.70,.105]:[-.46,.96,.18];
       bowRoot.metadata.figureBase.position.copyFrom(bowRoot.position);
     }
 
@@ -1152,6 +1215,8 @@ export class UnitRenderer{
     }
     const geometryBuildStart=performance.now();
     const finish=(mesh,mat,pos=null,rotation=null,scaling=null,{castShadow=true,part=null}={})=>{
+      const lower=part==='leftArm'?'leftForearm':part==='rightArm'?'rightForearm':null;
+      if(lower&&figureParts[lower]&&pos&&pos[1]<figureParts[lower].metadata.figurePivot[1])part=lower;
       const parent=part?figureParts[part]||root:root;
       const pivot=parent===root?[0,0,0]:parent.metadata?.figurePivot||[0,0,0];
       mesh.parent=parent;
@@ -2069,7 +2134,7 @@ export class UnitRenderer{
       bowstring.parent=figureParts.bow;
       bowstring.color=this.figureColor(colors.bowString||"#c7b9a1");
       bowstring.isPickable=false;
-      bowstring.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true};
+      bowstring.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true,bowString:true};
       meshes.push(bowstring);
       // Visible grip over the wood, rather than a bow floating beside the glove.
       for(let n=0;n<3;n++)box(`figure-field-bow-knuckle-${n}`,[.038,.044,.024],material.dark,
@@ -2096,7 +2161,7 @@ export class UnitRenderer{
         points:[path[0],localPoint("bow",[-.46,.96,.18]),path[path.length-1]]
       },this.scene);
       string.parent=figureParts.bow;string.color=this.figureColor(colors.bowString||"#d9c6a7");string.isPickable=false;
-      string.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true};meshes.push(string);
+      string.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true,bowString:true};meshes.push(string);
     }
 
     if(figure.holyBow){
@@ -2131,7 +2196,7 @@ export class UnitRenderer{
       string.parent=figureParts.bow;
       string.isPickable=false;
       string.color=this.figureColor(colors.bowString||"#f7f5ee");
-      string.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true};
+      string.metadata={kind:"unit-part",unitId:unit.id,figurePart:"bow",castShadow:false,lineOnly:true,bowString:true};
       meshes.push(string);
     }
 
@@ -2496,7 +2561,7 @@ export class UnitRenderer{
       box("figure-field-greatsword-blade",[.125,1.12,.050],material.weapon,[.31,.46,.075],[0,0,-.04],"weapon");
       box("figure-field-greatsword-fuller",[.032,.98,.056],material.steelDark,[.31,.48,.077],[0,0,-.04],"weapon");
       box("figure-field-greatsword-guard",[.36,.050,.082],material.metal,[.285,1.01,.075],[0,0,-.04],"weapon");
-      cylinder("figure-field-greatsword-grip",.29,.054,.054,material.leatherDark,[.275,1.18,.075],[0,0,-.04],8,"weapon");
+      cylinder("figure-field-greatsword-grip",hilt.length,.054,.054,material.leatherDark,hilt.center,[0,0,hilt.tilt],8,"weapon");
       sphere("figure-field-greatsword-pommel",.080,material.metal,[.268,1.35,.075],[.82,.82,.82],6,"weapon");
       box("figure-field-greatsword-guard-core",[.060,.075,.088],material.steelDark,[.285,1.01,.075],[0,0,-.04],"weapon");
     }
@@ -2519,7 +2584,7 @@ export class UnitRenderer{
       box("figure-arena-greatsword-edge-r",[.025,.72,.025],material.gold,[.454,.58,.132],[0,0,.015],"weapon");
       box("figure-arena-greatsword-guard",[.49,.075,.105],material.gold,[.31,.985,.085],[0,0,-.025],"weapon");
       box("figure-arena-greatsword-guard-dark",[.36,.026,.112],material.steelDark,[.31,.985,.143],[0,0,-.025],"weapon");
-      cylinder("figure-arena-greatsword-grip",.30,.060,.060,material.leatherDark,[.275,1.17,.075],[0,0,-.04],9,"weapon");
+      cylinder("figure-arena-greatsword-grip",hilt.length,.060,.060,material.leatherDark,hilt.center,[0,0,hilt.tilt],9,"weapon");
       cylinder("figure-arena-greatsword-grip-band-a",.045,.075,.075,material.gold,[.275,1.08,.075],[0,0,-.04],9,"weapon");
       cylinder("figure-arena-greatsword-grip-band-b",.045,.075,.075,material.gold,[.275,1.25,.075],[0,0,-.04],9,"weapon");
       sphere("figure-arena-greatsword-pommel",.105,material.gold,[.268,1.355,.075],[.95,.95,.55],8,"weapon");
@@ -2536,7 +2601,7 @@ export class UnitRenderer{
       box("figure-greatsword-blade",[.115,1.10,.050],material.weapon,[.31,.47,.075],[0,0,-.04],"weapon");
       box("figure-greatsword-core",[.036,.96,.058],material.holy,[.31,.50,.075],[0,0,-.04],"weapon");
       box("figure-greatsword-guard",[.38,.055,.085],material.gold,[.285,1.00,.075],[0,0,-.04],"weapon");
-      cylinder("figure-greatsword-grip",.25,.052,.052,material.leather,[.275,1.145,.075],[0,0,-.04],8,"weapon");
+      cylinder("figure-greatsword-grip",hilt.length,.052,.052,material.leather,hilt.center,[0,0,hilt.tilt],8,"weapon");
       sphere("figure-greatsword-pommel",.085,material.gold,[.27,1.295,.075],[.85,.85,.85],6,"weapon");
       sphere("figure-greatsword-gem",.070,material.holy,[.285,.995,.105],[.72,.72,.42],6,"weapon");
       const aura=BABYLON.MeshBuilder.CreateTorus(`figure-greatsword-aura-${unit.id}`,{diameter:.34*scale,thickness:.018*scale,tessellation:18},this.scene);
@@ -2569,7 +2634,7 @@ export class UnitRenderer{
         box(`figure-blessed-sword-wing-${tag}`,[.13,.036,.059],material.armor,[.314+side*.185,.655,.098],[0,0,side*.35],"weapon");
         sphere(`figure-blessed-sword-guard-gem-${tag}`,.048,material.gem,[.314+side*.14,.665,.137],[.7,.9,.5],6,"weapon");
       }
-      cylinder("figure-blessed-sword-hilt",.355,.066,.066,material.leatherDark,[.307,.775,.07],null,8,"weapon");
+      cylinder("figure-blessed-sword-hilt",hilt.length,.066,.066,material.leatherDark,hilt.center,[0,0,hilt.tilt],8,"weapon");
       for(let i=0;i<4;i++){
         cylinder(`figure-blessed-sword-hilt-wrap-${i}`,.023,.073,.073,material.gold,[.307,.705+i*.060,.071],null,8,"weapon");
       }
@@ -2956,7 +3021,35 @@ export class UnitRenderer{
     entry.texture.uOffset=col/columns;entry.texture.vOffset=row/rows;
   }
 
+  // BattleTest uses the existing render clock and actual per-unit queues.
+  // Preview events never enter Game State, server transport or the effect engine.
+  stopMotionPreview(){
+    for(const [id,a] of this.activeAnimations)if(a.event?.preview===true)this.activeAnimations.delete(id);
+    for(const [id,queue] of this.animationQueues){
+      const remaining=queue.filter(e=>e.preview!==true);
+      if(remaining.length)this.animationQueues.set(id,remaining);else this.animationQueues.delete(id);
+    }
+  }
+  previewMotion(events,{speed=1}={}){
+    this.stopMotionPreview();
+    if(this.activeAnimations.size||this.animationQueues.size||!Array.isArray(events)||!events.length)return false;
+    if(events.some(e=>!this.entries?.has(String(e.unitId))))return false;
+    const allowed=new Set(['IDLE','WALK','ATTACK','CAST','HURT','DODGE','PARRY','BLOCK','DEATH']);
+    if(events.some(e=>!allowed.has(e.state)))return false;
+    const rate=Math.max(.25,Math.min(2,Number(speed)||1));
+    for(let i=0;i<events.length;i++){
+      const e=events[i],id=String(e.unitId),sequence=-1000000+i;
+      const event={...e,type:'UNIT_ANIMATION',unitId:id,sequence,preview:true,
+        duration:this.debugDuration(e)/rate};
+      if(Number.isInteger(e.after)&&e.after>=0&&e.after<i)event.afterSequence=-1000000+e.after;
+      else delete event.afterSequence;
+      const queue=this.animationQueues.get(id)||[];queue.push(event);this.animationQueues.set(id,queue);
+    }
+    return true;
+  }
+
   enqueueEvents(events=[],visibleIds=new Set(),previouslyRenderedIds=new Set()){
+    if(events.some(e=>e?.type==='UNIT_ANIMATION'))this.stopMotionPreview();
     // Events are facts about gameplay, NOT an animation history for later
     // discovery. Only play actions for units already visible in the preceding
     // published scene and still visible now. A newly revealed unit starts at
@@ -2988,13 +3081,14 @@ export class UnitRenderer{
   }
 
   hasDeathPending(id){
-    if(this.activeAnimations.get(id)?.event?.state==="DEATH")return true;
-    return (this.animationQueues.get(id)||[]).some(event=>event.state==="DEATH");
+    const active=this.activeAnimations.get(id)?.event;
+    if(active?.state==="DEATH"&&!active.preview)return true;
+    return (this.animationQueues.get(id)||[]).some(event=>event.state==="DEATH"&&!event.preview);
   }
 
   debugDuration(event){
     const raw=Math.max(1,Number(event?.duration||300));
-    if(!this.animationDebug)return raw;
+    if(event?.preview||!this.animationDebug)return raw;
     return Math.max(raw,Number(DEBUG_MIN_DURATION[event?.state]||0));
   }
 
@@ -3050,6 +3144,11 @@ export class UnitRenderer{
     if(entry.plane)entry.plane.rotation.z=0;
     if(entry.definition?.figure?.sideSword&&entry.figureParts?.sword&&entry.figureParts.sword.parent!==entry.root)
       entry.figureParts.sword.parent=entry.root;
+    const parts=entry.figureParts||{};
+    for(const side of ['left','right']){
+      const lower=parts[side+'Forearm'];if(lower&&lower.parent!==parts[side+'Arm'])lower.parent=parts[side+'Arm'];
+    }
+    if(parts.weapon?.metadata?.secondaryGrip&&parts.weapon.parent!==parts.rightArm)parts.weapon.parent=parts.rightArm;
     for(const {node,base} of entry.poseResetParts||[]){
       node.position.copyFrom(base.position);
       node.rotation.copyFrom(base.rotation);
@@ -3059,11 +3158,75 @@ export class UnitRenderer{
     // A second IDLE-facing evaluation here was overwritten immediately.
   }
 
+  gripArmGeometry(entry,side){
+    const parts=entry.figureParts,upper=parts[side+'Arm'],lower=parts[side+'Forearm'];
+    if(!lower||!upper)return null;
+    const arr=v=>[v.x,v.y,v.z];
+    const restA=arr(lower.metadata.figureBase.position).map((v,i)=>v*arr(upper.scaling)[i]);
+    const restB=lower.metadata.handOffset;
+    return {upper,lower,restA,restB,shoulder:arr(upper.position),a:vlen(restA),b:vlen(restB)};
+  }
+  alignGripBone(node,from,to){
+    const a=new BABYLON.Vector3(...vunit(from)),b=new BABYLON.Vector3(...vunit(to));
+    const d=Math.max(-1,Math.min(1,BABYLON.Vector3.Dot(a,b)));
+    let q;
+    if(d<-.999999){const spare=Math.abs(a.x)<.9?BABYLON.Axis.X:BABYLON.Axis.Z;
+      q=BABYLON.Quaternion.RotationAxis(BABYLON.Vector3.Cross(a,spare).normalize(),Math.PI);
+    }else{const c=BABYLON.Vector3.Cross(a,b);q=new BABYLON.Quaternion(c.x,c.y,c.z,1+d).normalize();}
+    node.rotation.copyFrom(q.toEulerAngles());
+  }
+  solveGripArm(entry,side,target,geometry=this.gripArmGeometry(entry,side)){
+    if(!geometry)return null;
+    const {upper,lower,restA,restB,shoulder,a,b}=geometry;
+    const sol=solveGripElbow(shoulder,target,a,b,[side==='left'?-1:1,-.4,-.4]);
+    this.alignGripBone(upper,restA,vsub(sol.elbow,shoulder));
+    lower.parent=entry.root;lower.position.set(...sol.elbow);
+    this.alignGripBone(lower,restB,vsub(sol.hand,sol.elbow));
+    return sol.hand;
+  }
+  applyGripConstraints(entry,state,event,progress){
+    const parts=entry.figureParts,weapon=parts?.weapon;
+    if(!parts||!parts.rightForearm)return;
+    const root=entry.root,arr=v=>[v.x,v.y,v.z];
+    const toRoot=node=>node.computeWorldMatrix(true).multiply(root.computeWorldMatrix(true).clone().invert());
+    if(weapon?.metadata?.secondaryGrip&&parts.leftForearm){
+      const r=this.gripArmGeometry(entry,'right'),l=this.gripArmGeometry(entry,'left'),matrix=toRoot(weapon);
+      const pos=new BABYLON.Vector3(),scale=new BABYLON.Vector3(),rotation=new BABYLON.Quaternion();
+      if(!matrix.decompose(scale,rotation,pos))return;
+      // Keep the authored weapon rotation, but use true unscaled grip spacing.
+      const secondary=BABYLON.Vector3.TransformNormal(new BABYLON.Vector3(...weapon.metadata.secondaryGrip),
+        BABYLON.Matrix.Compose(BABYLON.Vector3.One(),rotation,BABYLON.Vector3.Zero()));
+      const first=arr(pos),second=vadd(first,arr(secondary));
+      const shift=fitGripTranslation(first,second,r.shoulder,l.shoulder,r.a+r.b,l.a+l.b);
+      weapon.parent=root;weapon.position.set(...vadd(first,shift));weapon.rotation.copyFrom(rotation.toEulerAngles());
+      this.solveGripArm(entry,'right',vadd(first,shift),r);this.solveGripArm(entry,'left',vadd(second,shift),l);
+      return;
+    }
+    const string=entry.meshes?.find(m=>m.metadata?.bowString),bow=parts.bow;
+    if(!string||!bow)return;
+    const rest=string.metadata.restString;
+    const shot=(state==='ATTACK'||state==='CAST')&&this.figureAttackType(entry,event)==='SHOT';
+    if(!shot){if(string.metadata.drawn){string.updateVerticesData(BABYLON.VertexBuffer.PositionKind,rest,true);string.metadata.drawn=false;}return;}
+    const beat=motionBeat(event,progress),t=beat.phase;
+    // Release at the actual contact midpoint; no extra projectile is generated.
+    const draw=beat.finished?0:clamp01(t/.42)*(1-clamp01((t-.50)/.10));
+    if(draw<=0){if(string.metadata.drawn){string.updateVerticesData(BABYLON.VertexBuffer.PositionKind,rest,true);string.metadata.drawn=false;}return;}
+    const matrix=toRoot(bow),mid=rest.slice(3,6),center=arr(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(...mid),matrix));
+    const r=this.gripArmGeometry(entry,'right');
+    // Pull toward the drawing shoulder; travel is limited by the actual arm's
+    // rest reach rather than guessed offsets in tile/world coordinates.
+    const toward=vunit(vsub(r.shoulder,center)),target=vadd(center,vmul(toward,(r.a+r.b)*.48*draw));
+    const hand=this.solveGripArm(entry,'right',target,r);
+    const local=arr(BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(...hand),matrix.clone().invert()));
+    const points=rest.slice();points.splice(3,3,...local);
+    string.updateVerticesData(BABYLON.VertexBuffer.PositionKind,points,true);string.metadata.drawn=true;
+  }
+
   applyDrawnSword(entry,state,event){
     const parts=entry.figureParts;
     if(!entry.definition?.figure?.sideSword||!parts?.sword||!parts.rightArm)return;
     const type=this.figureAttackType(entry,event);
-    if(state!=="PARRY"&&!(state==="ATTACK"&&["SLASH","PIERCE"].includes(type)))return;
+    if(state!=="PARRY"&&!(["ATTACK","CAST"].includes(state)&&["SLASH","PIERCE"].includes(type)))return;
     const scale=Number(entry.definition?.height||UNIT_VISUAL_HEIGHT)/1.74;
     const shoulder=parts.rightArm.metadata.figurePivot;
     // Same authored right-glove anchor as the existing arming sword.
@@ -3221,6 +3384,20 @@ export class UnitRenderer{
   }
 
   applyFigureAttack(entry,unit,event,progress){
+    const beat=motionBeat(event,progress);
+    if(event?.blinkCombo&&event?.transitCommitted&&event.path?.length){
+      const point=beat.finished?event.path.at(-1):event.path[Math.min(beat.index,event.path.length-1)];
+      entry.root.position.copyFrom(this.positionFor(entry,point));
+      entry.facingMarker.root.position.copyFrom(this.markerPositionFor(point,entry));
+      if(Number.isFinite(event.targetX)&&Number.isFinite(event.targetY)){
+        const facing=facingFromDelta(event.targetX-point.x,event.targetY-point.y,event.facing);
+        this.applyFacing(entry,unit,entry.definition,facing,'ATTACK');event={...event,facing};
+      }
+    }
+    if(beat.finished)return true;
+    return this.applyFigureAttackBeat(entry,unit,event,beat.phase,beat.index);
+  }
+  applyFigureAttackBeat(entry,unit,event,progress,contactIndex=0){
     const parts=entry.figureParts;if(entry.kind!=="FIGURE"||!parts)return false;
     const type=this.figureAttackType(entry,event),facing=normalizeFacing(event?.facing??unit?.facing),vector=FACING_VECTOR[facing]||FACING_VECTOR.S;
     const ease=value=>{const t=clamp01(value);return t*t*(3-2*t);};
@@ -3257,6 +3434,37 @@ export class UnitRenderer{
       return true;
     }
 
+    const motion=event?.motion||globalThis.UnitAnimationEngine?.motionForSkill?.(globalThis.SKILLS?.[event?.skillId],event);
+    if(motion==='SHIELD_BASH'&&parts.shield&&parts.leftArm){
+      const wind=ease(progress/.25)*(1-ease((progress-.74)/.26)),drive=Math.sin(Math.PI*clamp01((progress-.24)/.52));
+      parts.leftArm.rotation.x-=wind*.55+drive*.82;parts.shield.rotation.x-=wind*.24;
+      if(parts.rightArm)parts.rightArm.rotation.x+=drive*.25;
+      if(parts.leftLeg)parts.leftLeg.rotation.x-=drive*.38;
+      if(parts.rightLeg)parts.rightLeg.rotation.x+=drive*.23;
+      if(parts.body)parts.body.rotation.x+=drive*.18;
+      entry.root.position.x+=vector.x*drive*.32;entry.root.position.z+=vector.z*drive*.32;
+      return true;
+    }
+    if(['GROUND_SMASH','EXECUTION','SWEEP','RIPOSTE','DANCE_CUT'].includes(motion)&&
+       (parts.weapon||parts.sword)&&!entry.definition?.figure?.dualDaggers){
+      const figure=entry.definition?.figure||{},weapon=figure.sideSword?parts.sword:parts.weapon;
+      if(!weapon)return false;
+      const overhead=motion==='GROUND_SMASH'||motion==='EXECUTION',dance=motion==='DANCE_CUT',riposte=motion==='RIPOSTE';
+      const side=dance&&Number(event.danceStep??event.deathDanceStep??1)%2===0?-1:1;
+      const wind=ease(progress/(riposte?.15:.30))*(1-ease((progress-.70)/.30));
+      const strike=Math.sin(Math.PI*clamp01((progress-(riposte?.12:.27))/.48));
+      if(parts.rightArm){parts.rightArm.rotation.x-=wind*(overhead?1.30:.46)+strike*(overhead?-.55:.32);parts.rightArm.rotation.z+=side*(strike*(overhead?.38:1.20)-wind*.52);}
+      weapon.rotation.x-=wind*(overhead?1.05:.30)-strike*(overhead?1.45:.22);
+      weapon.rotation.z+=side*(strike*(overhead?.20:1.24)-wind*.42);
+      if(parts.leftArm&&!figure.twoHanded){parts.leftArm.rotation.z-=side*strike*.36;parts.leftArm.rotation.x+=wind*.16;}
+      if(parts.body){parts.body.rotation.y+=side*(strike*.52-wind*.20);parts.body.rotation.x+=strike*(overhead?.28:.09);}
+      if(parts.leftLeg)parts.leftLeg.rotation.x-=strike*.30;
+      if(parts.rightLeg)parts.rightLeg.rotation.x+=wind*.26;
+      if(parts.cape)parts.cape.rotation.z+=side*strike*.22;
+      entry.root.position.y-=strike*(overhead?.10:.045);
+      entry.root.position.x+=vector.x*strike*(riposte?.40:.23);entry.root.position.z+=vector.z*strike*(riposte?.40:.23);
+      return true;
+    }
     if(type==="VERDICT_SLASH"&&parts.weapon){
       // Draw holy energy into the real sword while it rises, then drive a
       // deliberate two-handed sweep forward. The VFX attaches to this weapon
@@ -3281,14 +3489,15 @@ export class UnitRenderer{
     }
 
     if(type==="SHOT"&&parts.bow){
-      const raise=ease(progress/.22),draw=progress<.66?ease((progress-.12)/.42):Math.max(0,1-ease((progress-.66)/.13)),recover=ease((progress-.72)/.28);
+      const recover=ease((progress-.66)/.34),raise=ease(progress/.22)*(1-recover),
+        draw=ease((progress-.10)/.32)*(1-ease((progress-.50)/.10));
       if(parts.leftArm){parts.leftArm.rotation.x-=raise*1.15;parts.leftArm.rotation.z-=raise*.34;}
       if(parts.rightArm){parts.rightArm.rotation.x-=raise*.84;parts.rightArm.rotation.z+=draw*.92-recover*.16;}
       parts.bow.rotation.x-=raise*.88;parts.bow.rotation.z+=raise*.16;
       if(entry.definition?.figure?.holyBow||entry.definition?.figure?.fieldBow){
         // Pull the free hand toward the nocked string, then release. The held
         // bow remains a child of the left wrist throughout the animation.
-        if(parts.rightArm){
+        if(parts.rightArm&&!parts.rightForearm){
           parts.rightArm.position.x-=draw*(entry.definition.figure.fieldBow?.40:.28);
           parts.rightArm.position.z+=draw*.10;
         }
@@ -3312,8 +3521,7 @@ export class UnitRenderer{
       // Four contact beats driven by ONE canonical animation event. The HUD
       // already aligns each server damage event with the quarter of this event.
       // Never teleport the Game State; this is a weapon/pivot-only lunge.
-      const step=Math.min(3,Math.floor(clamp01(progress)*4));
-      const phase=clamp01(progress*4-step);
+      const step=contactIndex,phase=clamp01(progress);
       const bite=Math.sin(Math.PI*clamp01((phase-.06)/.90));
       const left=step%2===0,drive=bite*(1+.08*step);
       if(parts.leftArm){parts.leftArm.rotation.x+=(left?-1.30:.30)*drive;
@@ -3419,8 +3627,9 @@ export class UnitRenderer{
 
     if(type==="SLASH"&&dualDaggers&&parts.leftWeapon&&parts.rightWeapon){
       const wind=ease(progress/.22);
-      const first=Math.sin(Math.PI*clamp01((progress-.12)/.50));
-      const second=Math.sin(Math.PI*clamp01((progress-.42)/.50));
+      const multiple=Number(event?.hitCount)>1;
+      const first=multiple?(contactIndex%2===0?Math.sin(Math.PI*clamp01((progress-.12)/.68)):0):Math.sin(Math.PI*clamp01((progress-.12)/.50));
+      const second=multiple?(contactIndex%2===1?Math.sin(Math.PI*clamp01((progress-.12)/.68)):0):Math.sin(Math.PI*clamp01((progress-.42)/.50));
       if(parts.rightArm){parts.rightArm.rotation.x-=wind*.36+first*.64;parts.rightArm.rotation.z-=wind*.52-first*1.05+second*.28;}
       if(parts.leftArm){parts.leftArm.rotation.x-=wind*.24+second*.62;parts.leftArm.rotation.z+=wind*.48+second*1.00-first*.22;}
       parts.rightWeapon.rotation.z-=wind*.48-first*1.28+second*.24;
@@ -3786,7 +3995,7 @@ export class UnitRenderer{
     const weaponAction=this.figureAttackType(entry,event);
     // A HURT receipt can carry the incoming skillId; it is not an attack
     // by the victim. Only actual attack/cast actions can swing a weapon.
-    if(entry.kind==="FIGURE"&&(state==="ATTACK"||state==="CAST")&&event?.skillId&&["SHOT","PIERCE","SLASH","STRIKE","VERDICT_SLASH"].includes(weaponAction)&&this.applyFigureAttack(entry,unit,event,progress))return;
+    if(entry.kind==="FIGURE"&&(state==="ATTACK"||state==="CAST")&&(event?.skillId||event?.preview)&&["SHOT","PIERCE","SLASH","STRIKE","VERDICT_SLASH"].includes(weaponAction)&&this.applyFigureAttack(entry,unit,event,progress))return;
 
     if(entry.kind==="BIRD"&&(state==="IDLE"||procedural==="FLAP")){
       this.applyBirdPose(entry,state,progress,now);return;
@@ -3794,7 +4003,7 @@ export class UnitRenderer{
 
     if(procedural==="BREATHE"||state==="IDLE"){
       if(aquaticPose)return;
-      if(entry.kind==="FIGURE"){
+      if(entry.kind==="FIGURE"&&!entry.definition?.figure?.wingedQuadruped){
         const p=entry.figureParts||{},status=new Set((unit?.effects||[]).flatMap(e=>[e.id,e.type].filter(Boolean).map(v=>String(v).toUpperCase())));
         const wave=Math.sin(now/170);
         if(status.has("STUN")||status.has("STUNNED")){
@@ -3846,6 +4055,20 @@ export class UnitRenderer{
 
     if(procedural==="CAST"||state==="CAST"){
       const pulse=Math.sin(Math.PI*progress);
+      const motion=event?.motion||globalThis.UnitAnimationEngine?.motionForSkill?.(globalThis.SKILLS?.[event?.skillId],event);
+      if(entry.kind==='FIGURE'&&['DANCE_CAST','CHANNEL','HEAL','ENCHANT','AREA_CAST'].includes(motion)){
+        const p=entry.figureParts||{},wind=Math.sin(Math.PI*clamp01(progress/.72)),release=Math.sin(Math.PI*clamp01((progress-.34)/.66));
+        const open=motion==='AREA_CAST'||motion==='DANCE_CAST',prayer=motion==='HEAL',chant=motion==='CHANNEL';
+        if(p.rightArm){p.rightArm.rotation.x-=pulse*(open?.98:.55);p.rightArm.rotation.z-=open?release*.82:wind*.24;}
+        if(p.leftArm){p.leftArm.rotation.x-=pulse*(prayer?.88:.63);p.leftArm.rotation.z+=open?release*.82:wind*.28;}
+        if(p.body){p.body.rotation.y+=motion==='DANCE_CAST'?Math.sin(progress*Math.PI*2)*.38:release*.10;p.body.rotation.x+=prayer?wind*.14:0;}
+        if(p.head)p.head.rotation.x+=prayer?wind*.16:chant?-pulse*.10:-release*.06;
+        if(p.leftLeg&&motion==='DANCE_CAST')p.leftLeg.rotation.x+=Math.sin(progress*Math.PI*2)*.27;
+        if(p.rightLeg&&motion==='DANCE_CAST')p.rightLeg.rotation.x-=Math.sin(progress*Math.PI*2)*.27;
+        if(p.weapon)p.weapon.rotation.x-=open?release*.48:wind*.25;
+        if(p.cape)p.cape.rotation.z+=motion==='DANCE_CAST'?Math.sin(progress*Math.PI*2)*.20:release*.07;
+        return;
+      }
       if(entry.kind==="FIGURE"&&entry.definition?.figure?.fieldTowerShield){
         // Shared guard/support stance: brace the shield instead of the
         // unrelated generic spell spin for a shield-bearing defender.
@@ -4106,10 +4329,10 @@ export class UnitRenderer{
     // Deleting a finished DEATH entry during Map iteration is safe and avoids
     // allocating a fresh array of all visible units every rendered frame.
     for(const[id,entry]of this.entries){
-      const unit=entry.lastUnit||{};
+      let unit=entry.lastUnit||{};
       let active=this.activeAnimations.get(id)||this.startNext(id,now);
       if(active&&now-active.startedAt>=active.duration){
-        const wasDeath=active.event.state==="DEATH";
+        const wasDeath=active.event.state==="DEATH"&&!active.event.preview;
         this.activeAnimations.delete(id);
         if(wasDeath){this.disposeEntry(id);continue;}
         active=this.startNext(id,now);
@@ -4120,6 +4343,7 @@ export class UnitRenderer{
       const progress=active?clamp01((now-active.startedAt)/duration):((now%duration)/duration);
       const definition=this.animationDefinition(unit,state);
       const event=active?.event||{state,facing:unit.facing};
+      if(event.preview&&event.previewPose)unit={...unit,...event.previewPose};
       // The final Game State snapshot can be two sword contacts ahead of the
       // pose currently playing. Re-anchor non-WALK actions to their own
       // committed event coordinates; path-based WALK owns its interpolation.
@@ -4152,6 +4376,7 @@ export class UnitRenderer{
         }
       }
       this.applyColinShieldPose(entry,unit,active,now);
+      if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();

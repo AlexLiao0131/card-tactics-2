@@ -153,19 +153,44 @@ export const UnitAnimationEngine=(()=>{
     return event;
   }
 
-  function emitAction(actor,target,skill,detail={}){
+  function motionForSkill(skill,detail={}){
+    if(skill?.id==='colin_shield_bash')return 'SHIELD_BASH';
+    if(skill?.id==='magda_leap_quake'||skill?.jumpShockwave)return 'GROUND_SMASH';
+    if(skill?.id==='magda_execution'||skill?.rageExecution)return 'EXECUTION';
+    if(skill?.ganfanFollowup||detail.role==='GANFAN_FOLLOWUP')return 'RIPOSTE';
+    if(skill?.danceSequence||detail.danceStep!=null||skill?.deathDance||detail.deathDanceStep!=null)return 'DANCE_CUT';
+    if(skill?.danceAura||skill?.id==='safiya_enchantment_dance')return 'DANCE_CAST';
+    if(skill?.channel||skill?.soundMagic)return 'CHANNEL';
+    if(skill?.effects?.some(e=>e.type==='HEAL'))return 'HEAL';
+    if(skill?.utilityAction?.type==='ENCHANT_WEAPON'||skill?.enchantment)return 'ENCHANT';
+    if(skill?.areaDamage?.mode==='PHYSICAL_SWEEP')return 'SWEEP';
+    if(skill?.areaDamage?.mode==='PHYSICAL_IMPACT')return 'GROUND_SMASH';
+    if(skill?.targetType==='AOE'||skill?.persistentArea||skill?.sanctuary)return 'AREA_CAST';
+    return null;
+  }
+  function describeAction(actor,target,skill,detail={}){
     if(!actor)return null;
     const weapon=attackWeaponFor(actor,skill);
     const attackType=skill?.attackType==="INHERIT"?weapon?.attackType:skill?.attackType;
     const element=skill?.element==="INHERIT"?weapon?.element:skill?.element;
-    return emit(actor,skillState(skill),{
+    const state=skillState(skill),hitCount=Math.max(1,Math.floor(Number(detail.hitCount??skill?.hitCount)||1));
+    // Give every authored contact its own complete wind-up and recovery, using
+    // the character's existing one-action timing; no gameplay timer changes.
+    const payload={
+      motion:motionForSkill(skill,detail),hitCount,
+      ...(hitCount>1&&detail.duration==null?{duration:durationFor(actor,state)*hitCount}:{}),
       audio:{attackType:attackType||null,element:element||null,weaponKind:weapon?.weaponKind||null,heavy:skill?.areaDamage?.mode==="PHYSICAL_IMPACT",special:skill?.environmentSpell||(skill?.tsunamiWave?"TSUNAMI":skill?.jumpShockwave?"STARFALL":null)},
       skillId:skill?.id||null,
       targetId:target?.id||null,
       targetX:Number(target?.x??actor.x??0),
       targetY:Number(target?.y??actor.y??0),
       ...detail
-    });
+    };
+    return {type:"UNIT_ANIMATION",...unitSnapshot(actor),state,duration:durationFor(actor,state,payload),...payload};
+  }
+  function emitAction(actor,target,skill,detail={}){
+    const event=describeAction(actor,target,skill,detail);
+    return event?emit(actor,event.state,event):null;
   }
 
   function emitHit(target,detail={}){
@@ -349,7 +374,7 @@ export const UnitAnimationEngine=(()=>{
 
   return Object.freeze({
     STATE,DEFAULTS,normalizeState,normalizeFacing,visualDefinition,skillState,
-    emit,emitPresentation,emitAction,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,abnormalStatuses,statusIndicators,observe,drain,clear
+    emit,emitPresentation,emitAction,describeAction,motionForSkill,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,abnormalStatuses,statusIndicators,observe,drain,clear
   });
 })();
 

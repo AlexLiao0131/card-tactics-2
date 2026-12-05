@@ -833,6 +833,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
             visualEvent.afterSequence=primaryAnimationSequence;visualEvent.afterProgress=1;
           }
         }
+        if(contactVisualEvent)contactVisualEvent.performedContacts=hitIndex+1;
         const hallucinationHit=action.target?.hallucination===true&&original.hit;
         const hpBefore=Math.max(0,Number(action.target.hp||0));
         const executionLine=skill?.rageExecution===true&&original.hit&&
@@ -994,7 +995,12 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           unitId:action.actor.id,team:action.actor.team,skillId:skill.id,
           targetId:action.target.id,targetX:action.target.x,targetY:action.target.y,
           path:blinkPath});
-        if(origin.x!==action.actor.x||origin.y!==action.actor.y)
+        // The existing action owns these actually committed contacts. The
+        // path uses the normal visibility filter, not an extra coordinate field.
+        if(contactVisualEvent){
+          contactVisualEvent.path=blinkPath;
+          contactVisualEvent.transitCommitted=true;
+        }else if(origin.x!==action.actor.x||origin.y!==action.actor.y)
           globalThis.UnitAnimationEngine?.emitMove?.(action.actor,
             {from:origin,kind:'TELEPORT',duration:180});
       }
