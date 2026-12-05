@@ -324,7 +324,7 @@ export const TacticalEngine=(()=>{
   // Multi-turn route advice reuses the exact movement edges and costs. It
   // returns only a destination already admitted by this turn's reachable set.
   // No simulated move, visibility change, facing update or extended turn budget.
-  function strategicDestination(map,units,unit,goals,legal,{goalRadius=0}={}){
+  function strategicDestination(map,units,unit,goals,legal,{goalRadius=0,allowStep=null}={}){
     if(!legal?.size||!goals?.length)return null;
     const start=K(unit.x,unit.y),best=new Map([[start,0]]),previous=new Map(),queue=[{x:unit.x,y:unit.y,spent:0}];
     let end=null;
@@ -333,6 +333,7 @@ export const TacticalEngine=(()=>{
       if(n.spent!==best.get(nk))continue;
       if(goals.some(g=>D(n,g)<=goalRadius)){end=nk;break;}
       for(const edge of movementEdges(map,units,unit,tile(map,n.x,n.y))){
+        if(allowStep&&(!allowStep(edge.to)||(edge.shieldTransit?.via&&!allowStep(edge.shieldTransit.via))))continue;
         const k=K(edge.to.x,edge.to.y),spent=n.spent+edge.spent;
         if(!best.has(k)||spent<best.get(k)){best.set(k,spent);previous.set(k,nk);queue.push({x:edge.to.x,y:edge.to.y,spent});}
       }
