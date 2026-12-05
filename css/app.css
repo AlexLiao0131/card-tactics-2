@@ -237,3 +237,60 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
 /* These optional fields reuse the standard room and map form layout. */
 #versusPartySizeRow[hidden],#versusHumanSeatsRow[hidden],#coopCharacterRow[hidden],
 #seatA[hidden],#seatB[hidden],#seatC[hidden],#seatD[hidden]{display:none!important}
+
+/* Left-side co-op rings: the outer green arc is health; the inner veil
+   uses discrete queue steps instead of simulating time. No input capture. */
+.coop-party-roster{
+  --coop-portrait-size:57px;
+  position:absolute;top:149px;left:max(9px,env(safe-area-inset-left));z-index:66;
+  display:grid;gap:8px;width:max-content;padding:0;margin:0;list-style:none;pointer-events:none
+}
+.coop-party-roster>li{display:grid;justify-items:center;gap:3px;min-width:0}
+.coop-party-hp-ring{
+  position:relative;display:grid;place-items:center;width:var(--coop-portrait-size);height:var(--coop-portrait-size);
+  border-radius:50%;border:1px solid #21372f;background:#314737;
+  background:conic-gradient(from 0deg,#8aef9d 0deg,#59cd7c var(--coop-health-angle,0deg),#314737 var(--coop-health-angle,0deg));
+  box-shadow:0 1px 6px #000a
+}
+.coop-party-portrait{
+  position:absolute;inset:4px;isolation:isolate;display:grid;place-items:center;overflow:hidden;
+  border:1px solid #0d151a;border-radius:50%;background:#21354c;color:#eaf6ff;font-size:18px;font-weight:900
+}
+.coop-party-portrait img,.coop-party-swipe{position:absolute;inset:0;width:100%;height:100%}
+.coop-party-portrait img{object-fit:cover;object-position:center top;transform:scale(1.9);transform-origin:50% 10%}
+.coop-party-portrait img[hidden],.coop-party-state[hidden]{display:none}
+.coop-party-swipe{
+  background:conic-gradient(from 0deg,#091321ac var(--coop-order-swipe,0deg),transparent var(--coop-order-swipe,0deg))
+}
+.coop-party-roster>li[data-order-state="active"] .coop-party-portrait{
+  border-color:#ffe09b;box-shadow:inset 0 0 0 1px #ffe09b50
+}
+.coop-party-roster>li[data-order-state="completed"] .coop-party-swipe{background:#1526339e}
+.coop-party-roster>li[data-order-state="paused"] .coop-party-swipe{background:#1526335d}
+.coop-party-roster>li[data-order-state="reaction"] .coop-party-portrait{border-color:#a0d8ff}
+.coop-party-roster>li[data-order-state="fallen"] .coop-party-portrait{filter:grayscale(1);opacity:.7}
+.coop-party-order,.coop-party-state,.coop-party-roster>li[data-self="true"] .coop-party-hp-ring::before{
+  position:absolute;display:grid;place-items:center;background:#102032;color:#fff;border:1px solid #7891a4;
+  box-sizing:border-box;text-shadow:0 1px 2px #000;line-height:1
+}
+.coop-party-order{
+  left:50%;bottom:3px;transform:translateX(-50%);min-width:16px;height:16px;padding:0 3px;
+  border-radius:8px;font-size:11px;font-weight:900;font-variant-numeric:tabular-nums
+}
+.coop-party-roster>li[data-order-state="active"] .coop-party-order{color:#15140d;background:#ffe09b;border-color:#ffe09b;text-shadow:none}
+.coop-party-state{right:-2px;top:0;width:15px;height:15px;border-radius:50%;font-size:9px;font-weight:900}
+.coop-party-roster>li[data-order-state="completed"] .coop-party-state{color:#b4f4c0}
+.coop-party-roster>li[data-self="true"] .coop-party-hp-ring::before{
+  content:"你";left:-2px;top:0;width:15px;height:15px;border-color:#8ed5ff;border-radius:50%;font-size:9px;font-weight:900;z-index:1
+}
+.coop-party-hp{
+  padding:1px 4px;border-radius:4px;background:#0b1524ea;color:#f6faff;
+  font-size:10px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+@media(max-width:700px){
+  .coop-party-roster{--coop-portrait-size:45px;top:128px;left:max(6px,env(safe-area-inset-left));gap:7px}
+  .coop-party-order{min-width:14px;height:14px;font-size:10px}
+}
+@media(max-height:500px){
+  .coop-party-roster{--coop-portrait-size:41px;top:max(18px,env(safe-area-inset-top));gap:4px}
+}
