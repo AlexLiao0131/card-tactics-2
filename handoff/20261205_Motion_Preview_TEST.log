@@ -1,0 +1,151 @@
+TAP version 13
+# Subtest: three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+ok 1 - three sword dance cuts wait for their own animation; repeat casts reuse bounded geometry
+  ---
+  duration_ms: 9.486467
+  type: 'test'
+  ...
+# Subtest: cancelled or invisible dance events are not materialized
+ok 2 - cancelled or invisible dance events are not materialized
+  ---
+  duration_ms: 1.353968
+  type: 'test'
+  ...
+# Subtest: danceMove records a single continuous animation path and enters every actual tile
+ok 3 - danceMove records a single continuous animation path and enters every actual tile
+  ---
+  duration_ms: 3.371885
+  type: 'test'
+  ...
+# Subtest: client keeps sword slash as ATTACK without modifying magic resource category
+ok 4 - client keeps sword slash as ATTACK without modifying magic resource category
+  ---
+  duration_ms: 4.131678
+  type: 'test'
+  ...
+# Subtest: real UnitRenderer.updateFrame re-anchors consecutive strike poses instead of rewinding to the final snapshot
+ok 5 - real UnitRenderer.updateFrame re-anchors consecutive strike poses instead of rewinding to the final snapshot
+  ---
+  duration_ms: 4.530148
+  type: 'test'
+  ...
+# Subtest: skill preview describes real equipped weapon without emitting game events
+ok 6 - skill preview describes real equipped weapon without emitting game events
+  ---
+  duration_ms: 2.238489
+  type: 'test'
+  ...
+# Subtest: preview rate, repeat, stop and missing units
+ok 7 - preview rate, repeat, stop and missing units
+  ---
+  duration_ms: 0.620975
+  type: 'test'
+  ...
+# Subtest: preview is cancelled by a real action, cannot replace combat, and cannot become a real death
+ok 8 - preview is cancelled by a real action, cannot replace combat, and cannot become a real death
+  ---
+  duration_ms: 0.489216
+  type: 'test'
+  ...
+# Subtest: preview death finishes and restores the existing visible actor without disposal
+ok 9 - preview death finishes and restores the existing visible actor without disposal
+  ---
+  duration_ms: 0.603418
+  type: 'test'
+  ...
+# Subtest: preview Ganfan uses the same dependency scheduler for both actors
+ok 10 - preview Ganfan uses the same dependency scheduler for both actors
+  ---
+  duration_ms: 1.239265
+  type: 'test'
+  ...
+# Subtest: multi-contact phases preserve actual strike count and stop early
+ok 11 - multi-contact phases preserve actual strike count and stop early
+  ---
+  duration_ms: 0.192019
+  type: 'test'
+  ...
+# Subtest: two link IK preserves both arm lengths and reaches reachable socket
+ok 12 - two link IK preserves both arm lengths and reaches reachable socket
+  ---
+  duration_ms: 0.46474
+  type: 'test'
+  ...
+# Subtest: both sword sockets translate together into reachable arm spheres
+ok 13 - both sword sockets translate together into reachable arm spheres
+  ---
+  duration_ms: 0.460022
+  type: 'test'
+  ...
+# Subtest: existing BattleTest panel exposes preview selection, slow motion and quick replay without a new renderer
+ok 14 - existing BattleTest panel exposes preview selection, slow motion and quick replay without a new renderer
+  ---
+  duration_ms: 0.99704
+  type: 'test'
+  ...
+# Subtest: authoritative defense outcomes produce distinct receipts; an ordinary miss does not dodge
+ok 15 - authoritative defense outcomes produce distinct receipts; an ordinary miss does not dodge
+  ---
+  duration_ms: 3.028749
+  type: 'test'
+  ...
+# Subtest: weapon parry pose preserves canonical BLOCK floating result
+ok 16 - weapon parry pose preserves canonical BLOCK floating result
+  ---
+  duration_ms: 0.466913
+  type: 'test'
+  ...
+# Subtest: Ganfan sequence waits for incoming counter then parries before follow-up
+ok 17 - Ganfan sequence waits for incoming counter then parries before follow-up
+  ---
+  duration_ms: 1.208519
+  type: 'test'
+  ...
+# Subtest: multi-contact dependency uses actual contact index; missing receipt cannot deadlock
+ok 18 - multi-contact dependency uses actual contact index; missing receipt cannot deadlock
+  ---
+  duration_ms: 0.569508
+  type: 'test'
+  ...
+# Subtest: visible same-cell lethal combat retains preceding counter but not hidden routes or hidden targets
+ok 19 - visible same-cell lethal combat retains preceding counter but not hidden routes or hidden targets
+  ---
+  duration_ms: 0.839333
+  type: 'test'
+  ...
+# Subtest: committed lion route does not also generate an inferred WALK
+ok 20 - committed lion route does not also generate an inferred WALK
+  ---
+  duration_ms: 1.80726
+  type: 'test'
+  ...
+# Subtest: hurt receipt with sword skill ID does not swing the victim weapon
+ok 21 - hurt receipt with sword skill ID does not swing the victim weapon
+  ---
+  duration_ms: 1.544154
+  type: 'test'
+  ...
+# Subtest: two-handed sword drives left arm while ordinary one-handed swing does not
+ok 22 - two-handed sword drives left arm while ordinary one-handed swing does not
+  ---
+  duration_ms: 1.515621
+  type: 'test'
+  ...
+# Subtest: lion motion ends exactly at committed destination
+ok 23 - lion motion ends exactly at committed destination
+  ---
+  duration_ms: 0.808927
+  type: 'test'
+  ...
+1..23
+# tests 23
+# suites 0
+# pass 23
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 130.609669
+Chromium 390x844: actual BattleTest DOM event handlers + real UnitRenderer preview queues; game/map/model fixtures only. PASS: spawn, skill dropdown, Ganfan dependencies, 0.25x, auto-hide, replay, stop, death, duality form, unchanged HP. No page errors. This is not a full Babylon 3D test.
+
+Node syntax: all four changed JS files pass.

@@ -1,0 +1,41 @@
+{
+  "base_main": "18596ee814323966e6f7be224ea68e6b8f1f1d70",
+  "files": [
+    {
+      "path": "battletestindex.html",
+      "before_git_blob": "d61e2fcb3f96d4c8d3dccbe260cfd0c570188aa7",
+      "after_git_blob": "104a819e6816a95ef5776e0efebb4c1413f5dd4a",
+      "sha256": "71116996dca595a944d144d506f61d2caab731e16e697589d097a618554c72da"
+    },
+    {
+      "path": "js/battle-resolution.js",
+      "before_git_blob": "00a1a85fc41010cd2d55da587b5569c3aa781deb",
+      "after_git_blob": "ce87ba9d2f1d462d84a2e585734754cde5a8d569",
+      "sha256": "2acb47893d4ca29251204689e7df9047b45c0f34dfa7f48f95daf2ba7df29523"
+    },
+    {
+      "path": "js/battletest-lab.js",
+      "before_git_blob": "41f92032369ab0a4262d384d8ae21506c14c3194",
+      "after_git_blob": "7c7506b59d87891b82fa5c6eec2d2fb40ca76d33",
+      "sha256": "7b0fcf754f8de2ed9d5ae07827a67105bfbf07a092dd2881fb57840074299d66"
+    },
+    {
+      "path": "js/unit-animation-engine.js",
+      "before_git_blob": "bc3f0d2ccbea993c41bf2e2b5e83a12fab1e159d",
+      "after_git_blob": "8708aa6f8c974f8a285c5f552bcfd3af072a6b1a",
+      "sha256": "6db52e4dea7f7dd7c7e3880786325c07842d6623cb70b02f9e18d217ae8bedc7"
+    },
+    {
+      "path": "js/unit-renderer.js",
+      "before_git_blob": "fe5a77e5f290292fdb9f4c7f2a0785b7ee5614e0",
+      "after_git_blob": "d6128e8d40a5e74f7689a794e934b88dd49853d1",
+      "sha256": "df58093f5845ebe31fa266d646d818d67fa1c53f69cf960fc48660e3bffa10ef"
+    }
+  ],
+  "new_files": [
+    "cloudflare-pvp/tests/motion-preview.test.mjs",
+    "handoff/20261205_Motion_Preview.md",
+    "handoff/20261205_Motion_Preview_manifest.json",
+    "handoff/20261205_Motion_Preview_TEST.log"
+  ]
+}
