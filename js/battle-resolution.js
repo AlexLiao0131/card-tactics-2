@@ -572,7 +572,25 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         // The original boulder is committed exactly once, even on a miss.
         EnvironmentObjectEngine.releaseObject(c.map,thrownObject,landing.x,landing.y,{events,reason:"OBJECT_THROW"});
         EnvironmentObjectEngine.destroy(c.map,thrownObject,{events,reason:"OBJECT_IMPACT",debris:.55,preserveTerrain:true});
-        globalThis.UnitAnimationEngine?.emitPresentation?.("OBJECT_THROW",{unitId:a.actor.id,x:a.actor.x,y:a.actor.y,targetId:a.target.id,targetX:landing.x,targetY:landing.y,objectId:thrownObject.id,objectType:skill.carriedObjectType});
+        if(skill.carriedObjectImpact!=="SMASH")globalThis.UnitAnimationEngine?.emitPresentation?.("OBJECT_THROW",{unitId:a.actor.id,x:a.actor.x,y:a.actor.y,targetId:a.target.id,targetX:landing.x,targetY:landing.y,objectId:thrownObject.id,objectType:skill.carriedObjectType});
+        const fragments=skill.carriedObjectFragments;
+        if(Number.isSafeInteger(fragments?.radius)&&fragments.radius>0&&Number.isFinite(fragments.damage)){
+          const impactHeight=TacticalEngine.elevation(TacticalEngine.tile(c.map,landing.x,landing.y));
+          const harmed=[];
+          for(const other of c.units||[]){
+            if(!other?.alive||other.id===a.target.id||other.team!==a.target.team||
+               globalThis.VerticalMobilityEngine?.isAirborne?.(other))continue;
+            const contact=TacticalEngine.occupiedCells(other).some(({x,y})=>
+              Math.abs(x-landing.x)+Math.abs(y-landing.y)<=fragments.radius&&
+              Math.abs(TacticalEngine.elevation(TacticalEngine.tile(c.map,x,y))-impactHeight)<=1);
+            if(!contact)continue;
+            const struck=globalThis.EffectEngine?.applyDamage?.(other,fragments.damage,{kind:"EXTERNAL"});
+            if(!struck)continue;
+            harmed.push({unit:other,damage:struck.hpLoss});
+            if(other.hp<=0)hooks.onDefeated?.(other,a.actor,skill);
+          }
+          hooks.onObjectFragments?.({source:a.actor,landing,harmed});
+        }
       }
       // Consume analysis once at formal attack commitment, before accuracy,
       // defense, shield and critical calculations (also on a MISS).

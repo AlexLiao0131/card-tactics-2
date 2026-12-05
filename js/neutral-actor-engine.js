@@ -20,7 +20,7 @@ function nearbyRocks(map,unit){
   return (map?.objects||[]).filter(o=>!o.destroyed&&!o.carriedBy&&globalThis.EnvironmentObjectEngine?.normalizeType?.(o.type)==="BOULDER"&&territoryContains(unit,o)).map(object=>({object,distance:Math.min(...cells.map(c=>Math.abs(c.x-object.x)+Math.abs(c.y-object.y)))})).sort((a,b)=>a.distance-b.distance||String(a.object.id).localeCompare(String(b.object.id)));
 }
 function tryPickup({map,units,unit,environmentState=null}={}){
-  if(!isAutonomousNeutral(unit)||!unit.alive||!MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER"))return null;
+  if(!isAutonomousNeutral(unit)||!unit.alive||unit.boss?.profile?.terrainTactics||!MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER"))return null;
   const threats=visibleThreats({map,units,unit,environmentState});if(!threats.length||threats.some(t=>TacticalEngine.distanceBetween(unit,t)<=1))return null;
   return globalThis.EnvironmentObjectEngine?.pickupAdjacentObject?.(map,unit,"BOULDER",{allow:object=>territoryContains(unit,object)})||null;
 }
@@ -194,6 +194,78 @@ function chooseBossArea({map,units,unit,runtime,environmentState}){
   return null;
 }
 
+// Shared terrain-boss policy. Fetching is one entire neutral action, not a
+// pre-attack step. There is no secret damage or movement outside the usual
+// command, terrain traversal and BattleResolution pipelines.
+function terrainBossPlan({map,units,unit,round,runtime,random,environmentState}){
+  const state=unit.boss,p=state.profile.terrainTactics;
+  if(!p)return null;
+  state.firstTurn??=round;
+  const n=round-state.firstTurn+1;
+  if(n>=p.firstWarning&&(n-p.firstWarning)%p.every===0&&state.lastQuakeWarning!==round){
+    const skill=runtime.skillForUnit(unit,globalThis.SkillDatabase.get(p.quake));
+    const center=TacticalEngine.tile(map,unit.x,unit.y);
+    if(skill&&runtime.canUseSkill(unit,skill)&&bossAreaAim(map,unit,center,skill,environmentState)){
+      const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
+      state.lastQuakeWarning=round;
+      state.warning={x:center.x,y:center.y,cells,skillId:p.quake,resolveRound:round+1};
+      return {type:"WARNING",warning:state.warning};
+    }
+  }
+  const rockUsable=!BossEncounter.skillDisabled(unit,p.throwRock);
+  const held=rockUsable&&globalThis.EnvironmentObjectEngine.carriedObjects(map,unit.id)
+    .some(o=>EnvironmentObjectEngine.normalizeType(o.type)==="BOULDER");
+  if(rockUsable&&!held){
+    const rocks=nearbyRocks(map,unit);
+    const adjacent=(actor,rock)=>TacticalEngine.occupiedCells(actor).some(c=>
+      Math.abs(c.x-rock.x)+Math.abs(c.y-rock.y)===1&&
+      TacticalEngine.canTraverseElevation(TacticalEngine.tile(map,c.x,c.y),TacticalEngine.tile(map,rock.x,rock.y),actor));
+    const current=rocks.find(r=>adjacent(unit,r.object));
+    if(current)return {type:"FETCH_BOULDER",objectId:current.object.id,path:[]};
+    const destinations=new Set();
+    // A location next to a stone must fit the whole giant, not just its anchor.
+    for(const {object} of rocks)for(let dy=-unit.footprint.height;dy<=1;dy++)for(let dx=-unit.footprint.width;dx<=1;dx++){
+      const x=object.x+dx,y=object.y+dy,probe={...unit,x,y};
+      if(adjacent(probe,object)&&TacticalEngine.canOccupyFootprint(map,units,probe,x,y,{ignoreElevation:true}))
+        destinations.add(`${x},${y}`);
+    }
+    const goals=[...destinations].map(key=>{const[x,y]=key.split(",").map(Number);return{x,y};});
+    const progress=TacticalEngine.strategicDestination(map,units,unit,goals,
+      TacticalEngine.reachable(map,units,unit));
+    if(progress){
+      const path=TacticalEngine.pathTo(map,units,unit,progress.x,progress.y);
+      if(path.length){
+        const final=rocks.find(r=>adjacent({...unit,...progress},r.object));
+        return {type:"FETCH_BOULDER",objectId:final?.object.id||null,path};
+      }
+    }
+  }
+  const threats=visibleThreats({map,units,unit,environmentState}).sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const options=(held?[p.throwRock,p.stoneSmash]:[p.throwActor,p.smash]).flatMap(id=>{
+    if(BossEncounter.skillDisabled(unit,id))return [];
+    const skill=runtime.skillForUnit(unit,globalThis.SkillDatabase.get(id));
+    if(!skill||!runtime.canUseSkill(unit,skill))return [];
+    const targets=threats.filter(t=>TacticalEngine.canTarget(map,unit,t,skill,environmentState));
+    return targets.length?[{skill,targets}]:[];
+  });
+  if(options.length){
+    const choose=choices=>choices[Math.floor(clamp(random?.()??0,0,.999999)*choices.length)];
+    const attack=choose(options);
+    return {type:"ATTACK",skill:attack.skill,target:choose(attack.targets)};
+  }
+  const path=chooseMove({map,units,unit,random,environmentState});
+  return path.length?{type:"TERRAIN_BOSS_MOVE",path}:{type:"WAITING"};
+}
+function commitBossPositioning({map,unit,plan,traverse}){
+  if(!unit?.alive||!["FETCH_BOULDER","TERRAIN_BOSS_MOVE"].includes(plan?.type))return null;
+  const movement=plan.path?.length?traverse?.(plan.path):null;
+  if(plan.type!=="FETCH_BOULDER"||!plan.objectId||!unit.alive||movement?.completed===false)
+    return {movement,object:null};
+  const object=globalThis.EnvironmentObjectEngine.pickupAdjacentObject(map,unit,"BOULDER",
+    {allow:candidate=>candidate.id===plan.objectId});
+  return {movement,object};
+}
+
 // A telegraph is an authoritative one-round warning for the actual occupied
 // cell. Normal range/visibility/cost checks run again when it resolves. No
 // target ID survives in the warning, and no skill or mana is spent on wind-up.
@@ -247,6 +319,7 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
       return {type:"ATTACK",skill,target};
     return {type:"MISSED",warning};
   }
+  if(s.profile.terrainTactics)return terrainBossPlan({map,units,unit,round,runtime,random,environmentState});
   const p=BossEncounter.phase(unit),opener=p.opener;
   if(opener&&s.phaseOpener!==p.id){
     const base=globalThis.SkillDatabase.get(opener),center=TacticalEngine.tile(map,unit.x,unit.y);
@@ -272,7 +345,7 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
 
 function bossOpeningStep({map,units,unit,round,random,environmentState}){
   const b=unit?.boss,p=BossEncounter.phase(unit);
-  if(!b?.profile?.heavySteps||b.warning||b.repositionRound===round)return[];
+  if(!b?.profile?.heavySteps||b.profile.terrainTactics||b.warning||b.repositionRound===round)return[];
   if(globalThis.VerticalMobilityEngine?.isAirborne?.(unit)){
     if(!b.profile.flightCycle||flightCycleSlot(unit,round)!==0)return[];
     const ground={...unit,verticalMode:"GROUND",verticalState:{...unit.verticalState,mode:"GROUND",requestedMode:"GROUND"}};
@@ -312,5 +385,5 @@ function finishAction(unit,round,queue){
   if(unit.alive&&unit.boss&&!isUncontrolled(unit)&&!BossEncounter.exhausted(unit,round))queue.push(unit);
 }
 export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,
-  beginAction,planBossAction,bossOpeningStep,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
+  beginAction,planBossAction,commitBossPositioning,bossOpeningStep,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;

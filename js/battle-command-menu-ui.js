@@ -10,9 +10,10 @@
  * Actions already have legality/availability determined by the caller's
  * official engine or server projection; never invent options on the client.
  */
-export function battleCommandEntries({capture=null,canAttack=true,
+export function battleCommandEntries({capture=null,portal=null,canAttack=true,
   hasItems=true,hasDialogue=true,hasSpecial=true}={}) {
   const entries=[];
+  if(portal?.reachable)entries.push({id:'EXPEDITION_PORTAL',label:portal.ready?portal.label:'傳送門尚未開啟',disabled:!portal.ready});
   if(capture)entries.push({id:'CAPTURE',label:`佔領｜${capture.name}`});
   if(canAttack)entries.push({id:'ATTACK',label:'攻擊'});
   entries.push({id:'STATUS',label:'狀態'});
@@ -27,14 +28,16 @@ export function battleCommandEntries({capture=null,canAttack=true,
  * All availability booleans are certified by the caller's official rule engine;
  * this function never checks resources, adjacency or inventory itself.
  */
-export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],allies=[],interactionAvailable=false}={}){
+export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chests=[],allies=[],interactionAvailable=false}={}){
   const result=[];
   if(mode==='item-menu'){
-    if(!items.length&&!ground.length)result.push({id:'EMPTY',label:'沒有可用道具',disabled:true});
+    if(!items.length&&!ground.length&&!chests.length)result.push({id:'EMPTY',label:'沒有可用道具',disabled:true});
     for(const item of items)result.push({id:'USE',payloadId:item.payloadId,
       label:`使用｜${item.name}`,disabled:item.usable!==true});
     for(const entry of ground)result.push({id:'PICKUP',groundId:entry.groundId,
       label:`拾取｜${entry.name}`,disabled:entry.usable!==true});
+    for(const chest of chests)result.push({id:'OPEN_CHEST',chestId:chest.chestId,
+      label:`開啟｜${chest.name}`,disabled:!interactionAvailable});
     if(items.length)result.push({id:'OPEN_MANAGE',label:'放下／轉交',disabled:!interactionAvailable});
   }else if(mode==='item-manage'){
     for(const item of items){

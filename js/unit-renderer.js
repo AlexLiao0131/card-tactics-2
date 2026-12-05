@@ -1032,17 +1032,17 @@ export class UnitRenderer{
       return node;
     };
 
-    const woody=figure.treeBark===true;
-    makePart("body",woody?[0,.73,0]:[0,.82,0]);
-    makePart("head",woody?[0,1.32,.12]:[0,1.38,0]);
+    const rocky=figure.stoneBody===true,woody=figure.treeBark===true,bulky=rocky||woody;
+    makePart("body",bulky?[0,.73,0]:[0,.82,0]);
+    makePart("head",bulky?[0,1.32,.12]:[0,1.38,0]);
     makePart("braid",[.17,1.40,.08]);
     makePart("hairBack",[0,1.46,-.10]);
     makePart("cape",[0,1.40,-.16]);
     makePart("skirt",[0,.92,-.01]);
-    makePart("leftArm",woody?[-.44,1.23,0]:[-.235,1.33,0]);
-    makePart("rightArm",woody?[.44,1.23,0]:[.235,1.33,0]);
-    makePart("leftLeg",woody?[-.23,.69,0]:[-.115,.82,0]);
-    makePart("rightLeg",woody?[.23,.69,0]:[.115,.82,0]);
+    makePart("leftArm",bulky?[-.44,1.23,0]:[-.235,1.33,0]);
+    makePart("rightArm",bulky?[.44,1.23,0]:[.235,1.33,0]);
+    makePart("leftLeg",bulky?[-.23,.69,0]:[-.115,.82,0]);
+    makePart("rightLeg",bulky?[.23,.69,0]:[.115,.82,0]);
     makePart("bow",[-.46,.96,.18]);
     makePart("quiver",[.275,1.48,-.225]);
     makePart("sword",figure.sideSword?[.27,.95,-.03]:[.30,.90,-.03]);
@@ -1335,6 +1335,28 @@ export class UnitRenderer{
       line("dragon-tail-whip",[.11,.57,-2.24],[.25,.66,-2.72],.17,.029,red,"tailTip");
       custom("dragon-tail-barb",[[.11,.58,-2.24],[.21,.95,-2.48],[.25,.66,-2.72],[.02,.66,-2.43],[.20,.65,-2.39]],
         [0,1,3,1,2,3,0,4,1,1,4,2,2,4,3,0,3,4],obsidian,"tailTip");
+      const entry=this.batchFigureParts(unit,signature,root,figureParts,meshes,material,height,definition);
+      this.figureBuildStats.templatesBuilt++;
+      this.figureBuildStats.buildMs+=performance.now()-geometryBuildStart;
+      return entry;
+    }
+    if(rocky){
+      const rock=(name,position,dimensions,part,tilt=0,mat=material.armor)=>cylinder(
+        name,dimensions[1],dimensions[0]*.75,dimensions[0],mat,position,[0,tilt,tilt*.3],5,part);
+      sphere("lava-core",.60,material.arcane,[0,1.0,.045],[1.08,1.12,.88],7,"body");
+      rock("stone-torso-upper",[0,1.17,0],[.84,.38],"body",.18,material.steelDark);
+      rock("stone-torso-lower",[0,.70,0],[.61,.38],"body",-.24);
+      rock("stone-head",[0,1.57,.08],[.43,.37],"head",.14,material.steelDark);
+      box("magma-jaw",[.32,.055,.13],material.arcane,[0,1.50,.24],null,"head");
+      for(const side of [-1,1]){
+        const label=side===-1?"left":"right",arm=label+"Arm",leg=label+"Leg";
+        box("ember-eye-"+label,[.10,.045,.08],material.arcane,[side*.10,1.63,.252],null,"head");
+        rock("rock-shoulder-"+label,[side*.47,1.30,0],[.46,.37],arm,side*.33);
+        rock("rock-arm-"+label,[side*.51,1.01,.05],[.31,.36],arm,side*.25,material.steelDark);
+        sphere("rock-fist-"+label,.39,material.armor,[side*.52,.78,.14],[1,.83,1],5,arm);
+        rock("rock-thigh-"+label,[side*.22,.51,0],[.38,.40],leg,side*.23,material.steelDark);
+        rock("rock-foot-"+label,[side*.23,.16,.11],[.42,.29],leg,side*.21);
+      }
       const entry=this.batchFigureParts(unit,signature,root,figureParts,meshes,material,height,definition);
       this.figureBuildStats.templatesBuilt++;
       this.figureBuildStats.buildMs+=performance.now()-geometryBuildStart;
@@ -4438,10 +4460,10 @@ export class UnitRenderer{
       if(!entry)entry=this.createEntry(unit,definition,signature);
       entry.lastUnit={...unit};
       entry.definition=definition;
-      if(definition?.figure?.treeBark){
+      if(definition?.figure?.treeBark||definition?.figure?.stoneBody){
         if(unit.heldObjectType==="BOULDER"&&!entry.heldBoulder){
           const rock=BABYLON.MeshBuilder.CreateSphere(`held-boulder-${unit.id}`,{diameter:.95,segments:5},this.scene);
-          rock.parent=entry.figureParts?.rightArm||entry.root;const bindScale=entry.height/1.74;rock.position.set(.21*bindScale,-.82*bindScale,.37*bindScale);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
+          rock.parent=entry.figureParts?.rightArm||entry.root;const bindScale=entry.height/1.74;rock.position.set(.21*bindScale,(definition?.figure?.stoneBody?-.44:-.82)*bindScale,.37*bindScale);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
         }
         entry.heldBoulder?.setEnabled(unit.heldObjectType==="BOULDER");
       }

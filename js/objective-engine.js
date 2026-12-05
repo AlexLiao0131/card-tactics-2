@@ -16,7 +16,7 @@ function exhausted(c,t){
  return !living(c,t).length&&!returning&&!cards.zones.hand.length&&!cards.zones.deck.length&&
    !c.hasPendingReinforcement?.(t)&&!c.hasPendingRecovery?.(t);
 }
-function targets(n,c){return(c.units||[]).filter(u=>(!n.team||u.team===team(n.team))&&(!n.unitId||u.id===n.unitId)&&(!n.characterId||u.character?.id===n.characterId))}
+function targets(n,c){return(c.units||[]).filter(u=>(!n.team||u.team===team(n.team))&&(!n.unitId||u.id===n.unitId)&&(!n.characterId||u.character?.id===n.characterId)&&(!n.encounterId||u.encounterId===n.encounterId&&!u.hallucination))}
 function evaluate(raw,c){
  const n=norm(raw);if(!n)return false;
  if(n.mode==="ALL"||n.mode==="ANY"||Array.isArray(n.conditions)){const a=(n.conditions||[]).map(x=>evaluate(x,c));return n.mode==="ANY"?a.some(Boolean):a.length>0&&a.every(Boolean)}

@@ -151,6 +151,23 @@ export const ItemInventoryEngine=(()=>{
     s.pvpItemReceipts[key]=next;
     save(s);return true;
   }
+  function expeditionCurrency(){
+    return Math.max(0,Math.floor(Number(state().expeditionCurrency?.DRAGON_CRYSTAL||0)));
+  }
+  function reconcileExpeditionClear(roomCode,seat,receipt){
+    const rule=globalThis.REWARD_RULES?.volcanicExpedition;
+    if(!rule||!/^[A-HJ-NP-Z2-9]{8}$/.test(String(roomCode||""))||
+       !Number.isInteger(seat)||seat<0||seat>3||
+       receipt?.id!==rule.id||receipt.amount!==rule.amount||
+       !Number.isSafeInteger(receipt.clearedRound)||receipt.clearedRound<1)return false;
+    const s=state(),key=`${roomCode}:${seat}`;
+    s.expeditionReceipts={...(s.expeditionReceipts||{})};
+    if(Object.hasOwn(s.expeditionReceipts,key))return false;
+    s.expeditionReceipts[key]=receipt.clearedRound;
+    s.expeditionCurrency={...(s.expeditionCurrency||{})};
+    s.expeditionCurrency[rule.id]=Math.max(0,Math.floor(Number(s.expeditionCurrency[rule.id]||0)))+rule.amount;
+    save(s);return true;
+  }
   function beginBattle(loadouts={}){battleQueues=new Map();for(const[cardId,entries]of Object.entries(loadouts||{}))battleQueues.set(cardId,(entries||[]).map(entry=>clone(entry)));groundItems=[];groundSerial=0;return true}
   function claimBattleLoadout(cardId){const q=battleQueues.get(cardId)||[];if(!q.length)return[];const entry=q.shift();battleQueues.set(cardId,q);return[...(entry?.items||[])].filter(id=>ItemDatabase.get(id))}
   function makePayload(itemId,{owned=false,source="BATTLE"}={}){const item=ItemDatabase.get(itemId);if(!item)return null;return{id:`item_${Date.now().toString(36)}_${groundSerial++}`,itemId:item.id,type:"ITEM",kind:"ITEM",owned:owned===true,source}}
@@ -176,7 +193,7 @@ export const ItemInventoryEngine=(()=>{
   return Object.freeze({
     state,gold,addGold,spendGold,stash,stashCount,grant,consumeOwned,buy,
     deckEntries,slotCountForCard,syncPreparationsForDeck,preparation,assignedCount,availableCount,equip,unequip,loadoutsForDeck,
-    validateMatchPreparation,matchPreparationForDeck,reconcileMatchConsumption,
+    validateMatchPreparation,matchPreparationForDeck,reconcileMatchConsumption,expeditionCurrency,reconcileExpeditionClear,
     beginBattle,claimBattleLoadout,makePayload,spawnGroundItem,dropPayload,groundAt,takeGround,removeGround,battleGroundItems,restoreBattleGroundItems,withBattleGroundState,resetProfile
   });
 })();

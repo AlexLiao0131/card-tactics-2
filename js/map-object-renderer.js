@@ -426,11 +426,49 @@ export class MapObjectRenderer{
     const root=this.root(object),mesh=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`prop-${object.id}`,{width:.8,height:.8,depth:.8},this.scene),this.materials.generic),"generic");mesh.position.y=.4;return root;
   }
 
+  createSupplyCrate(object){
+    const root=this.root(object);
+    const body=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`supply-${object.id}`,
+      {width:.57,height:.38,depth:.49},this.scene),this.materials.trunk),"cut-wood");body.position.y=.19;
+    for(const x of [-.17,.17]){
+      const brace=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`supply-band-${object.id}-${x}`,
+        {width:.055,height:.401,depth:.51},this.scene),this.materials.generic),"generic");brace.position.set(x,.20,0);
+    }
+    if(object.lootChest){
+      const lid=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateBox(`supply-lid-${object.id}`,
+        {width:.59,height:.10,depth:.52},this.scene),this.materials.trunk),"cut-wood");
+      lid.position.set(0,object.opened?.51:.43,object.opened?.19:0);
+      lid.rotation.x=object.opened?-1.12:0;
+    }
+    root.rotation.y=hash01(object.id)*Math.PI*2;return root;
+  }
+
+  createExpeditionPortal(object){
+    const root=this.root(object);
+    const rim=this.mesh(root,BABYLON.MeshBuilder.CreateTorus(`expedition-portal-${object.id}`,
+      {diameter:1.18,thickness:.16,tessellation:16},this.scene),this.materials.rock);
+    rim.rotation.x=Math.PI/2;rim.position.y=.73;
+    if(object.portalReady){
+      if(!this.expeditionPortalMaterial){
+        const mat=this.mat("expedition-open-portal",new BABYLON.Color3(.14,.7,.87));
+        mat.emissiveColor=new BABYLON.Color3(.09,.60,.77);
+        mat.backFaceCulling=false;mat.alpha=.72;
+        this.expeditionPortalMaterial=mat;
+      }
+      const field=this.mesh(root,BABYLON.MeshBuilder.CreateDisc(`expedition-gateway-${object.id}`,
+        {radius:.48,tessellation:16},this.scene),this.expeditionPortalMaterial);
+      field.position.y=.73;
+    }
+    root.rotation.y=Math.PI/6;return root;
+  }
+
   createObject(object){
     switch(canonicalType(object)){
       case"TREE":return this.createTree(object,false);
       case"DEAD_TREE":return this.createTree(object,true);
       case"STUMP":return this.createStump(object);
+      case"EXPEDITION_PORTAL":return this.createExpeditionPortal(object);
+      case"SUPPLY_CRATE":return this.createSupplyCrate(object);
       case"LOG":return this.createLog(object);
       case"BUSH":return this.createBush(object);
       case"BOULDER":
@@ -653,7 +691,7 @@ export class MapObjectRenderer{
   }
 
   // Geometry only: movement, weather and durability do not rebuild the body.
-  signature(object){const type=canonicalType(object);return type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.charred?`${type}:CHARRED`:type;}
+  signature(object){const type=canonicalType(object);return type==="EXPEDITION_PORTAL"?`${type}:${object.portalReady===true}`:type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.lootChest?`${type}:CHEST:${object.opened===true}`:object.charred?`${type}:CHARRED`:type;}
 
   placementSignature(object,tile){
     // World transform needs the actual published ground, a float-on-water

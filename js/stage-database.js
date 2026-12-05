@@ -1,3 +1,22 @@
+// This scenario uses the existing versus battlefield generator as its host,
+// while authoring its own route encounters and expedition objectives here.
+export const VOLCANIC_EXPEDITION=Object.freeze({
+  victory:Object.freeze({type:"DEFEAT_TARGET",encounterId:"volcano_dragon"}),
+  defeat:Object.freeze({type:"PLAYER_WIPED"}),
+  chamberBosses:Object.freeze([
+    Object.freeze({id:"lava_stone_giant",name:"碎岩熔爐",monsterId:"lava_stone_giant",arenaLoot:"angel_feather"}),
+    Object.freeze({id:"basalt_warden",name:"玄武岩門廊",monsterId:"basalt_warden",arenaLoot:"mp_potion_medium"}),
+    Object.freeze({id:"emberroot_colossus",name:"熔根聖所",monsterId:"emberroot_colossus",arenaLoot:"hp_potion_large"}),
+    Object.freeze({id:"volcano_dragon",name:"遠古紅龍巢穴",monsterId:"ancient_red_dragon",arenaLoot:"hp_potion_large"})
+  ]),
+  briefing:"遠征｜擊退任一條岔道的巡守與增援，於 B 傳送門集結進王房。前三隻王後開啟下一段，最後挑戰遠古紅龍。",
+  aiTeammates:Object.freeze(["colin_card","ophi_card","imperial_swordsman_card"]),
+  chestLoot:Object.freeze({north:"hp_potion_medium",south:"torch"}),
+  routes:Object.freeze([
+    Object.freeze({id:"cinder_shore",name:"北側・灰燼岩道",monsterId:"wild_hellhound",counts:Object.freeze([1,1,2,2]),territoryRadius:5,reinforcement:Object.freeze({id:"cinder_reinforcement",monsterId:"wild_demon_warrior",counts:Object.freeze([1,2,2,2]),territoryRadius:4})}),
+    Object.freeze({id:"broken_terrace",name:"南側・碎岩台地",monsterId:"wild_demon_warrior",counts:Object.freeze([1,1,2,2]),territoryRadius:4,reinforcement:Object.freeze({id:"terrace_reinforcement",monsterId:"wild_hellhound",counts:Object.freeze([1,2,2,2]),territoryRadius:5})})
+  ])
+});
 export const STAGES={
   prototype_battle:{
     id:"prototype_battle",name:"Prototype Battle",intelMode:"FULL_VISIBILITY",mapId:"prototype_field",environment:{timeOfDay:"NIGHT"},

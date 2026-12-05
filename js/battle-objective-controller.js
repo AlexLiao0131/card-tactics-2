@@ -23,6 +23,14 @@ function create(ctx){
  function checkMatchEnd(){
    const s=ctx.state();
    if(s.matchResult)return true;
+   const party=s.stageState?.coopParty;
+   if(party){
+     if(!party.unitIds.some(id=>s.units.some(u=>u.id===id&&u.alive)))
+       return finishMatch("DEFEAT","PARTY_DEFEATED");
+     const fallen=s.units.find(u=>u.encounterId===party.goalEncounter&&u.boss&&!u.alive&&u.hp<=0&&!u.hallucination);
+     if(!fallen)return false;
+     return finishMatch(fallen.boss.defeatedBy==="P"?"VICTORY":"DEFEAT","BOSS_DEFEATED");
+   }
    const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
    if(result.ended)return finishMatch(result.result);
    const goal=s.stageState?.bossVictoryEncounter;

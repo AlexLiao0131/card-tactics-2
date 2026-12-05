@@ -12,7 +12,7 @@ const SECTIONS=['units','cores','presentation'];
 
 function validFrame(frame){
   return !!(frame?.type==='PVP_RENDER_SNAPSHOT'&&typeof frame.matchId==='string'&&
-    frame.matchId.length>0&&(frame.seat===0||frame.seat===1)&&
+    frame.matchId.length>0&&Number.isInteger(frame.seat)&&frame.seat>=0&&frame.seat<4&&
     Number.isSafeInteger(frame.revision)&&frame.revision>=0&&
     frame.snapshot?.revision===frame.revision&&
     Array.isArray(frame.snapshot?.map?.tiles)&&

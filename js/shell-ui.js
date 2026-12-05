@@ -26,7 +26,7 @@ export class ShellUI{
     geminiButton.textContent="VS Gemini｜AI 指揮官";geminiButton.onclick=()=>{this.geminiWanted=true;this.openDeck({from:"versusScreen",deploy:true})};
     $("versusAi").insertAdjacentElement("afterend",geminiButton);
     $("versusPvp").onclick=()=>this.pvp?.openLobby(this.versusScenario());
-    for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize"]){
+    for(const id of ["versusMode","versusPartner","versusMapTheme","versusMapSize","versusPartySize"]){
       if($(id))$(id).onchange=()=>this.updateVersusMeta();
     }
     $("deckBack").onclick=()=>this.show(this.deckReturn);
@@ -166,7 +166,7 @@ export class ShellUI{
   openPreparation(){if(!this.validDeck())return;globalThis.DeckEngine.setActive(this.deck);ItemInventoryEngine.syncPreparationsForDeck(this.deck);const entries=ItemInventoryEngine.deckEntries(this.deck);this.prepSelectedKey=entries[0]?.key||null;this.renderPreparation();$("startPreparedBattle").textContent=this.deckReturn==="pvpRoomScreen"?"確認牌組並返回連線房間":"開始戰鬥";this.show("preparationScreen")}
   renderPreparation(){
     const entries=ItemInventoryEngine.deckEntries(this.deck),selected=entries.find(e=>e.key===this.prepSelectedKey)||entries[0]||null;if(selected)this.prepSelectedKey=selected.key;
-    $("prepGold").textContent=`Gold ${ItemInventoryEngine.gold()} G`;$("prepSummary").textContent=`出擊牌組 ${this.deck.length}/${globalThis.DeckEngine.BATTLE_DECK_SIZE} 張｜角色卡 ${entries.length} 張｜道具倉庫 ${Object.values(ItemInventoryEngine.stash()).reduce((a,b)=>a+Number(b||0),0)} 件`;
+    $("prepGold").textContent=`Gold ${ItemInventoryEngine.gold()} G｜龍晶 ${ItemInventoryEngine.expeditionCurrency()}`;$("prepSummary").textContent=`出擊牌組 ${this.deck.length}/${globalThis.DeckEngine.BATTLE_DECK_SIZE} 張｜角色卡 ${entries.length} 張｜道具倉庫 ${Object.values(ItemInventoryEngine.stash()).reduce((a,b)=>a+Number(b||0),0)} 件`;
     $("prepCharacters").innerHTML=entries.length?entries.map(entry=>{const slots=ItemInventoryEngine.slotCountForCard(entry.card),prep=ItemInventoryEngine.preparation(entry.key,slots);return`<article class="prep-character ${entry.key===this.prepSelectedKey?"active":""}" data-prep-character="${entry.key}"><button class="prep-character-select" type="button"><strong>${entry.card.name}${entry.occurrence>1?` #${entry.occurrence}`:""}</strong><span>${entry.card.unitType==="HERO"?"HERO":"UNIT"}</span></button><div class="prep-slots">${prep.slots.map((id,i)=>`<button type="button" data-prep-slot="${entry.key}|${i}" class="prep-slot">${id?(ItemDatabase.get(id)?.name||id):`空欄 ${i+1}`}</button>`).join("")}</div></article>`}).join(""):`<div class="deck-empty">牌組內沒有角色卡。</div>`;
     document.querySelectorAll("[data-prep-character]").forEach(node=>node.querySelector(".prep-character-select").onclick=()=>{this.prepSelectedKey=node.dataset.prepCharacter;this.renderPreparation()});
     document.querySelectorAll("[data-prep-slot]").forEach(b=>b.onclick=()=>{const[key,slot]=b.dataset.prepSlot.split("|");const entry=entries.find(e=>e.key===key);if(entry&&ItemInventoryEngine.unequip(key,Number(slot),ItemInventoryEngine.slotCountForCard(entry.card)))this.renderPreparation()});
@@ -205,35 +205,49 @@ export class ShellUI{
       alert(`無法開始對戰：${String(error?.message||error).slice(0,180)}`);
     }finally{this.startingBattle=false;}
   }
+  coopTest(){return new URLSearchParams(globalThis.location?.search||"").get("mode")==="cooptest";}
   versusScenario(){
+    if(this.coopTest()&&$("versusMode")?.value==="PVE")
+      return globalThis.MapGenerator.normalizeRoomScenario({mode:"PVE_COOP",mapSize:$("versusMapSize").value,
+        partySize:Number($("versusPartySize").value),...($("versusPartner")?.value==="AI"?{partner:"AI"}:{})});
     if($("versusMode")?.value!=="PVPVE")return null;
     return globalThis.MapGenerator.normalizeVolcanoMatch({mode:"PVPVE",mapSize:$("versusMapSize").value});
   }
   versusMapPreset(){
-    const size=this.versusScenario()?.mapSize||($("versusMapTheme")?.value===VOLCANO.id?VOLCANO.size:$("versusMapSize").value);
+    const scenario=this.versusScenario();
+    if(scenario)return globalThis.MapGenerator.roomMapPreset(scenario);
+    const size=($("versusMapTheme")?.value===VOLCANO.id?VOLCANO.size:$("versusMapSize").value);
     return globalThis.MapGenerator.preset(size);
   }
   updateVersusMeta(){
     const mode=$("versusMode")?.value,pve=mode==="PVE",dragon=mode==="PVPVE",player=$("versusPartner")?.value==="PLAYER";
+    const coopTest=pve&&this.coopTest(),largeOnly=dragon||pve;
+    if($("versusPartySizeRow"))$("versusPartySizeRow").hidden=!coopTest;
+    const partySize=$("versusPartySize"),solo=partySize?.querySelector('option[value="1"]');
+    if(solo){
+      solo.disabled=coopTest&&!player;
+      if(solo.disabled&&partySize.value==="1")partySize.value="2";
+    }
     const local=!pve&&!player,localClassic=local&&!dragon,volcano=$("versusMapTheme")?.value===VOLCANO.id;
     const generator=globalThis.MapGenerator, size=$("versusMapSize");
-    for(const option of size.options)option.disabled=dragon&&!generator.supportsLargeScenario(generator.SIZE_PRESETS[option.value]);
-    if(dragon&&size.selectedOptions?.[0]?.disabled)size.value=VOLCANO.size;
+    for(const option of size.options)option.disabled=largeOnly&&!generator.supportsLargeScenario(generator.SIZE_PRESETS[option.value]);
+    if(largeOnly&&size.selectedOptions?.[0]?.disabled)size.value=VOLCANO.size;
     const p=this.versusMapPreset();
     const online=generator.preset(globalThis.StageDatabase.get("versus_core_battle").battlefield.defaultSize);
     if($("versusMapThemeRow")){
       $("versusMapThemeRow").style.display=localClassic?"":"none";
-      $("versusMapSizeRow").style.display=dragon||localClassic&&!volcano?"":"none";
+      $("versusMapSizeRow").style.display=dragon||pve||localClassic&&!volcano?"":"none";
       $("versusFixedMapRow").style.display=localClassic?"none":"";
-      $("versusFixedMap").options[0].textContent=pve?"火山副本（開發中）":dragon?"火山熔岩｜遠古紅龍":`自然地形｜${online.label} ${online.width} × ${online.height}`;
+      $("versusFixedMap").options[0].textContent=pve?"四段火山迷宮":dragon?"火山熔岩｜遠古紅龍":`自然地形｜${online.label} ${online.width} × ${online.height}`;
       for(const id of ["versusAi","versusGemini","versusPvp"]){
-        if($(id))$(id).style.display=(id==="versusPvp"?!pve&&player:local)?"":"none";
+        if($(id))$(id).style.display=(id==="versusPvp"?(coopTest||!pve&&player):local)?"":"none";
       }
-      $("versusPvp").hidden=pve||!player;
+      $("versusPvp").hidden=!(coopTest||!pve&&player);
+      $("versusPvp").textContent=coopTest?(player?"前往合作測試房間":"與 AI 隊友出發"):"前往雙人連線房間";
     }
     if($("bossTrialRow"))$("bossTrialRow").style.display=localClassic&&volcano?"":"none";
-    size.disabled=!dragon&&(!local||volcano);
-    $("versusMapMeta").textContent=pve?"合作副本尚未開放。":dragon?
+    size.disabled=!largeOnly&&(!local||volcano);
+    $("versusMapMeta").textContent=pve?(coopTest?`合作戰鬥測試｜每段迷宮 ${p.width} × ${p.height}｜${player?"每人選一張角色卡":"選一張角色卡，其餘席由 AI 操控"}`:"合作副本尚未開放。"):dragon?
       `${p.label}｜${p.width} × ${p.height}｜摧毀敵方 Core 或先擊殺遠古紅龍`:player?"現行連線房間使用伺服器的標準戰場。":
       `${p.label}｜${p.width} × ${p.height}｜${volcano?"火山環境試玩，沿用 Core 勝負規則":"對戰專用程序生成地圖"}`;
   }

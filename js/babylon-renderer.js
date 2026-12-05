@@ -376,6 +376,25 @@ export class BabylonRenderer{
 
   syncSky(state,force=false){
     if(!this.skyTexture)return;
+    if(state?.presentation?.environment?.volcanicInterior){
+      if(!force&&this.skySignature==="VOLCANIC_CAVERN")return;
+      this.skySignature="VOLCANIC_CAVERN";
+      const ctx=this.skyTexture.getContext(),{width,height}=this.skyTexture.getSize();
+      const gradient=ctx.createLinearGradient(0,0,0,height);
+      gradient.addColorStop(0,"#181316");gradient.addColorStop(.69,"#352023");gradient.addColorStop(1,"#201315");
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,width,height);
+      // Draw the faceted cavern ceiling into the existing background layer.
+      // No sky, moons, clouds, additional draw calls or translucent roof mesh.
+      for(let i=0;i<17;i++){
+        const x=width*i/16,w=width*.16,peak=height*(.22+.12*Math.sin(i*1.73)+.08*Math.cos(i*2.9));
+        ctx.fillStyle=i%3===0?"#282022":i%3===1?"#1d171b":"#241a1e";
+        ctx.beginPath();ctx.moveTo(x-w,0);ctx.lineTo(x+w,0);ctx.lineTo(x+w*.33,peak*.72);
+        ctx.lineTo(x+w*.08,peak);ctx.lineTo(x-w*.45,peak*.51);ctx.closePath();ctx.fill();
+      }
+      this.skyTexture.update(true);
+      this.skyState={weather:"VOLCANIC",volcanicInterior:true,stars:0,cloudCoverage:0,ceiling:"BASALT"};
+      return;
+    }
     const {weather,ash,volcanicPhase,moonlight,moonPhase,moonExposure,targetTimeOfDay,blend,profile}=this.skyProfile(state),signature=`${weather}:${moonlight}:${moonPhase}:${moonExposure.toFixed(3)}:${blend.toFixed(3)}:${ash.toFixed(3)}:${volcanicPhase??""}`;
     if(!force&&signature===this.skySignature)return;
     this.skySignature=signature;
@@ -490,7 +509,9 @@ export class BabylonRenderer{
     // Stage 13E leaves EnvironmentEngine as the sole time-rule owner. Only the
     // presentation interpolates between the already-defined DAY/NIGHT profiles.
     const moonlight=String(environment.moonlight||"PARTIAL").toUpperCase();
-    const profile=this.lightingProfile(weather,blend,moonlight);
+    const indoors=environment.volcanicInterior===true;
+    const profile=this.lightingProfile(weather,indoors?1:blend,indoors?"NONE":moonlight);
+    if(indoors){profile.sunIntensity=0;profile.hemiIntensity*=.82;profile.fillIntensity*=1.12;}
     if(weather==="VOLCANIC"){
       profile.sunIntensity*=1-.32*ash;
       profile.fill=mixSkyColor(profile.fill,[1,.34,.15],ash*.55);

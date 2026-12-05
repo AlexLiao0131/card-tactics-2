@@ -42,7 +42,7 @@ export class PvpTacticalUI {
   constructor({root,canvas,seat,sendCommand,isConnected=()=>true,createBridge,ensureBabylon,
     onRendered=()=>{},onInspect=()=>{},onSelection=()=>{},onRenderFailure=()=>{},
     renderOfficialEngagement=null}={}){
-    if(!root||root.id!=='skillBar'||!canvas||![0,1].includes(seat)||
+    if(!root||root.id!=='skillBar'||!canvas||(!Number.isInteger(seat)||seat<0||seat>3)||
        typeof sendCommand!=='function'||typeof createBridge!=='function'||typeof ensureBabylon!=='function')
       throw Error('NATIVE_TACTICAL_MENU_REQUIRED');
     this.root=root;this.menuUI=new BattleCommandMenuUI(root);
@@ -65,9 +65,12 @@ export class PvpTacticalUI {
     this.attackPreview=null;this.engagementFocusKey=null;
   }
   isActive(){return GAME_PHASES.has(this.match?.view?.phase);}
+  isCoop(){return this.match?.view?.coop===true;}
+  teamIndex(){return this.isCoop()?0:this.seat;}
+  owns(unit){return !!unit&&(this.isCoop()?unit.controlled===true:unit.team===UNIT_TEAM[this.teamIndex()]);}
   myTurn(){return this.match?.view?.activeSeat===this.seat;}
-  isCardPhase(){return this.match?.view?.phase===CARD_PHASE[this.seat];}
-  isTacticalPhase(){return this.match?.view?.phase===TACTICAL_PHASE[this.seat];}
+  isCardPhase(){return this.match?.view?.phase===CARD_PHASE[this.teamIndex()];}
+  isTacticalPhase(){return this.match?.view?.phase===TACTICAL_PHASE[this.teamIndex()];}
   selectedUnit(){return this.match?.view?.units?.find(unit=>unit.id===this.selectedUnitId)||null;}
   setPresented(value){
     this.presented=!!value;
@@ -100,7 +103,7 @@ export class PvpTacticalUI {
   verifyTacticalProjection(){
     if(!this.myTurn()||!this.isTacticalPhase())return true;
     const view=this.match.view;
-    const own=(view.units||[]).filter(unit=>unit.team===UNIT_TEAM[this.seat]);
+    const own=(view.units||[]).filter(unit=>this.owns(unit));
     const missing=['reachableTiles','skillCatalog','enchantmentOptions','aimOptions'].filter(key=>
       own.some(unit=>!Array.isArray(unit[key])));
     if(view.tacticalProjectionContract!==PVP_TACTICAL_PROJECTION_CONTRACT)
@@ -176,7 +179,7 @@ export class PvpTacticalUI {
   nextUnit(){
     if(!this.isTacticalPhase()||!this.myTurn())return false;
     const units=(this.match?.view?.units||[]).filter(unit=>unit.alive!==false&&
-      unit.team===UNIT_TEAM[this.seat]&&!unit.acted&&!unit.waited);
+      this.owns(unit)&&!unit.acted&&!unit.waited);
     if(!units.length)return false;
     const index=units.findIndex(unit=>unit.id===this.selectedUnitId);
     this.selectedUnitId=units[(index+1)%units.length].id;
@@ -188,7 +191,7 @@ export class PvpTacticalUI {
   }
   selectUnit(unitId){
     const unit=this.match?.view?.units?.find(candidate=>candidate.id===unitId);
-    if(!unit||unit.alive===false||unit.team!==UNIT_TEAM[this.seat])return false;
+    if(!unit||unit.alive===false||!this.owns(unit))return false;
     this.selectedUnitId=unit.id;this.cancelTarget();this.update();this.publishSelection();
     // Log the server-owned action flags alongside the render revision. If
     // movement is absent, the exported diagnostics now identify whether the
@@ -802,6 +805,7 @@ export class PvpTacticalUI {
     if(this.match?.view?.pendingMoveUnitId===unit.id&&unit.moved&&!unit.acted)
       this.add('取消移動',()=>this.request({type:'CANCEL_MOVE',unitId:unit.id}));
     const commands={
+      EXPEDITION_PORTAL:()=>this.request({type:'ENTER_EXPEDITION_PORTAL',unitId:unit.id}),
       CAPTURE:()=>this.request({type:'CAPTURE_POINT',unitId:unit.id}),
       ATTACK:()=>{this.menu='attack';this.update();},
       STATUS:()=>this.onInspect(unit.id),
@@ -810,13 +814,13 @@ export class PvpTacticalUI {
       SPECIAL:()=>{this.menu='special';this.update();},
       WAIT:()=>this.request({type:'WAIT_UNIT',unitId:unit.id})
     };
-    for(const entry of battleCommandEntries({capture:unit.capturePoint,
+    for(const entry of battleCommandEntries({capture:unit.capturePoint,portal:unit.expeditionPortal,
       canAttack:unit.canAttack!==false&&(supportedSkillsForSection(unit,'attack').length>0||
         unit.mapSkills?.some(s=>s.category==='ATTACK')||
         unit.effectSkills?.some(s=>battleSkillCategory(knownSkill(s.id))==='attack')||
         unit.transportOptions?.some(s=>battleSkillCategory(knownSkill(s.skillId))==='attack')||
         unit.skillCatalog?.some(s=>s.category==='ATTACK'))}))
-      this.add(entry.label,commands[entry.id],{disabled:entry.id==='DIALOGUE'});
+      this.add(entry.label,commands[entry.id],{disabled:entry.disabled===true||entry.id==='DIALOGUE'});
     for(const choice of unit.shieldBoardOptions||[])
       this.add(`搭載｜${choice.name}`,
         ()=>this.request({type:'BOARD_SHIELD_PASSENGER',unitId:unit.id,passengerId:choice.passengerId}));
@@ -864,7 +868,7 @@ export class PvpTacticalUI {
       this.selectedUnitId=followup.unitId;this.cancelTarget();
     }
     const actor=this.selectedUnit();
-    if(!actor||actor.team!==UNIT_TEAM[this.seat]||actor.acted&&!followup){
+    if(!actor||!this.owns(actor)||actor.acted&&!followup){
       this.selectedUnitId=null;
       return;
     }
@@ -906,9 +910,10 @@ export class PvpTacticalUI {
         unitId:item.unitId,name:item.name
       }));
       for(const entry of battleItemMenuEntries({mode:this.menu==='items'?'item-menu':'item-manage',
-        items,ground,allies,interactionAvailable:!!actor.itemInteractionAvailable})){
+        items,ground,chests:actor.chestChoices||[],allies,interactionAvailable:!!actor.itemInteractionAvailable})){
         const actions={
           USE:()=>this.request({type:'USE_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId}),
+          OPEN_CHEST:()=>this.request({type:'OPEN_EXPEDITION_CHEST',unitId:actor.id,chestId:entry.chestId}),
           PICKUP:()=>this.request({type:'PICKUP_BATTLE_ITEM',unitId:actor.id,groundId:entry.groundId}),
           OPEN_MANAGE:()=>{this.menu='item-manage';this.update();},
           DROP:()=>this.request({type:'DROP_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId}),
@@ -959,7 +964,7 @@ export class PvpTacticalUI {
         const directAim=attacker?.aimOptions?.find(a=>a.type==='DECLARE_ATTACK'&&a.skillId===choice.skillId);
         const environmental=attacker?.aimOptions?.find(a=>a.type==='CAST_ENVIRONMENT_CONTACT'&&a.skillId===choice.skillId);
         const legal=aim=>aim?.actionableTiles?.some(t=>t.x===x&&t.y===y);
-        if(unit&&unit.team!==UNIT_TEAM[this.seat]&&(!directAim||legal(directAim))){
+        if(unit&&unit.team!==UNIT_TEAM[this.teamIndex()]&&(!directAim||legal(directAim))){
           const intention={attackerId:choice.unitId,targetId:unit.id,skillId:choice.skillId};
           if(directAim?.attackForecasts?.[unit.id]){
             this.attackPreview=intention;this.update();this.refreshNativePresentation();return true;
@@ -971,9 +976,9 @@ export class PvpTacticalUI {
           (environmental?legal(environmental):!unit))
           action={type:'CAST_ENVIRONMENT_CONTACT',unitId:choice.unitId,skillId:choice.skillId,x,y};
       }else if(type==='CAST_EFFECT_SKILL'&&unit&&(
-        choice.effectTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.seat]:
+        choice.effectTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.teamIndex()]:
         choice.effectTarget==='SELF'?unit.id===choice.unitId:
-        choice.effectTarget==='ALLY'&&unit.team===UNIT_TEAM[this.seat])){
+        choice.effectTarget==='ALLY'&&unit.team===UNIT_TEAM[this.teamIndex()])){
         if(chosenSkill(choice)?.alchemyCast&&
           !mapAim?.actionableTiles?.some(t=>t.x===x&&t.y===y))return false;
         if(knownSkill(choice.skillId)?.dispelChoice==='POSITIVE'){
@@ -1017,11 +1022,11 @@ export class PvpTacticalUI {
       }else if(type==='ATTACK_ENCHANTED_TERRAIN')
         action={type,unitId:choice.unitId,skillId:choice.skillId,x,y};
       else if(type==='CAST_CHARGE'&&unit&&unit.id!==choice.unitId&&(
-        choice.chargeTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.seat]:
-        choice.chargeTarget==='ALLY'&&unit.team===UNIT_TEAM[this.seat]))
+        choice.chargeTarget==='ENEMY'?unit.team!==UNIT_TEAM[this.teamIndex()]:
+        choice.chargeTarget==='ALLY'&&unit.team===UNIT_TEAM[this.teamIndex()]))
         action={type,unitId:choice.unitId,skillId:choice.skillId,
           variantId:choice.variantId,targetId:unit.id};
-      else if(type==='CAST_PERCEPTION'&&unit&&unit.team!==UNIT_TEAM[this.seat])
+      else if(type==='CAST_PERCEPTION'&&unit&&unit.team!==UNIT_TEAM[this.teamIndex()])
         action={type,unitId:choice.unitId,skillId:choice.skillId,targetId:unit.id};
       else if(['CAST_BLOOD_SHADOW','SELECT_TRANSPORT_TARGET','CAST_PICKPOCKET'].includes(type)){
         const actor=this.selectedUnit();
@@ -1053,7 +1058,7 @@ export class PvpTacticalUI {
       return sent;
     }
     if(type!=='SELECT')return false;
-    if(unit?.team===UNIT_TEAM[this.seat])return this.selectUnit(unit.id);
+    if(this.owns(unit))return this.selectUnit(unit.id);
     // Same as the original command mode: an empty reachable tile proposes
     // movement without forcing a separate Move submenu. Server checks range.
     const actor=this.selectedUnit();

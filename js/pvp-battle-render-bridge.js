@@ -10,7 +10,7 @@
  */
 export class PvpBattleRenderBridge {
   constructor({canvas,seat,onTilePicked=()=>{},createRenderer,ownsRenderer=false}={}){
-    if(!canvas||![0,1].includes(seat)||typeof createRenderer!=='function')
+    if(!canvas||(!Number.isInteger(seat)||seat<0||seat>3)||typeof createRenderer!=='function')
       throw new TypeError('PVP_RENDER_BRIDGE_CONFIGURATION_REQUIRED');
     this.canvas=canvas;
     this.seat=seat;
@@ -57,7 +57,7 @@ export class PvpBattleRenderBridge {
     if(!Array.isArray(presentationEvents))throw Error('PVP_PRESENTATION_EVENTS_INVALID');
     const fresh=[],freshKeys=[];
     for(const [index,event] of presentationEvents.entries()){
-      if(!event||!['UNIT_ANIMATION','UNIT_FLOAT_TEXT','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING'].includes(event.type))continue;
+      if(!event||!['UNIT_ANIMATION','UNIT_FLOAT_TEXT','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING','OBJECT_THROW'].includes(event.type))continue;
       const key=`${revision}:${event.sequence??index}`;
       if(this.seenPresentationEvents.has(key)||freshKeys.includes(key))continue;
       freshKeys.push(key);

@@ -8,7 +8,7 @@
  */
 import { PVP_API_BASE } from './pvp-config.js';
 import { DeckEngine } from './deck-engine.js';
-import { CardDatabase } from './card-database.js';
+import { CARDS,CardDatabase } from './card-database.js';
 import { SkillDatabase } from './skill-database.js';
 import { ItemInventoryEngine } from './item-inventory-engine.js';
 import { PvpTacticalUI } from './pvp-tactical-ui.js';
@@ -44,7 +44,7 @@ function apiOrigin(){
 }
 function isValidSession(value){
   return !!(value&&codeOrNull(value.code)===value.code&&
-    /^[a-f0-9]{64}$/.test(value.token||'')&&[0,1].includes(value.seat));
+    /^[a-f0-9]{64}$/.test(value.token||'')&&Number.isInteger(value.seat)&&value.seat>=0&&value.seat<4);
 }
 export class PvpLobbyController {
   constructor({shell,createSharedRenderer,cardUI,battleUI,unitControlUI}={}){
@@ -93,7 +93,7 @@ export class PvpLobbyController {
       // reason instead of mislabeling every gameplay validation as a disconnect.
       if(display)display.textContent=message;}
   }
-  async api(path,{name,token,cards,inventory,scenario}={}){
+  async api(path,{name,token,cards,inventory,scenario,cardId}={}){
     const origin=apiOrigin();if(!origin)throw Error('PVP_SERVER_NOT_CONFIGURED');
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
@@ -101,7 +101,7 @@ export class PvpLobbyController {
       const response=await fetch(`${origin}${path}`,{
         ...(path==='/health'?{method:'GET',cache:'no-store'}:{method:'POST',headers:{'Content-Type':'application/json',
           ...(token?{'Authorization':`Bearer ${token}`}:{})},
-        body:JSON.stringify(cards?{cards,cardCatalogVersion:CardDatabase.catalogVersion(),...(inventory?{inventory}:{})}:name?{name,...(scenario?{scenario}:{})}:{} )}),signal:controller.signal
+        body:JSON.stringify(cardId?{cardId,cardCatalogVersion:CardDatabase.catalogVersion()}:cards?{cards,cardCatalogVersion:CardDatabase.catalogVersion(),...(inventory?{inventory}:{})}:name?{name,...(scenario?{scenario}:{})}:{} )}),signal:controller.signal
       });
       const body=await response.json();
       if(!response.ok){
@@ -270,6 +270,12 @@ export class PvpLobbyController {
     $('createRoom').onclick=()=>this.createRoom();
     $('joinRoom').onclick=()=>this.joinRoom();
     $('pvpRoomBack').onclick=()=>this.leaveLobby();
+    const coopSelect=$('coopCharacter');
+    if(coopSelect){
+      for(const card of Object.values(CARDS).filter(c=>CardDatabase.partyCharacter(c.id)))
+        coopSelect.add(new Option(card.name,card.id));
+      coopSelect.onchange=()=>this.selectCoopCharacter();
+    }
     $('pvpPrepareDeck').onclick=()=>this.openPreparation();
     $('pvpResumeBattle').onclick=()=>this.enterBattle();
     $('readyToggle').onclick=()=>{
@@ -282,7 +288,7 @@ export class PvpLobbyController {
     $('copyInvite').onclick=async()=>{
       if(!this.session)return;
       const invite=new URL('./index.html',location.href);
-      invite.searchParams.set('mode','pvp');
+      invite.searchParams.set('mode',this.room?.scenario?.mode==='PVE_COOP'?'cooptest':'pvp');
       invite.searchParams.set('room',this.session.code);
       try{await navigator.clipboard.writeText(invite.href);this.status('已複製邀請連結。');}
       catch{this.status(`邀請連結：${invite.href}`);}
@@ -296,15 +302,17 @@ export class PvpLobbyController {
       const saved=JSON.parse(sessionStorage.getItem(SESSION_KEY)||'null');
       if(isValidSession(saved))this.setSession(saved);
     }catch{sessionStorage.removeItem(SESSION_KEY);}
-    if(new URL(location.href).searchParams.get('mode')==='pvp')this.openLobby();
+    const entry=new URL(location.href).searchParams.get('mode');
+    if(entry==='pvp'||(entry==='cooptest'&&(this.session||$('joinCode').value)))this.openLobby();
     this.refreshRoom();
   }
   openLobby(requestedScenario=undefined){
     if(requestedScenario!==undefined)this.requestedScenario=requestedScenario;
     const scenario=this.session?this.room?.scenario:this.requestedScenario;
-    if($("versusMode"))$("versusMode").value=scenario?.mode||"PVP";
+    if($("versusMode"))$("versusMode").value=scenario?.mode==="PVE_COOP"?"PVE":scenario?.mode||"PVP";
     if(scenario&&$("versusMapSize"))$("versusMapSize").value=scenario.mapSize;
-    if($("versusPartner"))$("versusPartner").value="PLAYER";
+    if($("versusPartner"))$("versusPartner").value=scenario?.partner==="AI"?"AI":"PLAYER";
+    if(scenario?.mode==="PVE_COOP"&&$("versusPartySize"))$("versusPartySize").value=String(scenario.partySize);
     this.shell.updateVersusMeta?.();
     this.cardUI.clearRemoteCards();
     delete document.body.dataset.pvpPhase;
@@ -378,7 +386,7 @@ export class PvpLobbyController {
     if(this.chatDialog){$('pvpChatLog').replaceChildren();$('pvpChatText').value='';}
     this.shareRoomErrors=false;
     this.session=value;
-    this.room=null;this.match=null;
+    this.room=null;this.match=null;this.ownCoopCharacter=null;
     this.readyToBattle=false;this.battleVisible=false;
     this.suspendedBattle=false;this.pendingRender=null;
     this.renderBaseline=null;this.renderResyncPending=false;
@@ -414,10 +422,12 @@ export class PvpLobbyController {
       const scenario=this.requestedScenario;
       if(scenario){
         const health=await this.api('/health');
-        if(health.volcanoMatch!==true)throw Error('伺服器尚未開放火山屠龍戰，未建立房間。');
+        if(scenario.mode==='PVE_COOP'){
+          if(health.coopBattleTest!==true)throw Error('伺服器未開放合作戰鬥測試。');
+        }else if(health.volcanoMatch!==true)throw Error('伺服器尚未開放火山屠龍戰，未建立房間。');
       }
       const response=await this.api('/v1/rooms',{name,scenario});
-      if(scenario&&(response.scenario?.mode!==scenario.mode||response.scenario?.mapSize!==scenario.mapSize))
+      if(scenario&&(response.scenario?.mode!==scenario.mode||response.scenario?.mapSize!==scenario.mapSize||response.scenario?.partySize!==scenario.partySize||response.scenario?.partner!==scenario.partner))
         throw Error('伺服器未接受指定的屠龍地圖，未加入該房。');
       this.setSession({code:response.code,token:response.token,seat:response.seat});
       await this.connect();
@@ -436,36 +446,66 @@ export class PvpLobbyController {
     }catch(error){this.status(`加入房間失敗：${error.message}`,true);}
     finally{$('joinRoom').disabled=false;}
   }
+  async selectCoopCharacter(){
+    const select=$('coopCharacter'),session=this.session,cardId=select?.value;
+    if(!select?.value||this.room?.scenario?.mode!=='PVE_COOP'||!session)return;
+    select.disabled=true;this.coopSelectionPending=true;this.refreshRoom();
+    try{
+      const result=await this.api(`/v1/rooms/${session.code}/character`,{token:session.token,cardId});
+      if(this.session===session)this.ownCoopCharacter=result.ownCharacterCardId;
+    }catch(error){
+      if(this.session===session)this.status(`無法選擇角色：${error.message}`,true);
+    }finally{
+      this.coopSelectionPending=false;this.refreshRoom();
+    }
+  }
   refreshRoom(){
     this.refreshChat();
     $('setupView').hidden=!!this.session;
     $('roomView').hidden=!this.session;
-    if(!this.session)return;
+    const coop=(this.room?.scenario??this.requestedScenario)?.mode==='PVE_COOP';
+    if($('pvpRoomTitle'))$('pvpRoomTitle').textContent=coop?'合作屠龍測試':'雙人連線 PVP';
+    if(!this.session){
+      if($('coopCharacter'))$('coopCharacter').disabled=true;
+      return;
+    }
     $('roomCode').textContent=this.session.code;
     const scenario=this.room?.scenario,region=$('pvpRoomScenario');
+    if($('copyInvite'))$('copyInvite').hidden=scenario?.partner==='AI';
     if(region){
       region.hidden=!scenario;
       if(scenario){
-        const map=globalThis.MapGenerator.preset(scenario.mapSize);
-        region.textContent=`火山屠龍戰｜${map.label} ${map.width} × ${map.height}｜拆 Core 或先擊殺遠古紅龍`;
+        const map=globalThis.MapGenerator.roomMapPreset(scenario);
+        region.textContent=coop?`合作屠龍測試｜${map.width} × ${map.height}｜${scenario.partner==="AI"?`1 人＋${scenario.partySize-1} AI`:`${scenario.partySize} 人`}`:`火山屠龍戰｜${map.label} ${map.width} × ${map.height}｜拆 Core 或先擊殺遠古紅龍`;
       }
     }
-    for(let i=0;i<2;i++){
-      const source=this.room?.seats?.[i]||null,root=$(i===0?'seatA':'seatB');
+    for(let i=0;i<4;i++){
+      const source=this.room?.seats?.[i]||null,root=$(['seatA','seatB','seatC','seatD'][i]);
+      if(!root)continue;
+      root.hidden=i>=(coop?scenario?.partySize??2:2);
       root.querySelector('[data-name]').textContent=source?.name||'等待玩家加入';
-      root.querySelector('[data-status]').textContent=source
-        ?`${source.online?'在線':'離線'}｜${source.ready?'準備完成':'尚未準備'}｜${source.deckSubmitted?'牌組已提交':'尚未提交'}${this.session.seat===i?'｜你':''}`
+      root.querySelector('[data-status]').textContent=source?.ai?'AI 隊友｜已準備':source
+        ?`${source.online?'在線':'離線'}｜${source.ready?'準備完成':'尚未準備'}｜${coop?(source.characterSelected?'已選角色':'未選角色'):(source.deckSubmitted?'牌組已提交':'尚未提交')}${this.session.seat===i?'｜你':''}`
         :'空位';
     }
     const stage=this.room?.phase||'LOBBY',me=this.room?.seats?.[this.session.seat];
-    $('pvpPrepareDeck').disabled=stage!=='LOBBY';
+    $('pvpPrepareDeck').hidden=coop;
+    $('pvpPrepareDeck').disabled=stage!=='LOBBY'||coop;
+    const coopSelect=$('coopCharacter');
+    if(coopSelect){
+      $('coopCharacterRow').hidden=!coop;
+      // The requested mode is enough to show the picker, not to enable it.
+      // WebSocket OPEN can arrive before the first authenticated room snapshot.
+      coopSelect.disabled=scenario?.mode!=='PVE_COOP'||stage!=='LOBBY'||!this.isConnected()||this.coopSelectionPending===true;
+      if(!this.coopSelectionPending)coopSelect.value=this.ownCoopCharacter||'';
+    }
     $('pvpResumeBattle').hidden=!this.readyToBattle;
-    $('readyToggle').disabled=stage!=='LOBBY'||!this.isConnected()||!me?.deckSubmitted;
+    $('readyToggle').disabled=stage!=='LOBBY'||!this.isConnected()||!(coop?me?.characterSelected:me?.deckSubmitted)||this.coopSelectionPending===true;
     $('readyToggle').textContent=me?.ready?'取消準備':'我已準備';
-    $('pvpDeckSummary').textContent=me?.deckSubmitted?'已提交：伺服器確認合法的 20 張牌組'
+    $('pvpDeckSummary').textContent=coop?(this.ownCoopCharacter?`已選：${CardDatabase.get(this.ownCoopCharacter)?.name||''}`:'請選一張出擊角色卡。'):me?.deckSubmitted?'已提交：伺服器確認合法的 20 張牌組'
       :'請先使用原本卡牌整備流程選定出擊牌組（20 張）。';
     $('bothReady').textContent=stage==='MATCH_ENDED'?this.matchOutcomeLabel()||'戰鬥結束':
-      stage==='LOBBY'?'等待雙方提交牌組及準備':
+      stage==='LOBBY'?(scenario?.partner==='AI'?'請選角色並準備，AI 隊友將一同出擊。':coop?'等待隊員選角及準備':'等待雙方提交牌組及準備'):
       stage==='OPENING_HAND'?'雙方確認起手牌中':
       '已進入伺服器權威對局；返回戰場可繼續操作。';
     if(stage!=='LOBBY'){
@@ -474,6 +514,18 @@ export class PvpLobbyController {
   }
   syncNativeCards(){
     const view=this.match?.view;
+    if(view?.coop){
+      if(this.battleVisible){
+        document.body.dataset.pvpPhase='TACTICAL_PHASE';
+        // An expedition has no card phase. Never fall through to the local
+        // battle's unrelated opening hand when the online card zone is empty.
+        const inactive=()=>false;
+        this.cardUI.setRemoteCards({phase:'TACTICAL_PHASE',matchId:this.session.code,seat:this.session.seat,
+          hand:[],deckCount:0,opponentHandCount:0,hideHand:true,canAct:false,
+          onDecision:inactive,onPlayCard:inactive,onEndCard:inactive,onCancel:inactive});
+      }else this.cardUI.clearRemoteCards();
+      return;
+    }
     const opening=view?.phase==='OPENING_HAND';
     const cardPhase=['PLAYER_CARD_PHASE','ENEMY_CARD_PHASE'].includes(view?.phase);
     const tacticalPhase=['PLAYER_TACTICAL_PHASE','ENEMY_TACTICAL_PHASE','PVP_REACTION_PENDING'].includes(view?.phase);
@@ -512,7 +564,7 @@ export class PvpLobbyController {
       generatedBattlefield:{size:battlefield.meta?.size,seed:battlefield.meta?.seed}};
     presentBattleOverview({snapshot:{units:this.tacticalUI?.serverSnapshot?.units||[],
       map:battlefield.map,presentation:{deploymentPoints:stage.deploymentPoints}},
-      cores:battlefield.cores,stage,phase:view.phase,seat:this.session?.seat,online:true});
+      cores:battlefield.cores,stage,phase:view.phase,seat:view.coop?0:this.session?.seat,online:true});
   }
   createTacticalUI(){
     if(this.tacticalUI)return this.tacticalUI;
@@ -547,6 +599,8 @@ export class PvpLobbyController {
     if(data.view?.own?.itemConsumptions)
       ItemInventoryEngine.reconcileMatchConsumption(this.session.code,this.session.seat,
         data.view.own.itemConsumptions);
+    if(data.view?.coop&&data.view.matchOutcome?.result==='VICTORY'&&data.view.expeditionClearReward)
+      ItemInventoryEngine.reconcileExpeditionClear(this.session.code,this.session.seat,data.view.expeditionClearReward);
     this.commandInFlight=false;
     const view=data.view;
     if(view.phase==='OPENING_HAND'){
@@ -603,21 +657,22 @@ export class PvpLobbyController {
       deploymentPoints:battlefield?.deploymentPoints||snapshot?.presentation?.deploymentPoints||[],
       generatedBattlefield:{size:battlefield?.meta?.size,seed:battlefield?.meta?.seed}};
     if(this.battleUI)this.battleUI.presentOnline(snapshot,{cores,stage,
-      phase:this.match?.view?.phase,seat:this.session?.seat,
+      phase:this.match?.view?.phase,seat:this.match?.view?.coop?0:this.session?.seat,
       battleLog:this.match?.view?.battleLog||[]});
     else{
       presentBattleOverview({snapshot,cores,stage,
-        phase:this.match?.view?.phase,seat:this.session?.seat,online:true});
+        phase:this.match?.view?.phase,seat:this.match?.view?.coop?0:this.session?.seat,online:true});
       presentBattleWeather(snapshot);
     }
     const phase=this.match?.view?.phase||'',seat=this.session?.seat;
     const mine=this.match?.view?.activeSeat===seat;
     const phaseLabel=phase==='MATCH_ENDED'?this.matchOutcomeLabel()||'戰鬥結束':
-      phase==='PVP_REACTION_PENDING'?'交戰應對':
+      phase==='PVP_REACTION_PENDING'?(this.match?.view?.coop?(mine?'你的受擊應對':'等待隊友應對'):'交戰應對'):
       phase==='BATTLEFIELD_READY'?'準備進入戰場':
       phase.includes('CARD_PHASE')?`${mine?'我方':'敵方'}卡牌階段`:
-      phase.includes('TACTICAL_PHASE')?`${mine?'我方':'敵方'}戰棋階段`:'對戰中';
-    $('turnStatus').textContent=`Round ${snapshot.round}｜${phaseLabel}`;
+      phase.includes('TACTICAL_PHASE')?`${this.match?.view?.coop?(mine?'你的':this.match?.view?.coopAiActive?'AI 隊友的':'隊友的'):(mine?'我方':'敵方')}戰棋階段`:'對戰中';
+    const chapter=this.match?.view?.expedition?.title;
+    $('turnStatus').textContent=`Round ${snapshot.round}｜${chapter?`${chapter}｜`:''}${phaseLabel}`;
   }
   tilePicked(x,y,options){
     if(this.battleVisible)return this.tacticalUI?.tilePicked({seat:this.session?.seat,x,y,aimOnly:options?.aimOnly===true});
@@ -628,8 +683,11 @@ export class PvpLobbyController {
     const title={VICTORY:'勝利',DEFEAT:'戰敗',DRAW:'平手'}[outcome.result];
     const reason=outcome.reason==='SURRENDER'?'投降':
       outcome.reason==='BOSS_DEFEATED'?'遠古紅龍已被擊殺':
+      outcome.reason==='PARTY_DEFEATED'?'隊伍全滅':
       outcome.reason==='BATTLE_EXHAUSTED'?'戰力與手牌、牌庫耗盡':'核心被摧毀';
-    return title?`戰鬥結束｜${title}（${reason}）`:null;
+    const loot=this.match?.view?.expeditionClearReward;
+    const earned=loot&&outcome.result==='VICTORY'?`｜龍晶 +${loot.amount}`:'';
+    return title?`戰鬥結束｜${title}（${reason}）${earned}`:null;
   }
   syncSurrenderControl(){
     const button=$('pvpSurrender');
@@ -715,6 +773,7 @@ export class PvpLobbyController {
         if(packet.type==='ROOM_STATE'||packet.type==='WELCOME'){
           if(packet.room?.code===session.code){
             if(packet.type==='WELCOME'&&packet.seat===session.seat){
+              this.ownCoopCharacter=packet.ownCharacterCardId??null;
               this.chatAvailable=packet.chatVersion===PVP_ROOM_CHAT_VERSION;
               this.chatErrorSharingAvailable=this.chatAvailable&&packet.roomErrorSharing===true;
               if(this.shareRoomErrors)this.syncRoomErrorSharing();

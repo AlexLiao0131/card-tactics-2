@@ -1,3 +1,5 @@
+import {VOLCANIC_EXPEDITION} from "./stage-database.js";
+import {DeploymentEngine} from "./deployment-engine.js";
 import {VOLCANO} from "./map-database.js";
 export const BattleSetupEngine=(()=>{
   function hashSeed(seed){
@@ -106,12 +108,65 @@ export const BattleSetupEngine=(()=>{
       moonPhase:preview.moonPhase,moonlight:preview.moonlight,wind:{...wind},climate:snapshot,selectedPreset:selectedPreset?.weather||null,selectedPrecipitation:selectedPrecipitation?{...selectedPrecipitation}:null}};
   }
 
+  function expeditionSection(map,scenario){
+    const {leg,section,chambers,patrolPads,chests,bossAnchor}=map.dungeon;
+    const campaign=VOLCANIC_EXPEDITION,boss=campaign.chamberBosses[leg];
+    if(!boss)throw new Error("INVALID_EXPEDITION_SEGMENT");
+    const last=leg===campaign.chamberBosses.length-1,definitions=[],clearIds=[];
+    if(section==="ARENA"){
+      definitions.push({id:boss.id,monsterId:boss.monsterId,announcedAs:`王房 ${leg+1}｜${boss.name}`,
+        trigger:{type:"BATTLE_START"},spawn:{tiles:[bossAnchor],dry:true}});
+      clearIds.push(boss.id);
+    }else{
+      for(const [i,room] of chambers.entries()){
+        const wave=campaign.routes[(i+leg)%campaign.routes.length],backup=wave.reinforcement;
+        const id=`leg_${leg}_${wave.id}`,reinforcement=`leg_${leg}_${backup.id}`;
+        const trigger=[];
+        for(let y=room.y;y<room.y+room.height;y++)for(let x=room.x;x<room.x+room.width;x++)trigger.push({x,y});
+        const spawn={tiles:patrolPads[room.id],territoryRadius:wave.territoryRadius,dry:true};
+        definitions.push({id,monsterId:wave.monsterId,announcedAs:`第 ${leg+1} 段｜${i?"南側":"北側"}巡守`,
+          trigger:{type:"TILE_ENTER",team:"PLAYER",tiles:trigger},
+          spawn:{...spawn,count:wave.counts[scenario.partySize-1]}});
+        definitions.push({id:reinforcement,monsterId:backup.monsterId,announcedAs:"通道增援",
+          trigger:{type:"ENCOUNTER_PROGRESS"},conditions:[{type:"ANY_ENCOUNTER_CLEARED",encounterIds:[id]}],
+          spawn:{...spawn,count:backup.counts[scenario.partySize-1]}});
+        clearIds.push(reinforcement);
+      }
+    }
+    const chestState=Object.fromEntries(chests.map(({lootKey,...site})=>{
+      const itemId=lootKey==="arena"?boss.arenaLoot:campaign.chestLoot[lootKey];
+      if(!globalThis.ItemDatabase?.get(itemId))throw new Error("INVALID_EXPEDITION_SUPPLY");
+      return [site.id,{...site,itemId,opened:false}];
+    }));
+    return {definitions,chests:chestState,progress:{leg,section,title:section==="ARENA"?boss.name:`第 ${leg+1} 段｜熔岩迷宮`,
+      finalArena:last&&section==="ARENA",clearIds}};
+  }
+  function spawnExpeditionSection(definitions,context){
+    const state=globalThis.EncounterEngine.create(definitions,{naturalEcology:false});
+    globalThis.EncounterEngine.spawnInitial(state,context);
+    return state;
+  }
+  function expeditionPortal(stageState,map,units,unit=null){
+    const progress=stageState?.expedition;
+    if(!progress||progress.finalArena||!map?.dungeon?.exit)return null;
+    const {x,y}=map.dungeon.exit;
+    const ready=progress.clearIds.some(id=>globalThis.EncounterEngine?.isCleared?.(stageState.encounterState,id,units));
+    return {x,y,ready,reachable:!!unit?.alive&&Math.abs(unit.x-x)+Math.abs(unit.y-y)<=1,
+      label:progress.section==="MAZE"?"進入王房":"進入下一段迷宮"};
+  }
+
   function create({stageId,battleSetup,TEAM,random=Math.random,unitRuntime=globalThis.UnitRuntimeEngine,selectInitialEcology=null}){
     const stage=StageDatabase.get(stageId);
     if(!stage)throw new Error(`Unknown stage: ${stageId}`);
 
-    const scenario=globalThis.MapGenerator?.normalizeVolcanoMatch(battleSetup?.scenario);
+    const scenario=globalThis.MapGenerator?.normalizeRoomScenario(battleSetup?.scenario);
     if(scenario&&stage.mode!=="VERSUS")throw new Error("INVALID_VOLCANO_MATCH");
+    const coop=scenario?.mode==="PVE_COOP";
+    const ids=battleSetup?.partyCards;
+    if(coop&&(!Array.isArray(ids)||ids.length!==scenario.partySize||
+       Array.from(ids).some(id=>!CardDatabase.partyCharacter(id))))
+      throw new Error("INVALID_COOP_ROSTER");
+    if(!coop&&ids!==undefined)throw new Error("INVALID_COOP_ROSTER");
     let map;
     if(stage.mode==="VERSUS"&&stage.battlefield?.type==="PROCEDURAL"){
       if(!globalThis.MapGenerator?.generateVersus)throw new Error("MapGenerator.generateVersus is not loaded.");
@@ -141,12 +196,19 @@ export const BattleSetupEngine=(()=>{
     }
 
     const dragonGoal=scenario?"volcano_dragon":null;
-    if(dragonGoal||battleSetup?.bossTrial===true||battleSetup?.bossTrial==="ancient_red_dragon"){
+    if(!coop&&(dragonGoal||battleSetup?.bossTrial===true||battleSetup?.bossTrial==="ancient_red_dragon")){
       const monsterId=dragonGoal?"ancient_red_dragon":battleSetup.bossTrial===true?"boss_trial_treant":battleSetup.bossTrial;
       if(!MapGenerator.supportsLargeScenario(map)||!map.volcano?.summit)
         throw new Error("Boss 測試須使用大型火山地圖");
       const {x,y}=map.volcano.summit;
       stage.encounters=[...(stage.encounters||[]),{id:dragonGoal||"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}]}}];
+    }
+
+    const expedition=coop?expeditionSection(map,scenario):null;
+    if(expedition){
+      stage.name=map.name;stage.scriptId=null;
+      stage.victory={...VOLCANIC_EXPEDITION.victory};stage.defeat={...VOLCANIC_EXPEDITION.defeat};
+      stage.encounters=expedition.definitions;
     }
 
     if(globalThis.EnvironmentObjectEngine){
@@ -159,7 +221,7 @@ export const BattleSetupEngine=(()=>{
       defeat:stage.defeat
     });
 
-    if(dragonGoal)stageState.bossVictoryEncounter=dragonGoal;
+    if(dragonGoal&&!coop)stageState.bossVictoryEncounter=dragonGoal;
 
     const cores=(stage.cores||[]).map(core=>({
       ...core,
@@ -204,12 +266,12 @@ export const BattleSetupEngine=(()=>{
         .map(s=>s.characterId)
     );
 
-    const requestedDeck=
+    const requestedDeck=coop?[]:
       Array.isArray(battleSetup?.deck)&&battleSetup.deck.length
         ?battleSetup.deck
         :stage.battleDeck||[];
 
-    if(Array.isArray(battleSetup?.deck)){
+    if(!coop&&Array.isArray(battleSetup?.deck)){
       const validation=DeckEngine.validate(battleSetup.deck);
       if(!validation.valid)throw new Error(`出擊牌組不合法：${validation.errors.join(" ")}`);
     }
@@ -232,10 +294,10 @@ export const BattleSetupEngine=(()=>{
 
     // Same validated deck authority used by the player. AI is never allowed to
     // mutate the deck after BattleSetupEngine has created its own card zones.
-    const autoOpponent=stage.mode==="VERSUS"&&stage.ruleset==="CORE_CAPTURE"&&!Array.isArray(battleSetup?.enemyDeck);
-    const requestedEnemyDeck=Array.isArray(battleSetup?.enemyDeck)?battleSetup.enemyDeck:autoOpponent?
+    const autoOpponent=!coop&&stage.mode==="VERSUS"&&stage.ruleset==="CORE_CAPTURE"&&!Array.isArray(battleSetup?.enemyDeck);
+    const requestedEnemyDeck=coop?[]:Array.isArray(battleSetup?.enemyDeck)?battleSetup.enemyDeck:autoOpponent?
       DeckEngine.buildOpponentDeck({random,startingCrystals:Number(stage.enemyCardRules?.startingCrystals??stage.cardRules?.startingCrystals??4)}):(stage.enemyDeck||[]);
-    if(Array.isArray(battleSetup?.enemyDeck)||autoOpponent){
+    if(!coop&&(Array.isArray(battleSetup?.enemyDeck)||autoOpponent)){
       const validation=DeckEngine.validate(requestedEnemyDeck);
       if(!validation.valid)throw new Error(`敵方整備牌組不合法：${validation.errors.join(" ")}`);
     }
@@ -254,10 +316,10 @@ export const BattleSetupEngine=(()=>{
       Number(stage.enemyCardRules?.handSize||stage.cardRules?.handSize||5)
     );
 
-    (stage.playerSpawns||[]).forEach((u,i)=>
+    (coop?[]:stage.playerSpawns||[]).forEach((u,i)=>
       units.push(createUnit(`p${i}`,TEAM.PLAYER,u.characterId,u.x,u.y))
     );
-    (stage.enemySpawns||[]).forEach((u,i)=>
+    (coop?[]:stage.enemySpawns||[]).forEach((u,i)=>
       units.push(createUnit(`e${i}`,TEAM.ENEMY,u.characterId,u.x,u.y))
     );
 
@@ -268,6 +330,26 @@ export const BattleSetupEngine=(()=>{
     if(encounterState){
       stageState.encounterState=encounterState;
       EncounterEngine.spawnInitial(encounterState,{map,units,createUnit,stage,selectInitialEcology});
+    }
+
+    if(coop){
+      // Transport seat ownership stays in authority-only stage state, not in
+      // the authored character data or public presentation unit projection.
+      const partyUnits=ids.map((id,seat)=>{
+        const cell=DeploymentEngine.area(stage,"PLAYER")
+          .find(({x,y})=>DeploymentEngine.canDeploy({stage,map,units,owner:"PLAYER",x,y}));
+        if(!cell)throw new Error("NO_COOP_DEPLOYMENT_CELL");
+        const card=CardDatabase.partyCharacter(id);
+        const unit=unitRuntime.createFromCard({id:`party_${seat}`,team:TEAM.PLAYER,card,...cell,map,cores});
+        if(!unit)throw new Error("INVALID_COOP_ROSTER");
+        unit.cardId=card.id;
+        units.push(unit);
+        return unit.id;
+      });
+      stageState.coopParty={unitIds:partyUnits,goalEncounter:dragonGoal};
+      stageState.expeditionBriefing=VOLCANIC_EXPEDITION.briefing;
+      stageState.expedition=expedition.progress;
+      stageState.expeditionChests=expedition.chests;
     }
 
     return{
@@ -284,6 +366,6 @@ export const BattleSetupEngine=(()=>{
     };
   }
 
-  return Object.freeze({create,resolveEnvironment});
+  return Object.freeze({create,resolveEnvironment,expeditionSection,expeditionPortal,spawnExpeditionSection});
 })();
 globalThis.BattleSetupEngine=BattleSetupEngine;

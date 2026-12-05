@@ -8,6 +8,14 @@ export const VOLCANO=Object.freeze({
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
     basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),
   atmosphere:Object.freeze({backgroundAsh:.28,warningAsh:.63,eruptionAsh:1}),
+  dungeon:Object.freeze({
+    name:"玄武岩裂谷",wallHeight:3,
+    stoneGiantArena:Object.freeze({boulders:3,poolDepth:.9}),
+    segments:Object.freeze({
+      LARGE:Object.freeze({maze:[16,12],arena:[12,10]}),
+      XLARGE:Object.freeze({maze:[20,14],arena:[14,12]})
+    })
+  }),
   // Stable ash glow provides partial-moon-equivalent sight; local molten
   // pools add at most the same two squares as existing fire illumination.
   nightLight:Object.freeze({ambientSight:4,spillRadius:2,maxSightBonus:2}),

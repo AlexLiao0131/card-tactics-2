@@ -1,4 +1,23 @@
+import {isDeepVolcanicLava} from "./map-database.js";
 export const MONSTERS={
+ lava_stone_giant:{id:"lava_stone_giant",characterId:"lava_stone_giant",family:"ELEMENTAL",aiProfile:"TERRITORY",
+  habitat:["HIGH_GROUND"],traits:["BOULDER_CARRIER"],footprint:{width:2,height:2},
+  boss:{heavySteps:true,publicTelegraphs:true,rotateParts:true,
+    terrainTactics:{quake:"lava_giant_quake",firstWarning:2,every:4,throwRock:"lava_giant_rock",stoneSmash:"lava_giant_rock_smash",throwActor:"lava_giant_toss",smash:"lava_giant_smash"},
+    parts:[{id:"grip",name:"抓握岩臂",hp:45,cells:[{x:1,y:1}],disableSkills:["lava_giant_toss"]},
+      {id:"shoulder",name:"擲岩肩甲",hp:50,cells:[{x:0,y:0}],disableSkills:["lava_giant_rock","lava_giant_rock_smash"]}],
+    phases:[{id:"STONE_WARD",name:"岩窟守護",atOrBelow:1,actions:1}]}},
+
+ basalt_warden:{id:"basalt_warden",characterId:"demon_warrior",title:"玄武岩守衛",family:"DEMON",aiProfile:"TERRITORY",
+  habitat:["HIGH_GROUND"],footprint:{width:2,height:2},
+  boss:{parts:[{id:"axe_arm",name:"持斧臂",hp:45,cells:[{x:1,y:0}],disableSkills:["demon_axe_strike"]}],
+    phases:[
+      {id:"GUARDING",name:"守關",atOrBelow:1,actions:1,telegraphSkills:["demon_axe_strike"]},
+      {id:"FRENZY",name:"碎岩狂怒",atOrBelow:.6,actions:2,telegraphSkills:["demon_axe_strike"]}
+    ]}},
+
+ wild_hellhound:{id:"wild_hellhound",characterId:"demon_hellhound",family:"DEMON",aiProfile:"TERRITORY",habitat:["HIGH_GROUND"],footprint:{width:1,height:1}},
+ wild_demon_warrior:{id:"wild_demon_warrior",characterId:"demon_warrior",family:"DEMON",aiProfile:"TERRITORY",habitat:["HIGH_GROUND"],footprint:{width:1,height:1}},
  ancient_treant:{id:"ancient_treant",characterId:"ancient_treant",family:"PLANT",aiProfile:"TERRITORY",habitat:["FOREST","PLAIN","HIGH_GROUND","MUD"],traits:["BOULDER_CARRIER"],footprint:{width:2,height:2},spawnRule:{landmark:"SUMMIT_OR_FOREST",count:1,territoryRadius:5,preferNearbyObject:"BOULDER"},encounterRewards:[{type:"TEAM_RECOVERY",hpRatio:.30,manaRatio:.20},{type:"BATTLE_CARD",cardId:"ancient_tree_heart_card",count:1,chance:1}]},
  // BattleTest fixture reuses the Treant kit, without a natural spawn rule.
  boss_trial_treant:{id:"boss_trial_treant",characterId:"ancient_treant",family:"PLANT",aiProfile:"TERRITORY",
@@ -40,7 +59,18 @@ export const MONSTERS={
   footprint:{width:2,height:2},
   spawnRule:{terrain:"WATER",minWaterDepth:1,preferDeepest:true,count:1},
   encounterRewards:[{type:"BATTLE_CARD",cardId:"flood_card",count:1,chance:1}]
- }
+ },
+ infernal_packlord:{id:"infernal_packlord",characterId:"demon_hellhound",title:"煉獄獵犬王",family:"DEMON",aiProfile:"TERRITORY",
+  habitat:["HIGH_GROUND"],footprint:{width:2,height:2},boss:{rotateParts:true,
+    parts:[{id:"fangs",name:"獠牙",hp:35,cells:[{x:1,y:0},{x:1,y:1}],disableSkills:["demon_hound_bite"]}],
+    phases:[{id:"HUNT",name:"獵殺",atOrBelow:1,actions:1},
+      {id:"PACK_RAGE",name:"血獵",atOrBelow:.55,actions:2}]}},
+ emberroot_colossus:{id:"emberroot_colossus",characterId:"ancient_treant",title:"熔根巨像",family:"PLANT",aiProfile:"TERRITORY",
+  habitat:["HIGH_GROUND"],footprint:{width:4,height:4},boss:{heavySteps:true,rotateParts:true,
+    parts:[{id:"magma_roots",name:"熔岩樹根",hp:55,cells:[{x:0,y:1},{x:0,y:2}],disableSkills:["treant_root_snare"]},
+      {id:"basalt_bough",name:"玄武岩巨臂",hp:60,cells:[{x:3,y:1},{x:3,y:2}],disableSkills:["treant_smash"]}],
+    phases:[{id:"STILLNESS",name:"熔根盤踞",atOrBelow:1,actions:1,telegraphSkills:["treant_root_snare"]},
+      {id:"ROOTBREAK",name:"斷層爆發",atOrBelow:.5,actions:2,telegraphSkills:["treant_root_snare","treant_smash"]}]}}
 };
 
 // Authoring and mutable encounter state are separate. Unit state can be cloned
@@ -81,7 +111,11 @@ const bossProfile=(data,footprint)=>{
  const cycle=data.flightCycle;
  if(cycle&&(!integer(cycle.first,1,64)||!integer(cycle.every,2,64)||!integer(cycle.duration,2,cycle.every-1)||
    !integer(cycle.altitude,1,24)||!ids.has(cycle.disabledBy)||!name(cycle.skillId)))throw new Error("INVALID_BOSS_FLIGHT_CYCLE");
+ const terrain=data.terrainTactics;
+ if(terrain&&(!integer(terrain.firstWarning,1,64)||!integer(terrain.every,2,64)||
+    ![terrain.quake,terrain.throwRock,terrain.stoneSmash,terrain.throwActor,terrain.smash].every(name)))throw new Error("INVALID_BOSS_TERRAIN_TACTICS");
  return Object.freeze({parts:Object.freeze(resolvedParts),phases:Object.freeze(resolvedPhases),
+   terrainTactics:terrain?Object.freeze({...terrain}):null,
    flightCycle:cycle?Object.freeze({...cycle}):null,heavySteps:data.heavySteps===true,
    publicInFlight:data.publicInFlight===true,publicTelegraphs:data.publicTelegraphs===true,
    rotateParts:data.rotateParts===true,side:footprint.width});
@@ -164,8 +198,8 @@ export const MonsterDatabase=(()=>{
  return Object.freeze({register,get,forCharacter,list});
 })();
 export const EncounterEngine=(()=>{
- const TEAM_NEUTRAL="N",TRIGGER=Object.freeze({BATTLE_START:"BATTLE_START",ROUND_START:"ROUND_START",TILE_ENTER:"TILE_ENTER",SCRIPT:"SCRIPT"}),key=(x,y)=>`${x},${y}`,clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
- function normalizeDefinition(d,i=0){if(!d?.monsterId)throw new Error("Encounter definition requires monsterId.");return{id:String(d.id||`encounter_${i}`),monsterId:String(d.monsterId),trigger:{type:TRIGGER.BATTLE_START,...clone(d.trigger||{})},once:d.once!==false,conditions:clone(d.conditions||[]),spawn:{count:1,preferDeepest:false,...clone(d.spawn||{})}}}
+ const TEAM_NEUTRAL="N",TRIGGER=Object.freeze({BATTLE_START:"BATTLE_START",ROUND_START:"ROUND_START",ENCOUNTER_PROGRESS:"ENCOUNTER_PROGRESS",TILE_ENTER:"TILE_ENTER",SCRIPT:"SCRIPT"}),key=(x,y)=>`${x},${y}`,clone=v=>v==null?v:JSON.parse(JSON.stringify(v));
+ function normalizeDefinition(d,i=0){if(!d?.monsterId)throw new Error("Encounter definition requires monsterId.");return{id:String(d.id||`encounter_${i}`),monsterId:String(d.monsterId),announcedAs:d.announcedAs??null,trigger:{type:TRIGGER.BATTLE_START,...clone(d.trigger||{})},once:d.once!==false,conditions:clone(d.conditions||[]),spawn:{count:1,preferDeepest:false,...clone(d.spawn||{})}}}
  function habitatMatches(t,m,s){if(!t||!m)return false;if(s?.terrain&&t.terrain!==s.terrain)return false;const h=m.habitat||[];if(h.length){const w=h.includes("WATER")&&globalThis.HydrologyEngine?.isWater?.(t);if(!w&&!h.includes(t.terrain))return false}return !(Number(s?.minWaterDepth||0)>0&&Number(globalThis.HydrologyEngine?.waterDepth?.(t)||0)<Number(s.minWaterDepth))}
  function objectBlocks(map,t){return(map?.objects||[]).some(o=>!o.destroyed&&o.blocksMovement&&o.x===t.x&&o.y===t.y)}
  // The authoritative footprint is the same data TacticalEngine uses for all movement and combat.
@@ -199,14 +233,14 @@ export const EncounterEngine=(()=>{
    const cells=spawnFootprint(monster,x,y);
    return cells.every(cell=>{
      const tile=globalThis.HydrologyEngine?.tileAt?.(map,cell.x,cell.y)||map?.tiles?.find(t=>t.x===cell.x&&t.y===cell.y);
-     if(!tile||!habitatMatches(tile,monster,spawn)||objectBlocks(map,tile))return false;
+     if(!tile||!habitatMatches(tile,monster,spawn)||isDeepVolcanicLava(tile)||(spawn?.dry&&Number(tile.lavaDepth||0)>0)||objectBlocks(map,tile))return false;
      if(globalThis.TacticalEngine?.occupantAt)return !TacticalEngine.occupantAt(units,cell.x,cell.y);
      return !(units||[]).some(unit=>unit.alive&&unit.occupiesTile!==false&&unit.x===cell.x&&unit.y===cell.y);
    });
  }
  function chooseSpawnTiles({map,units,monster,spawn}={}){
    const explicit=(spawn?.tiles||[]).map(p=>globalThis.HydrologyEngine?.tileAt?.(map,p.x,p.y)||map?.tiles?.find(t=>t.x===p.x&&t.y===p.y)).filter(Boolean);
-   const candidates=(explicit.length?explicit:map?.tiles||[]).filter(tile=>
+   const candidates=(Array.isArray(spawn?.tiles)?explicit:map?.tiles||[]).filter(tile=>
      footprintSpawnLegal({map,units,monster,spawn,x:tile.x,y:tile.y}));
    candidates.sort((a,b)=>{
      if(spawn?.preferNearbyObject){
@@ -226,10 +260,13 @@ export const EncounterEngine=(()=>{
  function ecologicalDefinitions(){return MonsterDatabase.list().filter(m=>m.spawnRule).map(m=>{const rule=clone(m.spawnRule)||{},trigger=clone(rule.trigger)||{type:TRIGGER.BATTLE_START};delete rule.trigger;return normalizeDefinition({id:`ecology_${m.id}`,monsterId:m.id,trigger,once:rule.once!==false,spawn:rule})})}
  // Only gameplay data survives a clone / room restart. Runtime is supplied at each event.
  function create(defs=[],{naturalEcology=true}={}){const explicit=(defs||[]).map(normalizeDefinition),ids=new Set(explicit.map(d=>d.id)),eco=naturalEcology?ecologicalDefinitions().filter(d=>!ids.has(d.id)):[];return{definitions:[...explicit,...eco],ecologyIds:eco.map(d=>d.id),fired:new Set(),spawned:[],nextSerial:0}}
- function triggerMatches(t,e){if(!t||!e||t.type!==e.type)return false;return Object.entries(t).every(([k,v])=>k==="type"||e[k]===v)}
- function conditionMatches(c,{map,units,event}={}){if(!c)return true;if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
+ function triggerMatches(t,e){if(!t||!e||t.type!==e.type)return false;return Object.entries(t).every(([k,v])=>k==="type"|| (k==="tiles"?Array.isArray(v)&&v.some(p=>p.x===e.x&&p.y===e.y):e[k]===v))}
+ function isCleared(state,id,units){return !!state?.spawned?.some(s=>s.encounterId===id)&&
+   !(units||[]).some(u=>u.encounterId===id&&u.alive&&!u.hallucination)}
+ function conditionMatches(c,{map,units,event,state}={}){if(!c)return true;
+   if(c.type==="ANY_ENCOUNTER_CLEARED")return (c.encounterIds||[]).some(id=>isCleared(state,id,units));if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
  function nextUnitId(state,d,units){const base=`n_${d.id}`;let id;do{id=`${base}_${state.nextSerial++}`}while((units||[]).some(u=>u.id===id));return id}
- function spawnDefinition(state,d,{map,units,createUnit,pushLog,event,preferredEcologyTiles}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event})))return[];const spawn=spawnRules(d,map);const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];const preferred=preferredEcologyTiles?.get(d.id);if(preferred){const i=c.findIndex(t=>t.x===preferred.x&&t.y===preferred.y);if(i>0)c.unshift(...c.splice(i,1));}for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};BossEncounter.initialize(u,m.boss);units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
+ function spawnDefinition(state,d,{map,units,createUnit,pushLog,event,preferredEcologyTiles}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event,state})))return[];const spawn=spawnRules(d,map);const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];const preferred=preferredEcologyTiles?.get(d.id);if(preferred){const i=c.findIndex(t=>t.x===preferred.x&&t.y===preferred.y);if(i>0)c.unshift(...c.splice(i,1));}for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;if(m.title)u.character={...u.character,name:m.title};u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};BossEncounter.initialize(u,m.boss);units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${d.announcedAs?`${d.announcedAs}｜`:""}${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
  function trigger(state,event,ctx={}){
    if(!state)return[];
    if(!ctx.map||!Array.isArray(ctx.units))throw new Error("ENCOUNTER_WORLD_REQUIRED");
@@ -251,7 +288,7 @@ export const EncounterEngine=(()=>{
    const groups=natural.flatMap(d=>{
      const monster=MonsterDatabase.get(d.monsterId);
      if(!monster||d.once&&state.fired.has(d.id)||!triggerMatches(d.trigger,event)||
-       !(d.conditions||[]).every(c=>conditionMatches(c,{...ctx,event})))return[];
+       !(d.conditions||[]).every(c=>conditionMatches(c,{...ctx,event,state})))return[];
      const spawn=spawnRules(d,ctx.map);
      return [{id:d.id,footprint:monster.footprint,count:d.spawn.count,
        tiles:chooseSpawnTiles({...ctx,monster,spawn})}];
@@ -262,7 +299,7 @@ export const EncounterEngine=(()=>{
    return out;
  }
  function habitatAllows(u,t){if(!u||!t)return false;const m=MonsterDatabase.get(u.monsterId)||MonsterDatabase.forCharacter(u.character?.id);return!m||!(m.habitat||[]).length?true:habitatMatches(t,m,{})}
- return Object.freeze({TEAM_NEUTRAL,TRIGGER,create,trigger,spawnInitial,habitatAllows});
+ return Object.freeze({isCleared,TEAM_NEUTRAL,TRIGGER,create,trigger,spawnInitial,habitatAllows});
 })();
 globalThis.MONSTERS=MONSTERS;
 globalThis.MonsterDatabase=MonsterDatabase;

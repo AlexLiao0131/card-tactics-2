@@ -53,6 +53,14 @@ export const MapGenerator=(()=>{
   }
   function preset(size){return SIZE_PRESETS[String(size||"MEDIUM").toUpperCase()]||SIZE_PRESETS.MEDIUM;}
 
+  function roomMapPreset(scenario){
+    const base=preset(scenario?.mapSize);
+    if(scenario?.mode!=="PVE_COOP")return base;
+    const spec=VOLCANO.dungeon.segments[base.id];
+    if(!spec)return base;
+    return {...base,width:spec.maze[0],height:spec.maze[1],arenaWidth:spec.arena[0],arenaHeight:spec.arena[1]};
+  }
+
   function smooth(field,w,h,passes=4){
     let cur=field;
     for(let p=0;p<passes;p++){
@@ -1432,6 +1440,20 @@ export const MapGenerator=(()=>{
       throw new Error("INVALID_VOLCANO_MATCH");
     return {mode:"PVPVE",mapSize:value.mapSize};
   }
+  // Room capacity is a lobby setting, not a client-supplied battlefield rule.
+  function normalizeCoopMatch(value){
+    if(typeof value!=="object"||value===null||Array.isArray(value)||
+       !["mapSize,mode,partySize","mapSize,mode,partner,partySize"].includes(Object.keys(value).sort().join(","))||
+       (Object.hasOwn(value,"partner")&&(value.partner!=="AI"||value.partySize<2))||
+       value.mode!=="PVE_COOP"||!Object.hasOwn(SIZE_PRESETS,value.mapSize)||
+       !supportsLargeScenario(SIZE_PRESETS[value.mapSize])||
+       !Number.isInteger(value.partySize)||value.partySize<1||value.partySize>4)
+      throw new Error("INVALID_COOP_MATCH");
+    return {mode:"PVE_COOP",mapSize:value.mapSize,partySize:value.partySize,...(value.partner==="AI"?{partner:"AI"}:{})};
+  }
+  function normalizeRoomScenario(value){
+    return value?.mode==="PVE_COOP"?normalizeCoopMatch(value):normalizeVolcanoMatch(value);
+  }
   function generateVolcano({seed=randomSeed(),coreRules={},size=VOLCANO.size}={}){
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0;
     const map={id:`generated_volcano_${resolvedSeed}`,name:VOLCANO.label,width:cfg.width,height:cfg.height,seed:resolvedSeed,size:cfg.id,generated:true,tiles:[],objects:[]};
@@ -1518,6 +1540,22 @@ export const MapGenerator=(()=>{
     }
     for(let x=1;x<left;x++)
       mirroredRock(x,baseInfo.mid-1,Math.max(0,summitHeight-(left-x)));
+    function seedCharredWood(excluded){
+      const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
+        ...excluded.map(t=>key(t.x,t.y))]);
+      const deadwood=[],grove=map.tiles.filter(t=>t.y>border+1&&t.y<top&&t.x>1&&t.x<cfg.width-2&&
+        !t.lavaDepth&&t.elevation>=0&&t.elevation<summitHeight-1&&!fixed.has(key(t.x,t.y))&&
+        !fixed.has(key(cfg.width-1-t.x,cfg.height-1-t.y))&& Math.abs(t.x-north.x)<=span*2)
+        .map(t=>({t,roll:rng()})).sort((a,b)=>a.roll-b.roll);
+      for(const {t} of grove){
+        if(deadwood.some(o=>Math.abs(o.x-t.x)+Math.abs(o.y-t.y)<shape.channelBankWidth+1))continue;
+        const stump=deadwood.length===0;
+        for(const p of [t,opposite(t.x,t.y)])deadwood.push({id:`charred_${p.x}_${p.y}`,x:p.x,y:p.y,
+          type:stump?"STUMP":"DEAD_TREE",charred:true,smoldering:stump,blocksMovement:false,name:stump?"焦黑樹樁":"燒焦的枯木"});
+        if(deadwood.length>=shape.groveSize*2)break;
+      }
+      return deadwood;
+    }
     const northOutpostX=westVent?right+3:left-4;
     const southOutpost=opposite(northOutpostX+1,border);
     const capturePoints=[[northOutpostX,border-1],[southOutpost.x,southOutpost.y]].map(([x,y],i)=>{
@@ -1527,19 +1565,7 @@ export const MapGenerator=(()=>{
       return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
         captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
-    const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
-      ...capturePoints.flatMap(p=>p.area.map(t=>key(t.x,t.y)))]);
-    const deadwood=[],grove=map.tiles.filter(t=>t.y>border+1&&t.y<top&&t.x>1&&t.x<cfg.width-2&&
-      !t.lavaDepth&&t.elevation>=0&&t.elevation<summitHeight-1&&!fixed.has(key(t.x,t.y))&&
-      !fixed.has(key(cfg.width-1-t.x,cfg.height-1-t.y))&& Math.abs(t.x-north.x)<=span*2)
-      .map(t=>({t,roll:rng()})).sort((a,b)=>a.roll-b.roll);
-    for(const {t} of grove){
-      if(deadwood.some(o=>Math.abs(o.x-t.x)+Math.abs(o.y-t.y)<shape.channelBankWidth+1))continue;
-      const stump=deadwood.length===0;
-      for(const p of [t,opposite(t.x,t.y)])deadwood.push({id:`charred_${p.x}_${p.y}`,x:p.x,y:p.y,
-        type:stump?"STUMP":"DEAD_TREE",charred:true,smoldering:stump,blocksMovement:false,name:stump?"焦黑樹樁":"燒焦的枯木"});
-      if(deadwood.length>=shape.groveSize*2)break;
-    }
+    const deadwood=seedCharredWood(capturePoints.flatMap(point=>point.area));
     const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules,deadwood);
     const summit=zoneTiles(map,left,top,span,span);
     if(perimeter.some(route=>route.some(p=>tileAt(map,p.x,p.y).volcanic))||
@@ -1551,8 +1577,98 @@ export const MapGenerator=(()=>{
       width:map.width,height:map.height,theme:VOLCANO.id,routes:lanes.length,validation:"PASS",...stats(map)}};
   }
 
+  // One independent live grid at a time. The room's future portal command
+  // supplies the leg and section, not the player/client. Shared environment,
+  // map terrain, motion, navigation and Babylon still consume standard tiles.
+  function generateExpeditionSegment({size=VOLCANO.size,seed=0,leg=0,section="MAZE",bossFootprint=2}={}){
+    const spec=VOLCANO.dungeon.segments[size];
+    if(!spec||!Number.isSafeInteger(leg)||leg<0||leg>3||
+       !["MAZE","ARENA"].includes(section)||![2,4].includes(bossFootprint))
+      throw new Error("INVALID_EXPEDITION_SEGMENT");
+    const [width,height]=spec[section==="MAZE"?"maze":"arena"];
+    const serial=Number(seed)>>>0,random=createRandom(`${serial}:EXPEDITION:${leg}:${section}`);
+    const middleY=height/2,centerX=width/2,backX=width-3;
+    const map={id:`volcanic_segment_${serial}_${leg}_${section.toLowerCase()}`,
+      name:VOLCANO.dungeon.name,width,height,size,seed:serial,generated:true,objects:[],tiles:[]};
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const t={x,y,basalt:true,volcanicFacies:"BASALT"};
+      setDry(t,VOLCANO.dungeon.wallHeight+Number(random()<.18),"WALL");map.tiles.push(t);
+    }
+    function passage(x,y,w=1,h=1){
+      for(const tile of zoneTiles(map,x,y,w,h)){
+        if(tile.x<1||tile.y<1||tile.x>=width-1||tile.y>=height-1)continue;
+        setDry(tile,0,"HIGH_GROUND");tile.volcanicFacies="ASH";
+      }
+    }
+    const start={x:2,y:middleY},exit={x:backX,y:middleY};
+    const safeRoster=[{x:1,y:middleY-1},{x:1,y:middleY+1},{x:2,y:middleY-2},{x:2,y:middleY+2}];
+    passage(start.x-1,start.y-2,4,5);passage(exit.x-1,exit.y-1,3,3);
+    const chambers=[],patrolPads={},chests=[];
+    let bossAnchor=null;
+    if(section==="MAZE"){
+      const n=2+(leg%2),s=height-3,west=3,east=width-4;
+      const earlyBend=centerX-2+Math.floor(random()*2),lateBend=centerX+1+Math.floor(random()*2);
+      passage(west,n,2,s-n+1);passage(east,n,2,s-n+1);
+      // Each branch has a different wall turn and a side alcove. The exit
+      // portal is connected by either route, not a hidden diagonal shortcut.
+      passage(west,n,earlyBend-west+1,2);
+      passage(earlyBend,n,2,3);
+      passage(earlyBend,n+1,east-earlyBend+1,2);
+      passage(west,s-1,lateBend-west+1,2);
+      passage(lateBend,s-2,2,3);
+      passage(lateBend,s-2,east-lateBend+1,2);
+      for(const [branch,x,y,innerY] of [["north",earlyBend,n,1],["south",lateBend,s,-1]]){
+        const roomY=innerY>0?y+1:y-3;
+        passage(x-1,roomY,3,3);
+        patrolPads[branch]=[{x:x-1,y:roomY+1},{x,y:roomY+1},{x:x+1,y:roomY+1}];
+        chests.push({id:`leg_${leg}_${branch}`,lootKey:branch,x:x+1,y:roomY,name:branch==="north"?"北側壁龕寶箱":"南側壁龕寶箱"});
+        chambers.push({id:branch,x:x-1,y:roomY,width:3,height:3});
+      }
+    }else{
+      passage(2,2,width-4,height-4);
+      bossAnchor={x:centerX-Math.floor(bossFootprint/2),y:middleY-Math.floor(bossFootprint/2)};
+      chambers.push({id:"arena",x:2,y:2,width:width-4,height:height-4});
+      chests.push({id:`leg_${leg}_arena`,lootKey:"arena",x:backX-1,y:height-3,name:"王房寶箱"});
+    }
+    // Exposed seams give the common molten simulation its own cells without
+    // making the portal, deployment or any listed fighting tile impassable.
+    const pool=map.tiles.filter(t=>t.terrain==="WALL"&&t.x>3&&t.x<width-3&&t.y>0&&t.y<height-1)
+      .sort((a,b)=>Math.abs(a.x-centerX)+Math.abs(a.y-middleY)-
+        Math.abs(b.x-centerX)-Math.abs(b.y-middleY)||a.y-b.y||a.x-b.x).slice(0,4);
+    for(const t of pool){setDry(t,-1,"HIGH_GROUND");t.volcanic=true;t.volcanicFacies="GLASS";t.lavaDepth=VOLCANO.geology.openingChannelDepth;}
+    if(section==="ARENA"&&leg===0){
+      const profile=VOLCANO.dungeon.stoneGiantArena;
+      for(const y of [1,height-2])for(let x=4;x<=width-5;x++){
+        const t=tileAt(map,x,y);
+        if(t?.terrain!=="WALL")continue;
+        setDry(t,-1,"HIGH_GROUND");t.volcanic=true;t.volcanicFacies="GLASS";t.lavaDepth=profile.poolDepth;
+      }
+      const sites=[{x:3,y:2},{x:width-4,y:2},{x:width-5,y:height-3}];
+      for(const [i,site] of sites.slice(0,profile.boulders).entries()){
+        map.objects.push({id:`magma_boulder_${i}`,type:"BOULDER",...site,blocksMovement:true,name:"熔爐巨岩"});
+      }
+    }
+    map.volcano={vents:pool.slice(0,1).map(({x,y})=>({x,y})),nextEruption:VOLCANO.firstEruption,
+      ...(bossAnchor?{summit:{...bossAnchor,width:bossFootprint,height:bossFootprint}}:{})};
+    map.dungeon={interior:true,leg,section,start,exit,roster:safeRoster,bossAnchor,chambers,patrolPads,chests};
+    const waypoints=[exit,...safeRoster,...chests,...Object.values(patrolPads).flat()];
+    if(bossAnchor)waypoints.push(...zoneTiles(map,bossAnchor.x,bossAnchor.y,bossFootprint,bossFootprint));
+    if(waypoints.some(t=>!hasPath(map,map.objects,start,t)))throw new Error("EXPEDITION_SEGMENT_NOT_CONNECTED");
+    MassFlowEngine.initializeMoltenOutflows(map,VOLCANO);
+    return map;
+  }
+
+  function expeditionBattlefield({size,seed=0,leg=0,section="MAZE",bossFootprint=2}={}){
+    const map=generateExpeditionSegment({size,seed,leg,section,bossFootprint});
+    return {map,cores:[],deploymentPoints:[{id:"player_base",name:"遠征入口",owner:"PLAYER",
+      capturable:false,captureTiles:[],area:map.dungeon.roster.map(p=>({...p}))}],
+      meta:{generated:true,seed:map.seed,size:map.size,label:map.name,width:map.width,height:map.height,
+        theme:VOLCANO.id,leg,section,validation:"PASS",...stats(map)}};
+  }
+
   function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null,scenario=null}={}){
-    const volcanicMatch=normalizeVolcanoMatch(scenario);
+    const volcanicMatch=normalizeRoomScenario(scenario);
+    if(volcanicMatch?.mode==="PVE_COOP")return expeditionBattlefield({size:volcanicMatch.mapSize,seed});
     if(volcanicMatch)return generateVolcano({seed,coreRules,size:volcanicMatch.mapSize});
     if(theme===VOLCANO.id)return generateVolcano({seed,coreRules});
     if(theme!=null)throw new Error(`Unknown battlefield theme: ${theme}`);
@@ -1584,6 +1700,6 @@ export const MapGenerator=(()=>{
     return Number.isSafeInteger(map?.width)&&Number.isSafeInteger(map.height)&&
       map.width>=SIZE_PRESETS.LARGE.width&&map.height>=SIZE_PRESETS.LARGE.height;
   }
-  return Object.freeze({SIZE_PRESETS,preset,randomSeed,generateVersus,validateBattlefield,supportsLargeScenario,normalizeVolcanoMatch});
+  return Object.freeze({SIZE_PRESETS,preset,roomMapPreset,randomSeed,generateVersus,generateExpeditionSegment,expeditionBattlefield,validateBattlefield,supportsLargeScenario,normalizeVolcanoMatch,normalizeRoomScenario});
 })();
 globalThis.MapGenerator=MapGenerator;

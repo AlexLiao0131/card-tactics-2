@@ -69,11 +69,25 @@ export const ItemRuntimeEngine=(()=>{
     if(!interactionAvailable(unit))return{ok:false,reason:"NO_INTERACTION"};const payload=removePayload(unit,payloadOrItemId);if(!payload)return{ok:false,reason:"NOT_FOUND"};
     const ground=ItemInventoryEngine.dropPayload(payload,unit.x,unit.y);spendInteraction(unit);return{ok:true,payload,ground};
   }
+  function canOpenFieldChest(unit,chest,map){
+    if(!unit?.alive||!chest||chest.opened===true||distance(unit,chest)>1||!map)return false;
+    const tile=globalThis.TacticalEngine?.tile,origin=tile?.(map,unit.x,unit.y),end=tile?.(map,chest.x,chest.y);
+    return !!origin&&!!end&&end.terrain!=="WALL"&&
+      globalThis.TacticalEngine.canTraverseElevation(origin,end,unit);
+  }
+  function openFieldChest(unit,chest,map){
+    if(!interactionAvailable(unit)||!canOpenFieldChest(unit,chest,map))return {ok:false,reason:"CHEST_UNAVAILABLE"};
+    if(!canAdd(unit,chest.itemId))return {ok:false,reason:"NO_CAPACITY"};
+    const payload=addItem(unit,chest.itemId,{owned:false,source:"EXPEDITION_CHEST"});
+    if(!payload)return {ok:false,reason:"NO_CAPACITY"};
+    chest.opened=true;spendInteraction(unit);
+    return {ok:true,payload};
+  }
   function pickup(unit,groundId){
     if(!interactionAvailable(unit))return{ok:false,reason:"NO_INTERACTION"};if(container(unit).length>=capacity(unit))return{ok:false,reason:"NO_CAPACITY"};
     const payload=ItemInventoryEngine.takeGround(groundId,unit.x,unit.y);if(!payload)return{ok:false,reason:"NOT_FOUND"};container(unit).push(payload);spendInteraction(unit);return{ok:true,payload};
   }
-  return Object.freeze({storageKind,inventoryCapacity,capacity,list,canAdd,addPayload,addItem,initializeUnitInventory,findPayload,removePayload,removeItemEffects,effectWaterRules,movementRules,visionBonus,canUse,use,resolveTrigger,interactionAvailable,transfer,drop,pickup});
+  return Object.freeze({storageKind,inventoryCapacity,capacity,list,canAdd,addPayload,addItem,initializeUnitInventory,findPayload,removePayload,removeItemEffects,effectWaterRules,movementRules,visionBonus,canUse,use,resolveTrigger,interactionAvailable,canOpenFieldChest,openFieldChest,transfer,drop,pickup});
 })();
 
 globalThis.ItemRuntimeEngine=ItemRuntimeEngine;

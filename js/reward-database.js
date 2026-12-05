@@ -1,5 +1,6 @@
 export const REWARD_RULES=Object.freeze({
   defaultKillGold:10,
+  volcanicExpedition:Object.freeze({id:"DRAGON_CRYSTAL",label:"龍晶",amount:1}),
   killGoldByRole:Object.freeze({UNIT:10,HERO:25,COMPANION:0,MONSTER:15,BOSS:60})
 });
 

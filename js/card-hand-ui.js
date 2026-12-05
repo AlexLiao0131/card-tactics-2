@@ -167,9 +167,9 @@ export class CardHandUI{
    * copied. Remote callbacks issue WebSocket commands to the authority.
    */
   setRemoteCards({phase,matchId,seat,hand,deckCount,opponentHandCount,
-    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel}={}){
+    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel,hideHand=false}={}){
     if(!['OPENING_HAND','CARD_PHASE','TACTICAL_PHASE'].includes(phase)||
-       typeof matchId!=="string"||!matchId||![0,1].includes(seat)||
+       typeof matchId!=="string"||!matchId||!(hideHand?[0,1,2,3]:[0,1]).includes(seat)||
        !Array.isArray(hand)||hand.some(card=>typeof card?.id!=="string"||!globalThis.CardDatabase?.get(card.id))||
        !Number.isSafeInteger(deckCount)||deckCount<0||
        !Number.isSafeInteger(opponentHandCount)||opponentHandCount<0||
@@ -184,7 +184,7 @@ export class CardHandUI{
       this.previewId=null;this.detailsOpen=false;
     }
     this.remoteCards={phase,handIds,handKey,deckCount,opponentHandCount,
-      crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
+      hideHand:hideHand===true,crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
       pendingCardId:previous?.handKey===handKey&&previous.phase===phase&&canAct?previous.pendingCardId:null};
     this.render();
   }
@@ -356,6 +356,8 @@ export class CardHandUI{
   render(){
     const r=this.runtime;if(!r)return;
     const remote=this.remoteCards;
+    this.host.hidden=remote?.hideHand===true;
+    if(this.host.hidden)return;
     const state=remote?{
       zones:{hand:remote.handIds,deck:{length:remote.deckCount}},
       mulliganAvailable:remote.phase==='OPENING_HAND',

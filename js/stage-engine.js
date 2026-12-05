@@ -152,6 +152,9 @@ export const StageEngine=(()=>{
     if(encounterType){
       triggerEncounter(state,{...event,type:encounterType,flags:state.flags},context);
     }
+    const progression=globalThis.EncounterEngine?.TRIGGER?.ENCOUNTER_PROGRESS;
+    if(progression&&(event?.type==="UNIT_DEFEATED"||event?.type==="ROUND_START"))
+      triggerEncounter(state,{...event,type:progression,flags:state.flags},context);
     return executed;
   }
   return Object.freeze({create,run,runBattleEvent,objectives,setObjective,pendingActions,hasPendingSpawn});
