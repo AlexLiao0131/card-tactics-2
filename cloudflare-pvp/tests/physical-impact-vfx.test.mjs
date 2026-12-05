@@ -134,3 +134,25 @@ test('camera sync replacement is never undone as if it were the old quake jitter
     assert.equal(f.scene.activeCamera.targetScreenOffset.y,31);
   }finally{f.restore()}
 });
+
+test('boss footfalls and landings share one reversible camera vibration, not takeoff',async()=>{
+  const {vfxRoutesForEvent}=await import('../../js/vfx-manager.js');
+  const f=fixture();
+  try{
+    const event={type:'UNIT_ANIMATION',state:'WALK',kind:'BOSS_HEAVY_STEP',sequence:333,
+      unitId:'magda',x:2,y:2,path:[{x:2,y:2,z:1},{x:3,y:2,z:1}]};
+    assert.deepEqual(vfxRoutesForEvent(event),['physical-impact']);
+    assert.deepEqual(vfxRoutesForEvent({...event,kind:'BOSS_TAKEOFF'}),[]);
+    assert.deepEqual(vfxRoutesForEvent({...event,kind:'BOSS_LAND'}),['physical-impact']);
+    f.effect.sync(f.snapshot,[event]);
+    f.advance(8010);
+    assert.equal(f.effect.active.length,0);
+    f.units.activeAnimations.set('magda',{event});
+    f.advance(8020);
+    assert.equal(f.effect.active[0].role,'HEAVY_STEP');
+    f.advance(8140);
+    assert.notDeepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
+    for(const callback of f.callbacks.splice(0))callback();
+    assert.deepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
+  }finally{f.restore();}
+});

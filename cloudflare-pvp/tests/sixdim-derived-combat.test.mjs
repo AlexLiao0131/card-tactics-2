@@ -29,7 +29,13 @@ check('54 character entries including sea, demon, treant and dragon units + 37 i
 check('no manually authored HP/ATK/MATK/DEF/MDEF source values remain',()=>{
  const source=fs.readFileSync(path.join(root,'js/character-database.js'),'utf8');
  assert.equal((source.match(/combat:\{hp:/g)||[]).length,0);
- assert.equal((source.match(/statAdjustments:\{/g)||[]).length,37);
+ assert.equal((source.match(/statAdjustments:\{/g)||[]).length,38);
+ const dragon=CHARACTERS.ancient_red_dragon;
+ const original=BattleEngine.deriveCombatFromAttributes(dragon.combat,dragon.attributes,dragon.attributes,
+   {...dragon,statAdjustments:{},statMultipliers:{}});
+ assert.equal(dragon.combat.hp,original.hp*2);
+ assert.equal(dragon.combat.def,original.def+12);
+ assert.equal(dragon.combat.mdef,original.mdef+8);
 });
 check('six-attribute source is deterministic, pure, monotonic, finite for every role',()=>{
  for(const [id] of Object.entries(historic)){

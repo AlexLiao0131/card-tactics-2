@@ -126,24 +126,58 @@ test('headless real turn, public warning, and independent private threat',()=>{
   assert.ok(snap.map.tiles.some(t=>t.activeFields?.some(f=>f.kind==='boss-warning')));
 });
 
-test('red dragon uses all 16 cells, real flight phase, flight shutdown, and skill disable from wing damage',()=>{
+test('red dragon doubles HP, gains defense, resists control and never loses its voluntary footing',()=>{
  const {game,boss}=setupGame('ancient_red_dragon');
  withCanonicalEngines(game,engine=>{
-  assert.equal(boss.character.id,'ancient_red_dragon');
+  assert.equal(boss.hp,826);
+  assert.equal(boss.character.combat.hp,826);
+  assert.equal(boss.character.combat.def,105);
+  assert.equal(boss.character.combat.mdef,96);
   assert.equal(TacticalEngine.occupiedCells(boss).length,16);
-  assert.equal(boss.verticalState.mode,'GROUND');
-  const [soldier]=add(game,engine,boss,[{team:'P',x:boss.x-1,y:boss.y+1}]);
-  engine.effect.applyDamage(boss,Math.ceil(boss.character.combat.hp*.33));
-  assert.equal(BossEncounter.phase(boss).id,'AIRBORNE');
-  const map=game.battlefield.map,units=game.units;
-  assert.equal(Neutral.syncBossFlight({map,units,unit:boss}),'FLYING');
-  assert.ok(boss.z>TacticalEngine.elevation(TacticalEngine.tile(map,boss.x,boss.y)));
-  assert.equal(engine.unitRuntime.canUseSkill(boss,SkillDatabase.get('red_dragon_wing')),true);
+  const [soldier]=add(game,engine,boss);
+  for(const type of ["STUN","FEAR","CHARM"]){
+   assert.equal(engine.effect.apply({source:soldier,target:boss,effect:{type,id:type,classification:"NEGATIVE",duration:1}}).reason,"CONTROL_IMMUNE");
+  }
+  const charm=SkillDatabase.get("demon_seduction").effects[0];
+  assert.equal(engine.effect.apply({source:soldier,target:boss,effect:charm}).reason,"CONTROL_IMMUNE");
+  for(const id of ["BLEEDING","POISON"]){
+   assert.equal(engine.effect.apply({source:soldier,target:boss,effect:{type:"DAMAGE_OVER_TIME",id,classification:"NEGATIVE",duration:2,amount:10}}).applied,true);
+  }
+  const position=[boss.x,boss.y,boss.z];
+  const force=PostEngagementEngine.forcedMove({map:game.battlefield.map,units:game.units,source:soldier,target:boss,
+    effect:{type:"KNOCKBACK",distance:8,lift:7,resistAxes:{horizontal:false,vertical:false}}});
+  assert.equal(force.reason,"DISPLACEMENT_IMMUNE");
+  assert.deepEqual([boss.x,boss.y,boss.z],position);
+ });
+});
+
+test('flight clock is independent of health and a wing break removes both flight and aerial breath',()=>{
+ const {game,boss}=setupGame('ancient_red_dragon');
+ withCanonicalEngines(game,engine=>{
+  const [soldier]=add(game,engine,boss);
+  const map=game.battlefield.map,units=game.units,stance=round=>Neutral.syncBossFlight({map,units,unit:boss,round});
+  assert.equal(stance(1),null);
+  assert.equal(stance(3),null);
+  assert.equal(boss.hp,boss.character.combat.hp);
+  assert.equal(stance(4),'FLYING');
+  assert.equal(boss.verticalState.flightAltitude,4);
+  const warning=plan(game,boss,engine,4);
+  assert.equal(warning.warning.skillId,'red_dragon_aerial_breath');
+  assert.equal(warning.warning.resolveRound,5);
+  assert.ok(warning.warning.cells.length>1);
+  assert.equal(plan(game,boss,engine,4).type,'WAITING');
+  assert.equal(stance(5),null);
+  const aerial=plan(game,boss,engine,5);
+  assert.deepEqual(aerial.warning,warning.warning);
+  assert.equal(aerial.type,'AREA');
+  assert.equal(stance(6),'GROUND');
+  assert.equal(stance(8),'FLYING');
   TacticalEngine.setFacing(boss,"N");
   engine.effect.applyDamage(boss,boss.boss.parts.find(p=>p.id==='wings').hp,
     {source:soldier,targetCell:{x:boss.x,y:boss.y+1}});
   assert.equal(engine.unitRuntime.canUseSkill(boss,SkillDatabase.get('red_dragon_wing')),false);
-  assert.equal(Neutral.syncBossFlight({map,units,unit:boss}),'GROUND');
+  assert.equal(engine.unitRuntime.canUseSkill(boss,SkillDatabase.get('red_dragon_aerial_breath')),false);
+  assert.equal(stance(8),'GROUND');
  });
 });
 
@@ -176,27 +210,115 @@ test('headless dragon resolves the same serialized area that was announced, incl
  assert.ok(alternate.hp<hitHp);
 });
 
-test('dragon phases author distinct fan, wing shock and three-cell tail warnings on the shared geometry',()=>{
+test('second phase has a fear opener and tail sweeps both opposite edges',()=>{
  const {game,boss}=setupGame('ancient_red_dragon');
  withCanonicalEngines(game,engine=>{
   add(game,engine,boss,[{team:'P',x:boss.x-1,y:boss.y+1}]);
   const map=game.battlefield.map,units=game.units;
+  Neutral.syncBossFlight({map,units,unit:boss,round:1});
   const breath=plan(game,boss,engine,1);
   assert.equal(breath.warning.skillId,'red_dragon_breath');
   assert.ok(breath.warning.cells.every(cell=>cell.x<boss.x));
-  assert.ok(breath.warning.cells.length>5);
   boss.boss.warning=null;
-  engine.effect.applyDamage(boss,Math.ceil(boss.character.combat.hp*.33));
-  Neutral.syncBossFlight({map,units,unit:boss});
-  const wing=plan(game,boss,engine,2);
-  assert.equal(wing.warning.skillId,'red_dragon_wing');
-  assert.equal(wing.warning.cells.length,5);
-  boss.boss.warning=null;
-  engine.effect.applyDamage(boss,Math.ceil(boss.character.combat.hp*.36));
-  Neutral.syncBossFlight({map,units,unit:boss});
+  engine.effect.applyDamage(boss,Math.ceil(boss.character.combat.hp*.50));
+  assert.equal(BossEncounter.phase(boss).id,'FRENZY');
+  assert.equal(BossEncounter.phase(boss).actions,2);
+  const roar=plan(game,boss,engine,2);
+  assert.equal(roar.warning.skillId,'red_dragon_roar');
+  assert.ok(roar.warning.cells.some(c=>c.x===boss.x+4&&c.y===boss.y));
+  assert.equal(plan(game,boss,engine,3).type,'AREA');
   const tail=plan(game,boss,engine,3);
   assert.equal(tail.warning.skillId,'red_dragon_tail');
-  assert.equal(tail.warning.cells.length,3);
-  assert.equal(new Set(tail.warning.cells.map(cell=>cell.x)).size,1);
+  assert.equal(tail.warning.cells.length,8);
+  assert.deepEqual([...new Set(tail.warning.cells.map(cell=>cell.x))].sort((a,b)=>a-b),[boss.x-1,boss.x+4]);
+  assert.equal(DisplacementEngine.resolve(SkillDatabase.get("red_dragon_wing").postEffects[0],units[1]).distance,1);
  });
+});
+
+test('dragon can legally patrol using its full footprint and emit a committed heavy step',()=>{
+ const {game,boss}=setupGame('ancient_red_dragon');
+ withCanonicalEngines(game,engine=>{
+  const map=game.battlefield.map,units=game.units;
+  add(game,engine,boss,[{team:'P',x:boss.x-3,y:boss.y+1}]);
+  const path=Neutral.bossOpeningStep({map,units,unit:boss,round:1,random:()=>.5,environmentState:game.environmentState});
+  assert.equal(path.length,1);
+  assert.ok(TacticalEngine.canOccupyFootprint(map,units,boss,path[0].x,path[0].y));
+  const env=BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState:game.environmentState,round:1}),stageEvent(){},pushLog(){},handleDefeated(){},damageUnitFlat(){}});
+  const old=boss.x;
+  assert.equal(env.traverseUnitPath(boss,path).completed,true);
+  assert.notEqual(boss.x,old);
+  assert.ok(UnitAnimationEngine.drain().some(e=>e.unitId===boss.id&&e.kind==="BOSS_HEAVY_STEP"));
+ });
+});
+
+test('authority resolves roar without damage and wing strike displaces a survivor on actual terrain',()=>{
+ const {game,boss}=setupGame('ancient_red_dragon');
+ const soldier=withCanonicalEngines(game,engine=>add(game,engine,boss,[
+  {team:'P',x:boss.x-1,y:boss.y+1}
+ ])[0]);
+ const cycleEnd=()=>{
+  for(const [type,seat] of [['END_CARD_PHASE',0],['END_TACTICAL_PHASE',0],['END_CARD_PHASE',1],['END_TACTICAL_PHASE',1]])
+   assert.ok(resolveCanonicalPlayerCommand(game,{type},seat).accepted,type);
+ };
+ const arm=(id,x,y)=>{
+  const skill=SkillDatabase.get(id),center=TacticalEngine.tile(game.battlefield.map,x,y);
+  boss.boss.warning={x,y,cells:TacticalEngine.areaImpactTiles(game.battlefield.map,boss,center,skill).map(p=>({x:p.x,y:p.y})),skillId:id,resolveRound:game.round};
+ };
+ const hp=soldier.hp,x=soldier.x;
+ arm('red_dragon_roar',boss.x,boss.y);
+ cycleEnd();
+ assert.ok(soldier.effects.some(e=>e.id==='FEAR'&&e.control?.type==='FEAR'));
+ assert.equal(soldier.hp,hp);
+ arm('red_dragon_wing',soldier.x,soldier.y);
+ cycleEnd();
+ assert.ok(soldier.hp<hp);
+ assert.ok(soldier.x<x);
+});
+
+test('authoritative fourth turn warns a known ground zone; fifth turn burns it and sixth turn lands',()=>{
+ const {game,boss}=setupGame('ancient_red_dragon');
+ const [first,second]=withCanonicalEngines(game,engine=>add(game,engine,boss,[
+   {team:'P',x:boss.x-2,y:boss.y+1},{team:'E',x:boss.x+5,y:boss.y+1}
+ ]));
+ const step=()=>{
+  for(const [type,seat] of [['END_CARD_PHASE',0],['END_TACTICAL_PHASE',0],['END_CARD_PHASE',1],['END_TACTICAL_PHASE',1]])
+   assert.ok(resolveCanonicalPlayerCommand(game,{type},seat).accepted,type);
+ };
+ // Keep actual distinct actors alive until the new raid mechanic; no synthetic
+ // weather or command is allowed to declare the flight string itself.
+ for(let turn=1;turn<=4;turn++){
+  first.hp=first.character.combat.hp;second.hp=second.character.combat.hp;
+  step();
+ }
+ assert.equal(boss.verticalState.mode,"FLYING");
+ const warning=structuredClone(boss.boss.warning);
+ assert.equal(warning.skillId,"red_dragon_aerial_breath");
+ const map=game.battlefield.map,target=warning.cells.map(p=>TacticalEngine.tile(map,p.x,p.y))
+   .find(t=>t&&!TacticalEngine.occupiesCell(boss,t.x,t.y)&&!t.lavaDepth);
+ assert.ok(target);
+ Object.assign(first,{x:target.x,y:target.y,hp:first.character.combat.hp});
+ VerticalMobilityEngine.syncUnit(first,target);
+ const fromHp=first.hp;
+ step();
+ assert.ok(first.hp<fromHp,'committed ground impact reduces real HP');
+ assert.equal(boss.verticalState.mode,"FLYING");
+ step();
+ assert.equal(boss.verticalState.mode,"GROUND");
+});
+
+test('a public airborne raid marker is readable at night without exposing target or private actors',()=>{
+ const {game,boss}=setupGame('ancient_red_dragon');
+ const {map}=game.battlefield;
+ withCanonicalEngines(game,engine=>{
+  add(game,engine,boss,[{team:"P",x:1,y:2}]);
+  EnvironmentEngine.setTimeOfDay(game.environmentState,"NIGHT");
+  Neutral.syncBossFlight({map,units:game.units,unit:boss,round:1});
+  assert.equal(Neutral.syncBossFlight({map,units:game.units,unit:boss,round:4}),"FLYING");
+  const p=plan(game,boss,engine,4);
+  assert.ok(p.warning?.cells.length>0);
+ });
+ const snap=projectCanonicalRendererSnapshot(game,0,9);
+ assert.ok(snap.units.some(u=>u.id===boss.id&&u.verticalMode==="FLYING"));
+ assert.ok(snap.map.tiles.some(t=>t.activeFields?.some(f=>f.kind==="boss-warning"&&f.name==="高空龍焰")));
+ assert.ok(snap.map.tiles.flatMap(t=>t.activeFields||[]).every(f=>f.kind!=="boss-warning"||(!f.targetId&&!f.unitId)));
 });
