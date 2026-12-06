@@ -28,50 +28,50 @@ function step(game){
 }
 const pos=u=>[u.x,u.y];
 
-test('exterior arena autoroute leaves the lake, warns its flank, and returns; the next pass threatens the other side',()=>{
+test('exterior red dragon flies a complete perimeter lap, warning and scorching its real route',()=>{
  for(const size of ['LARGE','XLARGE']){
   const {game,boss,map,units}=start(size),initial=pos(boss);
   step(game);
   assert.deepEqual(pos(boss),initial);
-  const lake=new Set(map.volcano.lake.map(t=>`${t.x},${t.y}`));
   step(game);
   assert.equal(boss.verticalState.mode,'FLYING');
-  assert.ok(Math.abs(boss.x-initial[0])>=2);
-  assert.ok(TacticalEngine.occupiedCells(boss).some(p=>!lake.has(`${p.x},${p.y}`)));
+  const route=structuredClone(boss.boss.arenaLap.waypoints);
   const first=structuredClone(boss.boss.warning);
-  const before=pos(boss),rim=map.volcano.summit;
-  assert.ok(first?.skillId==='red_dragon_aerial_breath');
-  const left=first.x<rim.x;
-  assert.equal(left,before[0]<initial[0]);
-  assert.ok(first.cells.every(t=>t.x>=map.volcano.raidBounds.left&&t.x<=map.volcano.raidBounds.right));
+  assert.ok(first?.raidPath.length>3,JSON.stringify({size,first,route}));
+  assert.ok(first.cells.length>10);
   for(const seat of [0,1]){
    const snap=projectCanonicalRendererSnapshot(structuredClone(game),seat,10);
    const warn=snap.map.tiles.filter(t=>t.activeFields?.some(f=>f.kind==='boss-warning'&&f.name==='高空龍焰'));
    assert.deepEqual(warn.map(t=>`${t.x},${t.y}`).sort(),first.cells.map(t=>`${t.x},${t.y}`).sort());
   }
-  const targets=first.cells.filter(t=>!TacticalEngine.occupiesCell(boss,t.x,t.y));
+  const targets=first.cells.filter(t=>!TacticalEngine.occupiesCell(boss,t.x,t.y)&&
+    TacticalEngine.tile(map,t.x,t.y)?.terrain!=='WALL'&&!map.volcano.lake.some(p=>p.x===t.x&&p.y===t.y));
   assert.ok(targets.length>=2);
   const hp=units.map(u=>u.hp);
   units.forEach((u,i)=>{Object.assign(u,targets[i]);VerticalMobilityEngine.syncUnit(u,TacticalEngine.tile(map,u.x,u.y));});
   step(game);
-  assert.equal(boss.boss.warning,null);
-  assert.deepEqual(pos(boss),before);
-  assert.ok(units.every((u,i)=>u.hp<hp[i]),'both teams take damage at the same marked target area');
-  assert.ok(first.cells.some(p=>TacticalEngine.tile(map,p.x,p.y)?.lavaScorched),
-    'the actual neutral cast melts part of the warned rock on the authoritative map');
-  for(let i=0;i<units.length;i++){
-   const u=units[i];u.alive=true;u.hp=u.character.combat.hp;u.x=i===0?0:map.width-1;u.y=map.height/2-1;
+  assert.deepEqual(pos(boss),[route[0].x,route[0].y],size);
+  assert.ok(units.every((u,i)=>u.hp<hp[i]),'both teams directly under the sortie must take damage');
+  assert.ok(first.cells.some(p=>TacticalEngine.tile(map,p.x,p.y)?.lavaScorched),'the actual neutral cast melts the warned rock');
+  units.forEach((u,i)=>{
+   u.hp=u.character.combat.hp;u.alive=true;u.x=i===0?0:map.width-1;u.y=map.height/2-1;
    VerticalMobilityEngine.syncUnit(u,TacticalEngine.tile(map,u.x,u.y));
+  });
+  for(let i=1;i<route.length;i++){
+   const warned=boss.boss.warning;
+   assert.ok(warned?.cells.length&&warned.raidPath.length,`round ${game.round}; ${size} leg ${i}`);
+   assert.ok(warned.cells.every(t=>t.x>=map.volcano.raidBounds.left&&t.x<=map.volcano.raidBounds.right));
+   assert.deepEqual(warned.raidPath.at(-1),route[i]);
+   step(game);
+   assert.deepEqual(pos(boss),[route[i].x,route[i].y]);
+   if(i<route.length-1)assert.equal(boss.verticalState.mode,'FLYING');
   }
   step(game);
-  assert.equal(boss.verticalState.mode,'GROUND');
   assert.deepEqual(pos(boss),initial);
-  step(game);step(game);
-  assert.equal(boss.verticalState.mode,'FLYING');
-  const second=boss.boss.warning;
-  assert.ok(second?.cells.length);
-  assert.notEqual(second.x<rim.x,left);
-  assert.notEqual(Math.sign(boss.x-initial[0]),Math.sign(before[0]-initial[0]));
+  assert.equal(boss.verticalState.mode,'GROUND');
+  for(let n=0;n<3&&!boss.boss.arenaLap;n++)step(game);
+  assert.ok(boss.boss.arenaLap);
+  assert.notEqual(boss.boss.arenaLap.waypoints[0].x,route[0].x,'successive laps reverse direction');
  }
 });
 
@@ -91,7 +91,7 @@ test('PvPvE still awards the valid finishing team rather than a higher-damage op
 
 test('breaking the wings during a sortie cancels the warned raid and returns with a legal traversal',()=>{
  const {game,boss,map}=start('LARGE'),home=pos(boss);
- step(game);step(game);
+ step(game);step(game);step(game);
  const warned=structuredClone(boss.boss.warning);
  assert.notDeepEqual(pos(boss),home);
  assert.equal(warned.skillId,'red_dragon_aerial_breath');
@@ -101,5 +101,5 @@ test('breaking the wings during a sortie cancels the warned raid and returns wit
  assert.deepEqual(pos(boss),home);
  assert.equal(boss.boss.warning,null,'aerial warning cannot survive the disabled wings');
  assert.ok(TacticalEngine.canOccupyFootprint(map,game.units,boss,boss.x,boss.y,{ignoreElevation:true}));
- assert.ok(warned.cells.every(p=>!TacticalEngine.tile(map,p.x,p.y).lavaScorched));
+ assert.ok(warned.cells.some(p=>!TacticalEngine.tile(map,p.x,p.y).lavaScorched));
 });

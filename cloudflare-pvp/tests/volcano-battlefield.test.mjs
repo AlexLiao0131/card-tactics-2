@@ -81,7 +81,7 @@ test('canonical environment clock warns, erupts and drifts LOS-blocking ash with
   const lake=map.volcano.lake.map(p=>at(map,p));
   // Actual lava spill removes exact volume from the supplied lake.
   assert.equal(lake.reduce((v,t)=>v+Math.round(t.lavaDepth*1000),0),
-    Math.round(1000*(first.before+first.injected-first.returned-first.transferred)));
+    Math.round(1000*(first.before+first.injected-first.returned-first.spilled)));
   assert.ok(map.volcano.vents.every(v=>EnvironmentEngine.visionModifier(environment,v.x,v.y).blocked));
   const copy=structuredClone({map,environment});
   const events=step(map,environment);
@@ -90,6 +90,20 @@ test('canonical environment clock warns, erupts and drifts LOS-blocking ash with
   assert.equal(events.find(e=>e.type==='VOLCANIC_LAVA_BALANCE').residual,0);
   assert.ok(map.tiles.some(t=>EnvironmentEngine.effectAt(environment,t.x,t.y).some(e=>e.source==='VOLCANIC_ASH')));
   for(const [t,prior] of outside)assert.deepEqual(normalize(t),prior);
+});
+
+
+test('an expired saved volcano timer recovers on its original cadence without replaying an old eruption',()=>{
+ const {map,environment}=init(),due=VOLCANO.firstEruption+VOLCANO.period;
+ environment.climate.turn=due-2;
+ map.volcano.nextEruption=VOLCANO.firstEruption;
+ const warning=step(map,environment);
+ assert.equal(warning.find(e=>e.type==='VOLCANIC_ERUPTION_WARNING')?.eruptionTurn,due);
+ assert.ok(!warning.some(e=>e.type==='VOLCANIC_ERUPTION'));
+ const eruption=step(map,environment).filter(e=>e.type==='VOLCANIC_ERUPTION');
+ assert.equal(eruption.length,1);
+ assert.equal(eruption[0].turn,due);
+ assert.equal(map.volcano.nextEruption,due+VOLCANO.period);
 });
 
 test('water increases cooling but does not invent or consume water during lava transport',()=>{
@@ -180,12 +194,15 @@ test('caldera waterline counts down, spills over real lips, then sets as conserv
   const lake=map.volcano.lake.map(t=>at(map,t));
   const slopes=map.tiles.filter(t=>!lake.includes(t));
   const levels=()=>mouths.map(t=>t.elevation+t.lavaDepth);
-  const initial=levels();let prior=initial,depositHeight=0;
+  const initial=levels();let prior=initial,depositHeight=0,runoffDuringCooling=0;
+  const eruptionTurns=[];
   assert.equal(map.tiles.filter(t=>t.lavaDepth>0).length,lake.length);
   assert.ok(map.tiles.some(t=>t.volcanic&&t.elevation<0&&!t.lavaDepth));
   assert.deepEqual(new Set(map.tiles.map(t=>t.volcanicFacies)),new Set(['ASH','BASALT','GLASS','SCORIA']));
-  for(let turn=1;turn<=VOLCANO.firstEruption+VOLCANO.period;turn++){
+  for(let turn=1;turn<=VOLCANO.firstEruption+2*VOLCANO.period;turn++){
    const events=step(map,env),balance=events.find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+   const erupted=events.some(e=>e.type==='VOLCANIC_ERUPTION');
+   if(erupted)eruptionTurns.push(turn);
    assert.equal(balance.residual,0);
    assert.ok(lake.every(t=>Math.abs(t.elevation+t.lavaDepth-levels()[0])<=.00101));
    let moved=0;
@@ -199,23 +216,24 @@ test('caldera waterline counts down, spills over real lips, then sets as conserv
    if(turn<VOLCANO.firstEruption){
     assert.ok(levels().every((h,i)=>h>prior[i]&&h<outlets[i].elevation));
     assert.ok(slopes.every(t=>!t.lavaDepth));assert.equal(moved,0);prior=levels();
-   }else if(turn<VOLCANO.firstEruption+VOLCANO.exteriorLava.eruptionTurns||turn===VOLCANO.firstEruption+VOLCANO.period){
+   }else if((turn-VOLCANO.firstEruption)%VOLCANO.period<VOLCANO.exteriorLava.eruptionTurns){
     assert.ok(moved>0);assert.equal(balance.solidified,0);
     assert.ok(levels().every((h,i)=>h>=outlets[i].elevation));
     assert.ok(slopes.some(t=>t.lavaDepth>0));
     if(turn===VOLCANO.firstEruption)assert.ok(outlets.every(t=>t.lavaDepth>0));
    }else{
-    assert.equal(moved,0);
-    assert.ok(map.tiles.every(t=>!t.lavaOutflows));
+    assert.ok(lake.every(t=>!t.lavaOutflows),'recession closes only the crater supply');
+    if(moved>0)runoffDuringCooling++;
     const changes=events.filter(e=>e.type==='ELEVATION_CHANGED'&&e.source==='VOLCANIC_LAVA');
     for(const e of changes){
      const t=at(map,e);assert.ok(!lake.includes(t)&&TerrainMaterial.isRock(t));
      assert.ok(e.to>e.from);depositHeight+=e.to-e.from;
     }
-    if(turn===VOLCANO.firstEruption+VOLCANO.period-1)assert.ok(slopes.every(t=>!t.lavaDepth));
+    if((turn+1-VOLCANO.firstEruption)%VOLCANO.period===0)assert.ok(slopes.every(t=>!t.lavaDepth));
    }
   }
-  assert.ok(depositHeight>0);
+  assert.ok(depositHeight>0&&runoffDuringCooling>=2);
+  assert.deepEqual(eruptionTurns,[0,1,2].map(i=>VOLCANO.firstEruption+i*VOLCANO.period));
  }
  assert.equal(MapGenerator.generateVersus({seed}).map.tiles.some(t=>t.volcanicFacies||t.lavaOutflows),false);
 });
@@ -345,4 +363,46 @@ test('rain on the caldera cannot make molten-capable ground stance or landing il
  assert.equal(VerticalMobilityEngine.setMode(boss,origin,'FLYING',{altitude:4}).ok,true);
  const result=VerticalMobilityEngine.setMode(boss,origin,'GROUND');
  assert.equal(result.ok,true);assert.equal(result.state.mode,'GROUND');
+});
+
+test('the same crater overflow actually reaches both lower foothills over successive eruptions',()=>{
+ for(const mapSize of ['LARGE','XLARGE'])for(const currentSeed of [7,42,4451,123456]){
+  const {map,deploymentPoints}=MapGenerator.generateVersus({seed:currentSeed,scenario:{mode:'PVPVE',mapSize}});
+  EnvironmentObjectEngine.initializeMap(map,{seed:currentSeed});HydrologyEngine.initializeMap(map);
+  const state=clearEnv(),basins=map.volcano.runout.basins,lips=map.volcano.outlets;
+  const edgeKey=({x,y})=>`${x},${y}`;
+  const first=VOLCANO.firstEruption,period=VOLCANO.period;
+  let fronts=[],basinPeaks=[];
+  for(let t=1;t<=first+3*period-1;t++){
+   const ev=step(map,state),balance=ev.find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+   assert.equal(balance.residual,0);
+   if(t<first)continue;
+   if((t-first)%period===0){
+    fronts=lips.map(lip=>new Set([edgeKey(lip)]));basinPeaks=[0,0];
+    assert.ok(balance.spilled>0);
+   }
+   for(const front of fronts){
+    let changed;
+    do{
+     changed=false;
+     for(const tile of map.tiles){
+      if(!front.has(edgeKey(tile)))continue;
+      for(const edge of tile.lavaOutflows||[]){
+       const dest=edgeKey(edge);
+       if(!front.has(dest)){front.add(dest);changed=true;}
+      }
+     }
+    }while(changed);
+   }
+   basins.forEach((p,i)=>{
+    if(fronts[i].has(edgeKey(p)))basinPeaks[i]=Math.max(basinPeaks[i],at(map,p).lavaDepth||0);
+   });
+   if((t+1-first)%period===0){
+    assert.ok(basinPeaks.every(depth=>depth>0),JSON.stringify({mapSize,currentSeed,t,basinPeaks}));
+    assert.ok(basins.every(p=>!at(map,p).lavaDepth),'the foothill pool cools, not a permanent fake river');
+   }
+   for(const point of deploymentPoints)for(const pos of [...point.area,...point.captureTiles])
+    assert.equal(at(map,pos).lavaDepth,undefined,'no direct flooding on the protected routes and objectives');
+  }
+ }
 });

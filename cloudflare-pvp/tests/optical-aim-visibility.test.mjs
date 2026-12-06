@@ -110,3 +110,19 @@ test('PvP native UI consumes certified mask for both snapshot and click, preserv
  assert.deepEqual(published.units.map(u=>u.id),['queen','enemy'],'canceling aim restores team view');
  assert.equal(scene.units.length,2,'server snapshot remains immutable');
 });
+
+for(const seat of [0,1])test(`close to a real 4×4 red dragon edge: vision does not use its faraway anchor (seat ${seat})`,()=>fixture(({game,map,env,actor,world,engine,presentation,smoke,team})=>{
+ const dragon=engine.unitRuntime.create({id:'red-dragon',characterId:'ancient_red_dragon',team:'N',x:4,y:4,map});
+ assert.equal(TacticalEngine.occupiedCells(dragon).length,16);
+ actor.x=8;actor.y=6;
+ game.units.splice(0,game.units.length,actor,dragon);
+ for(const cell of TacticalEngine.occupiedCells(dragon))smoke(cell.x,cell.y);
+ assert.equal(TacticalEngine.distanceBetween(actor,dragon),1);
+ assert.equal(TacticalEngine.canSee(map,actor,dragon,env),true);
+ assert.equal(TacticalEngine.teamCanIdentifyUnit(world,team,dragon),true);
+ assert.ok(presentation.battleSnapshot().units.some(u=>u.id===dragon.id));
+ actor.x=9;
+ TacticalEngine.tile(map,8,6).terrain='WALL';
+ assert.equal(TacticalEngine.teamCanIdentifyUnit(world,team,dragon),false);
+ assert.ok(!presentation.battleSnapshot().units.some(u=>u.id===dragon.id));
+},seat));

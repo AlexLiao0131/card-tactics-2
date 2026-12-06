@@ -66,3 +66,53 @@ test('certified melting converts real bed volume and drains down a non-authored 
  assert.ok(receiver.lavaDepth>0);
  assert.ok(map.tiles.every(t=>HydrologyEngine.waterDepth(t)===0));
 });
+
+test('closed crater outlets do not freeze existing downhill runoff; it flows and builds solid rock',()=>{
+ const map=setup({lip:.1}),outlet=at(map,1),wet=at(map,1,0),quieter=at(map,0,0);
+ wet.volcanic=quieter.volcanic=true;
+ wet.elevation=-1;quieter.elevation=-2;
+ outlet.lavaDepth=.8;
+ const first=act(map,{receding:true,coolingTurns:2});
+ assert.ok(first.transferred>0&&first.solidified>0);
+ assert.equal(first.residual,0);
+ assert.ok(outlet.lavaOutflows.some(e=>e.x===wet.x&&e.y===wet.y));
+ assert.ok(map.volcano.vents.every(p=>!at(map,p.x,p.y).lavaOutflows));
+ const lastElevation=wet.elevation;
+ const second=act(map,{charging:true,coolingTurns:1});
+ assert.ok(second.transferred>0&&second.solidified>0);
+ assert.equal(second.residual,0);
+ assert.ok(wet.lavaOutflows.some(e=>e.x===quieter.x&&e.y===quieter.y));
+ assert.ok(wet.elevation>lastElevation);
+ assert.ok(!map.tiles.some(t=>t.lavaDepth>0&&!map.volcano.lake.some(p=>p.x===t.x&&p.y===t.y)));
+});
+
+test('recession cannot spend the resting reservoir on previously spilled magma',()=>{
+ const map=setup({lip:.3});
+ for(const p of map.volcano.lake)at(map,p.x,p.y).lavaDepth=.51;
+ const cooling=act(map,{receding:true,coolingTurns:2});
+ assert.equal(cooling.residual,0);
+ assert.deepEqual(levels(map),[.5,.5,.5]);
+ assert.equal(cooling.returned,.03);
+ // A lower volume from an old state is not refilled during recession.
+ for(const p of map.volcano.lake)at(map,p.x,p.y).lavaDepth=.4;
+ const alreadyLow=act(map,{receding:true});
+ assert.equal(alreadyLow.residual,0);
+ assert.equal(alreadyLow.returned,0);
+ assert.equal(alreadyLow.injected,0);
+ assert.deepEqual(levels(map),[.4,.4,.4]);
+});
+
+test('a solidified bank or changed slope can divert the same spilled magma to another legal low tile',()=>{
+ const map=setup({lip:.1}),source=at(map,1),north=at(map,1,0),south=at(map,1,2);
+ north.volcanic=south.volcanic=true;
+ HydrologyEngine.deformTerrainBatch(map,[{x:1,y:0,setElevation:-1},{x:1,y:2,setElevation:2}]);
+ source.lavaDepth=.8;
+ assert.equal(act(map,{coolingTurns:3}).residual,0);
+ assert.ok(source.lavaOutflows.some(e=>e.y===0));
+ assert.ok(!source.lavaOutflows.some(e=>e.y===2));
+ source.lavaDepth=.8;
+ HydrologyEngine.deformTerrainBatch(map,[{x:1,y:0,setElevation:2},{x:1,y:2,setElevation:-1}]);
+ assert.equal(act(map,{coolingTurns:3}).residual,0);
+ assert.ok(source.lavaOutflows.some(e=>e.y===2));
+ assert.ok(!source.lavaOutflows.some(e=>e.y===0));
+});

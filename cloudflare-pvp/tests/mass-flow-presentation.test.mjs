@@ -94,8 +94,8 @@ test('PVP only transmits fully visible terrain paths, with no actor or hidden id
 test('PVP bridge accepts environmental actorless event and deduplicates revision',()=>{
   const calls=[],canvas={parentElement:{classList:{contains:()=>true}}};
   const bridge=new PvpBattleRenderBridge({canvas,seat:0,ownsRenderer:false,createRenderer:()=>({sync:(s,e)=>calls.push(e)})});
-  const packet={matchId:'flow',seat:0,revision:1,snapshot:{revision:1,map:{tiles:[]},units:[],cores:[],presentation:{}},presentationEvents:[{type:'MASS_FLOW',sequence:10,path:[]},{type:'MASS_FLOW',sequence:10,path:[]},{type:'MASS_FLOW_WARNING',sequence:11,path:[]}]};
-  assert.equal(bridge.accept(packet),true);assert.deepEqual(calls[0].map(e=>e.type),['MASS_FLOW','MASS_FLOW_WARNING']);
+  const packet={matchId:'flow',seat:0,revision:1,snapshot:{revision:1,map:{tiles:[]},units:[],cores:[],presentation:{}},presentationEvents:[{type:'MASS_FLOW',sequence:10,path:[]},{type:'MASS_FLOW',sequence:10,path:[]},{type:'MASS_FLOW_WARNING',sequence:11,path:[]},{type:'VOLCANIC_FALLOUT',sequence:12,shots:[]},{type:'VOLCANIC_ERUPTION',sequence:13,turn:4,vents:[]}]};
+  assert.equal(bridge.accept(packet),true);assert.deepEqual(calls[0].map(e=>e.type),['MASS_FLOW','MASS_FLOW_WARNING','VOLCANIC_FALLOUT','VOLCANIC_ERUPTION']);
   assert.equal(bridge.accept(packet),false);assert.equal(calls.length,1);
 });
 test('the PVP client preserves actorless environmental events and the per-frame effect never rebuilds global terrain',()=>{
@@ -103,4 +103,21 @@ test('the PVP client preserves actorless environmental events and the per-frame 
   const renderer=readFileSync(new URL('../../js/environment-renderer.js',import.meta.url),'utf8');
   assert.match(ui,/event\.type==='MASS_FLOW'\|\|event\.type==='MASS_FLOW_WARNING'/);
   assert.doesNotMatch(renderer.slice(renderer.indexOf('  updateMassFlows(dt){'),renderer.indexOf('  syncPresentationEvents(events,state,previousState=null){')),/buildSurface\(|buildCliffs\(/);
+});
+
+test('eruption spray is a bounded duplicate-safe presentation effect',()=>{
+  const map=mapOf('ROCK'),r=fakeRenderer(),state={revision:3,map},before=structuredClone(map);
+  let shakes=0;r.onVolcanicEruption=()=>{shakes++};
+  const event={type:'VOLCANIC_ERUPTION',turn:4,vents:[{x:0,y:0}]};
+  r.syncPresentationEvents([event],state);
+  r.syncPresentationEvents([event],{...state,revision:4});
+  assert.equal(shakes,1);
+  const e=r.massFlowEffects[0];
+  assert.equal(e.pieces.filter(p=>p.jet).length,40);
+  assert.ok(r.massFlowPool.length<=72);
+  r.updateMassFlows(.5);
+  assert.ok(e.pieces.some(p=>p.mesh.enabled&&p.mesh.position.y>0));
+  r.updateMassFlows(2);
+  assert.ok(r.massFlowPool.every(p=>!p.busy&&!p.mesh.enabled));
+  assert.deepEqual(map,before);
 });
