@@ -47,6 +47,7 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
 .versus-core-hud{display:none;position:absolute;z-index:65;left:50%;top:58px;transform:translateX(-50%);width:min(760px,70vw);pointer-events:none}
 .versus-core-hud.available{display:block}
 .versus-core-hud.open{display:block}
+.versus-core-hud.volcanic-contest .versus-core-row{display:none}
 .versus-core-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 8px;border:1px solid #8c7447;border-radius:8px;background:#081018dd}
 .versus-core-side>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:10px}.versus-core-side.player strong{color:#5fb2ff}.versus-core-side.enemy strong{color:#ff6a7a}
 .core-track{height:5px;margin-top:3px;border-radius:99px;background:#331719;overflow:hidden}.core-track i{display:block;height:100%;width:100%}.player .core-track{background:#112841}.player .core-track i{background:#4da6ff}.enemy .core-track i{background:#ff5e72}
@@ -147,6 +148,7 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
  .shell-screen{padding:18px 10px}.shell-panel{margin-top:4vh}.deck-layout,.shop-layout{grid-template-columns:1fr}.pack-cards{grid-template-columns:1fr 1fr}.deck-list{max-height:220px}
  .battle-view-controls{top:73px;right:5px}.battle-view-controls #battleBack{min-width:72px}.battle-view-controls button{font-size:10px;padding:6px;min-width:34px}.reset-battle{top:39px;right:5px;font-size:10px;padding:6px}
  .versus-core-hud{top:35px;width:min(560px,72vw)}.turn-status{top:105px;max-width:58vw;font-size:10px}
+ .versus-core-hud.volcanic-contest{top:132px;width:max-content;max-width:72vw}
  .card-phase-panel{height:134px}.fan-hand{width:94vw;bottom:-47px}.fan-card{width:88px;min-width:88px;height:132px;margin-left:-30px;padding:7px 5px}.fan-name{font-size:12px}.fan-card small{font-size:9px}
  .battle-resource,.battle-deck-count{bottom:5px;font-size:11px;padding:5px 7px}.card-phase-actions{right:5px;bottom:36px}.card-phase-actions button{font-size:10px;padding:6px}
  .battle-right-rail{right:5px;bottom:96px}.battle-right-rail button{width:58px;font-size:9px;padding:6px}.battle-context-inspector,.map-info-shell,.battle-log-shell{right:70px;bottom:96px;width:min(360px,calc(100vw - 82px));max-height:54vh}.context-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
