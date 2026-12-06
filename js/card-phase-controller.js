@@ -14,7 +14,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   }
   function cardWorld(s){return {...s,cores:s.cores||s.stage?.cores||[]};}
   function canTargetTile(s,card,tile,team){
-    return !!tile&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
+    return !!tile&&!(tile.coveredPassage&&card?.effect?.presentation?.type==="METEOR_STRIKE")&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
       (String(card.effect?.targetEnvironment||"").toUpperCase()!=="WATER"||!!globalThis.HydrologyEngine?.isWater?.(tile));
   }
   function canResolveInWorld(s,card,{team="P"}={}){
@@ -131,7 +131,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   function finishAreaDamage(card,center,effect,environmentEvents,s){
     const defeatCredit=defeatCreditFor(card,s);
     AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(effect.radius||0),
-      shockwave:effect.shockwave||null,aoeTiles:ctx.aoeTiles,unitAt:ctx.unitAt,
+      shockwave:effect.shockwave||null,aoeTiles:(p,r)=>ctx.aoeTiles(p,r).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false),unitAt:ctx.unitAt,
       applyForcedMovement:ctx.applyForcedMovement,name:card.name,pushLog:ctx.pushLog,defeatCredit});
     ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`,defeatCredit});
   }
@@ -170,7 +170,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
-    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);ctx.pushLog(`${card.name} 只能施放在實際水域。`,"SYSTEM");return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0));if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
+    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);ctx.pushLog(`${card.name} 只能施放在實際水域。`,"SYSTEM");return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0)).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false);if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
     const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){

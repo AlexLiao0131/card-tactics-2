@@ -8,7 +8,7 @@ export const MassFlowEngine=(()=>{
     MIN_DROP:.001,
     OBJECT_RESISTANCE_FACTOR:.18,
     SOIL:{pickup:.35,transport:.68},
-    ROCK:{pickup:.18,transport:.78},
+    ROCK:{pickup:.18,transport:.78,terminalCapture:.75},
     DEBRIS:{pickup:.18,transport:.76},
     SNOW:{pickup:.30,transport:1}
   });
@@ -25,7 +25,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   const rockMass=(tile,map)=>Math.max(0,Number(tile?.rockMass??((TerrainMaterial.isRock(tile)||TerrainMaterial.exposedCliffFace(map,tile))?Math.max(.5,elevation(tile)*.35):0)));
   const normalizedMaterial=value=>String(value||MATERIAL.SOIL).toUpperCase();
 
-  function flowPassable(tile){return !!tile&&tile.terrain!=="WALL";}
+  function flowPassable(tile){return !!tile&&tile.terrain!=="WALL"&&!tile.coveredPassage;}
   function pickupFor(tile,material,map){
     const cfg=CFG[material]||CFG.SOIL;
     if(material===MATERIAL.SNOW)return Math.min(.45,snow(tile)*cfg.pickup);
@@ -86,7 +86,17 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   function depositPlan(map,flow,total,records,{snowLayer=false,canEnter=flowPassable}={}){
     const path=flow.path,keys=new Set(path.map(p=>key(p.x,p.y))),n=path.length;
     const weights=path.map((p,i)=>{const t=i/(n-1);return t>=(snowLayer?.55:.30)?Math.pow(t,snowLayer?2.2:1.8):0;});
-    const amounts=allocate(total,weights);
+    // An authored rock catchment is a finite basin/unnavigable corner,
+    // not a teleport target. It catches the coarse leading load only if
+    // the normal downhill trace ends here. The rest still fans out.
+    const terminal=tileAt(map,path[n-1].x,path[n-1].y);
+    const captures=flow.material===MATERIAL.ROCK&&terminal?.surfaceDisruption?.rockCatchment===true;
+    const retained=captures?Math.floor(total*CFG.ROCK.terminalCapture):0;
+    if(retained){
+      const id=key(terminal.x,terminal.y),record=records.get(id)||{tile:terminal,erosion:0,deposit:0,at:n-1};
+      record.deposit+=retained;records.set(id,record);
+    }
+    const amounts=allocate(total-retained,weights);
     for(let i=0;i<n;i++){
       const amount=amounts[i];if(!amount)continue;
       const p=path[i],center=tileAt(map,p.x,p.y),prev=path[i-1];
@@ -164,7 +174,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     tile.massFlowResidue=clean(Number(tile.massFlowResidue||0)+impact);
     markTerrainChange(tile,before,events,source,material);
   }
-  function evolveGround(map,flow,{events=[],source="MASS_FLOW",canEnter=flowPassable}={}){
+  function planGround(map,flow,canEnter=flowPassable){
     const path=flow.path,records=new Map(),rock=flow.material!==MATERIAL.SOIL;
     let total=0;
     for(let i=0;i<path.length;i++){
@@ -192,6 +202,23 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       }
     }
     depositPlan(map,flow,total,records,{canEnter});
+    return {records,total,rock};
+  }
+
+  // A pre-action projection never mutates terrain, eligibility or warnings.
+  // The actual water column may suspend some of this gross deposited mass.
+  function previewGround(map,flow,{canEnter=flowPassable}={}){
+    if(!flow||flow.material===MATERIAL.SNOW||flow.path?.length<2)return [];
+    const {records}=planGround(map,flow,canEnter);
+    return [...records.values()].map(({tile,deposit,erosion})=>({
+      x:tile.x,y:tile.y,elevationBefore:elevation(tile),
+      elevationAfter:Math.round((elevation(tile)+volume(deposit)-volume(erosion))*10000)/10000,
+      erosion:volume(erosion),deposit:volume(deposit)
+    }));
+  }
+
+  function evolveGround(map,flow,{events=[],source="MASS_FLOW",canEnter=flowPassable}={}){
+    const path=flow.path,{records,total,rock}=planGround(map,flow,canEnter);
     let elevationChanges=0,terrainChanges=0,totalDeposit=0,totalSuspended=0;
     for(const r of records.values()){
       const {tile}=r,before=elevation(tile),beforeTerrain=tile.terrain,erosion=volume(r.erosion),gross=volume(r.deposit);
@@ -259,7 +286,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   }
 
   function initializeMoltenOutflows(map,rules){
-    const tiles=map.tiles.filter(t=>flowPassable(t)&&t.volcanic===true);
+    const tiles=map.tiles.filter(t=>naturalMoltenReceiver(map,t));
     const byKey=new Map(tiles.map(t=>[key(t.x,t.y),t])),stores=new Map(tiles.map(t=>[t,units(t.lavaDepth)]));
     for(const t of tiles){
       const edges=moltenOutflows(t,stores,byKey,rules);
@@ -301,10 +328,19 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
 
   function moltenRunoffAllowed(map,tile){
     if(!flowPassable(tile)||!tile.basalt||tile.captureZone||tile.core)return false;
-    const bounds=map.volcano.raidBounds;
+    const bounds=map.volcano?.raidBounds;
     if(bounds&&(tile.x<bounds.left||tile.x>bounds.right))return false;
     return !map.objects?.some(o=>o.x===tile.x&&o.y===tile.y&&!o.destroyed&&
       (o.type==="CORE"||o.type==="EXPEDITION_PORTAL"));
+  }
+
+  // Most existing maps keep the exact original natural liquid footprint.
+  // A map can open a basalt crossing to overland flow without turning it
+  // into a source; if the live head is low or deposits raise the road, it
+  // stays dry. Protected objectives remain excluded even if mis-authored.
+  function naturalMoltenReceiver(map,tile){
+    return flowPassable(tile)&&(tile.volcanic===true||
+      tile.surfaceDisruption?.lavaCrossing===true&&moltenRunoffAllowed(map,tile));
   }
 
   // A certified fire footprint may melt part of the actual rock inventory.
@@ -331,8 +367,8 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
 
   function advanceMolten(map,rules,{events=[],inflow=0,wet=false,cycle=null}={}){
     if(!map.volcano)return events;
-    const source="VOLCANIC_LAVA",allowed=t=>flowPassable(t)&&t.volcanic===true;
-    const scorched=map.volcano.lake?map.tiles.filter(t=>t.lavaScorched&&units(t.lavaDepth)>0):[];
+    const source="VOLCANIC_LAVA",allowed=t=>naturalMoltenReceiver(map,t);
+    const scorched=map.volcano.lake?map.tiles.filter(t=>flowPassable(t)&&t.lavaScorched&&units(t.lavaDepth)>0):[];
     const dynamic=new Set(scorched),runoff=new Set();
     for(const t of scorched)for(const [dx,dy] of DIRS){
       const next=tileAt(map,t.x+dx,t.y+dy);
@@ -359,8 +395,10 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       const ventKeys=new Set(map.volcano.vents.map(t=>key(t.x,t.y)));
       const feeds=lakeGroups.map(group=>group.reduce((n,t)=>n+Number(ventKeys.has(key(t.x,t.y))),0));
       const pulse=Math.floor(rules.pulseVolume*rules.transferNumerator/rules.transferDenominator*map.volcano.lake.length);
-      const additions=allocate(cycle.charging||cycle.erupting?pulse:0,feeds);
-      const drains=cycle.receding?allocate(pulse*(rules.exteriorLava?.eruptionTurns??1),feeds):feeds.map(()=>0);
+      const surge=Number.isFinite(map.volcano.runout?.eruptionPulseScale)?Math.max(1,map.volcano.runout.eruptionPulseScale):1;
+      const injectedPulse=cycle.erupting?Math.round(pulse*surge):cycle.charging?pulse:0;
+      const additions=allocate(injectedPulse,feeds);
+      const drains=cycle.receding?allocate(Math.round(pulse*((rules.exteriorLava?.eruptionTurns??1)+surge-1)),feeds):feeds.map(()=>0);
       for(const [i,group] of lakeGroups.entries()){
         let total=group.reduce((v,t)=>v+stores.get(t),0);
         // Spilled magma is already absent from total. Recession must not
@@ -439,7 +477,8 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       // The crater feeds only once; follow-through never creates volume.
       for(const [t,change] of delta)stores.set(t,stores.get(t)+change);
       delta.clear();
-      for(let i=0;i<rules.exteriorLava.runoutSubsteps;i++){
+      const steps=Math.min(CFG.MAX_STEPS,Math.max(0,Math.trunc(map.volcano.runout.substeps??rules.exteriorLava.runoutSubsteps)));
+      for(let i=0;i<steps;i++){
         for(const t of tiles){
           if(reservoirs.has(t)||!allowed(t)||!stores.get(t))continue;
           for(const edge of moltenOutflows(t,stores,byKey,rules,{accept:to=>allowed(to)&&!reservoirs.has(to)})){
@@ -490,6 +529,6 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       extra:terrainEvolution?{terrainEvolution}:{}});
   }
 
-  return Object.freeze({MATERIAL,CFG,advanceMolten,meltRock,initializeMoltenOutflows,rockfallEvent,rockfallDamage,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
+  return Object.freeze({MATERIAL,CFG,advanceMolten,meltRock,initializeMoltenOutflows,rockfallEvent,rockfallDamage,previewGround,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
 })();
 globalThis.MassFlowEngine=MassFlowEngine;

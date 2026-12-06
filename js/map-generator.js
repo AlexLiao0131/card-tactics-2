@@ -1588,6 +1588,45 @@ export const MapGenerator=(()=>{
     for(let y=border;y<=cfg.height-1-border;y++){
       rock(1,y,0);rock(cfg.width-2,y,0);
     }
+    const passageSites=[];
+    if(!dryBossTrial){
+      const passageProfile=VOLCANO.exteriorLava.roadInterruption[cfg.id];
+      const corridor=flip=>{
+        const at=(x,y)=>flip?opposite(x,y):{x,y};
+        const set=(x,y,z)=>{
+          const p=at(x,y);rock(p.x,p.y,z);passageSites.push(p);return tileAt(map,p.x,p.y);
+        };
+        const road=border,roofY=road-1,roofId=flip?"basalt_passage_south":"basalt_passage_north";
+        const tag=(tile,fields)=>{tile.surfaceDisruption={...tile.surfaceDisruption,...fields};};
+        const {crossingDepth}=passageProfile;
+        for(let i=1;i<=Math.ceil(crossingDepth)-1;i++){
+          set(lip.x-i,road,i-crossingDepth);set(lip.x+i,road,i-crossingDepth);
+        }
+        tag(set(lip.x,road,-crossingDepth),{lavaCrossing:true});
+        for(let dx=-2;dx<=2;dx++){
+          // Flat inside, with both mouths reachable from the descending ramps.
+          const p=set(lip.x+dx,roofY,dx===-2||dx===2?0:-1);
+          if(Math.abs(dx)===2)p.passageMouth=roofId;
+          else p.coveredPassage={id:roofId,axis:"X"};
+        }
+        // Designated rock shoulder outside the covered branch. The
+        // catchment is lower than neighbouring cells, not a spawned wall.
+        const slideX=lip.x-4*outward;
+        const shoulder=set(slideX,road-2,shape.basementDepth+1);
+        shoulder.rockMass=shape.basementDepth+1;shoulder.rockCohesion=.6;
+        set(slideX-1,road-2,shape.basementDepth);set(slideX+1,road-2,shape.basementDepth);
+        set(slideX,road-1,shape.terraceStep);
+        set(slideX-1,road-1,shape.terraceStep);set(slideX+1,road-1,shape.terraceStep);
+        tag(set(slideX,road,-.25),{rockCatchment:true});
+        set(slideX,road+1,.5);
+        const markers={mouths:[at(lip.x-2,roofY),at(lip.x+2,roofY)],
+          lavaCrossing:at(lip.x,road),rockShoulder:at(slideX,road-2),rockCatchment:at(slideX,road)};
+        return markers;
+      };
+      map.volcano.passages=[corridor(false),corridor(true)];
+      const {eruptionPulseScale,substeps}=passageProfile;
+      Object.assign(map.volcano.runout,{eruptionPulseScale,substeps});
+    }
     // Dry outer shelves reach the 4×4 footprint's edges, not through
     // the caldera. The cliff rises above the liquid but remains melee-reachable.
     const bank=craterFloor+(dryBossTrial?0:.5);
@@ -1623,11 +1662,11 @@ export const MapGenerator=(()=>{
       return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
         captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
-    const deadwood=seedCharredWood(capturePoints.flatMap(point=>point.area));
+    const deadwood=seedCharredWood([...passageSites,...capturePoints.flatMap(point=>point.area)]);
     // Pioneer scrub grows in pockets of old rock, not along the molten
     // channel or as a row on the approach. Match harvest access between
     // bases, not the coordinates or silhouette of their vegetation.
-    const scrubOccupied=new Set([...deadwood,...capturePoints.flatMap(point=>point.area)]
+    const scrubOccupied=new Set([...passageSites,...deadwood,...capturePoints.flatMap(point=>point.area)]
       .map(p=>key(p.x,p.y)));
     const scrubReach=CharacterDatabase.get("ophi").resourceRules.forestSoul.collectionRadius;
     const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);

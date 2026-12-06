@@ -213,8 +213,18 @@ function create(ctx){
       fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",name:"火山碎石落點",
         remaining:Math.max(0,fallout.turn-Number(world.environmentState?.climate?.turn||0))}]);
     }
+    if(world.environmentState?.climate?.volcanicAtmosphere?.phase==="WARNING"){
+      for(const route of world.map.volcano?.passages||[]){
+        const p=route.lavaCrossing;if(!p)continue;
+        const k=`${p.x},${p.y}`;
+        fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",name:"熔岩可能漫過道路",remaining:1}]);
+      }
+    }
     const aimKeys=new Set((world.aimPreview||[]).map(t=>`${t.x},${t.y}`));
     const s=world,visibility=fieldVisibility,plantSight=plantObservationCells(s),reachable=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&!s.selected.moved&&(s.mode==="command"||s.mode==="move")?TacticalEngine.reachable(s.map,s.units,s.selected):new Map(),targetRange=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill&&ctx.targetType(s.selectedSkill)==="SINGLE"?ctx.targetRangeTiles(s.selected,s.selectedSkill):[],mapTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&(s.mode==="map-target"||(s.mode==="attack"&&s.selectedSkill?.terrainTargeting===true))&&s.selectedSkill?(s.aimLegalTiles??ctx.mapTargetTiles(s.selected,s.selectedSkill)):[],environmentTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill?.environmentTarget==="BURNING"?ctx.environmentTargetTiles(s.selected,s.selectedSkill):[],points=DeploymentEngine.points(s.stage),smokeCells=new Set((s.smokeFields||[]).flatMap(field=>[...field.cells])),tiles=s.map.tiles.map(tile=>{const unit=ctx.unitAt(tile.x,tile.y)||s.units.find(u=>globalThis.TacticalEngine?.occupiesCell?.(u,tile.x,tile.y)),core=ctx.coreAt(tile.x,tile.y),capturePoint=points.find(point=>(point.captureTiles||[]).some(t=>t.x===tile.x&&t.y===tile.y))||null,environmentEffects=s.environmentState?EnvironmentEngine.effectAt(s.environmentState,tile.x,tile.y):[],effects=smokeCells.has(`${tile.x},${tile.y}`)&&!environmentEffects.some(e=>e.type==="SMOKE")?[...environmentEffects,{type:"SMOKE",source:"SKILL_SMOKE"}]:environmentEffects,deployable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isCharacter(s.pendingCard)&&DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",x:tile.x,y:tile.y})),spellTargetable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isSpell(s.pendingCard)&&globalThis.CardPhaseController.canTargetTile(s,s.pendingCard,tile,viewerTeam)),attackable=!!(spellTargetable||(unit&&unitVisibleToPlayer(unit,visibility)&&targets.includes(unit))||(core&&targets.some(target=>target.kind==="CORE"&&target.core===core))||mapTargets.includes(tile)||environmentTargets.includes(tile));return{x:tile.x,y:tile.y,terrain:tile.terrain,elevation:Number(tile.elevation||0),...tileHydrology(tile),
+      ...(tile.coveredPassage?{coveredPassage:{...tile.coveredPassage}}:{}),
+      ...(tile.passageMouth?{passageMouth:tile.passageMouth}:{}),
+      ...(tile.surfaceDisruption?{surfaceDisruption:{...tile.surfaceDisruption}}:{}),
       ...(s.map.volcano?{volcanicRadiance:TacticalEngine.volcanicRadianceAt(s.map,tile)}:{}),
       ...(fields.has(`${tile.x},${tile.y}`)?{activeFields:fields.get(`${tile.x},${tile.y}`)}:{}),aimPreview:aimKeys.has(`${tile.x},${tile.y}`),aimCenter:world.areaAimActive===true&&world.aimCenter?.x===tile.x&&world.aimCenter?.y===tile.y,aimLegal:world.areaAimActive===true&&mapTargets.includes(tile),
       manaWell:(s.map.manaWells||[]).some(w=>w.x===tile.x&&w.y===tile.y&&w.team===viewerTeam),

@@ -81,13 +81,34 @@ export const TacticalEngine=(()=>{
   function targetContactCells(actor,target){return occupiedCells(target)
     .sort((a,b)=>Math.min(...occupiedCells(actor).map(c=>D(c,a)))-
       Math.min(...occupiedCells(actor).map(c=>D(c,b)))||a.y-b.y||a.x-b.x)}
+  function passageAt(map,point){
+    return point&&!globalThis.VerticalMobilityEngine?.isAirborne?.(point)
+      ?tile(map,point.x,point.y)?.coveredPassage??null:null;
+  }
+  // Concealment and incoming effects share the same roof partition. Merely
+  // seeing the floor in the renderer does not make it a valid attack layer.
+  function passageContact(map,source,target){
+    const roof=passageAt(map,source),other=passageAt(map,target);
+    return (!roof&&!other)||!!roof&&!!other&&roof.id===other.id;
+  }
+  function passageStep(from,to,unit){
+    if(!from||!to||globalThis.VerticalMobilityEngine?.isAirborne?.(unit))return true;
+    const a=from.coveredPassage,b=to.coveredPassage,roof=a??b;
+    if(!roof)return true;
+    if(from.x===to.x&&from.y===to.y)return true;
+    const dx=Math.abs(from.x-to.x),dy=Math.abs(from.y-to.y);
+    if(dx+dy!==1||roof.axis==="X"&&dy||roof.axis==="Y"&&dx)return false;
+    return a&&b?a.id===b.id:(a?to:from).passageMouth===roof.id;
+  }
   function canOccupyFootprint(map,units,unit,x,y,{from=null,ignoreElevation=false,forcedDrop=false}={}){
     const fromOrigin=from||unit,previous=occupiedCells(unit,fromOrigin);
     return occupiedCells(unit,{x,y}).every((c,i)=>{
       const t=tile(map,c.x,c.y),old=tile(map,previous[i].x,previous[i].y);
       // A hostile drop is a forced contact, not permission to walk into deep lava.
       const lavaImpact=forcedDrop&&!!map.volcano&&isDeepVolcanicLava(t)&&TERRAINS[t?.terrain]?.passable===true;
-      return !!t&&(lavaImpact||canOccupyTerrain(unit,t))&&!isBlockedByObject(map,c.x,c.y,unit)&&
+      return !!t&&(!t.coveredPassage||globalThis.VerticalMobilityEngine?.isAirborne?.(unit)||
+          (footprintOf(unit).width===1&&footprintOf(unit).height===1))&&
+        (!old||passageStep(old,t,unit))&&(lavaImpact||canOccupyTerrain(unit,t))&&!isBlockedByObject(map,c.x,c.y,unit)&&
         !(units||[]).some(other=>other?.id!==unit.id&&occupiesCell(other,c.x,c.y)&&
           (!(arenaOverflight(unit)||arenaOverflight(other))||
            !!globalThis.VerticalMobilityEngine?.isAirborne?.(unit)===!!globalThis.VerticalMobilityEngine?.isAirborne?.(other)))&&
@@ -402,6 +423,9 @@ export const TacticalEngine=(()=>{
   }
   function isFixedAreaSkill(s){return !!s&&s.target==="SELF"&&!!(s.channel||s.sanctuary||s.smokeField||s.danceAura||s.deathDance||s.areaDamage?.footprint==="ADJACENT_8");}
   function areaImpactTiles(map,actor,center,s){
+    return areaImpactFootprint(map,actor,center,s).filter(t=>passageContact(map,actor,t));
+  }
+  function areaImpactFootprint(map,actor,center,s){
     if(!map||!actor||!center||!s)return[];
     if(s.tsunamiWave)return globalThis.EnvironmentEngine?.planTsunami?.(map,actor,center,{width:s.tsunamiWave.width,surfaceRise:s.hydrologyFlood?.surfaceRise})?.cells||[];
     if(s.purifiedSlash)return fanTiles(map,actor,center,{length:s.purifiedSlash.length});
@@ -657,6 +681,7 @@ export const TacticalEngine=(()=>{
   }
   function canSeeContact(m,observer,target,environmentState=null,trace=null,query=null){
     if(!m||!observer||!target)return reject(trace,"INVALID_VISION_CONTEXT");
+    if(!passageContact(m,observer,target))return reject(trace,"ROOF_COVER");
     if(!underwaterTargetVisibleTo(observer,target))return reject(trace,"DIVER_HIDDEN");
     if(target?.character&&observer?.team!==target?.team&&globalThis.EffectEngine?.isStealthed?.(target)){
       const proximityVisible=globalThis.EffectEngine?.directTargetAllowed?.(observer,target)===true;
@@ -737,6 +762,8 @@ export const TacticalEngine=(()=>{
       return (world?.units||[]).some(observer=>observer?.alive&&observer.team===team&&underwaterTargetVisibleTo(observer,target)&&canSee(world.map,observer,target,environmentState));
     if(target.team===team)return true;
     const map=world?.map;if(!map)return false;
+    if(occupiedCells(target).some(cell=>passageAt(map,{...target,...cell})))
+      return teamCanSee(map,world.units,team,target,environmentState,world);
     const mode=battlefieldIntelMode(world);
     if(mode!=="FULL_VISIBILITY"||globalThis.EffectEngine?.isStealthed?.(target))
       return teamCanSee(map,world.units,team,target,environmentState,world);
@@ -797,6 +824,7 @@ export const TacticalEngine=(()=>{
   }
   function hasLineOfSight(m,u,target,s,environmentState=null,trace=null){
     if(!m||!u||!target)return reject(trace,"INVALID_LINE_CONTEXT");
+    if(!passageContact(m,u,target))return reject(trace,"ROOF_COVER");
     if(globalThis.AngelWingBarrierEngine?.blocksIncoming?.(m,u,target,s))return reject(trace,"WING_BARRIER");
     // W-axis spatial cuts do not travel through intervening terrain.
     // Encounter discovery remains with the team visibility/stealth systems.
@@ -964,6 +992,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;

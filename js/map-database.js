@@ -5,6 +5,10 @@ export const VOLCANO=Object.freeze({
   openingEnvironment:Object.freeze({weather:"VOLCANIC",climatePool:null}),naturalEcology:false,
   firstEruption:3,period:6,
   exteriorLava:Object.freeze({eruptionTurns:3,restingFill:.25,runoutSubsteps:2,
+    roadInterruption:Object.freeze({
+      LARGE:Object.freeze({crossingDepth:2,eruptionPulseScale:2.8,substeps:2}),
+      XLARGE:Object.freeze({crossingDepth:2.55,eruptionPulseScale:4.4,substeps:5})
+    }),
     fallout:Object.freeze({perVent:2,range:4})}),
   geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,

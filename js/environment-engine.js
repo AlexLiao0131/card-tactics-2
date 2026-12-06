@@ -821,7 +821,7 @@ export const EnvironmentEngine=(()=>{
     const reflected=t=>({x:map.width-1-t.x,y:map.height-1-t.y});
     const wet=new Set((lake??basins?.flat()??vents).map(t=>key(t.x,t.y)));
     const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
-    const valid=t=>t?.terrain==="HIGH_GROUND"&&t.y>border&&t.y<map.height-1-border&&
+    const valid=t=>t?.terrain==="HIGH_GROUND"&&!t.coveredPassage&&t.y>border&&t.y<map.height-1-border&&
       t.x>=summit.x-rules.range&&t.x<summit.x+summit.width+rules.range&&
       !wet.has(key(t.x,t.y))&&!(Number(t.lavaDepth)>0)&&!objectAt(map,t.x,t.y)&&
       !(t.x>=summit.x&&t.x<summit.x+summit.width&&t.y>=summit.y&&t.y<summit.y+summit.height);
@@ -852,7 +852,7 @@ export const EnvironmentEngine=(()=>{
       ash>base.backgroundAsh?"AFTERMATH":"ACTIVE"};
     syncLegacyWeather(state);
     const mouths=new Set(exterior?(volcano.lake??volcano.basins?.flat()??volcano.vents).map(v=>`${v.x},${v.y}`):[]);
-    const canEnter=t=>t?.volcanic===true&&!mouths.has(`${t.x},${t.y}`);
+    const canEnter=t=>t?.volcanic===true&&!t.coveredPassage&&!mouths.has(`${t.x},${t.y}`);
     const mass=globalThis.MassFlowEngine,flowFor=t=>mass.trace(map,t,"ROCK",VOLCANO.rockRelease,{canEnter});
     const wind=windAt(state),wet=precipitationAt(state).type!==PRECIPITATION.NONE;
     for(const [i,vent] of volcano.vents.entries()){
@@ -860,7 +860,10 @@ export const EnvironmentEngine=(()=>{
       const tile=tileAt(map,start.x,start.y);if(!tile)continue;
       if(warning){
         const flow=flowFor(tile);
-        if(flow?.path.length>1)events.push(mass.event(flow,{type:"MASS_FLOW_WARNING",source:"VOLCANIC_ERUPTION"}));
+        if(flow?.path.length>1){
+          if(flow.end?.surfaceDisruption?.rockCatchment===true)flow.cells=mass.previewGround(map,flow,{canEnter});
+          events.push(mass.event(flow,{type:"MASS_FLOW_WARNING",source:"VOLCANIC_ERUPTION"}));
+        }
       }
       if(!erupt)continue;
       const flow=flowFor(tile);
@@ -1199,7 +1202,7 @@ export const EnvironmentEngine=(()=>{
       events.push({type:"STONE_FRAGMENT",x,y,effect:EFFECT.FRAGMENTS,destroyed,objectId:stoneObjectBefore?.id||null});
     }
     if(forceSet.has(FORCE.AVALANCHE_TRIGGER)&&globalThis.ClimateEngine?.triggerAvalanche)events.push(...ClimateEngine.triggerAvalanche(map,x,y,{strength:1.6,source:"AVALANCHE_TRIGGER",state}));
-    if(globalThis.EnvironmentResolver){const disturbance=forceSet.has(FORCE.EXPLOSION)?1.25:forceSet.has(FORCE.IMPACT)?1:0;if(disturbance>0){events.push(...EnvironmentResolver.disturb(map,x,y,disturbance,{source:forceSet.has(FORCE.EXPLOSION)?"EXPLOSION":"IMPACT"}));events.push(...EnvironmentResolver.resolve(map,state,{source:"DISTURBANCE"}));}}
+    if(globalThis.EnvironmentResolver){const disturbance=forceSet.has(FORCE.EXPLOSION)?1.25:forceSet.has(FORCE.IMPACT)?1:0;if(disturbance>0){events.push(...EnvironmentResolver.disturb(map,x,y,disturbance,{state,source:forceSet.has(FORCE.EXPLOSION)?"EXPLOSION":"IMPACT"}));events.push(...EnvironmentResolver.resolve(map,state,{source:"DISTURBANCE"}));}}
     recordDestroyedObjects(state,events);return events;
   }
 

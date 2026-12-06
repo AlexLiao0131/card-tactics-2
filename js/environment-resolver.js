@@ -46,7 +46,7 @@ const slopeTo=(a,b)=>elevation(a)-elevation(b);
 const turnOf=state=>Math.max(0,Number(state?.climate?.turn||0));
 
 function downhill(map,tile,visited=new Set()){
-  return neighbors(map,tile).filter(n=>n.terrain!=="WALL"&&!visited.has(key(n.x,n.y))).map(n=>({tile:n,drop:slopeTo(tile,n)})).filter(x=>x.drop>0).sort((a,b)=>b.drop-a.drop||elevation(a.tile)-elevation(b.tile))[0]||null;
+  return neighbors(map,tile).filter(n=>n.terrain!=="WALL"&&!n.coveredPassage&&!visited.has(key(n.x,n.y))).map(n=>({tile:n,drop:slopeTo(tile,n)})).filter(x=>x.drop>0).sort((a,b)=>b.drop-a.drop||elevation(a.tile)-elevation(b.tile))[0]||null;
 }
 function groundCoverStability(tile){
   const terrain=String(TerrainMaterial.baseTerrain(tile)||""),explicit=Math.max(0,Number(tile?.vegetation||0))*.08;
@@ -72,10 +72,16 @@ function stability(state,tile,map=null,knownRoots=null){
 function riskBucket(tile,kind){tile.massFlowRisk??={};tile.massFlowRisk[kind]??={warningTurn:null,cooldownUntil:0};return tile.massFlowRisk[kind];}
 function resetRisk(tile,kind){const bucket=riskBucket(tile,kind);bucket.warningTurn=null;}
 function markCooldown(flow,kind,turn){for(const p of flow?.path||[]){const tile=p.tile||p._tile||null;void tile;}}
+function advanceTileState(map,tile,turn,events){
+  if(Number(tile._environmentStateTurn)===turn)return;
+  tile.rockFracture=rockMaterial(tile,map)?clean(Number(tile.rockFracture||0)*CFG.ROCK_FRACTURE_DECAY):0;
+  tile.disturbance=clean(Number(tile.disturbance||0)*CFG.DISTURBANCE_DECAY);
+  globalThis.HydrologyEngine?.settleSediment?.(tile,CFG.TURBIDITY_SETTLE_PER_TURN,events);
+  tile._environmentStateTurn=turn;
+}
 function ensureTileState(map,state,events=[]){
   const turn=turnOf(state);
   for(const tile of map?.tiles||[]){
-    const firstThisTurn=Number(tile._environmentStateTurn)!==turn;
     tile.temperature=temperature(state,tile);
     tile.surfaceFriction=surfaceFriction(state,tile);
     tile.frozenSoil=frozenSoil(state,tile);
@@ -83,12 +89,7 @@ function ensureTileState(map,state,events=[]){
     tile.vegetationStability=clean(vegetationStability(map,tile,tile.rootStrength));
     tile.slopeStability=stability(state,tile,map,tile.rootStrength);
     tile.rockCohesion=rockMaterial(tile,map)?Math.max(0,Math.min(1,Number(tile.rockCohesion??CFG.ROCK_BASE_COHESION))):0;
-    if(firstThisTurn){
-      tile.rockFracture=rockMaterial(tile,map)?clean(Number(tile.rockFracture||0)*CFG.ROCK_FRACTURE_DECAY):0;
-      tile.disturbance=clean(Number(tile.disturbance||0)*CFG.DISTURBANCE_DECAY);
-      globalThis.HydrologyEngine?.settleSediment?.(tile,CFG.TURBIDITY_SETTLE_PER_TURN,events);
-      tile._environmentStateTurn=turn;
-    }
+    advanceTileState(map,tile,turn,events);
   }
 }
 function createFlow(map,start,kind,mass){return globalThis.MassFlowEngine?.trace?.(map,start,kind,mass,{maxSteps:CFG.MAX_MASS_FLOW_STEPS})||null;}
@@ -100,14 +101,14 @@ function applyFlowTerrain(map,state,flow,events,source){
   }
   return result;
 }
-function warningGate(tile,kind,state,events,{unstable=false,source="ENVIRONMENT_TICK",material=kind,path=[],immediate=false}={}){
+function warningGate(tile,kind,state,events,{unstable=false,source="ENVIRONMENT_TICK",material=kind,path=[],cells=null,immediate=false}={}){
   const bucket=riskBucket(tile,kind),turn=turnOf(state);
   if(!unstable){bucket.warningTurn=null;return false;}
   if(turn<Number(bucket.cooldownUntil||0))return false;
   if(immediate)return true;
   if(bucket.warningTurn==null){
     bucket.warningTurn=turn;
-    events.push({type:"MASS_FLOW_WARNING",material,x:tile.x,y:tile.y,source,triggerTurn:turn+CFG.NATURAL_FAILURE_WARNING_TURNS,path:path.map(p=>({x:p.x,y:p.y}))});
+    events.push({type:"MASS_FLOW_WARNING",material,x:tile.x,y:tile.y,source,triggerTurn:turn+CFG.NATURAL_FAILURE_WARNING_TURNS,path:path.map(p=>({x:p.x,y:p.y})),...(cells?{cells}:{})});
     return false;
   }
   return turn-Number(bucket.warningTurn)>=CFG.NATURAL_FAILURE_WARNING_TURNS;
@@ -132,7 +133,7 @@ function soilCandidate(map,state,tile,events,source){
   return{kind:"SOIL",material:"SOIL",tile,flow,severity:flow.mass*(1+next.drop*.3),source:"SLOPE_FAILURE"};
 }
 function rockCandidate(map,state,tile,events,source){
-  if(!rockMaterial(tile,map)){resetRisk(tile,"ROCK");return null;}
+  if(tile.coveredPassage||!rockMaterial(tile,map)){resetRisk(tile,"ROCK");return null;}
   const next=downhill(map,tile);if(!next||next.drop<CFG.ROCK_FAILURE_MIN_DROP){resetRisk(tile,"ROCK");return null;}
   const disturbance=Math.max(0,Number(tile.disturbance||0)),fracture=Math.max(0,Number(tile.rockFracture||0)),cohesion=Math.max(0,Math.min(1,Number(tile.rockCohesion??CFG.ROCK_BASE_COHESION))),load=Math.max(0,disturbance+fracture-cohesion);
   const predictedFracture=clean(fracture+disturbance*(.45+Math.min(1,next.drop)*.15));tile.rockFracture=predictedFracture;
@@ -140,7 +141,9 @@ function rockCandidate(map,state,tile,events,source){
   if(!unstable){resetRisk(tile,"ROCK");return null;}
   const available=rockMass(tile,map),released=Math.min(available,Math.max(CFG.ROCK_MIN_MASS,available*(.35+Math.min(.45,disturbance*.18))));if(released<=0)return null;
   const flow=createFlow(map,tile,"ROCK",released);if(!flow||flow.path.length<2)return null;
-  if(!warningGate(tile,"ROCK",state,events,{unstable,source,material:"ROCK",path:flow.path,immediate:source!=="ENVIRONMENT_TICK"&&disturbance>=CFG.ROCK_FAILURE_DISTURBANCE}))return null;
+  const immediate=source!=="ENVIRONMENT_TICK"&&disturbance>=CFG.ROCK_FAILURE_DISTURBANCE;
+  const cells=!immediate&&flow.end?.surfaceDisruption?.rockCatchment===true?MassFlowEngine.previewGround(map,flow):null;
+  if(!warningGate(tile,"ROCK",state,events,{unstable,source,material:"ROCK",path:flow.path,cells,immediate}))return null;
   return{kind:"ROCK",material:"ROCK",tile,flow,severity:flow.mass*(1+next.drop*.35),source:"ROCK_FAILURE",available,released};
 }
 function candidatePathKeys(candidate){return new Set((candidate?.flow?.path||[]).map(p=>key(p.x,p.y)));}
@@ -189,8 +192,17 @@ function resolve(map,state,{source="ENVIRONMENT_TICK"}={}){
   if(started)globalThis.CardTacticsDiagnostics?.recordPerf?.('environmentResolveMs',(globalThis.performance?.now?.()??started)-started);
   return events;
 }
-function disturb(map,x,y,amount=1,{source="DISTURBANCE"}={}){
-  const tile=tileAt(map,x,y);if(!tile)return[];const force=Math.max(0,Number(amount||0));tile.disturbance=clean(Number(tile.disturbance||0)+force);if(rockMaterial(tile,map))tile.rockFracture=clean(Number(tile.rockFracture||0)+force*.38);return[{type:"ENVIRONMENT_DISTURBANCE",x,y,amount:force,source,rockFracture:Number(tile.rockFracture||0)}];
+function disturb(map,x,y,amount=1,{source="DISTURBANCE",state=null}={}){
+  const tile=tileAt(map,x,y);if(!tile)return[];
+  const events=[];
+  // Age the previous disturbance before adding a newly committed strike,
+  // including the very first action before this tile has had a climate tick.
+  if(state)advanceTileState(map,tile,turnOf(state),events);
+  const force=Math.max(0,Number(amount||0));
+  tile.disturbance=clean(Number(tile.disturbance||0)+force);
+  if(rockMaterial(tile,map))tile.rockFracture=clean(Number(tile.rockFracture||0)+force*.38);
+  events.push({type:"ENVIRONMENT_DISTURBANCE",x,y,amount:force,source,rockFracture:Number(tile.rockFracture||0)});
+  return events;
 }
 return Object.freeze({CFG,resolve,disturb,tileAt,temperature,frozenSoil,surfaceFriction,stability,vegetationStability,downhill,rockMaterial,rockMass});
 })();

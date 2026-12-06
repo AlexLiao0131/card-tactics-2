@@ -250,7 +250,7 @@ function raidSweepCells(map,unit,path,skill){
   for(const step of path){
     const center={x:step.x+Math.floor(f.width/2),y:step.y+Math.floor(f.height/2)};
     for(const tile of TacticalEngine.aoeTiles(map,center,skill.radius)){
-      if(tile.x<bounds.left||tile.x>bounds.right||tile.terrain==="WALL"||tile.core||tile.captureZone)continue;
+      if(tile.x<bounds.left||tile.x>bounds.right||tile.terrain==="WALL"||tile.coveredPassage||tile.core||tile.captureZone)continue;
       hits.set(`${tile.x},${tile.y}`,{x:tile.x,y:tile.y});
     }
   }

@@ -1,4 +1,4 @@
-import { TILE_SIZE,ELEVATION_HEIGHT } from "./coordinate-system.js";
+import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // The canonical row batch tracks which of its vertex buffers actually changed.
@@ -25,6 +25,8 @@ export class MapObjectRenderer{
   constructor(scene,terrainRenderer=null){
     this.scene=scene;
     this.nodes=new Map();
+    this.passageMeshes=new Map();
+    this.passageRockMaterial=null;
     // The original per-object meshes remain editable geometry sources for
     // terrain, snow tint, damage and wind; static faces render as shared
     // world-space batches rather than one draw call per original mesh.
@@ -980,9 +982,90 @@ export class MapObjectRenderer{
       windSwayGroups,windSwaySources};
   }
 
+  createPassageTile(tile){
+    const passage=tile.coveredPassage,key=tileKey(tile.x,tile.y);
+    if(!this.passageRockMaterial){
+      this.passageRockMaterial=this.mat("covered-passage-basalt",new BABYLON.Color3(.42,.385,.40));
+      this.passageRockMaterial.ambientColor=new BABYLON.Color3(.25,.20,.22);
+      this.passageRockMaterial.backFaceCulling=false;
+    }
+    // One open-ended stone arch per covered tile; no geometry participates in
+    // battle picking. The canonical terrain below still owns clicks and pathing.
+    const arch=new BABYLON.Mesh(`passage-roof-${key}`,this.scene);
+    const walls=new BABYLON.Mesh(`passage-walls-${key}`,this.scene);
+    const alongX=passage.axis==="X",h=UNIT_VISUAL_HEIGHT,b=groundY(tile);
+    const outer=[[-.52,0],[-.55,.65],[-.51,1.03],[-.30,1.34],[-.08,1.45],[.23,1.38],[.49,1.12],[.55,.69],[.52,0]];
+    const inner=[[-.40,0],[-.40,.62],[-.35,.86],[-.24,1.04],[-.06,1.11],[.18,1.06],[.34,.86],[.40,.62],[.40,0]];
+    const reverse=hash01(passage.id)<.5?-1:1;
+    const put=(buf,a,y,d)=>{
+      const aWorld=a*TILE_SIZE*reverse,dWorld=d*TILE_SIZE;
+      if(alongX)buf.push(tile.x*TILE_SIZE+dWorld,b+y*h,tile.y*TILE_SIZE+aWorld);
+      else buf.push(tile.x*TILE_SIZE+aWorld,b+y*h,tile.y*TILE_SIZE+dWorld);
+    };
+    for(const [mesh,indicesWanted] of [[arch,[2,3,4,5]],[walls,[0,1,6,7]]]){
+      const positions=[],indices=[],normals=[],colors=[];
+      const push=(a,y,d,lum)=>{put(positions,a,y,d);colors.push(lum,.96*lum,.98*lum,1);};
+      const quad=(points,lum)=>{
+        const i=positions.length/3;for(const point of points)push(...point,lum);
+        indices.push(i,i+1,i+2,i,i+2,i+3);
+      };
+      for(const i of indicesWanted){
+        const [a,b]=[outer[i],outer[i+1]],[c,d]=[inner[i],inner[i+1]];
+        const span=.501,light=.78+hash01(`${key}:${i}`)*.22;
+        quad([[...a,-span],[...b,-span],[...b,span],[...a,span]],light);
+        quad([[...c,span],[...d,span],[...d,-span],[...c,-span]],light*.61);
+        for(const z of [-span,span])quad([[...a,z],[...c,z],[...d,z],[...b,z]],light*.88);
+      }
+      BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+      const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals,colors});data.applyToMesh(mesh);
+      mesh.material=this.passageRockMaterial;mesh.receiveShadows=true;mesh.isPickable=false;
+      mesh.metadata={kind:"covered-passage",passageId:passage.id,tileX:tile.x,tileY:tile.y,
+        part:mesh===arch?"roof":"wall"};
+    }
+    return {arch,walls,signature:`${passage.id}:${passage.axis}:${tile.elevation}`};
+  }
+
+  syncPassages(state,byKey){
+    const covered=[...byKey.values()].filter(t=>t.coveredPassage);
+    if(!covered.length&&!this.passageMeshes?.size)return;
+    this.passageMeshes??=new Map();
+    const cut=new Set();
+    for(const u of state.units||[]){
+      if(u.alive===false||u.friendlyToViewer!==true)continue;
+      const at=byKey.get(tileKey(u.x,u.y))?.coveredPassage;
+      if(at&&u.verticalLayer!=="AIR"&&u.verticalMode!=="FLYING")cut.add(at.id);
+      // Selected friendly ground unit looking into an open mouth can click
+      // through to the floor, but no hostile geometry controls the cutaway.
+      if(!at&&u.selected===true&&u.verticalLayer!=="AIR"&&u.verticalMode!=="FLYING"){
+        for(const t of covered){
+          const p=t.coveredPassage;
+          if(p.axis==="X"?t.y===u.y&&Math.abs(t.x-u.x)===1:t.x===u.x&&Math.abs(t.y-u.y)===1)cut.add(p.id);
+        }
+      }
+    }
+    const wanted=new Set();
+    for(const tile of covered){
+      const p=tile.coveredPassage,key=tileKey(tile.x,tile.y),signature=`${p.id}:${p.axis}:${tile.elevation}`;
+      wanted.add(key);
+      let entry=this.passageMeshes.get(key);
+      if(entry?.signature!==signature){
+        entry?.arch.dispose();entry?.walls.dispose();
+        entry=this.createPassageTile(tile);this.passageMeshes.set(key,entry);
+      }
+      const opened=cut.has(p.id);
+      entry.arch.visibility=opened?.11:1;
+      entry.walls.visibility=opened?.48:1;
+    }
+    for(const [key,entry] of this.passageMeshes){
+      if(wanted.has(key))continue;
+      entry.arch.dispose();entry.walls.dispose();this.passageMeshes.delete(key);
+    }
+  }
+
   sync(state){
     this.vegetationWind=state?.presentation?.environment?.wind||null;
     const tiles=state?.map?.tiles||[],byKey=new Map(tiles.map(tile=>[tileKey(tile.x,tile.y),tile]));
+    this.syncPassages(state,byKey);
     const objects=(state?.map?.objects||[]).filter(object=>!object.destroyed&&!object.carriedBy&&object.type!=="CORE");
     for(const tile of tiles)if(Number(tile.debrisMass||0)>.02)
       objects.push({id:`visual-debris:${tile.x},${tile.y}`,type:"RUBBLE",x:tile.x,y:tile.y});

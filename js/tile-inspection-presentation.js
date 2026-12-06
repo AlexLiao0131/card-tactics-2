@@ -28,6 +28,12 @@ export const TileInspectionPresentation=(()=>{
     const title=depth>0?`${terrain.name||tile.terrain}｜地面 H${fmt(ground)}｜水面 H${fmt(surface)}`:`${terrain.name||tile.terrain}｜H${fmt(ground)}`,meta=depth>0?`水深 ${fmt(depth)}｜MOVE ${move}｜EVA ${eva}`:`MOVE ${move}｜EVA ${eva}`,summary={title,meta,status:effects.map(e=>EFFECT[e.type]||e.type).join("・")};
     const labels=climateLabels(environmentState),climate=environmentState?EnvironmentEngine.climateSnapshot?.(environmentState):null;
     const details=[`地圖格 (${tile.x},${tile.y})`,`地形：${terrain.name||tile.terrain}｜地面 H${fmt(ground)}`,`地表材質：${({SOIL:"土壤",SAND:"砂質",ROCK:"岩石"})[TerrainMaterial.of(tile)]||"其他"}｜環境：${ENV[material]||material}｜氣候：${labels.join("＋")}`];
+    if(tile.coveredPassage)details.push("穿山道：岩頂遮擋外界視線與高空攻擊，只能沿通道往兩端洞口通行。");
+    if(tile.passageMouth)details.push("穿山道洞口：走進洞才可看見內部。站在洞口沒有岩頂保護。");
+    if(tile.surfaceDisruption?.lavaCrossing)details.push("溢流路段：噴發可能封路；凝固後仍依高低差判斷通行。");
+    if(tile.surfaceDisruption?.rockCatchment)details.push("山崩堆積區：落石夠厚會阻擋地面移動。");
+    if(map.volcano?.passages?.some(p=>p.rockShoulder?.x===tile.x&&p.rockShoulder?.y===tile.y))
+      details.push("易崩岩肩：爆炸或重擊可能令岩石滑向下方道路。");
     const bed=TerrainMaterial.bedComposition(tile);
     if(bed){const names={ROCK:"岩床",GRAVEL:"礫石",SILT:"淤泥",SOIL:"土壤",SAND:"砂質"};details.push(`底質：${Object.entries(bed).map(([k,v])=>`${names[k]||k} ${fmt(v*100)}%`).join("、")}｜每環境步滲透上限 ${Number(HydrologyEngine.infiltrationRate(tile)).toFixed(4)}`);}
     const wind=climate?.wind||environmentState?.wind;if(wind)details.push(`風向：${windName(wind)}｜風力 ${fmt(wind.strength)}`);

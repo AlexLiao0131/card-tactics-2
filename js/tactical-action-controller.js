@@ -1481,6 +1481,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // Canonical action gate: stale UI button clicks may never cast after commit.
       if(!skill||!canCommitActiveAction(attacker))return false;
       const {map,environmentState}=state(),defeatCredit=dragonCredit(attacker,skill);
+      if(center&&TacticalEngine.passageContact?.(map,attacker,center)===false)return skillFailure(attacker,skill,"ROOF_COVER",center);
       // A self-centered sweep has no legal remote aim. Reject stale/forged
       // coordinates even when called through the authoritative PvP bridge.
       if(skill?.target==="SELF"&&skill.areaDamage?.mode==="PHYSICAL_SWEEP"&&
@@ -1676,7 +1677,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // are crossed. A committed strike spends exactly one weapon enchant.
       const enchantment=skill.shape==="LINE"?globalThis.EffectEngine?.consumeWeaponEnchantment?.(attacker,skill.weapon)||null:null;
       const enchantImpacts=[];
-      const affected=transit?transit.affected:(impactCells?impactCells.map(({x,y})=>TacticalEngine.tile(map,x,y)).filter(Boolean):TacticalEngine.areaImpactTiles(map,attacker,center,skill));
+      const affected=(transit?transit.affected:(impactCells?impactCells.map(({x,y})=>TacticalEngine.tile(map,x,y)).filter(Boolean):TacticalEngine.areaImpactTiles(map,attacker,center,skill))).filter(t=>TacticalEngine.passageContact?.(map,attacker,t)!==false);
       if(skill.shape==="LINE"){
         const hitUnitIds=new Set();
         affected.forEach(tile=>{
@@ -1877,7 +1878,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const meteorEvents=AreaSpellMechanics.applyTerrainImpact({map,environmentState,
           affected,forces:cardEffect.forces||[],logEnvironmentEvent:ctx.logEnvironmentEvent});
         AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(skill.radius),
-          shockwave:cardEffect.shockwave,aoeTiles:ctx.aoeTiles,unitAt:ctx.unitAt,
+          shockwave:cardEffect.shockwave,aoeTiles:(p,r)=>ctx.aoeTiles(p,r).filter(t=>TacticalEngine.passageContact?.(map,attacker,t)!==false),unitAt:ctx.unitAt,
           applyForcedMovement:ctx.applyForcedMovement,name:skill.name,pushLog:ctx.pushLog,
           defeatCredit:{unit:attacker,cause:skill}});
         ctx.resolveEnvironmentEvents?.(meteorEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
@@ -2518,7 +2519,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(skill.whirlpool)return EnvironmentEngine.whirlpoolFootprint(map,center.x,center.y,skill.radius);
       if(skill.id==='avreshi_starfall'){
         const outer=Number(CardDatabase.get('starfall_card')?.effect?.shockwave?.outerRadius||0);
-        return TacticalEngine.aoeTiles(map,center,Number(skill.radius||0)+outer);
+        return TacticalEngine.aoeTiles(map,center,Number(skill.radius||0)+outer).filter(t=>TacticalEngine.passageContact?.(map,unit,t)!==false);
       }
       return TacticalEngine.areaImpactTiles(map,unit,center,skill);
     }

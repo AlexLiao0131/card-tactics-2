@@ -15,8 +15,15 @@ export class GridPicker{
     // A ground-only ray can select the tile BEHIND a tall character (especially
     // on iPhone's tilted camera), making enemy-targeted map skills appear dead.
     // This is one shared pick surface for local / Gemini / PvP, not targeting logic.
-    const pick=this.scene.pick(x,y,mesh=>
+    let pick=this.scene.pick(x,y,mesh=>
       mesh?.metadata?.kind==="tile-hit"||mesh?.metadata?.kind==="unit-hit");
+    // In the local cutaway a high foreground bank can still occlude the
+    // visible ally's collider with its ground slab. Give the already-visible
+    // allied cave pawn priority over terrain, never over a different pawn.
+    if(pick?.pickedMesh?.metadata?.kind!=="unit-hit"&&this.openPassagePawnCount){
+      const covered=this.scene.pick(x,y,mesh=>mesh?.metadata?.friendlyCoveredPawn===true);
+      if(covered?.hit)pick=covered;
+    }
     const meta=pick?.pickedMesh?.metadata;
     if(globalThis.CardTacticsDiagnostics?.isEnabled?.()){
       this.lastDiagnosticPick={at:Date.now(),revision:this.diagnosticRevision,hit:!!pick?.hit,kind:meta?.kind??null,unitId:meta?.unitId??null,x:meta?.x??null,y:meta?.y??null,pointerX:x,pointerY:y};
@@ -29,9 +36,11 @@ export class GridPicker{
 
   sync(state){
     this.diagnosticRevision=state?.revision??null;this.diagnosticMode=state?.mode??null;
-    const alive=new Set();
+    const alive=new Set(),covered=new Set();
+    this.openPassagePawnCount=0;
     for(const tile of state?.map?.tiles||[]){
       const key=keyOf(tile);alive.add(key);
+      if(tile.coveredPassage)covered.add(key);
       let mesh=this.hitMeshes.get(key);
       if(!mesh){
         mesh=BABYLON.MeshBuilder.CreateBox(`tile-hit-${key}`,{width:TILE_SIZE*.995,depth:TILE_SIZE*.995,height:.035},this.scene);
@@ -63,6 +72,8 @@ export class GridPicker{
         this.unitHits.set(id,mesh);
       }
       mesh.metadata.x=unit.x;mesh.metadata.y=unit.y;
+      mesh.metadata.friendlyCoveredPawn=unit.friendlyToViewer===true&&unit.verticalMode!=="FLYING"&&covered.has(keyOf(unit));
+      if(mesh.metadata.friendlyCoveredPawn)this.openPassagePawnCount++;
       mesh.scaling.set(width, height, depth);
       mesh.position.set((Number(unit.x)+(width-1)/2)*TILE_SIZE,
         Number(unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+height*.5,

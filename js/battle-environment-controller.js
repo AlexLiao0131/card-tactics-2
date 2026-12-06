@@ -254,7 +254,10 @@ function create(ctx){
  const oldCredit=effect=>effect?.dragonHazardCredit?{bossCredit:effect.dragonHazardCredit}:null;
  function tileFor(unit){const s=state();return TacticalEngine.tile(s.map,unit?.x,unit?.y)}
  function effectContacts(unit,tile,effect){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.effectContacts(unit,tile,effect)}
- function eventContacts(unit,tile,event){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.eventContacts(unit,tile,event)}
+ function eventContacts(unit,tile,event){
+  if(tile?.coveredPassage&&event?.contactProfile==="AIR_COLUMN"&&!globalThis.VerticalMobilityEngine?.isAirborne?.(unit))return false;
+  return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.eventContacts(unit,tile,event);
+ }
  function profileContacts(unit,tile,profile,source={}){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.contacts(unit,tile,profile,source)}
  function resolveCollisionRuntime(collision,{mover,source,defeatCredit}={}){
   if(!collision)return;const s=state(),surface=collision.surface||{},moverName=mover?.character?.name||"單位";
