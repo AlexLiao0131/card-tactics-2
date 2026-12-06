@@ -204,10 +204,13 @@ body[data-battle-mode="PVP"] #nextUnit[hidden]{display:none!important}
   border-color:#6685a0
 }
 #pvpBattleChat[hidden]{display:none!important}
-#pvpBattleChat[data-chat-unread="true"]::after{
-  content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;
-  background:#ff756e;border-radius:50%;box-shadow:0 0 0 2px #0f1b28;pointer-events:none
+#pvpBattleChat > span{pointer-events:none}
+#pvpBattleChat .chat-unread-badge{
+  position:absolute;top:1px;right:1px;display:grid;place-items:center;min-width:16px;height:16px;
+  padding:0 2px;border-radius:10px;background:#a62c2c;color:#fff;font-size:10px;font-weight:800;line-height:1;
+  box-shadow:0 0 0 1px #fff
 }
+#pvpBattleChat .chat-unread-badge[hidden]{display:none}
 body[data-battle-mode="PVP"] .battle-right-rail{right:max(8px,env(safe-area-inset-right))}
 @media(max-height:540px){
   /* A short landscape screen already stacks four or five turn controls.
