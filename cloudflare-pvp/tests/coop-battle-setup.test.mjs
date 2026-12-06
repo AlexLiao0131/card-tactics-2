@@ -6,6 +6,8 @@ import {BattleSetupEngine} from '../../js/battle-setup-engine.js';
 import {createUnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {PVP_STAGE_ID} from '../src/pvp-battlefield.mjs';
 import {DeploymentEngine} from '../../js/deployment-engine.js';
+import {NeutralActorEngine} from '../../js/neutral-actor-engine.js';
+import {TacticalEngine} from '../../js/tactical-engine.js';
 
 const ids=['livia_card','ophi_card','colin_card','seraphina_card'];
 function setup(partySize,partyCards=ids.slice(0,partySize),mapSize='LARGE'){
@@ -40,7 +42,7 @@ test('co-op shared setup rejects illegitimate roster/size and uses canonical XLA
  assert.equal(map.width,20);assert.equal(map.height,14);
 });
 
-test('one cleared branch of a loaded maze opens the portal only after both patrols',()=>{
+test('one cleared branch opens the portal only after patrol, guard, ambush and reinforcement',()=>{
  const {map,units,stageState}=setup(4);
  const context={map,units,createUnit:(id,team,characterId,x,y)=>createUnitRuntimeEngine().create({id,team,characterId,x,y,map})};
  const wave=stageState.encounterState.definitions.find(d=>d.trigger.type==='TILE_ENTER');
@@ -48,13 +50,20 @@ test('one cleared branch of a loaded maze opens the portal only after both patro
  const advance=()=>EncounterEngine.trigger(stageState.encounterState,{type:'ENCOUNTER_PROGRESS'},context);
  const ready=()=>BattleSetupEngine.expeditionPortal(stageState,map,units)?.ready;
  assert.equal(ready(),false);
+ const branch=stageState.expedition.branchClearIds[0];
+ assert.ok(units.some(u=>u.encounterId===branch[0]&&u.encounterRoute?.kind==='PATROL'));
+ assert.ok(units.some(u=>u.encounterId===branch[1]&&u.encounterRoute?.kind==='GUARD'));
+ assert.equal(units.some(u=>u.encounterId===wave.id),false);
  const first=enter();assert.equal(first.length,2);
  first[0].alive=false;assert.deepEqual(advance(),[]);assert.equal(ready(),false);
  first[1].alive=false;
  const second=advance();assert.equal(second.length,2);
  assert.equal(ready(),false);
  for(const u of second)u.alive=false;
+ assert.equal(ready(),false);
+ for(const id of branch.slice(0,2))units.find(u=>u.encounterId===id).alive=false;
  assert.equal(ready(),true);
+ assert.ok(units.some(u=>u.alive&&stageState.expedition.branchClearIds[1].includes(u.encounterId)));
  assert.ok(units.every(u=>!u.boss));
  assert.deepEqual(enter(),[]);
 });
@@ -81,4 +90,31 @@ test('four compact maze/arena pairs are deterministic, isolated grids with reach
    assert.equal(tile.terrain,'HIGH_GROUND');assert.equal(tile.lavaDepth,undefined);
   }
  }
+});
+
+test('resident patrol follows its authored dry loop and guard does not leave its anchor',()=>{
+ const {map,units,environmentState}=setup(1);
+ const residents=units.filter(u=>u.team==='N');
+ const patrol=residents.find(u=>u.encounterRoute.kind==='PATROL');
+ const guard=residents.find(u=>u.encounterRoute.kind==='GUARD');
+ const initial={x:patrol.x,y:patrol.y};
+ assert.equal(patrol.encounterRoute.index,0);
+ const steps=NeutralActorEngine.chooseMove({map,units:residents,unit:patrol,environmentState});
+ assert.ok(steps.length);
+ assert.equal(patrol.encounterRoute.index,1);
+ assert.deepEqual({x:steps.at(-1).x,y:steps.at(-1).y},patrol.encounterRoute.points[1]);
+ assert.ok(steps.every(p=>!TacticalEngine.tile(map,p.x,p.y).lavaDepth));
+ const copy=structuredClone(patrol);
+ Object.assign(copy,patrol.encounterRoute.points[1]);
+ const afterReconnect=NeutralActorEngine.chooseMove({map,units:[copy,...residents.filter(u=>u!==patrol)],unit:copy,environmentState});
+ assert.ok(afterReconnect.length);
+ assert.equal(copy.encounterRoute.index,2);
+ assert.notDeepEqual({x:afterReconnect.at(-1).x,y:afterReconnect.at(-1).y},initial);
+ const [human]=units;
+ const adjacent=[[1,0],[-1,0],[0,1],[0,-1]]
+   .map(([x,y])=>TacticalEngine.tile(map,guard.x+x,guard.y+y))
+   .find(tile=>tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth&&!TacticalEngine.occupantAt(residents,tile.x,tile.y));
+ assert.ok(adjacent);
+ const intruder={...human,x:adjacent.x,y:adjacent.y};
+ assert.deepEqual(NeutralActorEngine.chooseMove({map,units:[...residents,intruder],unit:guard,environmentState}),[]);
 });

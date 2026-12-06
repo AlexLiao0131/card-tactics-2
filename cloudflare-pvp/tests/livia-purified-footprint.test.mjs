@@ -17,7 +17,10 @@ function openArena(leg,partyCards){
   const state=game.stageState,door=game.battlefield.map.dungeon.exit;
   state.expedition.leg=leg;
   // Skip patrol combat; the actual Worker portal still creates the official boss.
-  state.encounterState.spawned.push({encounterId:state.expedition.clearIds[0],unitId:'already-cleared'});
+  const cleared=state.expedition.branchClearIds[0];
+  for(const u of game.units)if(cleared.includes(u.encounterId))u.alive=false;
+  for(const encounterId of cleared)
+    state.encounterState.spawned.push({encounterId,unitId:`finished-fixture-${encounterId}`});
   Object.assign(game.units[0],door);
   cooperativeTacticalCore.reduce(game,{type:'ENTER_EXPEDITION_PORTAL',unitId:'party_0'},{seat:0,revision:1});
   return game;

@@ -7,8 +7,8 @@ import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 
-// Start the actual mixed-player authority session. Only positions and the
-// already-present patrol are fixtures; attacks, paths and turn recipes are not.
+// Start the actual mixed-player authority session; the specific encounter
+// positions are isolated fixtures, but attacks, paths and turns are canonical.
 function mixedField({leader=[7,3],partner=[8,3],bot=[10,10],enemy=[12,10],fallen=false}={}){
   const game=initializeCooperativeBattle({scenario:{mode:'PVE_COOP',mapSize:'XLARGE',partySize:4,humanSeats:2},
     serverSeed:3060,partyCards:['livia_card','colin_card','ophi_card','imperial_swordsman_card']});
@@ -16,7 +16,12 @@ function mixedField({leader=[7,3],partner=[8,3],bot=[10,10],enemy=[12,10],fallen
   const session=commitAuthorityCommand({session:createAuthoritySession({initialState:game,core}),
     seat:0,core,envelope}).nextSession;
   const state=session.state,map=state.battlefield.map;
-  const units=state.units;
+  // This isolates the selected test patrol and intentionally boxed-in route
+  // from the separately tested authored residents on both active branches.
+  const units=state.units=state.units.filter(unit=>!unit.encounterRoute);
+  const activeIds=new Set(units.map(unit=>unit.id));
+  state.stageState.encounterState.spawned=state.stageState.encounterState.spawned
+    .filter(entry=>activeIds.has(entry.unitId));
   const place=(u,[x,y])=>{
     const t=TacticalEngine.tile(map,x,y);
     assert.equal(t.terrain,'HIGH_GROUND');

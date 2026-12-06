@@ -36,6 +36,10 @@ test('Viola receives two canonical Felguard cards; no extra seat, foreign card, 
   assert.throws(()=>deploy(resumed,0,'felguard_card',view.deployableTiles[1]),/COOP_GENERATED_CARD_UNAVAILABLE/);
   assert.equal(core.seatCount(resumed.state),2);
   session=send(send(resumed,0,{type:'END_TACTICAL_PHASE'}),1,{type:'END_TACTICAL_PHASE'});
+  // Legal resident contact can interrupt the round handoff before renewal.
+  for(let i=0;i<8&&session.state.phase==='PVP_REACTION_PENDING';i++)
+    session=send(session,core.activeSeat(session.state),{type:'REACT_ATTACK',reaction:'ACCEPT'});
+  assert.equal(session.state.round,2);
   assert.equal(core.project(session.state,0).own.crystals,5);
   assert.ok(core.project(session.state,0).units.find(u=>u.id===guard.id).controlled);
   session=deploy(session,0,'felguard_card');

@@ -776,3 +776,18 @@ test('only an eligible co-op chest is offered directly in the native unit menu',
   assert.ok(!f.root.children.some(x=>x.textContent==='開箱｜前線補給'));
  }finally{f.restore()}
 });
+
+test('the shared co-op item menu asks for one authorized resource bottle effect',()=>{
+  const f=fixture();try{
+    const item={payloadId:'one-bottle',itemId:'expedition_resource_bottle',name:'副本資源瓶',usable:true,
+      choices:[{id:'MP',label:'回復魔力',usable:false},{id:'CLASS',label:'回復森靈之魂',usable:true}]};
+    const actor={...soldier,controlled:true,itemInteractionAvailable:true,itemChoices:[item]};
+    const match=game(0,'PLAYER_TACTICAL_PHASE',83,[actor]);
+    match.view.coop=true;
+    f.ui.receiveMatch(match);clickActor(f);f.click('道具');
+    assert.ok(f.root.children.find(node=>node.textContent==='副本資源瓶｜回復魔力')?.disabled);
+    assert.ok(!f.root.children.some(node=>node.textContent==='使用｜副本資源瓶'));
+    f.click('副本資源瓶｜回復森靈之魂');
+    assert.deepEqual(f.commands,[{type:'USE_BATTLE_ITEM',unitId:'unit1',payloadId:'one-bottle',effectId:'CLASS'}]);
+  }finally{f.restore()}
+});

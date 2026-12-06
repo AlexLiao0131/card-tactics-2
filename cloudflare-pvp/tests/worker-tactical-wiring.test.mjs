@@ -1021,6 +1021,14 @@ for(const count of [1,2,3,4])test(`co-op battle draft runs ${count} authenticate
   assert.equal(outcome.state.revision,match.state.revision+1,JSON.stringify(ws[i].sent.at(-1)));
   match=outcome;
  }
+ // Resident scouts may make first-round contact. Resolve each actual
+ // private reaction through its own authenticated seat before asserting the handoff.
+ for(let n=0;n<8&&match.state.state.phase==='PVP_REACTION_PENDING';n++){
+   const defenderSeat=match.state.state.pendingAttack.coopDefenderSeat;
+   const oldRevision=match.state.revision;
+   match=await send(room,ws[defenderSeat],{type:'REACT_ATTACK',reaction:'ACCEPT'});
+   assert.equal(match.state.revision,oldRevision+1);
+ }
  assert.equal(match.state.state.round,2);assert.equal(match.state.state.phase,'PLAYER_TACTICAL_PHASE');
  assert.equal(match.state.state.stageState.coopParty.activeSeat,0);
  const last=players.at(-1);
@@ -1101,10 +1109,16 @@ test(`co-op maze opens branch ${branch} in a compact ${size} room and rejoins wi
  const m=result.state.battlefield.map;
  assert.equal(m.width,size==='LARGE'?16:20);
  assert.deepEqual(result.state.battlefield.cores,[]);
- assert.equal(result.state.units.filter(u=>u.team==='N').length,0);
+ const state=result.state,groups=state.stageState.expedition.branchClearIds;
+ const residents=state.units.filter(u=>u.team==='N');
+ assert.equal(residents.length,4);
+ assert.equal(residents.filter(u=>u.encounterRoute?.kind==='PATROL').length,2);
+ assert.equal(residents.filter(u=>u.encounterRoute?.kind==='GUARD').length,2);
+ assert.ok(groups.every(group=>!residents.some(u=>u.encounterId===group[2])));
  result=await enterMazeBranch(room,ws[0],result,branch);
- const mobs=result.state.units.filter(u=>u.team==='N');
+ const mobs=result.state.units.filter(u=>u.encounterId===groups[branch][2]);
  assert.equal(mobs.length,capacity>=3?2:1);
+ assert.ok(!result.state.units.some(u=>u.encounterId===groups[1-branch][2]));
  assert.equal(result.state.pendingMove,null);
  const player=players.at(-1);
  const opening=await post(service.env,root+'/opening',{},player.token);
@@ -1138,11 +1152,13 @@ test('co-op eight real section commits preserve field gear and pay the red drago
     const repeated=await send(room,sock,open);assert.equal(repeated.state.revision,cur.revision);
   }
   cur=await enterMazeBranch(room,sock,cur,0);
+  const [branch,untouched]=cur.state.stageState.expedition.branchClearIds;
   for(let remaining=0;remaining<6;remaining++){
-   const target=cur.state.units.find(u=>u.team==='N'&&u.alive);
+   const target=cur.state.units.find(u=>branch.includes(u.encounterId)&&u.alive);
    if(!target)break;
    cur=await defeatPortalMob(room,sock,cur,target.id);
   }
+  assert.ok(cur.state.units.some(u=>untouched.includes(u.encounterId)&&u.alive));
   const runner=cur.state.units.find(u=>u.id==='party_0');
   runner.hp-=5;
   putUnitAt(maze,runner,TacticalEngine.tile(maze,maze.dungeon.exit.x,maze.dungeon.exit.y));
@@ -1254,7 +1270,8 @@ async function cooperativeContactFixture(){
  let session=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
  session=await enterMazeBranch(room,ws[0],session);
  const {state}=session,map=state.battlefield.map;
- const scout=state.units.find(u=>u.id.startsWith('n_leg_0_cinder_shore')&&u.alive);
+ const scout=state.units.find(u=>u.encounterId==='leg_0_cinder_shore'&&u.alive);
+ for(const u of state.units)if(u.team==='N'&&u!==scout)u.alive=false;
  const captain=state.units.find(u=>u.id==='party_0');
  const guard=state.units.find(u=>u.id==='party_1');
  assert.ok(scout);

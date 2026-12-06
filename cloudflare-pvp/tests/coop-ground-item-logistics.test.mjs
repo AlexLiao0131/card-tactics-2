@@ -54,6 +54,12 @@ test('co-op chest potion drop persists, both team views see only visible piles, 
   f.deny(0,drop,'NO_INTERACTION');
   f.go(0,{type:'END_TACTICAL_PHASE'});
   f.go(1,{type:'END_TACTICAL_PHASE'});
+  // Residents may legally attack near the chest before the new round.
+  // Settle authoritative defender prompts rather than bypassing neutral turns.
+  for(let i=0;i<f.state().units.length&&f.state().phase==='PVP_REACTION_PENDING';i++)
+    f.go(core.activeSeat(f.state()),{type:'REACT_ATTACK',reaction:'ACCEPT'});
+  assert.equal(f.state().phase,'PLAYER_TACTICAL_PHASE');
+  assert.equal(core.activeSeat(f.state()),0);
   f.go(0,drop);
   assert.deepEqual(f.state().battleGroundItems.map(i=>[i.id,i.x,i.y]),[[potion.id,chest.x,chest.y]]);
   const map=f.state().battlefield.map;

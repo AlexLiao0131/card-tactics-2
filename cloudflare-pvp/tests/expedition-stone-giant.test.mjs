@@ -17,7 +17,10 @@ function arena(partyCards=['imperial_swordsman_card','imperial_swordsman_card'],
  Object.assign(game.units[0],map.dungeon.exit);
  // The preceding room integration test fights the patrols. Here the
  // gate-clear fixture leaves the actual portal and boss creation untouched.
- game.stageState.encounterState.spawned.push({encounterId:game.stageState.expedition.clearIds[0],unitId:'finished-patrol-fixture'});
+ const cleared=game.stageState.expedition.branchClearIds[0];
+ for(const u of game.units)if(cleared.includes(u.encounterId))u.alive=false;
+ for(const encounterId of cleared)
+   game.stageState.encounterState.spawned.push({encounterId,unitId:`finished-fixture-${encounterId}`});
  cooperativeTacticalCore.reduce(game,{type:'ENTER_EXPEDITION_PORTAL',unitId:'party_0'},{seat:0,revision:1});
  const [p1,p2]=game.units,boss=game.units.find(u=>u.id.startsWith('n_')&&u.boss),map2=game.battlefield.map;
  const put=(u,x,y)=>{
