@@ -19,6 +19,7 @@ import { PVP_ROOM_CHAT_VERSION, PVP_ROOM_CHAT_MAX_LENGTH, PVP_ROOM_STICKERS, pvp
 
 const $=id=>document.getElementById(id);
 const CHAT_LOCAL_LIMIT=40;
+const CHAT_PREVIEW_MS=4500;
 const stickerUrl=id=>new URL(`../assets/images/stickers/${id}.webp`,import.meta.url).href;
 const CHAT_ERRORS={
   CHAT_SESSION_EXPIRED:'房間聊天已過期，請重新連線。',
@@ -90,6 +91,7 @@ export class PvpLobbyController {
     this.chatErrorSharingAvailable=false;
     this.shareRoomErrors=false;
     this.chatUnread=false;
+    this.chatPreviewTimer=null;
     this.chatPending=null;
     this.chatSequence=0;
     this.chatTimeout=null;
@@ -200,12 +202,13 @@ export class PvpLobbyController {
     dialog.showModal();
     this.chatTrigger=trigger??null;
     trigger?.setAttribute('aria-expanded','true');
-    this.chatUnread=false;this.refreshChat();
+    this.chatUnread=false;this.clearChatPreview();this.refreshChat();
     this.adjustChatViewport?.();
     const log=$('pvpChatLog');log.scrollTop=log.scrollHeight;
   }
   closeChat({restoreFocus=true}={}){
     const dialog=this.chatDialog;
+    this.clearChatPreview();
     if(!restoreFocus){
       this.chatTrigger?.setAttribute('aria-expanded','false');
       this.chatTrigger=null;
@@ -233,7 +236,13 @@ export class PvpLobbyController {
       else battleButton.textContent=this.chatUnread?'聊天・新':'聊天';
       battleButton.setAttribute('aria-label',this.chatUnread?'房間聊天，有新訊息':'房間聊天');
     }
-    if(lobbyButton)lobbyButton.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
+    if(lobbyButton){
+      lobbyButton.dataset.chatUnread=String(this.chatUnread);
+      const badge=lobbyButton.querySelector?.('.chat-unread-badge');
+      if(badge)badge.hidden=!this.chatUnread;
+      else lobbyButton.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
+      lobbyButton.setAttribute('aria-label',this.chatUnread?'房間聊天，有新訊息':'房間聊天');
+    }
     const online=this.session&&this.isConnected();
     const peerOnline=online&&this.chatPeerOnline(),orderAvailable=online&&this.canIssueCoopOrder();
     const share=$('pvpChatShareErrors'),shareOptions=$('pvpChatShareOptions');
@@ -293,6 +302,22 @@ export class PvpLobbyController {
     try{this.socket.send(JSON.stringify({type:'SET_ROOM_ERROR_SHARING',enabled:this.shareRoomErrors}));}
     catch{this.refreshChat({message:'尚未同步共享設定，重新連線後會再試。'});}
   }
+  clearChatPreview(){
+    clearTimeout(this.chatPreviewTimer);
+    this.chatPreviewTimer=null;
+    const preview=$('pvpBattleChatPreview');
+    if(preview&&!preview.hidden){preview.hidden=true;preview.textContent='';}
+  }
+  showChatPreview(authorName,text){
+    const preview=$('pvpBattleChatPreview');
+    if(!preview||!this.session||!this.battleVisible||this.chatDialog?.open)return;
+    const author=document.createElement('b');
+    author.textContent=authorName;
+    preview.replaceChildren(author,document.createTextNode(`：${text}`));
+    preview.hidden=false;
+    clearTimeout(this.chatPreviewTimer);
+    this.chatPreviewTimer=setTimeout(()=>this.clearChatPreview(),CHAT_PREVIEW_MS);
+  }
   appendChatRow(authorName,text,{system=false,unread=false,forceScroll=false,stickerId=null}={}){
     const dialog=this.chatDialog;
     if(!dialog)return;
@@ -313,7 +338,10 @@ export class PvpLobbyController {
     log.append(row);
     while(log.childElementCount>CHAT_LOCAL_LIMIT)log.firstElementChild.remove();
     if(dialog.open&&shouldScroll)log.scrollTop=log.scrollHeight;
-    if(unread&&!dialog.open)this.chatUnread=true;
+    if(unread&&!dialog.open){
+      this.chatUnread=true;
+      if(!system)this.showChatPreview(authorName,stickerLabel||text);
+    }
   }
   reportCommandError(packet,pending){
     const error=roomCommandErrorCode(packet.error);

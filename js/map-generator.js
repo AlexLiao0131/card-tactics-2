@@ -1612,6 +1612,16 @@ export const MapGenerator=(()=>{
     const start={x:2,y:middleY},exit={x:backX,y:middleY};
     const safeRoster=[{x:1,y:middleY-1},{x:1,y:middleY+1},{x:2,y:middleY-2},{x:2,y:middleY+2}];
     passage(start.x-1,start.y-2,4,5);passage(exit.x-1,exit.y-1,3,3);
+    // The portal entrance uses the existing dry forecourt, not the old
+    // first-empty-tile order. Players lead, ground summons land in the rear,
+    // and the middle cross-aisle plus front column are never spawn pads.
+    const arrivalRows=[-1,1,-2,2].map(offset=>start.y+offset);
+    const arrival=section==="ARENA"||leg>0?{
+      heroes:arrivalRows.map(y=>({x:start.x+1,y})),
+      support:arrivalRows.flatMap(y=>[{x:start.x-1,y},{x:start.x,y}]),
+      lane:[...[-2,-1,0,1,2].map(offset=>({x:start.x+2,y:start.y+offset})),
+        ...[-1,0,1].map(offset=>({x:start.x+offset,y:start.y}))]
+    }:null;
     const chambers=[],patrolPads={},routeEncounters={},chests=[];
     let bossAnchor=null;
     if(section==="MAZE"){
@@ -1665,8 +1675,8 @@ export const MapGenerator=(()=>{
     }
     map.volcano={vents:pool.slice(0,1).map(({x,y})=>({x,y})),nextEruption:VOLCANO.firstEruption,
       ...(bossAnchor?{summit:{...bossAnchor,width:bossFootprint,height:bossFootprint}}:{})};
-    map.dungeon={interior:true,leg,section,...(section==="MAZE"?{intelMode:"DYNAMIC_INTEL"}:{}),start,exit,roster:safeRoster,bossAnchor,chambers,patrolPads,routeEncounters,chests};
-    const waypoints=[exit,...safeRoster,...chests,...Object.values(patrolPads).flat(),
+    map.dungeon={interior:true,leg,section,...(section==="MAZE"?{intelMode:"DYNAMIC_INTEL"}:{}),start,exit,roster:safeRoster,...(arrival?{arrival}:{}),bossAnchor,chambers,patrolPads,routeEncounters,chests};
+    const waypoints=[exit,...safeRoster,...(arrival?[...arrival.heroes,...arrival.support,...arrival.lane]:[]),...chests,...Object.values(patrolPads).flat(),
       ...Object.values(routeEncounters).flatMap(({patrol,guard})=>[...patrol,guard])];
     if(bossAnchor)waypoints.push(...zoneTiles(map,bossAnchor.x,bossAnchor.y,bossFootprint,bossFootprint));
     if(waypoints.some(t=>!hasPath(map,map.objects,start,t)))throw new Error("EXPEDITION_SEGMENT_NOT_CONNECTED");
@@ -1677,7 +1687,7 @@ export const MapGenerator=(()=>{
   function expeditionBattlefield({size,seed=0,leg=0,section="MAZE",bossFootprint=2}={}){
     const map=generateExpeditionSegment({size,seed,leg,section,bossFootprint});
     return {map,cores:[],deploymentPoints:[{id:"player_base",name:"遠征入口",owner:"PLAYER",
-      capturable:false,captureTiles:[],area:map.dungeon.roster.map(p=>({...p}))}],
+      capturable:false,captureTiles:[],area:(map.dungeon.arrival?.support??map.dungeon.roster).map(p=>({...p}))}],
       meta:{generated:true,seed:map.seed,size:map.size,label:map.name,width:map.width,height:map.height,
         theme:VOLCANO.id,leg,section,validation:"PASS",...stats(map)}};
   }
