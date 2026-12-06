@@ -770,8 +770,9 @@ function create(ctx){
   else if(event.type==="FREEZE_PULSE")ctx.pushLog(`🧊 低溫使 ${event.changedTiles||0} 格水面結冰／增厚｜最大冰厚 ${Number(event.maxIce||0).toFixed(2)}。`,"SYSTEM",{public:true});
   else if(event.type==="SNOW_THAW")ctx.pushLog(`融雪｜${event.changedTiles||0} 格積雪減少｜回流水量 ${Number(event.meltVolume||0).toFixed(2)}。`,"DETAIL",{public:true});
   else if(event.type==="ICE_THAW")ctx.pushLog(`解凍｜${event.changedTiles||0} 格冰面變薄。`,"DETAIL",{public:true});
-  else if(event.type==="VOLCANIC_ERUPTION_WARNING")ctx.pushLog(`⚠️ 火山活動升高｜下次環境更新將噴發，小心中央山坡。`,"SYSTEM",{public:true});
+  else if(event.type==="VOLCANIC_ERUPTION_WARNING")ctx.pushLog(`⚠️ 火山活動升高｜下次環境更新將噴發，小心中央山坡。${event.violent?" 強噴發可能釋出貼地硫霧。":""}`,"SYSTEM",{public:true});
   else if(event.type==="VOLCANIC_FALLOUT_WARNING")ctx.pushLog(`⚠️ 火山碎石將落在 ${event.count} 個標記地格｜下次環境更新落下。`,"SYSTEM",{public:true});
+  else if(event.type==="SULFUR_GAS_RELEASED")ctx.pushLog("硫霧沿坡流下｜可穿越；結束行動回合時仍滯留霧中才會中毒。","SYSTEM",{public:true});
   else if(event.type==="VOLCANIC_ERUPTION")ctx.pushLog(`🌋 火山噴發｜${event.vents.length} 個噴發口釋出熔岩與火山灰。`,"SYSTEM",{public:true});
   else if(event.type==="VOLCANIC_LAVA_BALANCE")ctx.pushLog(`熔岩｜流動 ${event.transferred.toFixed(3)}｜凝固 ${event.cells} 格／${event.solidified.toFixed(3)}｜剩餘 ${event.after.toFixed(3)}${event.returned>0?`｜回落 ${event.returned.toFixed(3)}`:""}｜差額 ${event.residual.toFixed(3)}`,"DETAIL",{public:true});
   else if(event.type==="MASS_FLOW_WARNING"){const label=event.material==="SNOW"?"雪崩":event.material==="SOIL"?"土石流":"山崩";ctx.pushLog(`⚠️ (${event.x},${event.y}) 坡面出現${label}失穩徵兆｜若條件持續，下一個環境回合可能崩落。`,"SYSTEM",{cells:[{x:event.x,y:event.y}]});}

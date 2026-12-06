@@ -1916,7 +1916,10 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);
       });
       if(environmentState&&skill.volcanicMeltEnergy>0){
-        const melted=globalThis.MassFlowEngine?.meltRock?.(map,affected,{energy:skill.volcanicMeltEnergy})||[];
+        const meltKeys=Array.isArray(skill.volcanicMeltCells)?
+          new Set(skill.volcanicMeltCells.map(({x,y})=>`${x},${y}`)):null;
+        const meltFootprint=meltKeys?affected.filter(({x,y})=>meltKeys.has(`${x},${y}`)):affected;
+        const melted=globalThis.MassFlowEngine?.meltRock?.(map,meltFootprint,{energy:skill.volcanicMeltEnergy})||[];
         environmentEvents.push(...melted);melted.forEach(ctx.logEnvironmentEvent);
         const molten=melted.filter(event=>event.type==="VOLCANIC_ROCK_MELTED");
         if(molten.length)ctx.pushLog(`${skill.name} 熔化 ${molten.length} 格岩面，岩漿將沿地勢流動。`,"BATTLE",{cells:molten});

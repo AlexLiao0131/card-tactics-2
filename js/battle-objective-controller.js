@@ -1,3 +1,4 @@
+import {VOLCANIC_CONTEST} from "./stage-database.js";
 export const BattleObjectiveController=(()=>{
 "use strict";
 function create(ctx){
@@ -20,7 +21,7 @@ function create(ctx){
    if(ctx.state().matchResult)return true;
    ctx.setMatchResult(result,reason);ctx.onMatchEnd?.(result,reason);return true;
  }
- function checkMatchEnd(){
+ function checkMatchEnd({allowExhaustion=true}={}){
    const s=ctx.state();
    if(s.matchResult)return true;
    const party=s.stageState?.coopParty;
@@ -31,13 +32,22 @@ function create(ctx){
      if(!fallen)return false;
      return finishMatch(fallen.boss.defeatedBy==="P"?"VICTORY":"DEFEAT","BOSS_DEFEATED");
    }
-   const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
-   if(result.ended)return finishMatch(result.result);
+   const volcanic=s.stageState?.competitiveObjective===VOLCANIC_CONTEST;
+   if(!volcanic){
+     const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
+     if(result.ended)return finishMatch(result.result);
+   }
    const goal=s.stageState?.bossVictoryEncounter;
    if(!goal)return false;
    const fallen=s.units.find(u=>u.encounterId===goal&&u.boss&&!u.alive&&u.hp<=0&&!u.hallucination);
    const winner=fallen?.boss.defeatedBy;
-   return (winner==="P"||winner==="E")?finishMatch(winner==="P"?"VICTORY":"DEFEAT","BOSS_DEFEATED"):false;
+   if(winner==="P"||winner==="E")
+     return finishMatch(winner==="P"?"VICTORY":"DEFEAT","BOSS_DEFEATED");
+   if(!volcanic||!allowExhaustion||ctx.canCheckExhaustion?.()===false)return false;
+   const world={...objectiveContext(),hasPendingRecovery:ctx.hasPendingRecovery};
+   const left=ObjectiveEngine.exhausted(world,"PLAYER",{reinforcementsOnly:true});
+   const right=ObjectiveEngine.exhausted(world,"ENEMY",{reinforcementsOnly:true});
+   return (left||right)?finishMatch(left&&right?"DRAW":left?"DEFEAT":"VICTORY","BATTLE_EXHAUSTED"):false;
  }
  return Object.freeze({hasPendingReinforcement,activeObjectives,objectiveContext,checkMatchEnd,finishMatch});
 }

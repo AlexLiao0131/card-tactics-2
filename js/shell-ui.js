@@ -281,7 +281,7 @@ export class ShellUI{
     if($("bossTrialRow"))$("bossTrialRow").style.display=localClassic&&volcano?"":"none";
     size.disabled=!largeOnly&&(!local||volcano);
     $("versusMapMeta").textContent=pve?`${availability}｜每段迷宮 ${p.width} × ${p.height}｜${humanSeats} 位真人${aiSeats?`＋${aiSeats} 位內建 AI`:""}`:dragon?
-      `${p.label}｜${p.width} × ${p.height}｜摧毀敵方 Core 或先擊殺遠古紅龍`:player?"現行連線房間使用伺服器的標準戰場。":
+      `${p.label}｜${p.width} × ${p.height}｜擊殺遠古紅龍，或讓敵方無兵可戰`:player?"現行連線房間使用伺服器的標準戰場。":
       `${p.label}｜${p.width} × ${p.height}｜${volcano?"火山環境試玩，沿用 Core 勝負規則":"對戰專用程序生成地圖"}`;
   }
   renderShop(){document.querySelectorAll("[data-shop-mode]").forEach(b=>b.classList.toggle("active",b.dataset.shopMode===this.shopMode));if(this.shopMode==="ITEM"){this.renderItemShop();return}this.renderPackShop();}

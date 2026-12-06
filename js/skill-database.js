@@ -2,6 +2,7 @@ import {RESOURCE_PROFILES} from './resource-profile-database.js';
 const BLEEDING_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"BLEEDING",name:"流血",classification:"NEGATIVE",amount:12,duration:3,chance:100});
 const POISON_THROW_TOTAL_DAMAGE=18; // Existing poison knife bonus, distributed over its newly specified 3 ticks.
 const POISON_THROW_DURATION=3;
+export const POISON_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"POISON",name:"中毒",classification:"NEGATIVE",duration:POISON_THROW_DURATION,amount:POISON_THROW_TOTAL_DAMAGE/POISON_THROW_DURATION,chance:100});
 export const SKILLS={
   lava_giant_quake:{id:"lava_giant_quake",name:"熔岩震地",category:"ATTACK",weapon:"branch",power:.75,range:{min:0,max:0},attackType:"STRIKE",element:"NONE",ignoreVision:true,target:"TILE",targetType:"AOE",radius:2,areaOrigin:"FOOTPRINT",areaDamage:{mode:"PHYSICAL_IMPACT",relation:"ENEMY",hitRule:"AREA_CONTACT",groundOnly:true},description:"標記身旁地面一回合，下一回合震擊仍在區內、接地的敵人。"},
   lava_giant_smash:{id:"lava_giant_smash",name:"雙拳重砸",category:"ATTACK",weapon:"branch",power:1.04,range:{min:1,max:1},attackType:"STRIKE",element:"NONE",target:"ENEMY",support:false,description:"近身用雙拳重砸；與先預警、波及周身的震地不同。"},
@@ -200,7 +201,7 @@ export const SKILLS={
     target:"ENEMY",support:false,manaCost:0,resourceCosts:{ferality:100},feralUltimate:true,
     requirements:{feralityFull:true},affixes:[]},
   cat_backstab:{description:"突刺敵人，從背後命中時提高傷害。",id:"cat_backstab",name:"背刺",category:"ATTACK",weapon:"daggers",power:1.05,range:{min:1,max:1},attackType:"PIERCE",element:"INHERIT",speed:20,target:"ENEMY",support:false,backstabMultiplier:1.65,affixes:["BACKSTAB"]},
-  cat_poison_knife:{description:"投擲淬毒飛刀，使受傷的敵人中毒。",id:"cat_poison_knife",name:"淬毒投擲刀",category:"ATTACK",weapon:"throwing_knife",power:.8,manaCost:12,range:{min:2,max:4},attackType:"PIERCE",attackClass:"RANGED",element:"INHERIT",speed:10,target:"ENEMY",support:false,statusEffects:[{type:"DAMAGE_OVER_TIME",id:"POISON",name:"中毒",classification:"NEGATIVE",duration:POISON_THROW_DURATION,amount:POISON_THROW_TOTAL_DAMAGE/POISON_THROW_DURATION,chance:100}],affixes:["POISON"]},
+  cat_poison_knife:{description:"投擲淬毒飛刀，使受傷的敵人中毒。",id:"cat_poison_knife",name:"淬毒投擲刀",category:"ATTACK",weapon:"throwing_knife",power:.8,manaCost:12,range:{min:2,max:4},attackType:"PIERCE",attackClass:"RANGED",element:"INHERIT",speed:10,target:"ENEMY",support:false,statusEffects:[{...POISON_STATUS}],affixes:["POISON"]},
   cat_smoke_bomb:{id:"cat_smoke_bomb",name:"煙霧彈",description:"在自身周圍展開煙幕，掩護範圍內的友軍；離開煙幕或出手會暴露。",category:"SPECIAL",power:0,manaCost:16,range:{min:0,max:0},target:"SELF",targetType:"SINGLE",radius:2,support:false,smokeField:{duration:2}},
   cat_pickpocket:{id:"cat_pickpocket",name:"妙手空空",description:"偷取敵人持有的道具與尚未領取的金幣。每名敵人每場只能成功偷取一次。",category:"SPECIAL",power:0,manaCost:18,range:{min:1,max:1},target:"ENEMY",support:false,utilityAction:{type:"STEAL_LOOT",consumeTurn:true}},
   cat_hide:{description:"進入潛行，消耗本次行動。",id:"cat_hide",name:"潛行",category:"SPECIAL",power:0,range:{min:0,max:0},target:"SELF",support:false,utilityAction:{type:"ENTER_STEALTH",consumeTurn:true}},

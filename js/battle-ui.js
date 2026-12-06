@@ -1,6 +1,7 @@
 const matchesInspectionCell=(unit,x,y)=>unit?.alive!==false&&(
   unit.x===x&&unit.y===y||unit.boss&&globalThis.TacticalEngine?.occupiedCells?.(unit)?.some(c=>c.x===x&&c.y===y)
 );
+import { VOLCANIC_CONTEST } from './stage-database.js';
 import { BattleCommandMenuUI } from './battle-command-menu-ui.js';
 function q(id){return document.getElementById(id)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
@@ -31,10 +32,12 @@ export function presentBattleOverview({snapshot,cores=snapshot?.cores||[],stage=
       next.title=eligible.length?`選取下一位未完成行動角色（剩 ${eligible.length} 位）`:"目前沒有可行動角色";
     }
     const coreHud=q("versusCoreHud"),hasCores=!!player||!!enemy;
-    coreHud.classList.toggle("available",hasCores);
-    coreHud.setAttribute("aria-hidden",String(!hasCores));
-    // The core + capture HUD is the one authoritative persistent scoreboard.
-    coreHud.classList.toggle("open",hasCores);
+    const hasContest=stage?.competitiveObjective===VOLCANIC_CONTEST;
+    const showScoreboard=hasCores||hasContest;
+    coreHud.classList.toggle("available",showScoreboard);
+    coreHud.classList.toggle("volcanic-contest",hasContest);
+    coreHud.setAttribute("aria-hidden",String(!showScoreboard));
+    coreHud.classList.toggle("open",showScoreboard);
     q("playerCoreHp").textContent=player?`${player.hp}/${player.maxHp}`:"—";
     q("enemyCoreHp").textContent=enemy?`${enemy.hp}/${enemy.maxHp}`:"—";
     q("playerCoreBar").style.width=player?`${Math.max(0,Math.min(100,player.hp/Math.max(1,player.maxHp)*100))}%`:"0%";
@@ -53,7 +56,8 @@ export function presentBattleOverview({snapshot,cores=snapshot?.cores||[],stage=
       `模式：${stage?.mode==="VERSUS"?"對戰":"戰役／關卡"}`,
       stage?.name?`關卡：${stage.name}`:"",
       points.length?`據點：${points.map(point=>`${point.name}（${point.owner===mine?"我方":point.owner===theirs?"敵方":"中立"}）`).join("、")}`:"",
-      stage?.ruleset==="CORE_CAPTURE"?"勝利條件：摧毀敵方 Core；中立據點可作為出生點。":""
+      hasContest?"勝利條件：擊殺紅龍，或讓敵方沒有存活戰力及可出戰的角色牌。中場據點仍可部署。":
+        stage?.ruleset==="CORE_CAPTURE"?"勝利條件：摧毀敵方 Core；中立據點可作為出生點。":""
     ].filter(Boolean).join("\n");
 
 }

@@ -1,4 +1,4 @@
-import {VOLCANIC_EXPEDITION} from "./stage-database.js";
+import {VOLCANIC_CONTEST,VOLCANIC_EXPEDITION} from "./stage-database.js";
 import {DeploymentEngine} from "./deployment-engine.js";
 import {VOLCANO} from "./map-database.js";
 export const BattleSetupEngine=(()=>{
@@ -176,6 +176,7 @@ export const BattleSetupEngine=(()=>{
     const scenario=globalThis.MapGenerator?.normalizeRoomScenario(battleSetup?.scenario);
     if(scenario&&stage.mode!=="VERSUS")throw new Error("INVALID_VOLCANO_MATCH");
     const coop=scenario?.mode==="PVE_COOP";
+    const volcanicContest=scenario?.mode==="PVPVE";
     const ids=battleSetup?.partyCards;
     if(coop&&(!Array.isArray(ids)||ids.length!==scenario.partySize||
        Array.from(ids).some(id=>!CardDatabase.partyCharacter(id))))
@@ -198,6 +199,22 @@ export const BattleSetupEngine=(()=>{
       stage.cores=generated.cores;
       stage.deploymentPoints=generated.deploymentPoints;
       stage.generatedBattlefield=generated.meta;
+      if(volcanicContest){
+        stage.name=map.name;
+        stage.competitiveObjective=VOLCANIC_CONTEST;
+        stage.generatedBattlefield.competitiveObjective=stage.competitiveObjective;
+        stage.victory=null;stage.defeat=null;stage.captureDamage=0;stage.scriptId=null;
+        // Keep the two deployment areas and their existing local observation
+        // strength, but remove the cores as objects, targets and objectives.
+        for(const core of stage.cores){
+          const point=stage.deploymentPoints.find(p=>p.owner===core.owner&&p.capturable===false);
+          if(point)point.observationAnchor={x:core.x,y:core.y,range:stage.intelRules.coreVisionRange};
+          const tile=globalThis.TacticalEngine.tile(map,core.x,core.y);
+          if(tile)delete tile.core;
+        }
+        stage.cores=[];
+        map.objects=map.objects.filter(object=>object.type!=="CORE");
+      }
       if(generated.meta.theme===VOLCANO.id){
         stage.environment={...stage.environment,...VOLCANO.openingEnvironment};
         stage.naturalEcology=VOLCANO.naturalEcology;
@@ -235,7 +252,10 @@ export const BattleSetupEngine=(()=>{
       defeat:stage.defeat
     });
 
-    if(dragonGoal&&!coop)stageState.bossVictoryEncounter=dragonGoal;
+    if(volcanicContest){
+      stageState.bossVictoryEncounter=dragonGoal;
+      stageState.competitiveObjective=stage.competitiveObjective;
+    }
 
     const cores=(stage.cores||[]).map(core=>({
       ...core,

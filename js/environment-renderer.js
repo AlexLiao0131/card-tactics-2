@@ -234,7 +234,7 @@ export class EnvironmentRenderer{
     this.snowTexture=this.makeSnowTexture();
     this.mistTexture=this.makeMistTexture();
     this.smokeTexture=this.makeSmokeTexture();
-    this.gasHazeMaterials=Object.fromEntries(["SMOKE","VOLCANIC_ASH","STEAM"].map(type=>[type,this.makeSmokeHazeMaterial(type)]));
+    this.gasHazeMaterials=Object.fromEntries(["SMOKE","VOLCANIC_ASH","STEAM","SULFUR_GAS"].map(type=>[type,this.makeSmokeHazeMaterial(type)]));
     this.fireFieldMaterial=this.makeFireFieldMaterial();
     this.rainSystem=this.makeRainSystem();
     this.snowSystem=this.makeSnowSystem();
@@ -329,7 +329,7 @@ export class EnvironmentRenderer{
   makeSmokeHazeMaterial(type){
     const material=new BABYLON.StandardMaterial(`environment-gas-${type.toLowerCase()}`,this.scene);
     material.diffuseTexture=this.smokeTexture;material.useAlphaFromDiffuseTexture=true;
-    const tint=type==="STEAM"?[.74,.78,.79]:type==="VOLCANIC_ASH"?[.39,.36,.36]:[.43,.45,.47];
+    const tint=type==="STEAM"?[.74,.78,.79]:type==="VOLCANIC_ASH"?[.39,.36,.36]:type==="SULFUR_GAS"?[.62,.59,.36]:[.43,.45,.47];
     material.diffuseColor=new BABYLON.Color3(...tint);
     material.emissiveColor=new BABYLON.Color3(...tint.map(v=>v*.34));
     material.disableLighting=true;material.specularColor=BABYLON.Color3.Black();material.alpha=.88;
@@ -1508,7 +1508,7 @@ export class EnvironmentRenderer{
   desiredNodeTypes(tile){
     return new Set([...(tile.effects||[])].filter(type=>{
       const value=String(type);
-      return !(value==="BOILING"&&Number(tile.lavaDepth)>0)&&!SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE"&&value!=="SKILL_SMOKE"&&value!=="STEAM";
+      return !(value==="BOILING"&&Number(tile.lavaDepth)>0)&&!SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE"&&value!=="SKILL_SMOKE"&&value!=="STEAM"&&value!=="SULFUR_GAS";
     }));
   }
 
@@ -1536,6 +1536,7 @@ export class EnvironmentRenderer{
         type:smoke?.source==="VOLCANIC_ASH"?"VOLCANIC_ASH":"SMOKE",
         intensity:Math.max(skill ? .8 : 0,clamp(smoke?.intensity??.8,0,2.5))});
       if(effects.includes("STEAM"))records.push({tile,type:"STEAM",intensity:1});
+      if(effects.includes("SULFUR_GAS"))records.push({tile,type:"SULFUR_GAS",intensity:clamp(this.effectDetail(tile,"SULFUR_GAS")?.intensity??1,0,2.5)});
     }
     return records;
   }
@@ -1553,6 +1554,7 @@ export class EnvironmentRenderer{
     for(const {tile,intensity} of records){
       const x=tile.x*TILE_SIZE,z=tile.y*TILE_SIZE;
       const y=Math.max(surfaceOf(tile),Number(tile.elevation||0)+Number(tile.lavaDepth||0))*ELEVATION_HEIGHT;
+      const heightScale=type==="SULFUR_GAS"?.62:1;
       const alpha=clamp(.32+intensity*.32,.33,.86),sight=tile.atmosphericVisible===true?.79:1;
       const quad=(points,opacity,crop)=>{
         const vertex=positions.length/3,k=crop;
@@ -1562,11 +1564,11 @@ export class EnvironmentRenderer{
       };
       // Stacked horizontal layers remain legible from the top-down camera.
       for(const [height,opacity,crop] of [[.33,1,.18],[.84,.86,.15],[1.32,.55,.06]]){
-        const level=y+height;
+        const level=y+height*heightScale;
         quad([x-half,level,z-half,x-half,level,z+half,x+half,level,z+half,x+half,level,z-half],alpha*opacity*sight,crop);
       }
       // Two crossed thin cloud sheets provide volume at a shallower angle.
-      const bottom=y+.14,top=y+(type==="VOLCANIC_ASH"?1.95:1.7);
+      const bottom=y+.14,top=y+(type==="VOLCANIC_ASH"?1.95:1.7)*heightScale;
       quad([x-half,bottom,z-half,x-half,top,z-half,x+half,top,z+half,x+half,bottom,z+half],alpha*.71*sight,.045);
       quad([x-half,bottom,z+half,x-half,top,z+half,x+half,top,z-half,x+half,bottom,z-half],alpha*.71*sight,.045);
     }
@@ -1584,7 +1586,7 @@ export class EnvironmentRenderer{
     const signature=records.map(({tile,type,intensity})=>`${type}:${tile.x},${tile.y}:${intensity.toFixed(2)}:${surfaceOf(tile).toFixed(3)}:${Number(tile.lavaDepth||0).toFixed(3)}:${tile.atmosphericVisible===true}`).join("|");
     if(signature===this.smokeClusterSignature)return;
     this.disposeSmokeClusters();this.smokeClusterSignature=signature;
-    for(const type of ["SMOKE","VOLCANIC_ASH","STEAM"]){
+    for(const type of ["SMOKE","VOLCANIC_ASH","STEAM","SULFUR_GAS"]){
       const batch=records.filter(record=>record.type===type);if(!batch.length)continue;
       const key=`gas-volume-${type}`,root=this.root(key);
       root.metadata={kind:"environment-cluster",effectType:type,tiles:batch.map(({tile})=>({x:tile.x,y:tile.y})),clusterSize:batch.length};

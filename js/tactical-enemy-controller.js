@@ -1,6 +1,7 @@
 (()=>{
   "use strict";
 
+  const volcanicContest=stage=>!!stage?.competitiveObjective&&stage.competitiveObjective===globalThis.StageDatabase?.VOLCANIC_CONTEST;
   // Enemy + autonomous neutral encounter orchestration. Battle state remains owned by tactical-game.js.
   window.TacticalEnemyController={
     create(ctx){
@@ -77,8 +78,18 @@
         const core=ctx.coreForOwner("PLAYER"),own=ctx.coreForOwner("ENEMY");
         const points=DeploymentEngine.points(w.stage).filter(p=>p.capturable!==false&&p.captureTiles?.length);
         const known=w.units.filter(u=>u.alive&&u.team!==ctx.TEAM.ENEMY&&enemies.some(a=>TacticalEngine.actorCanTrackTarget(w.map,w.units,a,u,w.environmentState,w)));
+        const volcano=volcanicContest(w.stage);
+        const outlook=()=>{
+          const playerPositions=known.filter(u=>u.team===ctx.TEAM.PLAYER);
+          const goal=w.units.find(u=>u.monsterId==="ancient_red_dragon"&&!u.hallucination);
+          if(playerPositions.length)return{kind:"ASSAULT",goals:playerPositions};
+          if(goal?.alive&&w.map.volcano?.walkableSummitApproaches?.length)
+            return{kind:"SUMMIT",goals:w.map.volcano.walkableSummitApproaches};
+          const home=DeploymentEngine.points(w.stage).find(p=>p.owner==="PLAYER"&&p.capturable===false);
+          return home?.observationAnchor?{kind:"ASSAULT",goals:[home.observationAnchor]}:null;
+        };
         const free=new Set(enemies),take=(point,kind,preferDefense=false)=>{
-          if(free.size<=1&&core?.hp>0)return;
+          if(free.size<=1&&(core?.hp>0||volcano&&enemies.length>1))return;
           const list=[...free].sort((a,b)=>(preferDefense?Number(!role(a).includes("DEFENDER"))-Number(!role(b).includes("DEFENDER")):0)||closest(a,point.captureTiles)-closest(b,point.captureTiles)||String(a.id).localeCompare(String(b.id)));
           if(list[0]){assignments.set(list[0].id,{kind,goals:point.captureTiles,pointId:point.id});free.delete(list[0]);}
         };
@@ -97,6 +108,7 @@
           if(requested&&free.size>1&&![...assignments.values()].some(a=>a.pointId===requested.id)&&[...free].some(v=>v!==u&&!assignments.has(v.id)))
             assignments.set(u.id,{kind:"CAPTURE",goals:requested.captureTiles,pointId:requested.id});
           else if(core?.hp>0)assignments.set(u.id,{kind:"ASSAULT",goals:[core]});
+          else if(volcano){const wanted=outlook();if(wanted)assignments.set(u.id,wanted);}
         }
         globalThis.CardTacticsDiagnostics?.push?.("ENEMY_STRATEGY",{round:w.round,assignments:[...assignments].map(([unitId,a])=>({unitId,kind:a.kind,pointId:a.pointId||null}))});
       }
@@ -513,6 +525,11 @@
         const joined=formationDestination(actor,state,reachable,objectives,requireFormationAttack);
         if(joined){const path=TacticalEngine.pathTo(state.map,state.units,actor,joined.x,joined.y);if(path.length){path.formationFacing=joined.facing;return path;}}
         if(requireFormationAttack)return [];
+        if(assigned?.kind!=="HOLD"&&volcanicContest(state.stage)){
+          const detour=TacticalEngine.strategicDestination(state.map,state.units,actor,objectives,reachable,
+            {goalRadius:assigned?.kind==="ASSAULT"||!assigned?1:0});
+          if(detour)return TacticalEngine.pathTo(state.map,state.units,actor,detour.x,detour.y);
+        }
         let best=null;
         const before=closest(actor,objectives);
         reachable.forEach((cost,key)=>{

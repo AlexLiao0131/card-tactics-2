@@ -38,7 +38,7 @@ export const MONSTERS={
  ancient_red_dragon:{id:"ancient_red_dragon",characterId:"ancient_red_dragon",family:"DRAGON",aiProfile:"TERRITORY",
   habitat:["HIGH_GROUND"],footprint:{width:4,height:4},
   boss:{rotateParts:true,heavySteps:true,publicInFlight:true,publicTelegraphs:true,
-   extraSeatHealth:1,extraSeatPartHealth:.5,
+   arenaHealth:3000,extraSeatHealth:1,extraSeatPartHealth:.5,
    flightCycle:{first:4,every:4,duration:2,altitude:4,disabledBy:"wings",skillId:"red_dragon_aerial_breath"},
    parts:[
     {id:"head",name:"龍首",hp:100,cells:[{x:3,y:1},{x:3,y:2}],disableSkills:["red_dragon_breath","red_dragon_aerial_breath"]},
@@ -114,6 +114,9 @@ const bossProfile=(data,footprint)=>{
  const cycle=data.flightCycle;
  if(cycle&&(!integer(cycle.first,1,64)||!integer(cycle.every,2,64)||!integer(cycle.duration,2,cycle.every-1)||
    !integer(cycle.altitude,1,24)||!ids.has(cycle.disabledBy)||!name(cycle.skillId)))throw new Error("INVALID_BOSS_FLIGHT_CYCLE");
+ const arenaHealth=data.arenaHealth??null;
+ if(arenaHealth!==null&&(!cycle||!Number.isSafeInteger(arenaHealth)||arenaHealth<1))
+   throw new Error("INVALID_BOSS_ARENA_HEALTH");
  const extraSeatHealth=data.extraSeatHealth??0;
  const extraSeatPartHealth=data.extraSeatPartHealth??extraSeatHealth;
  if(![extraSeatHealth,extraSeatPartHealth].every(factor=>Number.isFinite(factor)&&factor>=0&&factor<=1))
@@ -122,7 +125,7 @@ const bossProfile=(data,footprint)=>{
  if(terrain&&(!integer(terrain.firstWarning,1,64)||!integer(terrain.every,2,64)||
     ![terrain.quake,terrain.throwRock,terrain.stoneSmash,terrain.throwActor,terrain.smash].every(name)))throw new Error("INVALID_BOSS_TERRAIN_TACTICS");
  return Object.freeze({parts:Object.freeze(resolvedParts),phases:Object.freeze(resolvedPhases),
-   extraSeatHealth,extraSeatPartHealth,terrainTactics:terrain?Object.freeze({...terrain}):null,
+   arenaHealth,extraSeatHealth,extraSeatPartHealth,terrainTactics:terrain?Object.freeze({...terrain}):null,
    flightCycle:cycle?Object.freeze({...cycle}):null,heavySteps:data.heavySteps===true,
    publicInFlight:data.publicInFlight===true,publicTelegraphs:data.publicTelegraphs===true,
    rotateParts:data.rotateParts===true,side:footprint.width});
@@ -134,9 +137,13 @@ export const BossEncounter=(()=>{
    // Only authored encounters with a validated roster opt in. Reconnecting
    // a seat does not regenerate or rescale already persisted enemies.
    const size=Number.isSafeInteger(partySize)&&partySize>0?partySize:1;
-   const factor=1+(profile.extraSeatHealth??0)*(size-1);
-   const partFactor=1+(profile.extraSeatPartHealth??profile.extraSeatHealth??0)*(size-1);
    const patrol=arenaPatrol&&profile.flightCycle;
+   // Choose the authored encounter's real start/max pair once at spawn.
+   // Later buff recomputation and reconnect keep the original base + scale.
+   const factor=patrol&&profile.arenaHealth
+     ?profile.arenaHealth/Math.max(1,Number(unit._effectBaseCombat?.hp??unit.character.combat.hp??1))
+     :1+(profile.extraSeatHealth??0)*(size-1);
+   const partFactor=1+(profile.extraSeatPartHealth??profile.extraSeatHealth??0)*(size-1);
    // The competitive encounter has an earlier first sortie; the dungeon and
    // the isolated boss trial keep their authored flight clock.
    const encounterProfile=patrol?{...profile,flightCycle:{...profile.flightCycle,first:2}}:profile;

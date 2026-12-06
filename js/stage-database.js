@@ -22,6 +22,9 @@ export const VOLCANIC_EXPEDITION=Object.freeze({
     Object.freeze({id:"broken_terrace",name:"南側・碎岩台地",monsterId:"wild_demon_warrior",counts:Object.freeze([1,1,2,2]),territoryRadius:4,reinforcement:Object.freeze({id:"terrace_reinforcement",monsterId:"wild_hellhound",counts:Object.freeze([1,2,2,2]),territoryRadius:5})})
   ])
 });
+// Exterior competitive volcano only. This value is persisted in the
+// StageEngine state and projected to the existing HUD, never client-selected.
+export const VOLCANIC_CONTEST="DRAGON_OR_EXHAUSTION";
 export const STAGES={
   prototype_battle:{
     id:"prototype_battle",name:"Prototype Battle",intelMode:"FULL_VISIBILITY",mapId:"prototype_field",environment:{timeOfDay:"NIGHT"},
@@ -66,6 +69,6 @@ export const STAGES={
     victory:{type:"DESTROY_CORE",owner:"ENEMY"},defeat:{type:"DESTROY_CORE",owner:"PLAYER"},scriptId:"prototype_script"
   }
 };
-export const StageDatabase=(()=>({get(id){const stage=STAGES[id];return stage?JSON.parse(JSON.stringify(stage)):null;}}))();
+export const StageDatabase=(()=>({VOLCANIC_CONTEST,get(id){const stage=STAGES[id];return stage?JSON.parse(JSON.stringify(stage)):null;}}))();
 globalThis.STAGES=STAGES;
 globalThis.StageDatabase=StageDatabase;

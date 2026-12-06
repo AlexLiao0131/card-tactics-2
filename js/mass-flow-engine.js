@@ -327,7 +327,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   }
 
   function moltenRunoffAllowed(map,tile){
-    if(!flowPassable(tile)||!tile.basalt||tile.captureZone||tile.core)return false;
+    if(!flowPassable(tile)||!tile.basalt||tile.captureZone||tile.core||tile.volcanicRidge===true)return false;
     const bounds=map.volcano?.raidBounds;
     if(bounds&&(tile.x<bounds.left||tile.x>bounds.right))return false;
     return !map.objects?.some(o=>o.x===tile.x&&o.y===tile.y&&!o.destroyed&&
@@ -339,7 +339,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   // into a source; if the live head is low or deposits raise the road, it
   // stays dry. Protected objectives remain excluded even if mis-authored.
   function naturalMoltenReceiver(map,tile){
-    return flowPassable(tile)&&(tile.volcanic===true||
+    return flowPassable(tile)&&tile.volcanicRidge!==true&&(tile.volcanic===true||
       tile.surfaceDisruption?.lavaCrossing===true&&moltenRunoffAllowed(map,tile));
   }
 
@@ -368,7 +368,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   function advanceMolten(map,rules,{events=[],inflow=0,wet=false,cycle=null}={}){
     if(!map.volcano)return events;
     const source="VOLCANIC_LAVA",allowed=t=>naturalMoltenReceiver(map,t);
-    const scorched=map.volcano.lake?map.tiles.filter(t=>flowPassable(t)&&t.lavaScorched&&units(t.lavaDepth)>0):[];
+    const scorched=map.volcano.lake?map.tiles.filter(t=>flowPassable(t)&&t.volcanicRidge!==true&&t.lavaScorched&&units(t.lavaDepth)>0):[];
     const dynamic=new Set(scorched),runoff=new Set();
     for(const t of scorched)for(const [dx,dy] of DIRS){
       const next=tileAt(map,t.x+dx,t.y+dy);

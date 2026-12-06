@@ -3352,7 +3352,7 @@ export class WaterRenderer{
   syncMolten(state){
     const tiles=tilesOf(state);
     const key=tiles.filter(t=>Number(t.lavaDepth)>0).map(t=>[
-      t.x,t.y,t.elevation,t.lavaDepth,t.fogged===true,(t.lavaOutflows||[]).map(e=>[e.x,e.y,e.volume])
+      t.x,t.y,t.elevation,t.lavaDepth,t.fogged===true,t.lavaBreathFilm===true,(t.lavaOutflows||[]).map(e=>[e.x,e.y,e.volume])
     ]);
     if(!key.length){
       this.moltenMesh?.dispose?.();this.moltenMesh=null;this.moltenSignature=null;return;

@@ -336,6 +336,31 @@ export class VisualSurfaceResolver{
       mode:"PUBLISHED_DQ_INTERSECTION"}));
   }
 
+  moltenFilmMasks(tile,ports){
+    const depth=Number(tile.lavaDepth),phase=((tile.x*31+tile.y*17)%19)/19;
+    const centerX=tile.x+.06*Math.sin(phase*2*Math.PI),centerZ=tile.y+.06*Math.cos(phase*2*Math.PI);
+    // Only a shallow, canonically passable breath film gets this visual
+    // footprint. A deep or naturally wet tile retains its full stored surface.
+    const radius=.13+Math.min(.095,Math.sqrt(depth)*.135),pool=[];
+    for(let i=0;i<7;i++){
+      const a=(phase+i/7)*2*Math.PI,r=radius*(.79+((i*7+tile.x*3+tile.y*5)%11)/44);
+      pool.push({x:(centerX+Math.cos(a)*r)*TILE_SIZE,z:(centerZ+Math.sin(a)*r)*TILE_SIZE});
+    }
+    const masks=[pool];
+    for(const {dx,dz,volume} of ports){
+      const half=.045+Math.min(.072,Math.sqrt(volume)*.13);
+      const lateral=(x,z,sign)=>({
+        x:(x-dz*half*sign)*TILE_SIZE,z:(z+dx*half*sign)*TILE_SIZE
+      });
+      const boundaryX=tile.x+dx*.5,boundaryZ=tile.y+dz*.5;
+      masks.push([lateral(centerX,centerZ,-1),lateral(boundaryX,boundaryZ,-1),
+        lateral(boundaryX,boundaryZ,1),lateral(centerX,centerZ,1)]);
+    }
+    // Clip a union of pool and arms, not the convex hull between alternate
+    // exits, which would falsely flood across the bank at a bend or junction.
+    return masks;
+  }
+
   // Molten rock uses the same terrain intersection as stored water. It
   // supplies its own head and measured transfers, not waterDepth or a second
   // terrain model. This function is read-only and can run without Babylon.
@@ -349,6 +374,22 @@ export class VisualSurfaceResolver{
       const dx=b.x-a.x,dy=b.y-a.y;
       return !this.getRenderedCliffGeometry(a,{dx,dy})&&!this.getRenderedCliffGeometry(b,{dx:-dx,dy:-dy});
     };
+    const ports=new Map();
+    const port=(tile,other,volume)=>{
+      if(!tile.lavaBreathFilm)return;
+      const k=keyOf(tile.x,tile.y),dx=other.x-tile.x,dz=other.y-tile.y;
+      if(!ports.has(k))ports.set(k,new Map());
+      const list=ports.get(k),id=keyOf(dx,dz),prior=list.get(id)?.volume||0;
+      if(volume>prior)list.set(id,{dx,dz,volume});
+    };
+    for(const from of tiles){
+      if(!wet(from))continue;
+      for(const edge of from.lavaOutflows||[]){
+        const to=indexed.get(keyOf(edge.x,edge.y)),q=Number(edge.volume);
+        if(!wet(to)||!(q>0)||Math.abs(from.x-to.x)+Math.abs(from.y-to.y)!==1||!continuous(from,to))continue;
+        port(from,to,q);port(to,from,q);
+      }
+    }
     for(const tile of tiles){
       if(!wet(tile))continue;
       const terrain=this.getRenderedSurfaceGeometry(tile);if(!terrain)continue;
@@ -372,10 +413,22 @@ export class VisualSurfaceResolver{
         const connected=[...members.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
         return average(connected.map(head));
       };
+      const key=keyOf(tile.x,tile.y);
+      const masks=tile.lavaBreathFilm?this.moltenFilmMasks(tile,[...(ports.get(key)?.values()||[])]):null;
       for(const triangle of terrain.triangles){
-        const points=this.clipPublishedWaterTriangle(triangle,sharedLevel);
-        if(points.length>=3){
-          const piece={tile,points,flow},key=keyOf(tile.x,tile.y);
+        const fragments=masks?masks.flatMap((mask,k)=>{
+          let clipped=triangle;
+          for(let i=0;i<mask.length&&clipped.length>=3;i++)
+            clipped=this.clipQPolygon(clipped,mask[i],mask[(i+1)%mask.length]);
+          let remaining=clipped.length>=3?[clipped]:[];
+          for(let i=0;i<k&&remaining.length;i++)
+            remaining=remaining.flatMap(poly=>this.subtractQCorridor(poly,masks[i]));
+          return remaining;
+        }):[triangle];
+        for(const fragment of fragments)for(let i=1;i<fragment.length-1;i++){
+          const points=this.clipPublishedWaterTriangle([fragment[0],fragment[i],fragment[i+1]],sharedLevel);
+          if(points.length<3)continue;
+          const piece={tile,points,flow};
           polygons.push(piece);
           if(!wetByTile.has(key))wetByTile.set(key,[]);
           wetByTile.get(key).push(piece);

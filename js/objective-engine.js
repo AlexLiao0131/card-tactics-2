@@ -9,11 +9,12 @@ function reserve(c,t){const s=t==="PLAYER"?c.cardState:c.enemyCardState;return !
 function wiped(c,t){return living(c,t).length===0&&!reserve(c,t)&&!c.hasPendingReinforcement?.(t)}
 // Stricter than a scenario wipe: do not end a competitive battle while
 // either a character OR a spell can still be drawn/played (including Revive).
-function exhausted(c,t){
+function exhausted(c,t,{reinforcementsOnly=false}={}){
  const side=team(t),cards=t==="PLAYER"?c.cardState:c.enemyCardState;
  if(!Array.isArray(cards?.zones?.hand)||!Array.isArray(cards.zones.deck))return false;
  const returning=(c.units||[]).some(u=>u.alive&&u.controlOverride?.originalTeam===side);
- return !living(c,t).length&&!returning&&!cards.zones.hand.length&&!cards.zones.deck.length&&
+ const reserves=reinforcementsOnly?reserve(c,t):(cards.zones.hand.length||cards.zones.deck.length);
+ return !living(c,t).length&&!returning&&!reserves&&
    !c.hasPendingReinforcement?.(t)&&!c.hasPendingRecovery?.(t);
 }
 function targets(n,c){return(c.units||[]).filter(u=>(!n.team||u.team===team(n.team))&&(!n.unitId||u.id===n.unitId)&&(!n.characterId||u.character?.id===n.characterId)&&(!n.encounterId||u.encounterId===n.encounterId&&!u.hallucination))}

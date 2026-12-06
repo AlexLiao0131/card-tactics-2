@@ -9,7 +9,9 @@ export const VOLCANO=Object.freeze({
       LARGE:Object.freeze({crossingDepth:2,eruptionPulseScale:2.8,substeps:2}),
       XLARGE:Object.freeze({crossingDepth:2.55,eruptionPulseScale:4.4,substeps:5})
     }),
-    fallout:Object.freeze({perVent:2,range:4})}),
+    fallout:Object.freeze({perVent:2,range:4}),
+    sulfur:Object.freeze({strongEvery:2,runoutSteps:5,duration:3,density:1.25,
+      edgeDensity:.82,maxWindClimb:.3,cloudHeight:.9})}),
   geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
     basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),

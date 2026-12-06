@@ -804,7 +804,7 @@ export class PvpLobbyController {
   syncMatchCoreHud(){
     if(!this.battleVisible||!this.match?.view?.battlefield?.cores)return;
     const view=this.match.view,battlefield=view.battlefield;
-    const stage={mode:'VERSUS',ruleset:'CORE_CAPTURE',
+    const stage={mode:'VERSUS',ruleset:'CORE_CAPTURE',competitiveObjective:battlefield?.meta?.competitiveObjective,name:battlefield?.meta?.competitiveObjective?battlefield.meta.label:null,
       deploymentPoints:battlefield.deploymentPoints||[],
       generatedBattlefield:{size:battlefield.meta?.size,seed:battlefield.meta?.seed}};
     presentBattleOverview({snapshot:{units:this.tacticalUI?.serverSnapshot?.units||[],
@@ -906,7 +906,7 @@ export class PvpLobbyController {
     // presentation is read-only; this never derives or changes battle rules.
     const battlefield=this.match?.view?.battlefield;
     const cores=battlefield?.cores||snapshot?.cores||[];
-    const stage={mode:'VERSUS',ruleset:'CORE_CAPTURE',
+    const stage={mode:'VERSUS',ruleset:'CORE_CAPTURE',competitiveObjective:battlefield?.meta?.competitiveObjective,name:battlefield?.meta?.competitiveObjective?battlefield.meta.label:null,
       deploymentPoints:battlefield?.deploymentPoints||snapshot?.presentation?.deploymentPoints||[],
       generatedBattlefield:{size:battlefield?.meta?.size,seed:battlefield?.meta?.seed}};
     if(this.battleUI)this.battleUI.presentOnline(snapshot,{cores,stage,
@@ -937,7 +937,7 @@ export class PvpLobbyController {
     const reason=outcome.reason==='SURRENDER'?'投降':
       outcome.reason==='BOSS_DEFEATED'?'遠古紅龍已被擊殺':
       outcome.reason==='PARTY_DEFEATED'?'隊伍全滅':
-      outcome.reason==='BATTLE_EXHAUSTED'?'戰力與手牌、牌庫耗盡':'核心被摧毀';
+      outcome.reason==='BATTLE_EXHAUSTED'?'可作戰兵力與增援耗盡':'核心被摧毀';
     const loot=this.match?.view?.expeditionClearReward;
     const earned=loot&&outcome.result==='VICTORY'?`｜龍晶 +${loot.amount}`:'';
     return title?`戰鬥結束｜${title}（${reason}）${earned}`:null;

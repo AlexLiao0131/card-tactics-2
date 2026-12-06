@@ -1491,8 +1491,16 @@ export const MapGenerator=(()=>{
       const spur=polarX<=ridgeEdge&&polarX>ridgeEdge-shape.ridgeWidth&&polarY>=border+1&&polarY<=top+1;
       const ridge=spur?Math.max(0,summitHeight-1-Math.floor((polarY-border-1)/shape.ridgeWidth)):0;
       const shelf=clamp(apron[polarY][polarX],-1,shape.terraceStep);
-      const elevation=summit?craterFloor:cone===0&&ridge===0?shelf:
+      const legacyHeight=summit?craterFloor:cone===0&&ridge===0?shelf:
         Math.min(summitHeight-1,Math.max(ridge,stepped+(ridged?1:0)));
+      // The live battlefield starts on a real radial flank, not on a plane
+      // with a few added hills. The concave grade steepens toward the rim;
+      // the seed perturbs it in eighth-tile steps without needing flat terraces.
+      const radius=Math.hypot((x-(cfg.width-1)/2)/((cfg.width-1)/2),
+        (y-(cfg.height-1)/2)/((cfg.height-1)/2));
+      const grade=(summitHeight+shape.terraceStep*.5)*(1-Math.min(1.12,radius)**.70);
+      const profileHeight=Math.round((grade+(.10*shelf)+(ridged?.16:0))*8)/8;
+      const elevation=dryBossTrial?legacyHeight:summit?craterFloor:profileHeight;
       map.tiles.push({x,y,terrain:"HIGH_GROUND",elevation,waterDepth:0,waterSurfaceZ:null,
         basalt:true,volcanicFacies:summit?"GLASS":spur||ridged&&cone>0?"SCORIA":elevation>0?"BASALT":"ASH",...(cone>0&&elevation>0&&!summit?{volcanic:true}:{})});
     }
@@ -1582,61 +1590,111 @@ export const MapGenerator=(()=>{
     for(const k of protectedKeys){const [x,y]=k.split(",").map(Number);mirroredRock(x,y,0);}
     const lanes=[border,cfg.height-1-border];
     const perimeter=lanes.map(y=>Array.from({length:cfg.width-2},(_,i)=>({x:i+1,y})));
-    for(const route of perimeter)for(const p of route)rock(p.x,p.y,0);
-    // Two protected shoreline approaches and mountain stairways connect both
-    // starts. Their 1-level rises follow the canonical ground step limit.
-    for(let y=border;y<=cfg.height-1-border;y++){
-      rock(1,y,0);rock(cfg.width-2,y,0);
-    }
-    const passageSites=[];
-    if(!dryBossTrial){
-      const passageProfile=VOLCANO.exteriorLava.roadInterruption[cfg.id];
-      const corridor=flip=>{
-        const at=(x,y)=>flip?opposite(x,y):{x,y};
-        const set=(x,y,z)=>{
-          const p=at(x,y);rock(p.x,p.y,z);passageSites.push(p);return tileAt(map,p.x,p.y);
-        };
-        const road=border,roofY=road-1,roofId=flip?"basalt_passage_south":"basalt_passage_north";
-        const tag=(tile,fields)=>{tile.surfaceDisruption={...tile.surfaceDisruption,...fields};};
-        const {crossingDepth}=passageProfile;
-        for(let i=1;i<=Math.ceil(crossingDepth)-1;i++){
-          set(lip.x-i,road,i-crossingDepth);set(lip.x+i,road,i-crossingDepth);
-        }
-        tag(set(lip.x,road,-crossingDepth),{lavaCrossing:true});
-        for(let dx=-2;dx<=2;dx++){
-          // Flat inside, with both mouths reachable from the descending ramps.
-          const p=set(lip.x+dx,roofY,dx===-2||dx===2?0:-1);
-          if(Math.abs(dx)===2)p.passageMouth=roofId;
-          else p.coveredPassage={id:roofId,axis:"X"};
-        }
-        // Designated rock shoulder outside the covered branch. The
-        // catchment is lower than neighbouring cells, not a spawned wall.
-        const slideX=lip.x-4*outward;
-        const shoulder=set(slideX,road-2,shape.basementDepth+1);
-        shoulder.rockMass=shape.basementDepth+1;shoulder.rockCohesion=.6;
-        set(slideX-1,road-2,shape.basementDepth);set(slideX+1,road-2,shape.basementDepth);
-        set(slideX,road-1,shape.terraceStep);
-        set(slideX-1,road-1,shape.terraceStep);set(slideX+1,road-1,shape.terraceStep);
-        tag(set(slideX,road,-.25),{rockCatchment:true});
-        set(slideX,road+1,.5);
-        const markers={mouths:[at(lip.x-2,roofY),at(lip.x+2,roofY)],
-          lavaCrossing:at(lip.x,road),rockShoulder:at(slideX,road-2),rockCatchment:at(slideX,road)};
-        return markers;
-      };
-      map.volcano.passages=[corridor(false),corridor(true)];
-      const {eruptionPulseScale,substeps}=passageProfile;
-      Object.assign(map.volcano.runout,{eruptionPulseScale,substeps});
-    }
-    // Dry outer shelves reach the 4×4 footprint's edges, not through
-    // the caldera. The cliff rises above the liquid but remains melee-reachable.
+    const routeSites=[];
     const bank=craterFloor+(dryBossTrial?0:.5);
-    for(let y=top;y<=bottom;y++){
-      mirroredRock(left-1,y,bank);
-      mirroredRock(left-2,y,bank-1);
-    }
-    for(let x=1;x<left;x++)
-      mirroredRock(x,baseInfo.mid-1,Math.max(0,bank+1-(left-x)));
     const shores=[{x:left-1,y:baseInfo.mid-1},opposite(left-1,baseInfo.mid-1)];
+    if(dryBossTrial){
+      for(const route of perimeter)for(const p of route)rock(p.x,p.y,0);
+      for(let y=border;y<=cfg.height-1-border;y++){
+        rock(1,y,0);rock(cfg.width-2,y,0);
+      }
+      for(let y=top;y<=bottom;y++){
+        mirroredRock(left-1,y,bank);
+        mirroredRock(left-2,y,bank-1);
+      }
+      for(let x=1;x<left;x++)
+        mirroredRock(x,baseInfo.mid-1,Math.max(0,bank+1-(left-x)));
+    }else{
+      const road=border,profile=VOLCANO.exteriorLava.roadInterruption[cfg.id];
+      const grading=(z)=>Math.round(z*1000)/1000;
+      const grade=(x,y,z,flags={})=>{
+        rock(x,y,grading(z));const t=tileAt(map,x,y);
+        Object.assign(t,flags);routeSites.push({x,y});
+        return t;
+      };
+      const gradeBoth=(x,y,z,flags={})=>{
+        grade(x,y,z,flags);const p=opposite(x,y);grade(p.x,p.y,z,flags);
+      };
+      function walk(points){
+        const line=[{...points[0]}];
+        for(const end of points.slice(1)){
+          const begin=line.at(-1);
+          if(begin.x!==end.x&&begin.y!==end.y)throw new Error("Nonorthogonal volcano route");
+          const dx=Math.sign(end.x-begin.x),dy=Math.sign(end.y-begin.y);
+          const distance=Math.abs(end.x-begin.x)+Math.abs(end.y-begin.y);
+          for(let n=1;n<=distance;n++)line.push({x:begin.x+dx*n,y:begin.y+dy*n});
+        }
+        return line;
+      }
+      function gradeRoute(line,levels,flags={}){
+        for(let i=0;i<line.length;i++){
+          const {x,y}=line[i];gradeBoth(x,y,levels(i,x,y),flags);
+        }
+      }
+      // Side shoulders connect a few discrete traversable grades. The
+      // elevated edges remain actual columns and never flatten to sea level.
+      const flankStart=walk([{x:1,y:baseInfo.mid},{x:1,y:road},{x:4,y:road}]);
+      const flankEnd=walk([{x:cfg.width-2,y:baseInfo.mid-1},{x:cfg.width-2,y:road},{x:cfg.width-5,y:road}]);
+      for(const path of [flankStart,flankEnd])
+        gradeRoute(path,(i,x,y)=>protectedKeys.has(key(x,y))?0:Math.min(.50,i*.075),
+          {volcanicApproach:true});
+      const roadLevel=x=>.5+.625*Math.sin(Math.PI*(x-4)/(cfg.width-9));
+      for(let x=4;x<=cfg.width-5;x++)gradeBoth(x,road,roadLevel(x),{volcanicApproach:true});
+      const ford=tileAt(map,lip.x,road);
+      const fordFlag={volcanicApproach:true,surfaceDisruption:{lavaCrossing:true}};
+      gradeBoth(ford.x,ford.y,-profile.crossingDepth,fordFlag);
+      for(let dx=1;dx<=Math.ceil(profile.crossingDepth+1.125);dx++){
+        for(const sx of [-1,1]){
+          const x=ford.x+dx*sx;
+          gradeBoth(x,road,Math.min(roadLevel(x),dx-profile.crossingDepth),{volcanicApproach:true});
+        }
+      }
+      // A brittle shoulder sits on the inboard side of the lower route, not
+      // over the high alternate. Capture actual falling volume in the notch.
+      const slideX=lip.x-7*outward,slideFloor=roadLevel(slideX)-.20;
+      const slideY=road+2,shoulderZ=slideFloor+shape.basementDepth+1;
+      gradeBoth(slideX,slideY,shoulderZ,{rockMass:shape.basementDepth+1,rockCohesion:.6});
+      for(const dx of [-1,1])gradeBoth(slideX+dx,slideY,shoulderZ-.25);
+      gradeBoth(slideX,slideY+1,shoulderZ-.125);
+      gradeBoth(slideX,road-1,slideFloor+.375);
+      gradeBoth(slideX,road+1,slideFloor+2.5);
+      for(const dx of [-1,1])gradeBoth(slideX+dx,road+1,slideFloor+2.25);
+      gradeBoth(slideX,road,slideFloor,{volcanicApproach:true,surfaceDisruption:{rockCatchment:true}});
+      // A short exposed ridge bends around both independent hazards. Its
+      // center is the first contact/outpost, below the summit and on tiny
+      // saddles, never a tunnel, portal, or second tile layer.
+      const lowX=Math.min(ford.x,slideX)-3,highX=Math.max(ford.x,slideX)+3;
+      const ridge=walk([{x:lowX,y:road},{x:lowX,y:road-1},{x:lowX+1,y:road-1},{x:lowX+1,y:road-2},
+        {x:highX-1,y:road-2},{x:highX-1,y:road-1},{x:highX,y:road-1},{x:highX,y:road}]);
+      const from=Number(tileAt(map,lowX,road).elevation),to=Number(tileAt(map,highX,road).elevation),
+        lift=summitHeight*.32;
+      gradeRoute(ridge,(i)=>{
+        const u=i/(ridge.length-1);
+        return from+(to-from)*u+Math.sin(Math.PI*u)*lift;
+      },{volcanicRidge:true});
+      const crest=ridge[Math.floor(ridge.length/2)];
+      const meeting={x:crest.x,y:crest.y+1};
+      gradeBoth(meeting.x,meeting.y,Number(tileAt(map,crest.x,crest.y).elevation)-.30,{volcanicRidge:true});
+      map.volcano.routes=[{lavaCrossing:{x:ford.x,y:ford.y},rockShoulder:{x:slideX,y:slideY},
+        rockCatchment:{x:slideX,y:road},ridge,meeting},
+        {lavaCrossing:opposite(ford.x,ford.y),rockShoulder:opposite(slideX,slideY),
+          rockCatchment:opposite(slideX,road),ridge:ridge.map(p=>opposite(p.x,p.y)),meeting:opposite(meeting.x,meeting.y)}];
+      map.volcano.ridges=map.volcano.routes.map(r=>r.ridge);
+      map.volcano.walkableSummitApproaches=shores.map(p=>({...p}));
+      const {eruptionPulseScale,substeps}=profile;
+      Object.assign(map.volcano.runout,{eruptionPulseScale,substeps});
+      // The routed summit access climbs through several bends. Each real
+      // cardinal step stays within ordinary movement limits, with a tight
+      // final shore ledge, while the whole flank still shows the cone relief.
+      const mid=baseInfo.mid-1,x=baseInfo.depth;
+      const climb=walk([{x:x-1,y:mid},{x:x+2,y:mid},{x:x+2,y:mid-2},
+        {x:left-3,y:mid-2},{x:left-3,y:mid},{x:left-1,y:mid}]);
+      gradeRoute(climb,i=>bank*i/(climb.length-1),{volcanicRidge:true});
+      map.volcano.summitSwitchbacks=[climb,climb.map(p=>opposite(p.x,p.y))];
+      for(let y=top;y<=bottom;y++){
+        if(y!==mid)gradeBoth(left-1,y,bank+(y===top||y===bottom?.125:0));
+      }
+    }
     function seedCharredWood(excluded){
       const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
         ...excluded.map(t=>key(t.x,t.y))]);
@@ -1655,18 +1713,22 @@ export const MapGenerator=(()=>{
     }
     const northOutpostX=westVent?right+3:left-4;
     const southOutpost=opposite(northOutpostX+1,border);
-    const capturePoints=[[northOutpostX,border-1],[southOutpost.x,southOutpost.y]].map(([x,y],i)=>{
-      const tiles=zoneTiles(map,x,y);
-      const area=areaAround(map,tiles,1);
-      for(const cell of area)rock(cell.x,cell.y,0);
+    const goals=dryBossTrial?[{x:northOutpostX,y:border-1},southOutpost]:map.volcano.routes.map(r=>r.meeting);
+    const capturePoints=goals.map(({x,y},i)=>{
+      const tiles=dryBossTrial?zoneTiles(map,x,y):[{x,y},{x,y:y+(i===0?-1:1)}];
+      // The summit battlefield's outpost occupies a small switchback saddle,
+      // and deployment expands only over adjacent compatible grades.
+      const area=dryBossTrial?areaAround(map,tiles,1):areaAround(map,tiles,1).filter(p=>
+        Math.abs(p.x-x)+Math.abs(p.y-y)<=1&&tileAt(map,p.x,p.y)?.volcanicRidge===true);
+      if(dryBossTrial)for(const cell of area)rock(cell.x,cell.y,0);
       return {id:i===0?"north_outpost":"south_outpost",name:i===0?"北側據點":"南側據點",owner:"NEUTRAL",capturable:true,
         captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
-    const deadwood=seedCharredWood([...passageSites,...capturePoints.flatMap(point=>point.area)]);
+    const deadwood=seedCharredWood([...routeSites,...capturePoints.flatMap(point=>point.area)]);
     // Pioneer scrub grows in pockets of old rock, not along the molten
     // channel or as a row on the approach. Match harvest access between
     // bases, not the coordinates or silhouette of their vegetation.
-    const scrubOccupied=new Set([...passageSites,...deadwood,...capturePoints.flatMap(point=>point.area)]
+    const scrubOccupied=new Set([...routeSites,...deadwood,...capturePoints.flatMap(point=>point.area)]
       .map(p=>key(p.x,p.y)));
     const scrubReach=CharacterDatabase.get("ophi").resourceRules.forestSoul.collectionRadius;
     const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);

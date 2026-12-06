@@ -4,6 +4,7 @@
  */
 import {UnitTraitEngine} from './unit-trait-engine.js';
 import {VOLCANO} from './map-database.js';
+import {TerrainMaterial} from './terrain-database.js';
 import {BossEncounter,MonsterDatabase} from './monster-database.js';
 const isUncontrolled=UnitTraitEngine.isUncontrolled;
 // A registered encounter monster can act autonomously on team N; uncontrolled
@@ -256,6 +257,51 @@ function raidSweepCells(map,unit,path,skill){
   }
   return [...hits.values()];
 }
+// Only the persistent melt product is narrowed. The saved, warned breath
+// footprint still deals instant damage on every original ground contact.
+function raidMeltCells(map,unit,warning){
+  const footprint=TacticalEngine.footprintOf(unit);
+  const x0=Math.floor(footprint.width/2),y0=Math.floor(footprint.height/2);
+  const key=(x,y)=>`${x},${y}`;
+  const lake=new Set((map.volcano?.lake||[]).map(p=>key(p.x,p.y)));
+  const covered=new Set((warning.cells||[]).map(p=>key(p.x,p.y)));
+  const route=warning.raidPath||[],selected=new Map(),manhattan=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+  const eligible=(x,y)=>{
+    const id=key(x,y),tile=covered.has(id)&&!lake.has(id)?TacticalEngine.tile(map,x,y):null;
+    return tile?.basalt&&!tile.coveredPassage&&!tile.passageMouth&&!tile.volcanicRidge&&
+      !tile.surfaceDisruption?.lavaCrossing&&!tile.core&&!tile.captureZone&&TerrainMaterial.isRock(tile)&&
+      !(map.objects||[]).some(o=>o.x===x&&o.y===y&&!o.destroyed&&["CORE","EXPEDITION_PORTAL"].includes(o.type))?tile:null;
+  };
+  const rank=(tile,offset)=>{
+    // Stable tie-break on the same authoritative map, not local VFX RNG.
+    const seed=Number(map.seed)||0;
+    const wave=(Math.imul(tile.x+11,3266489917)^Math.imul(tile.y+7,668265263)^seed)>>>0;
+    return (Number(tile.elevation||0)+Number(tile.lavaDepth||0))*.4+Math.abs(offset)*.03+(wave%97)/97*.37;
+  };
+  let previous=null;
+  for(let i=0;i<route.length;i++){
+    const point=route[i],from=i?route[i-1]:warning.origin;
+    const x=point.x+x0,y=point.y+y0;
+    const crossX=from?.y!==point.y,crossY=!crossX;
+    const choices=[0,-1,1].flatMap(offset=>{
+      const tile=eligible(x+Number(crossX)*offset,y+Number(crossY)*offset);
+      return tile?[{tile,rank:rank(tile,offset)}]:[];
+    }).sort((a,b)=>a.rank-b.rank);
+    const next=choices[0]?.tile;
+    if(!next){previous=null;continue;}
+    // Keep one narrow trace with occasional real corner connectors. If the
+    // shoulder/roof/ford excludes the connector, leave a visible dry break.
+    if(previous&&manhattan(previous,next)===2){
+      const bridges=[eligible(previous.x,next.y),eligible(next.x,previous.y)]
+        .filter(Boolean).sort((a,b)=>rank(a,0)-rank(b,0));
+      if(bridges.length)selected.set(key(bridges[0].x,bridges[0].y),bridges[0]);
+    }
+    selected.set(key(next.x,next.y),next);
+    previous=next;
+  }
+  return [...selected.values()].map(({x,y})=>({x,y}));
+}
+
 function warnRaidLeg({map,units,unit,round,runtime}){
   const s=unit.boss,lap=s.arenaLap,skillId=s.profile.flightCycle.skillId;
   if(!lap||lap.index>=lap.waypoints.length)return null;
@@ -291,7 +337,8 @@ function resolveRaidLeg({map,units,unit,round,runtime}){
   const base=globalThis.SkillDatabase.get(warning.skillId);
   if(!base||BossEncounter.skillDisabled(unit,base.id)||!runtime.canUseSkill(unit,base))return {type:"WAITING"};
   const skill={...runtime.skillForUnit(unit,base),arenaSweep:true,environmentForces:["FIRE"],
-    volcanicMeltEnergy:VOLCANO.rockRelease*VOLCANO.transferNumerator/VOLCANO.transferDenominator};
+    volcanicMeltCells:raidMeltCells(map,unit,warning),
+    volcanicMeltEnergy:(VOLCANO.geology.blockingDepth+VOLCANO.rockRelease*VOLCANO.transferNumerator/VOLCANO.transferDenominator)/2};
   return {type:"AREA",skill,center:TacticalEngine.tile(map,warning.x,warning.y),warning};
 }
 function raidStep({map,units,unit,round}){

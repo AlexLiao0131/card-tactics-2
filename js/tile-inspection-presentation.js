@@ -2,7 +2,7 @@ import {isDeepVolcanicLava} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
 export const TileInspectionPresentation=(()=>{
   const ENV={NONE:"一般",GRASS:"草木",WATER:"水",STONE:"石質"},WEATHER={CLEAR:"晴朗",FOG:"迷霧",RAIN:"雨",HEAVY_RAIN:"豪大雨",THUNDERSTORM:"雷雨",TYPHOON:"颱風",SNOW:"降雪",BLIZZARD:"暴風雪",SCORCHING_SUN:"烈日"};
-  const EFFECT={TORNADO:"龍捲風",BURNING:"燃燒",BOILING:"沸騰",STEAM:"蒸氣",SMOKE:"黑煙",FRAGMENTS:"岩石破片",FIRE_TORNADO:"火龍捲",ELECTRIFIED:"帶電",SNOW:"積雪",ICE:"結冰",CURRENT:"急流"};
+  const EFFECT={TORNADO:"龍捲風",BURNING:"燃燒",BOILING:"沸騰",STEAM:"蒸氣",SULFUR_GAS:"硫霧",SMOKE:"黑煙",FRAGMENTS:"岩石破片",FIRE_TORNADO:"火龍捲",ELECTRIFIED:"帶電",SNOW:"積雪",ICE:"結冰",CURRENT:"急流"};
   const fmt=n=>Math.round(Number(n||0)*100)/100;
   const windName=wind=>{const x=Math.sign(Number(wind?.x||0)),y=Math.sign(Number(wind?.y||0));return x===0&&y<0?"北":x>0&&y<0?"東北":x>0&&y===0?"東":x>0&&y>0?"東南":x===0&&y>0?"南":x<0&&y>0?"西南":x<0&&y===0?"西":x<0&&y<0?"西北":"無風";};
   const turns=v=>v==null?"":` ${Math.max(0,Number(v||0))}T`;
@@ -28,11 +28,12 @@ export const TileInspectionPresentation=(()=>{
     const title=depth>0?`${terrain.name||tile.terrain}｜地面 H${fmt(ground)}｜水面 H${fmt(surface)}`:`${terrain.name||tile.terrain}｜H${fmt(ground)}`,meta=depth>0?`水深 ${fmt(depth)}｜MOVE ${move}｜EVA ${eva}`:`MOVE ${move}｜EVA ${eva}`,summary={title,meta,status:effects.map(e=>EFFECT[e.type]||e.type).join("・")};
     const labels=climateLabels(environmentState),climate=environmentState?EnvironmentEngine.climateSnapshot?.(environmentState):null;
     const details=[`地圖格 (${tile.x},${tile.y})`,`地形：${terrain.name||tile.terrain}｜地面 H${fmt(ground)}`,`地表材質：${({SOIL:"土壤",SAND:"砂質",ROCK:"岩石"})[TerrainMaterial.of(tile)]||"其他"}｜環境：${ENV[material]||material}｜氣候：${labels.join("＋")}`];
+    if(effects.some(e=>e.type==="SULFUR_GAS"))details.push("硫霧：可穿越，遮蔽直接鎖定；回合結束仍留在霧裡才會中毒。");
     if(tile.coveredPassage)details.push("穿山道：岩頂遮擋外界視線與高空攻擊，只能沿通道往兩端洞口通行。");
     if(tile.passageMouth)details.push("穿山道洞口：走進洞才可看見內部。站在洞口沒有岩頂保護。");
     if(tile.surfaceDisruption?.lavaCrossing)details.push("溢流路段：噴發可能封路；凝固後仍依高低差判斷通行。");
     if(tile.surfaceDisruption?.rockCatchment)details.push("山崩堆積區：落石夠厚會阻擋地面移動。");
-    if(map.volcano?.passages?.some(p=>p.rockShoulder?.x===tile.x&&p.rockShoulder?.y===tile.y))
+    if((map.volcano?.routes??map.volcano?.passages)?.some(p=>p.rockShoulder?.x===tile.x&&p.rockShoulder?.y===tile.y))
       details.push("易崩岩肩：爆炸或重擊可能令岩石滑向下方道路。");
     const bed=TerrainMaterial.bedComposition(tile);
     if(bed){const names={ROCK:"岩床",GRAVEL:"礫石",SILT:"淤泥",SOIL:"土壤",SAND:"砂質"};details.push(`底質：${Object.entries(bed).map(([k,v])=>`${names[k]||k} ${fmt(v*100)}%`).join("、")}｜每環境步滲透上限 ${Number(HydrologyEngine.infiltrationRate(tile)).toFixed(4)}`);}

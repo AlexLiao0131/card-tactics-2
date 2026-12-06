@@ -479,7 +479,7 @@ export const TacticalEngine=(()=>{
   function visionBlocked(environmentState,x,y){return !!(environmentState&&globalThis.EnvironmentEngine?.visionModifier?.(environmentState,x,y)?.blocked)}
   function hasLocalOpticalOccluders(environmentState){
     const effects=environmentState?.effects;
-    return !!effects?.values&&[...effects.values()].some(list=>(list||[]).some(e=>e?.type==="SMOKE"||e?.type==="STEAM"||e?.type==="SKILL_SMOKE"));
+    return !!effects?.values&&[...effects.values()].some(list=>(list||[]).some(e=>e?.type==="SMOKE"||e?.type==="STEAM"||e?.type==="SKILL_SMOKE"||e?.type==="SULFUR_GAS"));
   }
   // The physical optical ray is shared with FULL_VISIBILITY identification.
   // It uses the existing EnvironmentEngine threshold and near-contact rule.
@@ -633,6 +633,7 @@ export const TacticalEngine=(()=>{
       for(const effect of globalThis.EnvironmentEngine?.effectAt?.(environmentState,cell.x,cell.y)||[]){
         if(effect.type==="SMOKE")opticalDepth+=Math.max(0,Number(effect.intensity||0))*.65;
         if(effect.type==="STEAM")opticalDepth+=.45;
+        if(effect.type==="SULFUR_GAS")opticalDepth+=Math.max(0,Number(effect.intensity||0))*.45;
       }
     }
     const transmission=Math.exp(-opticalDepth)*Math.min(1,(reach-distance+1)/2);
@@ -741,7 +742,12 @@ export const TacticalEngine=(()=>{
       sources.push(make(`VISION:CORE:${core.id}`,core.x,core.y,Math.max(1,Number(rules.coreVisionRange??5))));
     }
     for(const point of globalThis.DeploymentEngine?.points?.(world.stage)||[]){
-      if(point.owner!==owner||point.capturable===false)continue;
+      if(point.owner!==owner)continue;
+      if(point.capturable===false){
+        const anchor=point.observationAnchor;
+        if(anchor)sources.push(make(`VISION:BASE:${point.id}`,anchor.x,anchor.y,anchor.range));
+        continue;
+      }
       if(!globalThis.DeploymentEngine?.defenders?.(world.stage,world.units,point,owner)?.length)continue;
       for(const cell of point.captureTiles||[])sources.push(make(`VISION:POINT:${point.id}`,cell.x,cell.y,Math.max(1,Number(rules.captureVisionRange??3))));
     }
