@@ -20,7 +20,7 @@ import {chooseAutonomousBattleReaction} from '../../js/battle-reaction-decision-
  */
 import { CardDatabase } from '../../js/card-database.js';
 import { SkillDatabase } from '../../js/skill-database.js';
-import { StageDatabase, VOLCANIC_EXPEDITION } from '../../js/stage-database.js';
+import { StageDatabase, VOLCANIC_CONTEST, VOLCANIC_EXPEDITION } from '../../js/stage-database.js';
 import { BattleSetupEngine } from '../../js/battle-setup-engine.js';
 import { MapGenerator } from '../../js/map-generator.js';
 import { VOLCANO } from '../../js/map-database.js';
@@ -220,10 +220,15 @@ function matchObjectiveAuthority(game,hooks){
   const stage=StageDatabase.get(game.stageId);
   stage.cores=game.battlefield.cores;
   stage.deploymentPoints=game.battlefield.deploymentPoints;
+  const volcanic=game.stageState?.competitiveObjective===VOLCANIC_CONTEST;
+  if(volcanic)stage.captureDamage=0;
+  const hasPendingRecovery=owner=>[...(game.fieldState?.persistentAreas||[]),...(game.fieldState?.sanctuaries||[])]
+    .some(field=>field.team===UNIT_TEAM[OWNER.indexOf(owner)]);
+  const canCheckExhaustion=()=>game.phase!=='BATTLEFIELD_READY'&&!pendingPhaseDecision(game);
   const getState=()=>({stage,stageState:game.stageState,units:game.units,
     cores:game.battlefield.cores,round:game.round,cardState:game.cards[0],
     enemyCardState:game.cards[1],matchResult:game.matchResult});
-  const objective=BattleObjectiveController.create({state:getState,
+  const objective=BattleObjectiveController.create({state:getState,hasPendingRecovery,canCheckExhaustion,
     setMatchResult:(result,reason)=>{
       game.matchResult=result;game.matchEndReason=reason||'CORE_DESTROYED';
       game.phase='MATCH_ENDED';game.activeSeat=null;
@@ -241,13 +246,9 @@ function matchObjectiveAuthority(game,hooks){
   function checkMatchEnd(){
     if(game.perceptionState?.session?.active)return false;
     if(objective.checkMatchEnd())return true;
-    if(game.stageState?.coopParty)return false;
-    // Do not resolve exhaustion inside a pending reaction, unfinished movement,
-    // or while a persistent field could still act for an otherwise empty side.
-    if(game.phase==='BATTLEFIELD_READY'||pendingPhaseDecision(game))return false;
-    const ctx={...objective.objectiveContext(),
-      hasPendingRecovery:owner=>[...(game.fieldState?.persistentAreas||[]),...(game.fieldState?.sanctuaries||[])]
-        .some(field=>field.team===UNIT_TEAM[OWNER.indexOf(owner)])};
+    if(game.stageState?.coopParty||volcanic||!canCheckExhaustion())return false;
+    // Preserve the ordinary competitive mode's stricter card-zone rule.
+    const ctx={...objective.objectiveContext(),hasPendingRecovery};
     const left=globalThis.ObjectiveEngine.exhausted(ctx,'PLAYER');
     const right=globalThis.ObjectiveEngine.exhausted(ctx,'ENEMY');
     return (left||right)?objective.finishMatch(left&&right?'DRAW':left?'DEFEAT':'VICTORY','BATTLE_EXHAUSTED'):false;
@@ -844,8 +845,12 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     if(action?.type==='END_TACTICAL_PHASE'){
       if(game.phase!==TACTICAL_PHASE[seat]||!sameKeys(action,['type']))fail('INVALID_END_TACTICAL');
       const party=game.stageState.coopParty;
+      if(seat===0&&party&&pendingPhaseDecision(game))fail('COOP_DECISION_PENDING');
+      const sulfurUnit=seat===0&&party?party.unitIds[party.activeSeat]:null;
+      if(!party||seat!==0||sulfurUnit)EnvironmentEngine.applySulfurEndTurn({map:game.battlefield.map,
+        state:game.environmentState,units:game.units,team:UNIT_TEAM[seat],unitId:sulfurUnit,effect:engine.effect,
+        onExposure:unit=>hooks.pushLog(`${unit.character.name} 滯留硫霧，陷入中毒。`,'BATTLE',{units:[unit]})});
       if(seat===0&&party){
-        if(pendingPhaseDecision(game))fail('COOP_DECISION_PENDING');
         const next=party.unitIds.findIndex((id,i)=>i>party.activeSeat&&game.units.some(u=>u.id===id&&u.alive));
         if(next!==-1){
           party.activeSeat=next;
@@ -871,6 +876,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       return {accepted:true,state:game};
     }
     if(action?.type==='ATTACK_CORE'){
+      if(game.stageState?.competitiveObjective===VOLCANIC_CONTEST)fail('INVALID_CORE_ATTACK_COMMAND');
       if(game.phase!==TACTICAL_PHASE[seat]||
          !sameKeys(action,['type','unitId','skillId','coreOwner'])||
          ![action.unitId,action.skillId,action.coreOwner].every(x=>typeof x==='string'))
@@ -1051,7 +1057,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
            // a conditional command has no targets this frame.
            aimOptions:(()=>{
              const aims=projectCanonicalAimOptions(game,seat,unit,engine,{
-               coreAttackSkillIds:allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
+               coreAttackSkillIds:game.stageState?.competitiveObjective!==VOLCANIC_CONTEST&&allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
                  .map(skill=>skill.id):[]
              });
              return aims.map(aim=>{
@@ -1133,7 +1139,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
           attackSkills:canonicalDirectAttackSkillOptions(unit)
             .map(skill=>({...officialSkillView(unit,skill,engine),weaponSlot:skill.weapon,
               usable:engine.unitRuntime.canUseSkill(unit,skill)})),
-          coreAttackSkillIds:allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
+          coreAttackSkillIds:game.stageState?.competitiveObjective!==VOLCANIC_CONTEST&&allowsCommand("ATTACK_CORE")?canonicalCoreAttackSkills(unit,engine)
             .map(skill=>skill.id):[],
           selfUtilitySkills:canonicalSelfUtilityOptions(unit,engine,game.battlefield.map),
           environmentContactSkillIds:canonicalEnvironmentContactOptions(unit,engine)

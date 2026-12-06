@@ -36,7 +36,7 @@ import {createUnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import '../../js/stage-engine.js';
 import '../../js/monster-database.js';
 import { BattleSetupEngine } from '../../js/battle-setup-engine.js';
-import { StageDatabase } from '../../js/stage-database.js';
+import { StageDatabase,VOLCANIC_CONTEST } from '../../js/stage-database.js';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
 import { PVP_BATTLEFIELD_SCHEMA, PVP_STAGE_ID } from './pvp-battlefield.mjs';
 
@@ -132,7 +132,8 @@ export function initializeCanonicalWorld({seed,mapSize,decks,scenario=null}) {
     selectInitialEcology:choosePvpEcology});
   if(setup?.stage?.generatedBattlefield?.validation!=='PASS' ||
       setup?.map?.tiles?.length!==sizes[mapSize].width*sizes[mapSize].height ||
-      setup?.cores?.length!==2 || !Array.isArray(setup.stage.deploymentPoints) ||
+      setup?.cores?.length!==(setup.stage.competitiveObjective===VOLCANIC_CONTEST?0:2) ||
+      !Array.isArray(setup.stage.deploymentPoints) ||
       !setup.environmentState || !setup.cardState || !setup.enemyCardState) {
     throw new PvpCommandError('CANONICAL_BATTLE_SETUP_FAILED');
   }
