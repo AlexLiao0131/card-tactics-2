@@ -91,6 +91,11 @@ export const AreaSpellMechanics=Object.freeze({
       const next=EnvironmentEngine.apply({map,state:environmentState,x:tile.x,y:tile.y,forces})||[];
       events.push(...next);next.forEach(logEnvironmentEvent);
     }
+    // Later impacted tiles may displace rainwater into the crater again.
+    // Settle once after the complete shared card/skill footprint.
+    const before=events.length;
+    EnvironmentEngine.resolveMoltenWaterContact?.(map,environmentState,events);
+    events.slice(before).forEach(logEnvironmentEvent);
     return events;
   }
 });

@@ -43,7 +43,6 @@ function surfaceCoverageIndices(indices,colors,{opaque=false}={}){
 const RAIN_PARTICLE_CAPACITY=760;
 const SNOW_PARTICLE_CAPACITY=920;
 const MIST_PARTICLE_CAPACITY=120;
-const SMOKE_PARTICLE_CAPACITY=260;
 const IMPACT_POOL_SIZE=18;
 const NO_MIST=Object.freeze({
   emitRate:0,minSize:.75,maxSize:1.35,minLifeTime:1,maxLifeTime:2,
@@ -201,7 +200,6 @@ export class EnvironmentRenderer{
       waterWind:this.mat("env-water-wind",new BABYLON.Color3(.30,.74,1),.48,new BABYLON.Color3(.08,.32,.52)),
       wind:this.mat("env-wind",new BABYLON.Color3(.68,.82,.90),.36,new BABYLON.Color3(.14,.22,.28)),
       woodDebris:this.mat("env-tornado-wood",new BABYLON.Color3(.28,.16,.075),.96,new BABYLON.Color3(.035,.018,.006)),
-      steam:this.mat("env-steam",new BABYLON.Color3(.80,.86,.88),.26),
       electric:this.mat("env-electric",new BABYLON.Color3(.45,.80,1),.68,new BABYLON.Color3(.22,.55,.95)),
       lightningBolt:this.mat("weather-lightning-bolt",new BABYLON.Color3(.88,.95,1),1,new BABYLON.Color3(.94,.98,1)),
       snow:this.surfaceMat("env-snow",new BABYLON.Color3(.92,.96,1),.94),
@@ -236,7 +234,7 @@ export class EnvironmentRenderer{
     this.snowTexture=this.makeSnowTexture();
     this.mistTexture=this.makeMistTexture();
     this.smokeTexture=this.makeSmokeTexture();
-    this.smokeHazeMaterial=this.makeSmokeHazeMaterial();
+    this.gasHazeMaterials=Object.fromEntries(["SMOKE","VOLCANIC_ASH","STEAM"].map(type=>[type,this.makeSmokeHazeMaterial(type)]));
     this.fireFieldMaterial=this.makeFireFieldMaterial();
     this.rainSystem=this.makeRainSystem();
     this.snowSystem=this.makeSnowSystem();
@@ -280,17 +278,8 @@ export class EnvironmentRenderer{
             flame.visibility=clamp(Number(meta.baseVisibility||1)*(.86+wave*.11),.25,1);
           }
         }else if(entry.smokeCluster){
-          for(let i=0;i<(entry.hazes||[]).length;i++){
-            const haze=entry.hazes[i],meta=haze.metadata||{},wave=Math.sin(this.weatherTime*Number(meta.speed||.55)+Number(meta.phase||0));
-            haze.position.y=Number(meta.baseY||1)+wave*.06;
-            haze.scaling.x=Number(meta.baseScaleX||1)*(1+wave*.045);
-            haze.scaling.y=Number(meta.baseScaleY||1)*(1-wave*.025);
-            const age=Math.max(0,this.weatherTime-Number(entry.startedAt||0)),gather=.32+.68*clamp((age-.18)/1.35,0,1);
-            // Physical smoke stays present: LOS can make a nearby pocket legible,
-            // but cannot erase a dense, vision-blocking plume.
-            const clarity=clamp(Number(entry.opticalClarity||0),0,1);
-            haze.visibility=clamp(Number(meta.baseVisibility||.35)*gather*(1+wave*.08)*(1-clarity*.50),0,.78);
-          }
+          const wave=Math.sin(this.weatherTime*.9+entry.phase);
+          for(const mesh of entry.meshes)mesh.visibility=.94+wave*.055;
         }else if(entry.fireField){
           const pulse=.93+Math.sin(this.weatherTime*Number(entry.speed||3.6)+Number(entry.phase||0))*.07;
           for(const field of entry.fields||[]){const meta=field.metadata||{};field.scaling.x=Number(meta.baseScaleX||1)*pulse;field.scaling.y=Number(meta.baseScaleY||1)*pulse;field.visibility=clamp(Number(meta.baseVisibility||.2)*(1.02+Math.sin(this.weatherTime*5.7+Number(meta.phase||0))*.13),0,.55);}
@@ -337,11 +326,14 @@ export class EnvironmentRenderer{
     texture.update();return texture;
   }
 
-  makeSmokeHazeMaterial(){
-    const material=new BABYLON.StandardMaterial("environment-smoke-haze",this.scene);
-    material.diffuseTexture=this.smokeTexture;material.opacityTexture=this.smokeTexture;material.useAlphaFromDiffuseTexture=true;
-    material.diffuseColor=new BABYLON.Color3(.12,.13,.14);material.emissiveColor=new BABYLON.Color3(.035,.038,.042);
-    material.specularColor=BABYLON.Color3.Black();material.alpha=.72;material.disableDepthWrite=true;material.backFaceCulling=false;
+  makeSmokeHazeMaterial(type){
+    const material=new BABYLON.StandardMaterial(`environment-gas-${type.toLowerCase()}`,this.scene);
+    material.diffuseTexture=this.smokeTexture;material.useAlphaFromDiffuseTexture=true;
+    const tint=type==="STEAM"?[.74,.78,.79]:type==="VOLCANIC_ASH"?[.39,.36,.36]:[.43,.45,.47];
+    material.diffuseColor=new BABYLON.Color3(...tint);
+    material.emissiveColor=new BABYLON.Color3(...tint.map(v=>v*.34));
+    material.disableLighting=true;material.specularColor=BABYLON.Color3.Black();material.alpha=.88;
+    material.disableDepthWrite=true;material.backFaceCulling=false;
     if(BABYLON.Material?.MATERIAL_ALPHABLEND!=null)material.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
     return material;
   }
@@ -525,7 +517,9 @@ export class EnvironmentRenderer{
 
   meteorTargetY(state,x,y){
     const tile=(state?.map?.tiles||[]).find(value=>Number(value.x)===Number(x)&&Number(value.y)===Number(y));
-    return surfaceOf(tile||{})*ELEVATION_HEIGHT+.08;
+    const lava=Number(tile?.lavaDepth||0);
+    const level=lava>0?Number(tile.elevation||0)+lava:surfaceOf(tile||{});
+    return level*ELEVATION_HEIGHT+.08;
   }
 
   createMeteorStrike(event,state){
@@ -533,6 +527,9 @@ export class EnvironmentRenderer{
     // The druid uses the EXACT original meteor geometry and fall/impact
     // timeline, but moon-white materials instead of the fire-card palette.
     const lunar=event?.lunar===true;
+    const impactTile=(state?.map?.tiles||[]).find(t=>Number(t.x)===x&&Number(t.y)===y);
+    const molten=Number(impactTile?.lavaDepth)>0;
+    const lunarImpact=lunar&&!molten;
     if(lunar&&!this.materials.lunarMeteorRock){
       this.materials.lunarMeteorRock=this.mat('meteor-moon-rock',
         new BABYLON.Color3(.38,.51,.72),1,new BABYLON.Color3(.17,.27,.49));
@@ -568,11 +565,11 @@ export class EnvironmentRenderer{
       tail.position.copyFrom(trailDirection.scale(.55*(i+1)));tail.scaling.set(1.18,.84,1.18);tail.visibility=.78-i*.12;tail.metadata={castShadow:false};tails.push(tail);
     }
 
-    const impactRoot=this.root(`meteor-impact-${event.sequence||state?.revision||0}`);impactRoot.position.copyFrom(target);impactRoot.metadata={castShadow:false,presentationType:"METEOR_IMPACT"};
-    const blast=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateSphere(`meteor-blast-${event.sequence||0}`,{diameter:1,segments:9},this.scene),material('meteorBlast','lunarMeteorBlast'));blast.position.y=.20;blast.visibility=0;blast.metadata={castShadow:false};
-    const ring=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateTorus(`meteor-wave-${event.sequence||0}`,{diameter:1,thickness:.075,tessellation:28},this.scene),material('shockwave','lunarShockwave'));ring.position.y=.055;ring.visibility=0;ring.metadata={castShadow:false};
+    const impactRoot=this.root(`meteor-impact-${event.sequence||state?.revision||0}`);impactRoot.position.copyFrom(target);impactRoot.metadata={castShadow:false,presentationType:"METEOR_IMPACT",surface:molten?"MOLTEN":"GROUND_OR_WATER"};
+    const blast=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateSphere(`meteor-blast-${event.sequence||0}`,{diameter:1,segments:9},this.scene),this.materials[lunarImpact?'lunarMeteorBlast':'meteorBlast']);blast.position.y=.20;blast.visibility=0;blast.metadata={castShadow:false};
+    const ring=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateTorus(`meteor-wave-${event.sequence||0}`,{diameter:1,thickness:.075,tessellation:28},this.scene),this.materials[lunarImpact?'lunarShockwave':'shockwave']);ring.position.y=.055;ring.visibility=0;ring.metadata={castShadow:false};
     let moonImpactRing=null;
-    if(lunar){
+    if(lunarImpact){
       moonImpactRing=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateTorus(
         `avreshi-starfall-celestial-impact-${event.sequence||0}`,{diameter:1.7,
           thickness:.095,tessellation:32},this.scene),this.materials.lunarMeteorBlast);
@@ -581,7 +578,7 @@ export class EnvironmentRenderer{
     }
     const dust=[];
     for(let i=0;i<8;i++){
-      const puff=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateSphere(`meteor-dust-${event.sequence||0}-${i}`,{diameter:.42+(i%3)*.08,segments:5},this.scene),material('meteorDust','lunarMeteorDust'));
+      const puff=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateSphere(`meteor-dust-${event.sequence||0}-${i}`,{diameter:.42+(i%3)*.08,segments:5},this.scene),this.materials[lunarImpact?'lunarMeteorDust':'meteorDust']);
       const a=i*Math.PI/4+hash01(`meteor-dust:${event.sequence||0}:${i}`)*.35;puff.metadata={castShadow:false,angle:a,reach:.55+(i%4)*.13};puff.visibility=0;dust.push(puff);
     }
     const debris=[];
@@ -589,7 +586,7 @@ export class EnvironmentRenderer{
       const chip=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreatePolyhedron(`meteor-debris-${event.sequence||0}-${i}`,{type:2,size:.09+(i%3)*.025},this.scene),this.materials.fragments);
       const a=i*Math.PI/4+hash01(`meteor-chip:${event.sequence||0}:${i}`)*.42;chip.metadata={castShadow:false,angle:a,speed:1.15+(i%4)*.18,lift:1.5+(i%3)*.28};chip.visibility=0;debris.push(chip);
     }
-    const flash=new BABYLON.PointLight(`meteor-flash-${event.sequence||0}`,target.clone(),this.scene);flash.diffuse=lunar?new BABYLON.Color3(.78,.90,1):new BABYLON.Color3(1,.42,.08);flash.specular=lunar?new BABYLON.Color3(.30,.45,.70):new BABYLON.Color3(.32,.10,.015);flash.range=Math.max(3,(shockwaveRadius+1)*TILE_SIZE*1.8);flash.intensity=0;
+    const flash=new BABYLON.PointLight(`meteor-flash-${event.sequence||0}`,target.clone(),this.scene);flash.diffuse=lunarImpact?new BABYLON.Color3(.78,.90,1):new BABYLON.Color3(1,.42,.08);flash.specular=lunarImpact?new BABYLON.Color3(.30,.45,.70):new BABYLON.Color3(.32,.10,.015);flash.range=Math.max(3,(shockwaveRadius+1)*TILE_SIZE*1.8);flash.intensity=0;
     const now=globalThis.performance?.now?.()??Date.now(),startedAt=Number(event?.startedAt),age=Number.isFinite(startedAt)?Math.max(0,(now-startedAt)/1000):0;
     // Compile transparent blast/dust shaders during descent, not on impact.
     for(const mesh of [blast,ring,dust[0],debris[0]])mesh?.material?.forceCompilationAsync?.(mesh).catch(error=>console.warn("Impact material warmup",error));
@@ -1493,8 +1490,6 @@ export class EnvironmentRenderer{
         flame.rotation.z=(i-1.5)*.055;flame.metadata={baseY:flame.position.y,baseTilt:flame.rotation.z,scaleX:1,scaleY:1,scaleZ:1,phase:hash01(`${key}:flame:${i}`)*Math.PI*2,speed:7.2+i*.9,baseVisibility:i===1?.94:.80};flames.push(flame);
       }
       this.animated.set(key,{node:root,spin:false,fire:true,flames,phase:hash01(key)*Math.PI*2});
-    }else if(type==="STEAM"){
-      const cloud=this.addMesh(root,BABYLON.MeshBuilder.CreateSphere(`steam-${key}`,{diameter:.95,segments:8},this.scene),this.materials.steam);cloud.position.y=.62;cloud.scaling.set(1,.72,1);this.animated.set(key,{node:root,speed:.45});
     }else if(type==="ELECTRIFIED"){
       const phase=hash01(`electric:${key}`)*Math.PI*2;
       for(let i=0;i<3;i++){
@@ -1513,7 +1508,7 @@ export class EnvironmentRenderer{
   desiredNodeTypes(tile){
     return new Set([...(tile.effects||[])].filter(type=>{
       const value=String(type);
-      return !SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE";
+      return !(value==="BOILING"&&Number(tile.lavaDepth)>0)&&!SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE"&&value!=="SKILL_SMOKE"&&value!=="STEAM";
     }));
   }
 
@@ -1530,107 +1525,72 @@ export class EnvironmentRenderer{
     return groups;
   }
 
-  smokeSignature(state){
-    return(state?.map?.tiles||[]).map(tile=>{if(!(tile.effects||[]).includes("SMOKE"))return null;const detail=this.effectDetail(tile,"SMOKE"),intensity=clamp(detail?.intensity??.8,0,2.5);return`${tile.x},${tile.y}:${intensity.toFixed(2)}:${surfaceOf(tile).toFixed(2)}:${detail?.source||""}:${detail?.source==="VOLCANIC_ASH"?Number(tile.lavaDepth||0).toFixed(3):""}`;}).filter(Boolean).sort().join("|");
+  gasTiles(state){
+    const records=[];
+    for(const tile of state?.map?.tiles||[]){
+      if(tile.fogged)continue;
+      const effects=tile.effects||[];
+      const skill=effects.includes("SKILL_SMOKE")||this.effectDetail(tile,"SMOKE")?.source==="SKILL_SMOKE";
+      const smoke=this.effectDetail(tile,"SMOKE");
+      if(effects.includes("SMOKE")||skill)records.push({tile,
+        type:smoke?.source==="VOLCANIC_ASH"?"VOLCANIC_ASH":"SMOKE",
+        intensity:Math.max(skill ? .8 : 0,clamp(smoke?.intensity??.8,0,2.5))});
+      if(effects.includes("STEAM"))records.push({tile,type:"STEAM",intensity:1});
+    }
+    return records;
   }
 
   disposeSmokeClusters(){
-    for(const entry of this.smokeClusters.values()){entry.system?.stop?.();entry.system?.dispose?.(false);this.animated.delete(entry.key);entry.root?.dispose?.();}
+    for(const entry of this.smokeClusters.values()){this.animated.delete(entry.key);entry.root.dispose();}
     this.smokeClusters.clear();
   }
 
-  makeDenseSmokeFootprint(root,group,details,centerX,centerY,baseY,key){
-    // Visual only: read the same smoke cells and their density from the
-    // authorized snapshot. All low clouds in one cluster share a single mesh.
+  makeDenseSmokeFootprint(root,records,type,key){
+    // One batch per gas material, built only from published cells. No particle
+    // emitter spanning a bounding box: empty holes/side passages stay empty.
     const positions=[],uvs=[],indices=[],colors=[];
-    for(let i=0;i<group.length;i++){
-      const tile=group[i],detail=details[i],intensity=clamp(detail?.intensity??.8,0,2.5);
-      if(intensity<.45&&detail?.source!=="SKILL_SMOKE")continue;
-      const x=(tile.x-centerX)*TILE_SIZE,z=(tile.y-centerY)*TILE_SIZE;
-      const surface=detail?.source==="VOLCANIC_ASH"
-        ?Math.max(surfaceOf(tile),Number(tile.elevation||0)+Number(tile.lavaDepth||0)):surfaceOf(tile);
-      for(let layer=0;layer<2;layer++){
-        const radius=TILE_SIZE*(layer===0?.62:.54),y=surface*ELEVATION_HEIGHT-baseY+(layer===0?.36:.90);
-        const v=positions.length/3,alpha=clamp((layer===0?.36:.26)+intensity*.20,.34,.72);
-        positions.push(x-radius,y,z-radius,x-radius,y,z+radius,x+radius,y,z+radius,x+radius,y,z-radius);
-        uvs.push(0,0,0,1,1,1,1,0);
-        indices.push(v,v+1,v+2,v,v+2,v+3);
-        for(let corner=0;corner<4;corner++)colors.push(1,1,1,alpha);
+    const half=TILE_SIZE*.5;
+    for(const {tile,intensity} of records){
+      const x=tile.x*TILE_SIZE,z=tile.y*TILE_SIZE;
+      const y=Math.max(surfaceOf(tile),Number(tile.elevation||0)+Number(tile.lavaDepth||0))*ELEVATION_HEIGHT;
+      const alpha=clamp(.32+intensity*.32,.33,.86),sight=tile.atmosphericVisible===true?.79:1;
+      const quad=(points,opacity,crop)=>{
+        const vertex=positions.length/3,k=crop;
+        positions.push(...points);uvs.push(k,k,k,1-k,1-k,1-k,1-k,k);
+        indices.push(vertex,vertex+1,vertex+2,vertex,vertex+2,vertex+3);
+        for(let corner=0;corner<4;corner++)colors.push(1,1,1,opacity);
+      };
+      // Stacked horizontal layers remain legible from the top-down camera.
+      for(const [height,opacity,crop] of [[.33,1,.18],[.84,.86,.15],[1.32,.55,.06]]){
+        const level=y+height;
+        quad([x-half,level,z-half,x-half,level,z+half,x+half,level,z+half,x+half,level,z-half],alpha*opacity*sight,crop);
       }
+      // Two crossed thin cloud sheets provide volume at a shallower angle.
+      const bottom=y+.14,top=y+(type==="VOLCANIC_ASH"?1.95:1.7);
+      quad([x-half,bottom,z-half,x-half,top,z-half,x+half,top,z+half,x+half,bottom,z+half],alpha*.71*sight,.045);
+      quad([x-half,bottom,z+half,x-half,top,z+half,x+half,top,z-half,x+half,bottom,z-half],alpha*.71*sight,.045);
     }
-    if(!indices.length)return null;
-    const mesh=this.addMesh(root,new BABYLON.Mesh(`${key}-low-cloud`,this.scene),this.smokeHazeMaterial);
+    const mesh=this.addMesh(root,new BABYLON.Mesh(`${key}-low-cloud`,this.scene),this.gasHazeMaterials[type]);
     const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
     const meshData=new BABYLON.VertexData();
     Object.assign(meshData,{positions,indices,uvs,normals,colors});meshData.applyToMesh(mesh);
     mesh.hasVertexAlpha=true;
-    mesh.metadata={castShadow:false,kind:"dense-smoke-footprint",coveredTiles:positions.length/24};
+    mesh.metadata={castShadow:false,kind:"dense-smoke-footprint",coveredTiles:records.length,effectType:type};
     return mesh;
   }
 
-  createSmokeCluster(group,index,state){
-    if(!group?.length)return null;
-    const xs=group.map(tile=>Number(tile.x)),ys=group.map(tile=>Number(tile.y)),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
-    const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2,width=(maxX-minX+1)*TILE_SIZE,depth=(maxY-minY+1)*TILE_SIZE;
-    const details=group.map(tile=>this.effectDetail(tile,"SMOKE")),avgIntensity=details.reduce((sum,detail)=>sum+clamp(detail?.intensity??.8,0,2.5),0)/Math.max(1,details.length),maxIntensity=Math.max(...details.map(detail=>clamp(detail?.intensity??.8,0,2.5)));
-    const volcanic=details.some(effect=>effect?.source==="VOLCANIC_ASH");
-    const baseY=group.reduce((sum,tile)=>sum+(volcanic?Math.max(surfaceOf(tile),Number(tile.elevation||0)+Number(tile.lavaDepth||0)):surfaceOf(tile))*ELEVATION_HEIGHT,0)/group.length,key=`smoke-cluster-${index}-${minX},${minY}-${maxX},${maxY}`;
-    const root=this.root(key);root.position.set(centerX*TILE_SIZE,baseY,centerY*TILE_SIZE);root.metadata={kind:"environment-cluster",effectType:"SMOKE",tiles:group.map(tile=>({x:tile.x,y:tile.y})),clusterSize:group.length,intensity:avgIntensity};
-    const lowCloud=this.makeDenseSmokeFootprint(root,group,details,centerX,centerY,baseY,key);
-    const hazes=[];
-    for(let i=0;i<2;i++){
-      const haze=this.addMesh(root,BABYLON.MeshBuilder.CreatePlane(`${key}-haze-${i}`,{size:1},this.scene),this.smokeHazeMaterial);haze.billboardMode=BABYLON.Mesh.BILLBOARDMODE_ALL;haze.position.set((i?1:-1)*width*.10,volcanic?1.15+i*.86:.82+i*.34,(i?-1:1)*depth*.08);haze.scaling.set(width*(1.05+i*.17),(lowCloud?1.35+avgIntensity*.32:.72+avgIntensity*.20)*(1-i*.08),1);haze.visibility=clamp(.20+avgIntensity*.14-i*.04,.18,.58);haze.metadata={castShadow:false,baseY:haze.position.y,baseScaleX:haze.scaling.x,baseScaleY:haze.scaling.y,baseVisibility:haze.visibility,phase:hash01(`${key}:haze:${i}`)*Math.PI*2,speed:.42+i*.16};hazes.push(haze);
-    }
-    const system=new BABYLON.ParticleSystem(`${key}-particles`,Math.min(520,SMOKE_PARTICLE_CAPACITY+group.length*24),this.scene);system.particleTexture=this.smokeTexture;
-    system.emitter=new BABYLON.Vector3(centerX*TILE_SIZE,baseY+.28,centerY*TILE_SIZE);system.minEmitBox=new BABYLON.Vector3(-width*.48,0,-depth*.48);system.maxEmitBox=new BABYLON.Vector3(width*.48,.24,depth*.48);
-    const wind=state?.presentation?.environment?.wind||{},windX=Number(wind.x||0),windZ=Number(wind.y||0),rawStrength=Math.max(0,Number(wind.strength||0)),strength=globalThis.EnvironmentEngine?.windVisualStrength?.(rawStrength)??Math.min(8,rawStrength),drift=.06+strength*.085;
-    system.direction1.set(windX*drift,volcanic?1.15:.58,windZ*drift);system.direction2.set(windX*drift*1.55,volcanic?1.95:1.08,windZ*drift*1.55);system.minEmitPower=.32+avgIntensity*.05;system.maxEmitPower=.72+maxIntensity*.08;
-    system.color1=new BABYLON.Color4(.12,.13,.14,clamp(.30+avgIntensity*.10,.34,.58));system.color2=new BABYLON.Color4(.22,.23,.24,clamp(.18+avgIntensity*.08,.22,.44));system.colorDead=new BABYLON.Color4(.28,.29,.30,0);
-    if(volcanic){
-      system.color1=new BABYLON.Color4(.31,.29,.30,.68);
-      system.color2=new BABYLON.Color4(.49,.44,.42,.49);
-      system.colorDead=new BABYLON.Color4(.36,.32,.35,0);
-    }
-    system.minSize=(.34+avgIntensity*.06)*(volcanic?1.5:1);system.maxSize=(.78+maxIntensity*.18)*(volcanic?1.55:1);system.minLifeTime=1.8;system.maxLifeTime=3.7;system.minAngularSpeed=-.55;system.maxAngularSpeed=.55;system.updateSpeed=.018;system.blendMode=BABYLON.ParticleSystem.BLENDMODE_STANDARD;
-    system.addSizeGradient?.(0,.55);system.addSizeGradient?.(.45,1.05);system.addSizeGradient?.(1,1.55);
-    const baseEmitRate=Math.min(170,24+group.length*11+avgIntensity*20);system.emitRate=baseEmitRate;system.start();
-    const animated={node:root,spin:false,smokeCluster:true,hazes,phase:hash01(key)*Math.PI*2,startedAt:this.weatherTime};this.animated.set(key,animated);
-    return{key,root,system,baseEmitRate,animated,volcanic,lowCloud,tiles:group.map(tile=>({x:tile.x,y:tile.y}))};
-  }
-
   syncSmokeClusters(state){
-    const signature=this.smokeSignature(state);
-    if(signature!==this.smokeClusterSignature){this.disposeSmokeClusters();this.groupedEffectTiles(state,["SMOKE"],{diagonal:true}).forEach((group,index)=>{const entry=this.createSmokeCluster(group,index,state);if(entry)this.smokeClusters.set(entry.key,entry);});this.smokeClusterSignature=signature;}
-    const tiles=state?.map?.tiles||[],byKey=new Map(tiles.map(tile=>[`${tile.x},${tile.y}`,tile])),globalMaskActive=tiles.some(tile=>tile?.fogged);
-    const touchesVisibleBoundary=point=>{
-      const tile=byKey.get(`${point.x},${point.y}`);
-      if(tile&&!tile.fogged)return true;
-      for(const[dx,dy]of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
-        const neighbor=byKey.get(`${Number(point.x)+dx},${Number(point.y)+dy}`);
-        if(neighbor&&!neighbor.fogged)return true;
-      }
-      return false;
-    };
-    for(const entry of this.smokeClusters.values()){
-      // The smoke cluster is one physical plume. Use the same published LOS as
-      // weather haze, weighted by its real occupied tiles; never reveal an
-      // unseen enemy or cut an entire multi-tile plume around one observer.
-      const cells=entry.tiles||[];
-      if(entry.volcanic){
-        const night=state?.presentation?.environment?.timeOfDay==="NIGHT";
-        const bounce=night?Math.max(0,...cells.map(p=>Number(byKey.get(`${p.x},${p.y}`)?.volcanicRadiance||0))):0;
-        // Warm the base of real ash plumes, never change their density or LOS.
-        entry.system.color1.set(.31+bounce*.18,.29+bounce*.01,.30-bounce*.10,.68);
-        entry.system.color2.set(.49+bounce*.18,.44+bounce*.04,.42-bounce*.08,.49);
-      }
-      const visibleCells=cells.filter(point=>byKey.get(`${point.x},${point.y}`)?.atmosphericVisible===true).length;
-      entry.animated.opticalClarity=visibleCells/Math.max(1,cells.length);
-      // Local SMOKE is the occluder itself: it must remain visible even though it
-      // blocks LOS. Only a true global FOV mask may hide smoke that is completely
-      // buried inside unexplored/fogged territory; boundary smoke stays visible.
-      const visible=!globalMaskActive||cells.some(touchesVisibleBoundary);
-      entry.root?.setEnabled?.(visible);
-      if(entry.system)entry.system.emitRate=visible?Number(entry.baseEmitRate||0):0;
+    const records=this.gasTiles(state);
+    const signature=records.map(({tile,type,intensity})=>`${type}:${tile.x},${tile.y}:${intensity.toFixed(2)}:${surfaceOf(tile).toFixed(3)}:${Number(tile.lavaDepth||0).toFixed(3)}:${tile.atmosphericVisible===true}`).join("|");
+    if(signature===this.smokeClusterSignature)return;
+    this.disposeSmokeClusters();this.smokeClusterSignature=signature;
+    for(const type of ["SMOKE","VOLCANIC_ASH","STEAM"]){
+      const batch=records.filter(record=>record.type===type);if(!batch.length)continue;
+      const key=`gas-volume-${type}`,root=this.root(key);
+      root.metadata={kind:"environment-cluster",effectType:type,tiles:batch.map(({tile})=>({x:tile.x,y:tile.y})),clusterSize:batch.length};
+      const mesh=this.makeDenseSmokeFootprint(root,batch,type,key);
+      const animated={node:root,spin:false,smokeCluster:true,meshes:[mesh],phase:hash01(key)*Math.PI*2};
+      this.animated.set(key,animated);this.smokeClusters.set(type,{key,root,animated});
     }
   }
 
@@ -2586,9 +2546,6 @@ export class EnvironmentRenderer{
         const level=type==="VOLCANIC_JET"?(Number(tile.elevation||0)+Number(tile.lavaDepth||0))*ELEVATION_HEIGHT:surface;
         node.position.set(tile.x*TILE_SIZE,level,tile.y*TILE_SIZE);
         let visible=tile.fogged?(visibleLights.has(key)?.70:0):1;
-        // Steam follows the same LOS-derived local clarity as mist and smoke;
-        // keep a substantial physical cloud because it still obstructs a ray.
-        if(type==="STEAM"&&tile.atmosphericVisible===true)visible*=.55;
         node.getChildMeshes().forEach(mesh=>mesh.visibility=visible);
       }
     }
@@ -2629,7 +2586,7 @@ export class EnvironmentRenderer{
       atmosphere:this.atmosphereState||{globalSceneFog:false,visibilityOwner:"FOV"},
       visibilityHaze:this.visibilityHazeMesh?{active:true,tiles:Number(this.visibilityHazeMesh.metadata?.activeTiles||0),visibleTriangles:this.visibilityHazeMesh.metadata?.visibleTriangles,skippedTriangles:this.visibilityHazeMesh.metadata?.skippedTriangles,softBoundary:true,sharedWorldVertices:this.visibilityHazeMesh.metadata?.sharedWorldVertices===true,uniqueVertices:this.visibilityHazeMesh.metadata?.uniqueVertices,reusedBoundaryVertices:this.visibilityHazeMesh.metadata?.reusedBoundaryVertices,candidateBoundaryHeightConflicts:this.visibilityHazeMesh.metadata?.candidateBoundaryHeightConflicts,maxBoundaryHeightConflict:this.visibilityHazeMesh.metadata?.maxBoundaryHeightConflict}:{active:false,tiles:0,softBoundary:true},
       smokeDensityFromEffectDetails:true,
-      smokePresentation:{clusters:this.smokeClusters.size,risingParticles:true,mergedHaze:true,visionOwner:"EnvironmentEngine.visionModifier"},
+      smokePresentation:{clusters:this.smokeClusters.size,risingParticles:false,mergedHaze:true,visionOwner:"EnvironmentEngine.visionModifier"},
       firePresentation:{radianceFields:this.fireFields.size,flickeringFlames:true,adjacentHeatGlow:true},
       snowPresentation:{screenFallDominant:true,windDeflection:true,blizzardDiagonalFall:true},
       rainImpactPool:{size:this.rainImpacts.length,active:this.rainImpacts.filter(item=>item.active).length},

@@ -88,22 +88,42 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
     }
     return false;
   }
+  function publishSmokeFootprints(){
+    globalThis.EnvironmentEngine?.syncSkillSmoke?.(environmentState?.(),cells.smokeFields.flatMap(field=>[...field.cells]));
+  }
   function activateSmoke(caster,skill){
     const center={x:caster.x,y:caster.y},tiles=sanctuaryTiles(center,skill.radius);
     if(!tiles.length)return null;
     const field={id:`cat-smoke-${++cells.smokeSerial}`,team:caster.team,casterId:caster.id,
-      center,cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round()+skill.smokeField.duration};
-    cells.smokeFields.push(field);
+      center,cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round()+skill.smokeField.duration,lastAdvectionRound:round()};
+    cells.smokeFields.push(field);publishSmokeFootprints();
     getUnits().forEach(syncSmokeCover);
     pushLog(`${caster.character.name} 投出煙霧彈｜範圍 ${tiles.length} 格｜維持 ${skill.smokeField.duration} 回合。`,'BATTLE');
     return field;
   }
   function expireSmoke(){
-    const active=cells.smokeFields.filter(field=>round()<field.expiresRound);
-    if(active.length!==cells.smokeFields.length){
-      cells.smokeFields.splice(0,cells.smokeFields.length,...active);
-      getUnits().forEach(syncSmokeCover);
+    const now=round(),env=environmentState?.(),engine=globalThis.EnvironmentEngine;
+    const offset=env&&engine?.gasWindOffset?.(env);
+    const active=[];
+    let changed=false;
+    for(const field of cells.smokeFields){
+      if(now>=field.expiresRound){changed=true;continue;}
+      if(offset && Number(field.lastAdvectionRound ?? now-1)<now){
+        field.lastAdvectionRound=now;
+        if(offset.x||offset.y){
+          const next=new Set();
+          for(const cell of field.cells){
+            const [x,y]=cell.split(',').map(Number),destination=engine.gasDriftCell(map(),x,y,offset);
+            if(destination)next.add(key(destination.x,destination.y));
+          }
+          field.cells=[...next];changed=true;
+        }
+      }
+      if(field.cells.length)active.push(field);
     }
+    if(changed)cells.smokeFields.splice(0,cells.smokeFields.length,...active);
+    publishSmokeFootprints();
+    if(changed)getUnits().forEach(syncSmokeCover);
   }
   function pulseSanctuary(field){
     const skill=SkillDatabase.get(field.skillId),source=getUnits().find(u=>u.id===field.casterId)||null;
@@ -183,7 +203,7 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
   }
   function reset(){
     cells.sanctuaries.length=0;cells.smokeFields.length=0;
-    cells.sanctuarySerial=0;cells.smokeSerial=0;
+    cells.sanctuarySerial=0;cells.smokeSerial=0;publishSmokeFootprints();
     cells.persistentAreas.length=0;cells.persistentSerial=0;
   }
   return Object.freeze({state:cells,sanctuaries:cells.sanctuaries,smokeFields:cells.smokeFields,

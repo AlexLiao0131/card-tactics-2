@@ -1062,7 +1062,43 @@ export class MapObjectRenderer{
     }
   }
 
+  syncOpticalSilhouettes(state){
+    const outlines=state?.presentation?.opticalSilhouettes||[];
+    if(!outlines.length&&!this.opticalSilhouetteNodes?.size)return;
+    this.opticalSilhouetteNodes??=new Map();
+    const desired=new Set();
+    for(const point of outlines){
+      const {x,y,z,width,height}=point;
+      if(![x,y,z,width,height].every(Number.isFinite))continue;
+      const key=tileKey(x,y);desired.add(key);
+      let mesh=this.opticalSilhouetteNodes.get(key);
+      if(!mesh){
+        this.opticalSilhouetteMaterial??=this.mat("optical-contact-grey",new BABYLON.Color3(.47,.48,.49));
+        const mat=this.opticalSilhouetteMaterial;mat.disableLighting=true;mat.alpha=.58;
+        mat.emissiveColor=new BABYLON.Color3(.42,.43,.44);
+        mesh=new BABYLON.TransformNode(`optical-silhouette-${key}`,this.scene);
+        mesh.metadata={kind:"optical-silhouette"};
+        const shape=(label,diameter,sx,sy,sz,h)=>{
+          const part=BABYLON.MeshBuilder.CreateSphere(`optical-${key}-${label}`,{diameter,segments:5},this.scene);
+          part.parent=mesh;part.material=mat;part.scaling.set(sx,sy,sz);part.position.y=h;
+          part.isPickable=false;part.receiveShadows=false;part.metadata={castShadow:false};
+        };
+        shape("body",.95,.82,1.22,.47,.77);
+        shape("head",.42,1,1,.88,1.40);
+        this.opticalSilhouetteNodes.set(key,mesh);
+      }
+      // Footprint conveys only a broad contour; there is no model or actor ID.
+      const scale=Math.max(width,height);
+      mesh.scaling.set(Math.max(1,width)*.88,scale>1?1.35:1,Math.max(1,height)*.82);
+      mesh.position.set((x+(width-1)/2)*TILE_SIZE,z*ELEVATION_HEIGHT,(y+(height-1)/2)*TILE_SIZE);
+    }
+    for(const [key,node] of this.opticalSilhouetteNodes)if(!desired.has(key)){
+      node.dispose();this.opticalSilhouetteNodes.delete(key);
+    }
+  }
+
   sync(state){
+    this.syncOpticalSilhouettes(state);
     this.vegetationWind=state?.presentation?.environment?.wind||null;
     const tiles=state?.map?.tiles||[],byKey=new Map(tiles.map(tile=>[tileKey(tile.x,tile.y),tile]));
     this.syncPassages(state,byKey);

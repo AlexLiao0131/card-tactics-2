@@ -3,7 +3,7 @@ import {TerrainMaterial} from "./terrain-database.js";
 export const EnvironmentEngine=(()=>{
   const ELEMENT={NONE:"NONE",GRASS:"GRASS",WATER:"WATER",STONE:"STONE"};
   const FORCE={FIRE:"FIRE",HEAVY_FIRE:"HEAVY_FIRE",EXPLOSION:"EXPLOSION",WIND:"WIND",THUNDER:"THUNDER",IMPACT:"IMPACT",AVALANCHE_TRIGGER:"AVALANCHE_TRIGGER"};
-  const EFFECT={BURNING:"BURNING",BOILING:"BOILING",STEAM:"STEAM",SMOKE:"SMOKE",FRAGMENTS:"FRAGMENTS",TORNADO:"TORNADO",FIRE_TORNADO:"FIRE_TORNADO",WHIRLPOOL:"WHIRLPOOL",ELECTRIFIED:"ELECTRIFIED",SNOW:"SNOW",ICE:"ICE",CURRENT:"CURRENT",TRAP:"TRAP"};
+  const EFFECT={BURNING:"BURNING",BOILING:"BOILING",STEAM:"STEAM",SMOKE:"SMOKE",SKILL_SMOKE:"SKILL_SMOKE",FRAGMENTS:"FRAGMENTS",TORNADO:"TORNADO",FIRE_TORNADO:"FIRE_TORNADO",WHIRLPOOL:"WHIRLPOOL",ELECTRIFIED:"ELECTRIFIED",SNOW:"SNOW",ICE:"ICE",CURRENT:"CURRENT",TRAP:"TRAP"};
   const WEATHER={CLEAR:"CLEAR",FOG:"FOG",RAIN:"RAIN",HEAVY_RAIN:"HEAVY_RAIN",THUNDERSTORM:"THUNDERSTORM",TYPHOON:"TYPHOON",SNOW:"SNOW",BLIZZARD:"BLIZZARD",VOLCANIC:"VOLCANIC",SCORCHING_SUN:"SCORCHING_SUN"};
   const PRECIPITATION=Object.freeze({NONE:"NONE",RAIN:"RAIN",HEAVY_RAIN:"HEAVY_RAIN",SNOW:"SNOW"});
   const CLIMATE_CHANNEL=Object.freeze({PRECIPITATION:"PRECIPITATION",FOG:"FOG",THUNDER:"THUNDER",HEAT:"HEAT",TEMPERATURE:"TEMPERATURE",WIND:"WIND"});
@@ -481,28 +481,65 @@ export const EnvironmentEngine=(()=>{
     if(nextIntensity<.12)return current||null;
     return addEffect(state,x,y,{type:EFFECT.SMOKE,duration:Math.max(Number(current?.duration||0),Number(duration||3)),intensity:nextIntensity,visionBlock:nextIntensity>=.45,source});
   }
+  function gasWindOffset(state){
+    const wind=windAt(state),steps=wind.strength<.25?0:wind.strength>=1.75?2:1;
+    return {wind,x:Math.sign(Number(wind.x||0))*steps,y:Math.sign(Number(wind.y||0))*steps};
+  }
+  function gasDriftCell(map,x,y,offset){
+    const count=Math.max(Math.abs(offset.x),Math.abs(offset.y));
+    const dx=Math.sign(offset.x),dy=Math.sign(offset.y);
+    for(let i=1;i<=count;i++){
+      const tile=tileAt(map,x+dx,y+dy);if(!tile)return null;
+      if(tile.terrain==="WALL")break;
+      x+=dx;y+=dy;
+    }
+    return {x,y};
+  }
+  function syncSkillSmoke(state,cells){
+    if(!state?.effects)return;
+    const wanted=new Set(cells||[]);
+    for(const [k,list] of state.effects){
+      if(!wanted.has(k)&&list.some(e=>e.type===EFFECT.SKILL_SMOKE))
+        removeEffect(state,...k.split(",").map(Number),EFFECT.SKILL_SMOKE);
+    }
+    for(const k of wanted){
+      const [x,y]=k.split(",").map(Number);
+      addEffect(state,x,y,{type:EFFECT.SKILL_SMOKE,source:"SKILL_SMOKE",intensity:.8,visionBlock:true});
+    }
+  }
   function advanceSmoke(map,state,events=[]){
-    if(!map||!state?.effects)return events;const wind=windAt(state),existing=[],fires=[];
+    if(!map||!state?.effects)return events;const offset=gasWindOffset(state),{wind}=offset,existing=[],steam=[],fires=[];
     for(const[k,list]of state.effects.entries()){
       const[x,y]=k.split(",").map(Number);
-      for(const effect of list){if(effect.type===EFFECT.SMOKE)existing.push({x,y,effect:{...effect}});}
+      for(const effect of list){if(effect.type===EFFECT.SMOKE)existing.push({x,y,effect:{...effect}});else if(effect.type===EFFECT.STEAM)steam.push({x,y,effect:{...effect}});}
       const fire=list.find(effect=>effect.type===EFFECT.FIRE_TORNADO)||list.find(effect=>effect.type===EFFECT.BURNING);if(fire)fires.push({x,y,fire});
     }
     for(const {x,y} of existing)removeEffect(state,x,y,EFFECT.SMOKE);
     const precipitation=precipitationAt(state),rainFactor=isSnow(state) ? .68 : precipitation.type===PRECIPITATION.HEAVY_RAIN ? .35 : precipitation.type===PRECIPITATION.RAIN ? .55 : 1;
-    const dx=Math.sign(Number(wind.x||0)),dy=Math.sign(Number(wind.y||0)),driftSteps=wind.strength<.25?0:(wind.strength>=1.75?2:1);
+    const dx=Math.sign(offset.x),dy=Math.sign(offset.y);
     let drifted=0,emitted=0;
     for(const entry of existing){
       const intensity=Number(entry.effect.intensity||.6)*.58*rainFactor;if(intensity<.14)continue;
-      const x=entry.x+dx*driftSteps,y=entry.y+dy*driftSteps;if(!tileAt(map,x,y))continue;
+      const destination=gasDriftCell(map,entry.x,entry.y,offset);if(!destination)continue;const{x,y}=destination;
       addSmoke(state,x,y,{intensity,duration:2,source:entry.effect.source==="VOLCANIC_ASH"?"VOLCANIC_ASH":"DRIFT"});drifted++;
+    }
+    if((dx||dy)&&steam.length){
+      let moved=0;
+      for(const {x,y} of steam)removeEffect(state,x,y,EFFECT.STEAM);
+      for(const entry of steam){
+        const destination=gasDriftCell(map,entry.x,entry.y,offset);if(!destination)continue;
+        const {x,y}=destination,previous=effectAt(state,x,y).find(e=>e.type===EFFECT.STEAM);
+        addEffect(state,x,y,{...entry.effect,x,y,duration:Math.max(entry.effect.duration,previous?.duration||0)});
+        if(x!==entry.x||y!==entry.y)moved++;
+      }
+      if(moved)events.push({type:"STEAM_ADVECTED",moved,wind:{...wind}});
     }
     for(const {x,y,fire} of fires){
       const heavy=fire.type===EFFECT.FIRE_TORNADO||fire.fireIntensity==="HEAVY",base=(heavy?1.35:.9)*rainFactor;if(base<.12)continue;
       addSmoke(state,x,y,{intensity:base,duration:3,source:fire.type});emitted++;
       if(dx===0&&dy===0)continue;
       const plume=Math.max(1,Math.min(5,Math.round(1+Number(wind.strength||0)*1.7)));
-      for(let step=1;step<=plume;step++){const tx=x+dx*step,ty=y+dy*step;if(!tileAt(map,tx,ty))break;const intensity=base*Math.pow(.72,step);if(intensity<.16)break;addSmoke(state,tx,ty,{intensity,duration:3,source:"FIRE_PLUME"});}
+      for(let step=1;step<=plume;step++){const tx=x+dx*step,ty=y+dy*step,next=tileAt(map,tx,ty);if(!next||next.terrain==="WALL")break;const intensity=base*Math.pow(.72,step);if(intensity<.16)break;addSmoke(state,tx,ty,{intensity,duration:3,source:"FIRE_PLUME"});}
     }
     if(emitted||drifted)events.push({type:"SMOKE_UPDATED",emitted,drifted,wind:{...wind}});
     return events;
@@ -939,6 +976,7 @@ export const EnvironmentEngine=(()=>{
       advanceVolcano(map,state,environmentTurn,events);
       HydrologyEngine.endEnvironmentTurn(map,{events,source:"ENVIRONMENT_TURN"});
       const physicalStep=events[events.length-1];
+      resolveMoltenWaterContact(map,state,events);
       if(wasReceding&&!HydrologyEngine.sourceRecessionActive(map))
         events.push({type:"RIVER_SOURCE_RECESSION_ENDED",source:"SPRING_SOURCE_RECESSION"});
       // One accounting record at the END of the physical environment step.
@@ -988,7 +1026,7 @@ export const EnvironmentEngine=(()=>{
     else if(source==="NATURAL")state.cardClimateOverride=null;
     // Changing a weather label does not inject water. An actual rainfall or
     // snowfall pulse drives all heat exchange, regardless of who changed it.
-    if(map&&applyPulse){if(touched.includes(CLIMATE_CHANNEL.PRECIPITATION)||touched.includes(CLIMATE_CHANNEL.HEAT))weatherPulse(map,state,events);decrementClimate(state,touched);}
+    if(map&&applyPulse){if(touched.includes(CLIMATE_CHANNEL.PRECIPITATION)||touched.includes(CLIMATE_CHANNEL.HEAT))weatherPulse(map,state,events);resolveMoltenWaterContact(map,state,events);decrementClimate(state,touched);}
     events.push({type:"WEATHER_SET",weather:resolved,duration:resolved===WEATHER.CLEAR?0:Number(duration??WEATHER_TURNS[resolved]??1),remaining:Number(state.weatherTurnsRemaining??0),climate:climateSnapshot(state)});
     for(const channel of touched)events.push({type:"CLIMATE_SET",channel,climate:climateSnapshot(state)});
     return events;
@@ -1162,8 +1200,28 @@ export const EnvironmentEngine=(()=>{
   function conductiveRegion(map,state,x,y,options={}){return conductivePropagation(map,state,x,y,options).map(entry=>entry.tile);}
 
   function addSteam(state,x,y,events,{duration=2,reason="HEAT"}={}){const existed=effectAt(state,x,y).some(e=>e.type===EFFECT.STEAM);addEffect(state,x,y,{type:EFFECT.STEAM,duration,visionBlock:true});if(!existed)events.push({type:"STEAM_CREATED",x,y,effect:EFFECT.STEAM,reason});}
+  // Liquid water reaching an active molten surface becomes steam, not
+  // a second standing/boiling lake at the same coordinates. Wet crust stays
+  // with the lava solver; record real removed water in the normal ledger.
+  function resolveMoltenWaterContact(map,state,events=[],tiles=map?.tiles||[]){
+    if(!map?.volcano||!state)return events;
+    for(const tile of tiles){
+      if(!(Number(tile?.lavaDepth)>0))continue;
+      removeEffect(state,tile.x,tile.y,EFFECT.BOILING);
+      if(!HydrologyEngine.isWater(tile))continue;
+      if(Number(tile.iceThickness)>0){
+        tile.iceThickness=0;
+        globalThis.ClimateEngine?.syncTileVisuals?.(state,tile);
+      }
+      const amount=removeWater(tile,waterDepth(tile),events);
+      if(amount<=0)continue;
+      events.push({type:"WATER_EVAPORATION",x:tile.x,y:tile.y,amount,waterDepth:waterDepth(tile),source:"MOLTEN_CONTACT"});
+      addSteam(state,tile.x,tile.y,events,{reason:"MOLTEN_CONTACT"});
+    }
+    return events;
+  }
   function heatWater(map,state,x,y,events=[]){
-    const tile=tileAt(map,x,y);if(!HydrologyEngine.isWater(tile))return false;
+    const tile=tileAt(map,x,y);if(!HydrologyEngine.isWater(tile)||Number(tile.lavaDepth)>0)return false;
     const existing=effectAt(state,x,y).find(e=>e.type===EFFECT.BOILING),heat=Number(existing?.heat||0)+1;
     addEffect(state,x,y,{type:EFFECT.BOILING,duration:2,heat,damage:HAZARD.BOILING_DAMAGE,damageType:"FIRE"});addSteam(state,x,y,events,{duration:existing?2:1,reason:existing?"BOILING":"BOILING_START"});
     if(!existing){events.push({type:"WATER_BOILING",x,y,effect:EFFECT.BOILING,heat,waterDepth:waterDepth(tile)});return true;}
@@ -1187,6 +1245,9 @@ export const EnvironmentEngine=(()=>{
     if((forceSet.has(FORCE.FIRE)||forceSet.has(FORCE.HEAVY_FIRE))&&globalThis.ClimateEngine)events.push(...ClimateEngine.applyHeat(map,state,x,y,{heavy:forceSet.has(FORCE.HEAVY_FIRE)}));
     if(forceSet.has(FORCE.IMPACT))events.push(...deformTerrain(map,x,y,{deltaElevation:-1,source:"IMPACT"}));
     if(globalThis.EnvironmentObjectEngine)EnvironmentObjectEngine.applyForces(map,x,y,[...forceSet],{events});
+    const impactTile=tileAt(map,x,y);
+    if(Number(impactTile?.lavaDepth)>0&&(forceSet.has(FORCE.FIRE)||forceSet.has(FORCE.HEAVY_FIRE)))
+      resolveMoltenWaterContact(map,state,events,[impactTile]);
     const environment=environmentAt(map,x,y);
     if(forceSet.has(FORCE.WIND)&&steamBefore){removeEffect(state,x,y,EFFECT.STEAM);events.push({type:"STEAM_DISPERSED",x,y});}
     if(forceSet.has(FORCE.WIND)&&smokeBefore){removeEffect(state,x,y,EFFECT.SMOKE);events.push({type:"SMOKE_DISPERSED",x,y});}
@@ -1238,7 +1299,7 @@ export const EnvironmentEngine=(()=>{
     return bonus;
   }
   function isLit(state,x,y){if(state.timeOfDay!=="NIGHT")return true;return lightSources(state).some(light=>Math.abs(light.x-x)+Math.abs(light.y-y)<=light.radius);}
-  function visionModifier(state,x,y){const effects=effectAt(state,x,y);if(effects.some(e=>e.type===EFFECT.STEAM))return{blocked:true,reason:"STEAM"};const smoke=effects.find(e=>e.type===EFFECT.SMOKE);if(smoke){const intensity=Math.max(0,Number(smoke.intensity||0));if(intensity>=.45)return{blocked:true,dark:true,reason:"SMOKE",intensity};return{blocked:false,dark:true,reason:"SMOKE",intensity};}if(isBlizzard(state))return{blocked:false,dark:true,reason:"BLIZZARD"};if(isFog(state))return{blocked:false,dark:true,reason:"FOG",intensity:Number(fogAt(state).intensity||1)};if(state.timeOfDay==="NIGHT"&&!isLit(state,x,y))return{blocked:false,dark:true,reason:"NIGHT"};return{blocked:false,dark:false,reason:null};}
+  function visionModifier(state,x,y){const effects=effectAt(state,x,y);if(effects.some(e=>e.type===EFFECT.STEAM))return{blocked:true,reason:"STEAM"};const smoke=effects.find(e=>e.type===EFFECT.SKILL_SMOKE)||effects.find(e=>e.type===EFFECT.SMOKE);if(smoke){const intensity=Math.max(0,Number(smoke.intensity||0));if(intensity>=.45)return{blocked:true,dark:true,reason:"SMOKE",intensity};return{blocked:false,dark:true,reason:"SMOKE",intensity};}if(isBlizzard(state))return{blocked:false,dark:true,reason:"BLIZZARD"};if(isFog(state))return{blocked:false,dark:true,reason:"FOG",intensity:Number(fogAt(state).intensity||1)};if(state.timeOfDay==="NIGHT"&&!isLit(state,x,y))return{blocked:false,dark:true,reason:"NIGHT"};return{blocked:false,dark:false,reason:null};}
   function visionRange(state,{nightVisionRange=null}={}){
     let range=Infinity;
     if(isBlizzard(state))range=Math.min(range,3);
@@ -1252,6 +1313,6 @@ export const EnvironmentEngine=(()=>{
     return range;
   }
 
-  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
+  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
 })();
 globalThis.EnvironmentEngine=EnvironmentEngine;

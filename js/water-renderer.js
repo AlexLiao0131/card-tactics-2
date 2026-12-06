@@ -34,7 +34,7 @@ function visualSurface(tile){
 function hasAnyWater(tile){
   // Match Hydrology's D>0.0001 and the Q-only VisualSurfaceResolver owner.
   // EPSILON (.001) below is mesh/geometry precision, not a water cutoff.
-  return hasStoredWaterDepth(tile);
+  return !(Number(tile?.lavaDepth)>0)&&hasStoredWaterDepth(tile);
 }
 function average(values){
   return values.length?values.reduce((sum,value)=>sum+Number(value||0),0)/values.length:0;
@@ -2300,8 +2300,9 @@ export class WaterRenderer{
   runoffEdges(state){
     const all=tilesOf(state),by=this.byKey(all),seen=new Set(),out=[],hydrologyEdges=[];
     for(const tile of all){
+      if(Number(tile.lavaDepth)>0)continue;
       for(const dir of [{dx:1,dy:0},{dx:0,dy:1}]){
-        const neighbor=by.get(keyOf(tile.x+dir.dx,tile.y+dir.dy));if(!neighbor)continue;
+        const neighbor=by.get(keyOf(tile.x+dir.dx,tile.y+dir.dy));if(!neighbor||Number(neighbor.lavaDepth)>0)continue;
         const flow=this.hydrologyEdgeState(tile,neighbor);
         if(!flow?.flowing||!flow.from||!flow.to)continue;
 
@@ -2842,8 +2843,9 @@ export class WaterRenderer{
     // from elevation difference alone: verify the recorded lip and the exact
     // upper-water/terrain polygon intersection before drawing anything.
     for(const tile of tilesOf(state)){
+      if(Number(tile.lavaDepth)>0)continue;
       for(const dir of [{dx:1,dy:0},{dx:0,dy:1}]){
-        const neighbor=allMap.get(keyOf(tile.x+dir.dx,tile.y+dir.dy));if(!neighbor)continue;
+        const neighbor=allMap.get(keyOf(tile.x+dir.dx,tile.y+dir.dy));if(!neighbor||Number(neighbor.lavaDepth)>0)continue;
         const flow=this.hydrologyEdgeState(tile,neighbor);
         const transported=Math.max(0,Number(flow?.transportVolume??flow?.volume??0));
         // A dynamic waterfall needs an actual Hydrology transfer across THIS cliff.
@@ -3067,7 +3069,7 @@ export class WaterRenderer{
         // the local dirty dependency map incorrectly reports "unchanged".
         tile.waterTurbidity,tile.hydrologyRequestedSourceInflow,
         tile.discharge,tile.hydrologyCascadeToX,tile.hydrologyCascadeToY,
-        tile.hydrologyCascadeDrop,tile.hydrologyEdgeOutflows
+        tile.hydrologyCascadeDrop,tile.hydrologyEdgeOutflows,Number(tile.lavaDepth)>0
       ]));
     }
     return signatures;
@@ -3175,7 +3177,7 @@ export class WaterRenderer{
       Number(tile.hydrologySourceInflow||0).toFixed(4),
       tile.hydrologyCascadeToX??"n",tile.hydrologyCascadeToY??"n",Number(tile.hydrologyCascadeDrop||0).toFixed(3),
       ...["N","E","S","W"].map(dir=>{const f=tile.hydrologyEdgeOutflows?.[dir];return f?`${dir}>${f.toX},${f.toY}:${Number(f.rate||0).toFixed(3)}:${Number(f.cliffDrop||0).toFixed(3)}`:`${dir}-`; }),
-      tile.fogged?1:0
+      tile.fogged?1:0,Number(tile.lavaDepth)>0?1:0
     ].join(":" )).sort().join(",");
     const groups=components.map(component=>
       `${component.id}:${component.tiles.map(tile=>keyOf(tile.x,tile.y)).sort().join(",")}`

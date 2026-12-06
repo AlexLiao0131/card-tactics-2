@@ -802,6 +802,8 @@ export class BabylonRenderer{
       ['unitHud',()=>this.unitHud.sync(state)],
       ['actionAnchor',()=>this.syncActionAnchor(state)]
     ];
+    if(this.mapObjects?.syncOpticalSilhouettes)
+      stages.push(['opticalSilhouettes',()=>this.mapObjects.syncOpticalSilhouettes(state)]);
     let complete=true;
     for(const [name,run] of stages)
       if(!this.syncSubsystem(name,run))complete=false;

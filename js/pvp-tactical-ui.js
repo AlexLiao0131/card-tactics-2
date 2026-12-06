@@ -323,6 +323,11 @@ export class PvpTacticalUI {
     });
     const hidden=new Set(aim?.opticallyHiddenUnitIds||[]),environment=source.presentation?.environment;
     const presentation={...source.presentation,areaAimActive,aimCenter:areaAimActive?this.areaAim:null};
+    if(hidden.size){
+      const outlines=(source.units||[]).filter(u=>hidden.has(u.id))
+        .map(u=>TacticalEngine.opticalOutlineDescriptor(u)).filter(Boolean);
+      presentation.opticalSilhouettes=[...(source.presentation?.opticalSilhouettes||[]),...outlines];
+    }
     if(hidden.size&&environment?.lightSources)presentation.environment={...environment,
       lightSources:environment.lightSources.filter(light=>!hidden.has(light.unitId)&&
         !(light.source==="UNIT_TILE_LIGHT"&&hidden.has(light.sourceId)))};

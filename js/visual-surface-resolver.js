@@ -648,6 +648,7 @@ export class VisualSurfaceResolver{
         width:riverHalfWidth(tile,port.neighbor,port.q)};
     };
     for(const tile of tiles||[]){
+      if(Number(tile.lavaDepth)>0)continue;
       if(!tile)continue;
       const key=this.keyOf(tile.x,tile.y),node=network?.get(key);
       // The caller compares exact published inputs, with a conservative

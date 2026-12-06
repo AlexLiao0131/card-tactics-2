@@ -479,7 +479,7 @@ export const TacticalEngine=(()=>{
   function visionBlocked(environmentState,x,y){return !!(environmentState&&globalThis.EnvironmentEngine?.visionModifier?.(environmentState,x,y)?.blocked)}
   function hasLocalOpticalOccluders(environmentState){
     const effects=environmentState?.effects;
-    return !!effects?.values&&[...effects.values()].some(list=>(list||[]).some(e=>e?.type==="SMOKE"||e?.type==="STEAM"));
+    return !!effects?.values&&[...effects.values()].some(list=>(list||[]).some(e=>e?.type==="SMOKE"||e?.type==="STEAM"||e?.type==="SKILL_SMOKE"));
   }
   // The physical optical ray is shared with FULL_VISIBILITY identification.
   // It uses the existing EnvironmentEngine threshold and near-contact rule.
@@ -501,6 +501,31 @@ export const TacticalEngine=(()=>{
         const a={...actor,...source},b={...target,...destination};
         return opticalRayBlocked(environmentState,a,b)&&!canSeeContact(map,a,b,environmentState);
       }))).map(t=>t.id);
+  }
+  // Render an anonymous outline only if the existing physical ray would
+  // see a target with the local gas removed. Roofs, terrain, distance,
+  // darkness, invisibility and underwater concealment still gate disclosure.
+  function opticalSilhouetteContacts(world,team,{environmentState=world?.environmentState,alreadyVisible=()=>false}={}){
+    const map=world?.map;if(!map||!hasLocalOpticalOccluders(environmentState))return [];
+    const query=createSightQuery(map,environmentState),clear={...query,blocked:()=>false};
+    const observers=teamObservers(world.units,team,world);
+    return (world.units||[]).filter(target=>{
+      if(!target?.alive||target.team===team||target.hallucination||alreadyVisible(target))return false;
+      const effects=globalThis.EffectEngine?.state?.(target)||target.effects||[];
+      if(effects.some(e=>e.type==="STEALTH"&&e.id!=="SMOKE_COVER"))return false;
+      // Skill smoke's own cover status describes this same visible gas, not
+      // independent invisibility. Ignore only that status for the outline ray.
+      return observers.some(observer=>targetContactCells(observer,target).some(cell=>{
+        const contact={...target,...cell,effects:effects.filter(e=>e.id!=="SMOKE_COVER")};
+        if(!opticalRayBlocked(environmentState,observer,contact))return false;
+        return canSeeContact(map,observer,contact,environmentState,null,clear);
+      }));
+    });
+  }
+  function opticalOutlineDescriptor(unit,z=unit?.renderZ??unit?.z??0){
+    if(!Number.isSafeInteger(unit?.x)||!Number.isSafeInteger(unit?.y))return null;
+    const {width,height}=footprintOf(unit);
+    return {x:unit.x,y:unit.y,z:Number.isFinite(z)?z:0,width,height};
   }
   function observationRules(observer){return SkillDatabase.passiveList(observer?.character?.passives||[]).flatMap(passive=>passive?.observationNetworks||[])}
   function observationModifier(observer,tag){
@@ -992,6 +1017,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;
