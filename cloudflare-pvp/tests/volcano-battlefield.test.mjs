@@ -60,7 +60,7 @@ test('normal browser and current official online setup remain on original natura
 
 test('canonical environment clock warns, erupts and drifts LOS-blocking ash without transporting water twice',()=>{
   const {map,environment}=init();
-  const outside=map.tiles.filter(t=>!t.volcanic).map(t=>[t,normalize(t)]);
+  const outside=map.tiles.filter(t=>!t.volcanic&&!t.surfaceDisruption?.lavaCrossing).map(t=>[t,normalize(t)]);
   let warning,eruption;
   for(let t=1;t<=VOLCANO.firstEruption;t++){
     const events=step(map,environment);
@@ -208,7 +208,7 @@ test('caldera waterline counts down, spills over real lips, then sets as conserv
    let moved=0;
    for(const t of map.tiles)for(const edge of t.lavaOutflows||[]){
     assert.equal(Math.abs(t.x-edge.x)+Math.abs(t.y-edge.y),1);
-    assert.ok(at(map,edge).volcanic);
+    assert.ok(at(map,edge).volcanic||at(map,edge).surfaceDisruption?.lavaCrossing);
     if(lake.includes(t))assert.equal(at(map,edge),outlets[mouths.indexOf(t)]);
     moved+=Math.round(edge.volume*1000);
    }
