@@ -107,6 +107,15 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           if(projected)safe.push(projected);
           continue;
         }
+        if(event.type==='VOLCANIC_FALLOUT'){
+          // Authored terrain locations were publicly telegraphed; never
+          // include occupants, hit results, or any extra event properties.
+          const valid=(x,y)=>Number.isSafeInteger(x)&&Number.isSafeInteger(y)&&TacticalEngine.tile(map,x,y);
+          const shots=(event.shots||[]).filter(p=>p&&valid(p.x,p.y)&&valid(p.fromX,p.fromY))
+            .map(({x,y,fromX,fromY,height})=>({x,y,fromX,fromY,height}));
+          if(shots.length)safe.push({type:event.type,sequence:event.sequence,shots});
+          continue;
+        }
         if(!previous.has(event.unitId))continue;
         if(event.type==='OBJECT_THROW'&&(!event.targetId||!previous.has(event.targetId)))continue;
         if(event.type==='OBJECT_PICKUP'&&!TacticalEngine.teamCanSee(map,game.units,viewer,{x:event.x,y:event.y},game.environmentState))continue;

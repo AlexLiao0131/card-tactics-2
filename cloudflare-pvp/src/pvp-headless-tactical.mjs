@@ -295,8 +295,14 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
     const neutral=berserkActors[index];
     if(!neutral.alive)continue;
     NeutralActorEngine.beginAction(neutral);
-    const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round});
-    if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?(neutral.boss?.profile?.flightCycle?"振翼升空盤旋":"振翼升空"):"落回地面"}。`,'BATTLE',{units:[neutral],public:neutral.boss?.profile?.publicTelegraphs===true});
+    const flyPath=path=>{
+      BattlefieldFieldEngine.beginMove(neutral);
+      try{return createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,path);}
+      finally{BattlefieldFieldEngine.endMove(neutral);}
+    };
+    const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round,traverse:flyPath});
+    if(!neutral.alive)continue;
+    if(stance)hooks.pushLog(`${neutral.character.name} ${stance==="FLYING"?"振翼升空":"落回地面"}。`,'BATTLE',{units:[neutral],public:neutral.boss?.profile?.publicTelegraphs===true});
     const finishNeutral=()=>finishNeutralActor(neutral,game.round,berserkActors);
     const bossPlan=()=>NeutralActorEngine.planBossAction({map:game.battlefield.map,units:game.units,
       unit:neutral,round:game.round,runtime:engine.unitRuntime,random:engine.random,environmentState:game.environmentState});
@@ -309,9 +315,10 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
     const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
       unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState,runtime:engine.unitRuntime});
     if(bossStep.length){
-      BattlefieldFieldEngine.beginMove(neutral);
-      createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,bossStep);
-      BattlefieldFieldEngine.endMove(neutral);
+      const before=`${neutral.x},${neutral.y}`;
+      flyPath(bossStep);
+      if(neutral.boss?.arenaPatrol&&VerticalMobilityEngine.isAirborne(neutral)&&before!==`${neutral.x},${neutral.y}`)
+        hooks.pushLog(`${neutral.character.name} 離巢巡遊，逼近${neutral.x<neutral.boss.launchAnchor.x?"西":"東"}側戰線。`,"BATTLE",{units:[neutral],public:true});
     }
     let plan=bossPlan();
     let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,
