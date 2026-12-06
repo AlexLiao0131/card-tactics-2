@@ -198,3 +198,56 @@ test('the four-seat final arena dragon has a longer damage budget without weaken
    assert.equal(BossEncounter.skillDisabled(full.boss,'red_dragon_aerial_breath'),false);
  });
 });
+
+test('half-health and scheduled quakes leave a real rock-pickup turn between warnings, even across persistence',()=>{
+ const f=arena(['livia_card','colin_card','church_saint_card','viola_card']);
+ f.put(f.boss,3,3); f.put(f.p1,2,4); f.put(f.p2,5,4);
+ withCanonicalEngines(f.game,engine=>{
+   f.boss.boss.firstTurn=9;
+   engine.effect.applyDamage(f.boss,Math.ceil(f.boss.hp/2),{source:f.p1,kind:'INTERNAL'});
+   const pickable=EnvironmentObjectEngine.adjacentCarryCandidate(f.map,f.boss,'BOULDER');
+   assert.ok(pickable);
+   const warning=plan(f,engine,12);
+   assert.equal(warning.type,'WARNING');
+   const area=plan(f,engine,13);
+   assert.equal(area.type,'AREA');
+   assert.deepEqual(area.warning.cells,warning.warning.cells);
+   const recovery=plan(f,engine,14);
+   assert.equal(recovery.type,'FETCH_BOULDER');
+   const carried=AI.commitBossPositioning({map:f.map,unit:f.boss,plan:recovery});
+   assert.equal(carried.object.id,pickable.id);
+   f.boss.boss=JSON.parse(JSON.stringify(f.boss.boss));
+   const deferred=plan(f,engine,15);
+   assert.equal(deferred.type,'WARNING');
+   assert.equal(deferred.warning.resolveRound,16);
+   assert.equal(plan(f,engine,16).type,'AREA');
+   assert.equal(plan(f,engine,17).type,'ATTACK');
+ });
+});
+
+for(const stay of [true,false])test(`co-op turn loop settles the marked quake once (${stay?'hit':'evacuated'}) then permits a pickup`,()=>{
+ const f=arena();
+ f.put(f.boss,3,3);f.put(f.p1,2,3);f.put(f.p2,2,6);
+ f.game.round=12;f.game.stageState.coopParty.lastRound=12;f.boss.boss.firstTurn=9;
+ withCanonicalEngines(f.game,engine=>engine.effect.applyDamage(f.boss,Math.ceil(f.boss.hp/2),{source:f.p1,kind:'INTERNAL'}));
+ let revision=2;
+ const endRound=n=>{
+   for(let seat=0;seat<2;seat++)
+     assert.equal(cooperativeTacticalCore.reduce(f.game,{type:'END_TACTICAL_PHASE'},{seat,revision:revision++}).accepted,true);
+   assert.equal(f.game.round,n+1);
+ };
+ endRound(12);
+ const warning=f.boss.boss.warning;
+ assert.equal(warning.resolveRound,13);
+ assert.ok(warning.cells.some(c=>c.x===2&&c.y===3));
+ if(!stay)f.put(f.p1,1,6);
+ const hp=f.p1.hp;
+ endRound(13);
+ assert.equal(f.boss.boss.warning,null);
+ assert.ok(stay?f.p1.hp<hp:f.p1.hp===hp);
+ const pickable=EnvironmentObjectEngine.adjacentCarryCandidate(f.map,f.boss,'BOULDER');
+ assert.ok(pickable);
+ endRound(14);
+ assert.equal(EnvironmentObjectEngine.carriedObjects(f.map,f.boss.id)[0]?.id,pickable.id);
+ assert.equal(f.boss.boss.warning,null);
+});

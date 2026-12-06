@@ -63,3 +63,33 @@ test('one room chat dialog restores its own visible trigger and does not restore
     assert.equal(dock.focused,1);
   }finally{globalThis.document=before;}
 });
+
+for(const mode of ['PVP','PVPVE','PVE_COOP'])test(`${mode} closed chat shows accessible unread until opened`,()=>{
+  const before={document:globalThis.document,WebSocket:globalThis.WebSocket};
+  const nodes=new Map(),el=id=>{
+    if(!nodes.has(id))nodes.set(id,{dataset:{},attrs:{},children:[],textContent:'',
+      setAttribute(k,v){this.attrs[k]=v;},querySelectorAll(){return [];},
+      append(...children){this.children.push(...children);},get childElementCount(){return this.children.length;}});
+    return nodes.get(id);
+  };
+  try{
+    globalThis.WebSocket={OPEN:1};
+    globalThis.document={getElementById:el,createElement:()=>el(Symbol()),createTextNode:String};
+    const controller=new PvpLobbyController({shell:{},createSharedRenderer(){},
+      cardUI:{setRemoteCards(){},clearRemoteCards(){}}});
+    const badge={hidden:true},dock=el('pvpBattleChat'),dialog={open:false,showModal(){this.open=true;}};
+    dock.querySelector=()=>badge;
+    Object.assign(controller,{session:{seat:0},chatDialog:dialog,chatAvailable:true,battleVisible:true,
+      socket:{readyState:1},room:{scenario:{mode},seats:[{seat:0,online:true},{seat:1,online:true,name:'友軍'}]}});
+    let id=0;
+    const incoming=(seat,text)=>controller.receiveChat({type:'ROOM_CHAT',id:++id,seat,text});
+    incoming(0,'自己的訊息');assert.equal(badge.hidden,true);
+    incoming(1,'對方訊息');assert.equal(badge.hidden,false);
+    assert.match(dock.attrs['aria-label'],/有新訊息/);
+    assert.match(el('pvpLobbyChat').textContent,/有新訊息/);
+    controller.openChat(dock);assert.equal(badge.hidden,true);
+    incoming(1,'開啟中收到');assert.equal(badge.hidden,true);
+    dialog.open=false;dock.querySelector=()=>null;
+    incoming(1,'快取相容檢查');assert.equal(dock.textContent,'聊天・新');
+  }finally{Object.assign(globalThis,before);}
+});

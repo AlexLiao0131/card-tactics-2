@@ -1462,3 +1462,33 @@ test('co-op Blood Shadow attacks real patrol and Blood Memory opens only for the
  assert.deepEqual(guestColin.transportOptions,[]);
  assert.deepEqual(guestColin.itemTransferTargets,[]);
 });
+
+test('co-op generated companion hand is private and deploys over authenticated WebSocket after reconnect',async()=>{
+ const {room,ws,players,service}=await readyCoopBattle(2,'LARGE',null,null,['viola_card','ophi_card']);
+ let current=(await send(room,ws[0],{type:'BEGIN_BATTLE'})).state;
+ const view=socket=>socket.sent.findLast(packet=>packet.type==='MATCH_STATE').match.view;
+ assert.deepEqual(view(ws[0]).own.hand,[{id:'felguard_card'},{id:'felguard_card'}]);
+ assert.deepEqual(view(ws[1]).own.hand,[{id:'ophi_eagle_card'}]);
+ assert.equal(view(ws[1]).deployableTiles.length,0);
+ const tile=view(ws[0]).deployableTiles[0];
+ assert.ok(tile);
+ current=(await send(room,ws[0],{type:'DEPLOY_CARD',cardId:'felguard_card',...tile})).state;
+ assert.deepEqual(view(ws[0]).own.hand,[{id:'felguard_card'}]);
+ assert.equal(view(ws[0]).own.crystals,1);
+ const felguard=current.state.units.find(unit=>unit.character.id==='felguard');
+ assert.ok(felguard&&felguard.summonerId==='party_0');
+ await openSocket(service,players[0].code,players[0].token);
+ const rejoined=room.ctx.getWebSockets().find(s=>s.deserializeAttachment().seat===0);
+ assert.notEqual(rejoined,ws[0]);
+ assert.deepEqual(view(rejoined).own.hand,[{id:'felguard_card'}]);
+ assert.ok(view(rejoined).units.find(unit=>unit.id===felguard.id)?.controlled);
+ await send(room,rejoined,{type:'END_TACTICAL_PHASE'});
+ const eagleTile=view(ws[1]).deployableTiles[0];
+ assert.ok(eagleTile);
+ current=(await send(room,ws[1],{type:'DEPLOY_CARD',cardId:'ophi_eagle_card',...eagleTile})).state;
+ const eagle=current.state.units.find(unit=>unit.character.id==='ophi_eagle');
+ assert.ok(eagle&&eagle.ownerUnitId==='party_1');
+ assert.equal(view(ws[1]).units.find(unit=>unit.id===eagle.id)?.controlled,true);
+ assert.equal(view(rejoined).units.find(unit=>unit.id===eagle.id)?.controlled,false);
+ assert.equal(current.seatCount,2);
+});
