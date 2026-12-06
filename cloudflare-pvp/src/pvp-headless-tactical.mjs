@@ -192,7 +192,7 @@ function serverCallbacks(game,engine){
       log:pushLog,spawn:spawned,onObjectiveChanged:()=>{}
     });
   };
-  const death=DeathLifecycleEngine.create({stageEvent,pushLog,units:()=>game.units,
+  const death=DeathLifecycleEngine.create({stageEvent,pushLog,round:()=>game.round,units:()=>game.units,
     cardStateFor:unit=>game.perceptionState?.session?.defeatCards?.[(unit.controlOverride?.originalTeam||unit.team)==='P'?0:1]||
       game.cards[(unit.controlOverride?.originalTeam||unit.team)==='P'?0:1],
     deathScope:()=>game.perceptionState?.session,allowRewards:()=>!game.perceptionState?.session?.active,
@@ -209,7 +209,7 @@ function serverCallbacks(game,engine){
     const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL'});
     if(!actual)fail('CANONICAL_ENVIRONMENT_DAMAGE_FAILED');
     pushLog(`${name} → ${unit.character.name}｜${actual.hpLoss} 傷害｜HP ${unit.hp}。`,'BATTLE',{units:[unit],combat:true});
-    if(unit.hp<=0)handleDefeated(unit,defeatCredit?.unit??null,defeatCredit?.cause??{type:'ENVIRONMENT',name});
+    if(unit.hp<=0)handleDefeated(unit,defeatCredit?.unit??null,DeathLifecycleEngine.creditedCause(defeatCredit?.cause??{type:'ENVIRONMENT',name},defeatCredit));
   };
   return {damageUnitFlat,handleDefeated,stageEvent,pushLog,random:engine.random};
 }
@@ -295,9 +295,9 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
     const neutral=berserkActors[index];
     if(!neutral.alive)continue;
     NeutralActorEngine.beginAction(neutral);
-    const flyPath=path=>{
+    const flyPath=(path,options)=>{
       BattlefieldFieldEngine.beginMove(neutral);
-      try{return createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,path);}
+      try{return createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,path,options);}
       finally{BattlefieldFieldEngine.endMove(neutral);}
     };
     const stance=NeutralActorEngine.syncBossFlight({map:game.battlefield.map,units:game.units,unit:neutral,round:game.round,traverse:flyPath});
@@ -315,10 +315,9 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
     const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
       unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState,runtime:engine.unitRuntime});
     if(bossStep.length){
-      const before=`${neutral.x},${neutral.y}`;
-      flyPath(bossStep);
-      if(neutral.boss?.arenaPatrol&&VerticalMobilityEngine.isAirborne(neutral)&&before!==`${neutral.x},${neutral.y}`)
-        hooks.pushLog(`${neutral.character.name} 離巢巡遊，逼近${neutral.x<neutral.boss.launchAnchor.x?"西":"東"}側戰線。`,"BATTLE",{units:[neutral],public:true});
+      const sweep=neutral.boss?.arenaLap&&neutral.boss.warning?.cells?.length>0&&
+        !BossEncounter.skillDisabled(neutral,neutral.boss.warning.skillId);
+      flyPath(bossStep,sweep?{kind:"BOSS_AERIAL_SWEEP"}:undefined);
     }
     let plan=bossPlan();
     let action=neutral.boss?plan:NeutralActorEngine.chooseAttack({map:game.battlefield.map,

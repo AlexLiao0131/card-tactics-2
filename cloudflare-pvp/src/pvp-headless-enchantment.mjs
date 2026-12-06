@@ -48,7 +48,7 @@ export function createOfficialEnchantmentController(game,engine,hooks,checkMatch
   return globalThis.TacticalActionController.create({
     TEAM:{PLAYER:'P',ENEMY:'E'},
     actionState:()=>({map:game.battlefield.map,units:game.units,
-      environmentState:game.environmentState,selected}),
+      environmentState:game.environmentState,round:game.round,selected}),
     canUseSkill:(unit,skill)=>engine.unitRuntime.canUseSkill(unit,skill),
     consumeSkill:(unit,skill)=>engine.unitRuntime.consumeSkill(unit,skill),
     effectiveSkill:(unit,skill)=>engine.unitRuntime.applyResourceScaling(unit,skill),

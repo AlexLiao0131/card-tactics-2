@@ -107,6 +107,13 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           if(projected)safe.push(projected);
           continue;
         }
+        if(event.type==='VOLCANIC_ERUPTION'){
+          // Public terrain event, never include identities or impact outcomes.
+          const vents=(event.vents||[]).filter(p=>Number.isSafeInteger(p?.x)&&Number.isSafeInteger(p?.y)&&
+            (map.volcano?.vents||[]).some(v=>v.x===p.x&&v.y===p.y)).map(({x,y})=>({x,y}));
+          if(vents.length&&Number.isSafeInteger(event.turn))safe.push({type:event.type,sequence:event.sequence,turn:event.turn,vents});
+          continue;
+        }
         if(event.type==='VOLCANIC_FALLOUT'){
           // Authored terrain locations were publicly telegraphed; never
           // include occupants, hit results, or any extra event properties.
@@ -114,6 +121,20 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           const shots=(event.shots||[]).filter(p=>p&&valid(p.x,p.y)&&valid(p.fromX,p.fromY))
             .map(({x,y,fromX,fromY,height})=>({x,y,fromX,fromY,height}));
           if(shots.length)safe.push({type:event.type,sequence:event.sequence,shots});
+          continue;
+        }
+        if(event.type==='UNIT_ANIMATION'&&event.kind==='BOSS_AERIAL_SWEEP'&&event.state==='WALK'){
+          // This neutral flight was publicly telegraphed, unlike enemy movement.
+          // Send only the dragon and its committed path, never targets/hits.
+          const actor=game.units.find(u=>u.id===event.unitId&&u.team==='N'&&u.boss?.arenaPatrol&&
+            u.boss.profile?.publicInFlight);
+          if(actor&&previous.has(actor.id)&&visible.has(actor.id)&&Array.isArray(event.path)&&
+            event.path.length>=2&&event.path.every(p=>Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&
+              Number.isFinite(p.z)&&TacticalEngine.tile(map,p.x,p.y))){
+            const {type,kind,state,sequence,unitId,visualId,characterId,team,facing,x,y,z,duration}=event;
+            safe.push({type,kind,state,sequence,unitId,visualId,characterId,team,facing,x,y,z,duration,
+              path:event.path.map(({x,y,z})=>({x,y,z}))});
+          }
           continue;
         }
         if(!previous.has(event.unitId))continue;
