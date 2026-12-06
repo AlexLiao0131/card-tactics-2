@@ -354,3 +354,42 @@ test('red dragon breath resolves one damage roll per body even when the fan hits
    }
  });
 });
+
+test('red dragon uses the shared fire and burn rules in forecasts, combat, hazards and restored state',()=>{
+ const setup=setupGame('ancient_red_dragon');
+ const game=structuredClone(setup.game);
+ const boss=game.units.find(unit=>unit.id===setup.boss.id);
+ const map=game.battlefield.map;
+ withCanonicalEngines(game,engine=>{
+  const [soldier]=add(game,engine,boss);
+  const hp=boss.hp,parts=boss.boss.parts.map(p=>p.hp);
+  const fire={...SkillDatabase.get('slash'),element:'FIRE'};
+  const physical={...fire,element:'NEUTRAL'};
+  assert.equal(BattleEngine.calculate(soldier.character,boss.character,fire,{forceHit:true,disableCrit:true}).damage,0);
+  assert.ok(BattleEngine.calculate(soldier.character,boss.character,physical,{forceHit:true,disableCrit:true}).damage>0);
+  assert.equal(BattleEngine.elementalEnchantmentDamage({matk:80,bonusPower:1,element:'FIRE',defender:boss.character}),0);
+  assert.equal(engine.effect.applyDamage(boss,50,{source:soldier,damageType:'FIRE'}).hpLoss,0);
+  for(const status of [{id:'BURN'},{id:'ALCH_FIRE_BURN'},{id:'TEST_CONTACT_DOT',element:'FIRE'}]){
+   const effect={type:'DAMAGE_OVER_TIME',classification:'NEGATIVE',duration:2,amount:12,...status};
+   assert.equal(engine.effect.apply({source:soldier,target:boss,effect}).blockedBy,'RED_DRAGON_FIRE_SCALES');
+   assert.equal(engine.effect.apply({source:soldier,target:soldier,effect}).applied,true);
+  }
+  const logs=[];
+  const controller=BattleEnvironmentController.create({TEAM,state:()=>({map,environmentState:game.environmentState,units:game.units}),
+   stageEvent:()=>{},pushLog:text=>logs.push(text),handleDefeated:()=>assert.fail('unexpected defeat')});
+  const tile=TacticalEngine.tile(map,boss.x,boss.y);
+  game.environmentState.effects.set(`${boss.x},${boss.y}`,[{type:EnvironmentEngine.EFFECT.BURNING,x:boss.x,y:boss.y,damage:25,duration:2}]);
+  assert.equal(controller.applyEnvironmentHazardToUnit(boss),0);
+  assert.ok(logs.some(line=>line.includes('燃燒傷害 0')));
+  tile.lavaDepth=.4;
+  assert.equal(controller.applyEnvironmentHazardToUnit(boss),0);
+  assert.ok(logs.some(line=>line.includes('熔岩傷害 0')));
+  assert.equal(boss.hp,hp);
+  assert.deepEqual(boss.boss.parts.map(part=>part.hp),parts);
+  assert.equal(BossEncounter.threat(boss,soldier),0);
+  assert.equal(engine.effect.applyDamage(boss,17,{source:soldier,damageType:'PHYSICAL'}).hpLoss,17);
+  assert.equal(engine.effect.applyDamage(boss,10,{source:soldier,damageType:'THUNDER'}).hpLoss,10);
+  for(const id of ['BLEEDING','POISON'])
+   assert.equal(engine.effect.apply({source:soldier,target:boss,effect:{type:'DAMAGE_OVER_TIME',id,classification:'NEGATIVE',duration:2,amount:7}}).applied,true);
+ });
+});
