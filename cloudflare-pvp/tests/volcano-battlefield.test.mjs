@@ -357,12 +357,19 @@ test('rain on the caldera cannot make molten-capable ground stance or landing il
  const boss=units.find(u=>u.monsterId==='ancient_red_dragon'),origin=at(map,boss);
  EnvironmentEngine.setWeather(environmentState,'HEAVY_RAIN',map,{duration:8,applyPulse:false});
  for(let i=0;i<VOLCANO.firstEruption+1;i++)step(map,environmentState);
- assert.ok(origin.waterDepth>0&&origin.lavaDepth>=VOLCANO.geology.blockingDepth);
+ assert.ok(origin.lavaDepth>=VOLCANO.geology.blockingDepth);
+ assert.ok(!HydrologyEngine.isWater(origin),'contacting rain vaporizes rather than covering the crater');
+ // A pre-update in-flight room may still restore layered water. Legacy
+ // collision stays compatible until the first canonical contact step clears it.
+ HydrologyEngine.addWater(origin,.2);
+ assert.ok(HydrologyEngine.isWater(origin));
  assert.equal(VerticalMobilityEngine.describe(boss,origin).mode,'GROUND');
  assert.ok(TacticalEngine.canOccupyFootprint(map,units,boss,boss.x,boss.y,{ignoreElevation:true}));
  assert.equal(VerticalMobilityEngine.setMode(boss,origin,'FLYING',{altitude:4}).ok,true);
  const result=VerticalMobilityEngine.setMode(boss,origin,'GROUND');
  assert.equal(result.ok,true);assert.equal(result.state.mode,'GROUND');
+ EnvironmentEngine.resolveMoltenWaterContact(map,environmentState);
+ assert.ok(!HydrologyEngine.isWater(origin));
 });
 
 test('the same crater overflow actually reaches both lower foothills over successive eruptions',()=>{

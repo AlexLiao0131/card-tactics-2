@@ -6,6 +6,7 @@ import {TacticalEngine} from '../../js/tactical-engine.js';
 import {EnvironmentEngine} from '../../js/environment-engine.js';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {projectCanonicalAimOptions} from '../src/pvp-headless-aim-projection.mjs';
+import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 import {PvpTacticalUI} from '../../js/pvp-tactical-ui.js';
 import {BabylonRenderer} from '../../js/babylon-renderer.js';
 import '../../js/battle-presentation-controller.js';
@@ -35,7 +36,7 @@ function fixture(run,seat=0){
  });
 }
 
-test('source endpoint smoke: team sees enemy, selected actor cannot lock, same snapshot removes mesh and inspection until smoke clears',()=>fixture(({map,env,actor,enemy,world,controller,presentation,smoke,team})=>{
+test('source endpoint smoke: team sees enemy, selected actor cannot lock, same snapshot substitutes a non-targetable anonymous outline instead of deleting the contact',()=>fixture(({map,env,actor,enemy,world,controller,presentation,smoke,team})=>{
  smoke(actor.x,actor.y);
  assert.equal(TacticalEngine.teamCanIdentifyUnit(world,team,enemy),true);
  const reasons=[];assert.equal(TacticalEngine.canTarget(map,actor,enemy,world.selectedSkill,env,(reason,details)=>reasons.push({reason,details})),false);
@@ -44,6 +45,10 @@ test('source endpoint smoke: team sees enemy, selected actor cannot lock, same s
  assert.equal(reasons[0].details.targetOptical.blocked,false);
  assert.equal(controller.targetableEntities(actor,world.selectedSkill).includes(enemy),false);
  const snapshot=presentation.battleSnapshot();assert.equal(snapshot.units.some(u=>u.id===enemy.id),false);
+ const outlines=snapshot.presentation.opticalSilhouettes;
+ assert.deepEqual(outlines.map(({x,y})=>[x,y]),[[enemy.x,enemy.y]]);
+ assert.deepEqual(Object.keys(outlines[0]).sort(),['height','width','x','y','z']);
+
  assert.equal(snapshot.map.tiles.find(t=>t.x===enemy.x&&t.y===enemy.y).attackable,false);
  assert.equal(presentation.unitPresentation(enemy),null);
  world.mode='inspect';assert.ok(presentation.battleSnapshot().units.some(u=>u.id===enemy.id),'outside single aim retain shared tactical intel');
@@ -104,10 +109,12 @@ test('PvP native UI consumes certified mask for both snapshot and click, preserv
  const scene={revision:2,map:{id:'test',tiles:[{x:6,y:6}]},units:[actor,enemy],presentation:{environment:{lightSources:[{source:'UNIT_TILE_LIGHT',sourceId:'enemy'},{source:'BURNING',x:6,y:6}]}}};
  let published;Object.assign(ui,{seat:0,presented:true,selectedUnitId:actor.id,mode:'DECLARE_ATTACK',target:{unitId:actor.id,skillId:'nereia_water_bullet'},match:{revision:2,view:{phase:'PLAYER_TACTICAL_PHASE',activeSeat:0,units:[actor,enemy],battlefield:{cores:[]}}},serverSnapshot:scene,bridge:{renderer:{syncInteractionPresentation:s=>(published=s,true)}},enchantCandidates:[],samePublicBattlefield:()=>true,onRendered:()=>{},isConnected:()=>true,request:a=>{sent.push(a);return true;},cancelTarget(){this.mode='SELECT';this.target=null;},update:()=>{}});
  assert.equal(ui.refreshNativePresentation(),true);assert.deepEqual(published.units.map(u=>u.id),['queen']);
+ assert.deepEqual(published.presentation.opticalSilhouettes.map(({x,y})=>[x,y]),[[6,6]]);
  assert.deepEqual(published.presentation.environment.lightSources.map(l=>l.source),['BURNING']);
  assert.equal(published.map.tiles[0].attackable,true,'extinguish target still exists');
  assert.equal(ui.tilePicked({seat:0,x:6,y:6}),true);assert.equal(sent[0].type,'CAST_ENVIRONMENT_CONTACT');
  assert.deepEqual(published.units.map(u=>u.id),['queen','enemy'],'canceling aim restores team view');
+ assert.equal(published.presentation.opticalSilhouettes,undefined);
  assert.equal(scene.units.length,2,'server snapshot remains immutable');
 });
 
@@ -125,4 +132,38 @@ for(const seat of [0,1])test(`close to a real 4×4 red dragon edge: vision does 
  TacticalEngine.tile(map,8,6).terrain='WALL';
  assert.equal(TacticalEngine.teamCanIdentifyUnit(world,team,dragon),false);
  assert.ok(!presentation.battleSnapshot().units.some(u=>u.id===dragon.id));
+},seat));
+
+test('globally concealed gas contact is a sanitized outline, while a solid wall or stealth grants nothing',()=>fixture(({map,env,actor,enemy,scout,world,presentation,smoke,team})=>{
+ scout.alive=false;actor.x=3;actor.y=5;enemy.x=6;enemy.y=5;world.mode='idle';
+ smoke(enemy.x,enemy.y);
+ let out=presentation.battleSnapshot();
+ assert.equal(TacticalEngine.teamCanIdentifyUnit(world,team,enemy),false);
+ assert.equal(out.units.some(u=>u.id==='enemy'),false);
+ assert.ok(out.presentation.opticalSilhouettes.some(({x,y})=>x===6&&y===5));
+ let wall=TacticalEngine.tile(map,5,5);wall.terrain='WALL';wall.elevation=4;
+ assert.equal(presentation.battleSnapshot().presentation.opticalSilhouettes,undefined);
+ wall.terrain='PLAIN';wall.elevation=0;
+ env.effects.set('6,5',[{type:'STEAM',duration:2,visionBlock:true}]);
+ assert.ok(presentation.battleSnapshot().presentation.opticalSilhouettes?.length);
+ env.effects.set('6,5',[{type:'SKILL_SMOKE',source:'SKILL_SMOKE',intensity:.8,visionBlock:true}]);
+ enemy.effects.push({id:'SMOKE_COVER',type:'STEALTH',remaining:2});
+ assert.ok(presentation.battleSnapshot().presentation.opticalSilhouettes?.length);
+ enemy.effects.push({id:'test-stealth',type:'STEALTH',remaining:2});
+ assert.equal(EffectEngine.isStealthed(enemy),true);
+ assert.equal(presentation.battleSnapshot().presentation.opticalSilhouettes,undefined);
+}));
+
+for(const seat of [0,1])test(`Worker scene emits only anonymous steam silhouette, seat ${seat}`,()=>fixture(({game,map,env,actor,enemy,scout,team})=>{
+ game.cards=[CardPhaseEngine.create({deck}),CardPhaseEngine.create({deck})];scout.alive=false;actor.x=3;actor.y=5;enemy.x=6;enemy.y=5;
+ env.effects.set('6,5',[{type:'STEAM',duration:2,visionBlock:true}]);
+ const snapshot=projectCanonicalRendererSnapshot(game,seat);
+ assert.equal(snapshot.units.some(u=>u.id===enemy.id),false);
+ const descriptor=snapshot.presentation.opticalSilhouettes?.find(({x,y})=>x===6&&y===5);
+ assert.ok(descriptor);
+ assert.deepEqual(Object.keys(descriptor).sort(),['height','width','x','y','z']);
+ assert.equal(TacticalEngine.canTarget(map,actor,enemy,SkillDatabase.get('nereia_water_bullet'),env),false);
+ const wet=TacticalEngine.tile(map,5,5);wet.terrain='WALL';wet.elevation=5;
+ assert.equal(projectCanonicalRendererSnapshot(game,seat).presentation.opticalSilhouettes,undefined);
+ assert.equal(TacticalEngine.teamCanSee(map,game.units,team,enemy,env),false);
 },seat));
