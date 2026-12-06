@@ -12,7 +12,19 @@ function start(size,seed=4451){
  const scenario={mode:'PVPVE',mapSize:size};
  let game=createOpeningGame({serverSeed:seed,mapSize:size,scenario,decks:[deck,deck]});
  for(const seat of [0,1])game=openingGameCore.reduce(game,{type:'KEEP_OPENING_HAND'},{seat}).state;
- const map=game.battlefield.map,{mouths}=map.volcano.passages[0];
+ const map=game.battlefield.map;
+ // Emulate a persisted older world. New generated volcanoes are open
+ // ridges; loading an old match must still honor its original coverings.
+ const y=1,origin=Math.floor(map.width/2)-2,id='saved-basalt-fixture';
+ const mouths=[{x:origin,y},{x:origin+4,y}];
+ for(let offset=0;offset<=4;offset++){
+  const t=terrain(map,{x:origin+offset,y});
+  t.elevation=0;t.volcanic=false;t.lavaDepth=0;
+  if(offset===0||offset===4)t.passageMouth=id;
+  else t.coveredPassage={id,axis:'X'};
+ }
+ map.volcano.passages=[{mouths}];
+ 
  const inner={x:mouths[0].x+Math.sign(mouths[1].x-mouths[0].x),y:mouths[0].y};
  const other={x:mouths[1].x-Math.sign(mouths[1].x-mouths[0].x),y:mouths[1].y};
  const actor=(team,where)=>withCanonicalEngines(game,({unitRuntime})=>unitRuntime.create({
@@ -62,28 +74,11 @@ test('the same map-skill reducer hits an outdoors target but not a covered unit 
  assert.ok(open.hp<hp[1]);
 });
 
-test('a volcano match can still issue movement into the cave when both geology hazards are real',()=>{
+test('the current volcano world has no roof tiles or legacy passage graph',()=>{
  for(const size of ['LARGE','XLARGE']){
-  const {game,map,mouths,inner,actor}=start(size);
-  const {rockShoulder,rockCatchment,lavaCrossing}=map.volcano.passages[0];
-  const env=game.environmentState;
-  const ground=actor('P',mouths[0]),enemy=actor('E',mouths[1]);game.units.push(ground,enemy);
-  const slide=EnvironmentEngine.apply({map,state:env,...rockShoulder,forces:['EXPLOSION']});
-  assert.ok(slide.some(e=>e.type==='MASS_FLOW_TERRAIN_CHANGED'&&
-    e.cells.some(p=>p.x===rockCatchment.x&&p.y===rockCatchment.y&&p.deposit>1)),
-    JSON.stringify({size,rockShoulder,rockCatchment,slide:slide.filter(e=>e.type==='MASS_FLOW_TERRAIN_CHANGED')}));
-  let wet=false;
-  for(let i=0;i<8;i++){
-   EnvironmentEngine.advanceEnvironmentTurn(map,env);EnvironmentEngine.tick(env);
-   if((terrain(map,lavaCrossing).lavaDepth??0)>=.45){wet=true;break;}
-  }
-  assert.ok(wet,`${size} lava must actually block the surface`);
-  assert.ok(!terrain(map,inner).lavaDepth);
-  beginCanonicalPlayerCardPhase(game);
-  assert.equal(resolveCanonicalPlayerCommand(game,{type:'END_CARD_PHASE'},0).accepted,true);
-  assert.equal(resolveCanonicalPlayerCommand(game,{type:'MOVE_UNIT',unitId:ground.id,...inner},0).accepted,true);
-  const clone=structuredClone(game);
-  assert.ok(projectCanonicalRendererSnapshot(clone,0).units.some(u=>u.id===ground.id));
-  assert.ok(!projectCanonicalRendererSnapshot(clone,1).units.some(u=>u.id===ground.id));
+  const {map}=MapGenerator.generateVersus({seed:4451,scenario:{mode:'PVPVE',mapSize:size}});
+  assert.ok(map.tiles.every(tile=>!tile.coveredPassage&&!tile.passageMouth));
+  assert.equal(map.volcano.passages,undefined);
+  assert.equal(map.volcano.ridges.length,2);
  }
 });

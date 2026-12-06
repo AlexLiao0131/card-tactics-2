@@ -58,7 +58,7 @@ test('actual Worker renderer projection sends terrain radiance equally to both s
  const map=game.battlefield.map;
  EnvironmentEngine.setTimeOfDay(game.environmentState,'NIGHT');
  EnvironmentEngine.setMoonlight(game.environmentState,'NONE');
- const spawnPoint=game.battlefield.cores.find(core=>core.owner==='ENEMY');
+ const spawnPoint=game.battlefield.deploymentPoints.find(point=>point.owner==='ENEMY'&&point.capturable===false)?.observationAnchor;
  assert.ok(spawnPoint);
  game.units=withCanonicalEngines(game,e=>[e.unitRuntime.create({id:'hidden-ember-target',characterId:'imperial_swordsman',team:'E',x:spawnPoint.x,y:spawnPoint.y,map})]);
  const a=projectCanonicalRendererSnapshot(game,0,5),b=projectCanonicalRendererSnapshot(game,1,5);

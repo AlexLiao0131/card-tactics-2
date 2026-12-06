@@ -883,21 +883,46 @@ test('volcano XLARGE settles a dragon kill over existing authenticated sockets, 
  }
 });
 
-test('volcano LARGE still settles from Core damage without needing to kill the living dragon',async()=>{
+test('volcano LARGE has no Core target and its mid-field capture still opens deployment',async()=>{
  const {draft,match,boss,soldier}=await volcanoFixture('LARGE');
  const game=draft.state,map=game.battlefield.map;
- const core=game.battlefield.cores.find(core=>core.owner==='PLAYER');
- core.hp=1;
- soldier.x=core.x+1;soldier.y=core.y;
+ assert.deepEqual(game.battlefield.cores,[]);
+ assert.equal(map.objects.some(object=>object.type==='CORE'),false);
+ assert.equal(game.battlefield.meta.competitiveObjective,'DRAGON_OR_EXHAUSTION');
+ const point=game.battlefield.deploymentPoints.find(p=>p.capturable&&p.owner==='NEUTRAL');
+ Object.assign(soldier,point.captureTiles[0]);
  VerticalMobilityEngine.syncUnit(soldier,TacticalEngine.tile(map,soldier.x,soldier.y));
  soldier.acted=false;soldier.moved=true;soldier.waited=false;
- game.randomState=1972;
  await match.room.ctx.storage.put('authoritative-battle-session',draft);
  await send(match.room,match.ws[1],{type:'END_CARD_PHASE'});
  const attack=await send(match.room,match.ws[1],{type:'ATTACK_CORE',unitId:soldier.id,skillId:'slash',coreOwner:'PLAYER'});
- assert.equal(attack.state.state.phase,'MATCH_ENDED',JSON.stringify(attack.messages.slice(-2)));
- assert.equal(attack.state.state.matchEndReason,'CORE_DESTROYED');
- assert.equal(attack.state.state.units.find(u=>u.id===boss.id).alive,true);
+ assert.notEqual(attack.state.state.phase,'MATCH_ENDED');
+ assert.ok(JSON.stringify(attack.messages).includes('INVALID_CORE_ATTACK_COMMAND'));
+ const capture=await send(match.room,match.ws[1],{type:'CAPTURE_POINT',unitId:soldier.id});
+ const captured=capture.state.state.battlefield.deploymentPoints.find(p=>p.id===point.id);
+ assert.equal(captured.owner,'ENEMY');
+ assert.ok(captured.area.some(pos=>DeploymentEngine.canDeploy({stage:{deploymentPoints:[captured]},
+   map,units:capture.state.state.units,owner:'ENEMY',...pos})));
+ assert.equal(capture.state.state.units.find(u=>u.id===boss.id).alive,true);
+});
+
+test('volcano sees reserve characters, not leftovers that cannot redeploy a fighting unit',async()=>{
+ const {draft,match}=await volcanoFixture('LARGE');
+ const game=draft.state;
+ for(const unit of game.units.filter(u=>u.team==='E')){unit.alive=false;unit.hp=0;}
+ game.cards[1].zones.hand=['fog_card'];
+ game.cards[1].zones.deck=['imperial_swordsman_card'];
+ await match.room.ctx.storage.put('authoritative-battle-session',draft);
+ const keepingReserve=(await send(match.room,match.ws[1],{type:'END_CARD_PHASE'})).state;
+ assert.notEqual(keepingReserve.state.phase,'MATCH_ENDED');
+ const next=keepingReserve.state;
+ next.cards[1].zones.deck=[];next.cards[1].zones.hand=['fog_card'];
+ next.phase='ENEMY_TACTICAL_PHASE';next.activeSeat=1;
+ await match.room.ctx.storage.put('authoritative-battle-session',keepingReserve);
+ const final=await send(match.room,match.ws[1],{type:'END_TACTICAL_PHASE'});
+ assert.equal(final.state.state.phase,'MATCH_ENDED');
+ assert.equal(final.state.state.matchEndReason,'BATTLE_EXHAUSTED');
+ assert.equal(final.state.state.matchResult,'VICTORY');
 });
 
 test('volcano does not credit environmental or neutral dragon deaths to either side',async()=>{

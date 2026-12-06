@@ -75,7 +75,7 @@ test('authored volcano roads really close, harden, and let ground troops detour 
   HydrologyEngine.initializeMap(map);EnvironmentObjectEngine.initializeMap(map,{seed});
   const state=EnvironmentEngine.create({timeOfDay:'DAY'});
   EnvironmentResolver.resolve(map,state);
-  const [first,other]=map.volcano.passages;
+  const [first,other]=map.volcano.routes;
   assert.ok(first&&other);
   const shoulder=first.rockShoulder,catchment=first.rockCatchment;
   const foot=at(map,catchment.x,catchment.y);
@@ -102,10 +102,10 @@ test('authored volcano roads really close, harden, and let ground troops detour 
     }
    }
    if(crosses.every(({tile})=>tile.lavaDepth>=VOLCANO.geology.blockingDepth)){
-    const [enter,exit]=other.mouths,u=pawn(map,enter.x,enter.y);
+    const enter=other.ridge[0],exit=other.ridge.at(-1),u=pawn(map,enter.x,enter.y);
     const d=TacticalEngine.movementDistances(map,[u],u,[u]);
-    assert.ok(d.has(`${exit.x},${exit.y}`),'covered alternative moves across active lava');
-    for(const t of map.tiles.filter(t=>t.coveredPassage))assert.ok(!(t.lavaDepth>0),'no overhead flooding through a rock roof');
+    assert.ok(d.has(`${exit.x},${exit.y}`),'elevated open ridge moves across active lava');
+    for(const t of map.tiles.filter(t=>t.volcanicRidge))assert.ok(!(t.lavaDepth>0),'the physically separated ridge stays dry');
     overlapped=true;
    }
   }
