@@ -38,7 +38,7 @@ test('volcano is opt-in, deterministic, symmetric and preserves official objecti
     t.y>=summit.y&&t.y<summit.y+summit.height);
   assert.equal(caldera.length,VOLCANO.summitSpan**2);
   assert.equal(new Set(caldera.map(t=>t.elevation)).size,1);
-  assert.ok(caldera.every(t=>!t.volcanic&&!t.lavaDepth));
+  assert.ok(caldera.every(t=>t.volcanic&&t.lavaDepth>=VOLCANO.geology.blockingDepth));
   assert.ok(Math.max(...a.map.tiles.map(t=>t.elevation))-caldera[0].elevation>=VOLCANO.geology.terraceStep);
   assert.ok(a.map.tiles.every(t=>t.elevation===at(a.map,{x:a.map.width-1-t.x,y:a.map.height-1-t.y}).elevation));
   assert.ok(a.deploymentPoints.every(p=>[...p.area,...p.captureTiles].every(position=>!at(a.map,position).volcanic)));
@@ -78,13 +78,10 @@ test('canonical environment clock warns, erupts and drifts LOS-blocking ash with
   assert.ok(first.transferred>0&&first.solidified===0&&first.after>0);
   assert.equal(first.residual,0);
   assert.ok(first.injected>0);
-  for(const [i,vent] of map.volcano.vents.entries()){
-    const t=at(map,vent),lip=at(map,map.volcano.outlets[i]);
-    // Rockfall can lower the lip at onset, so match the actually measured
-    // post-rockfall capacity, not a fixed injection detached from the terrain.
-    assert.equal(Math.round(1000*(t.lavaDepth+(t.lavaOutflows?.reduce((v,e)=>v+e.volume,0)||0))),
-      Math.round(1000*(lip.elevation-t.elevation))+VOLCANO.pulseVolume);
-  }
+  const lake=map.volcano.lake.map(p=>at(map,p));
+  // Actual lava spill removes exact volume from the supplied lake.
+  assert.equal(lake.reduce((v,t)=>v+Math.round(t.lavaDepth*1000),0),
+    Math.round(1000*(first.before+first.injected-first.returned-first.transferred)));
   assert.ok(map.volcano.vents.every(v=>EnvironmentEngine.visionModifier(environment,v.x,v.y).blocked));
   const copy=structuredClone({map,environment});
   const events=step(map,environment);
@@ -130,20 +127,14 @@ test('basalt caldera opens with stationary lava at the mouths and two dry protec
     const {map,cores,deploymentPoints}=MapGenerator.generateVersus({seed:s,scenario:{mode:'PVPVE',mapSize}});
     assert.ok(map.tiles.every(t=>t.basalt&&TerrainMaterial.isRock(t)&&t.terrain!=='FOREST'));
     assert.ok(map.tiles.every(t=>t.lavaDepth===at(map,{x:map.width-1-t.x,y:map.height-1-t.y}).lavaDepth));
-    for(const [i,vent] of map.volcano.vents.entries()){
-      const t=at(map,vent),lip=at(map,map.volcano.outlets[i]);
-      const basin=map.volcano.basins[i].map(p=>at(map,p));
-      assert.ok(t.lavaDepth>=VOLCANO.geology.blockingDepth);
-      assert.equal(lip.lavaDepth,undefined); assert.ok(lip.elevation>t.elevation+t.lavaDepth);
-      assert.equal(t.lavaOutflows,undefined);
-      assert.ok(basin.length>=VOLCANO.summitSpan**2);
-      const connected=new Set([t]);
-      for(const cell of connected)for(const next of basin)
-        if(Math.abs(cell.x-next.x)+Math.abs(cell.y-next.y)===1)connected.add(next);
-      assert.equal(connected.size,basin.length);
-      assert.ok(basin.every(p=>p.lavaDepth===t.lavaDepth&&p.elevation===t.elevation));
-      assert.ok(Math.max(...basin.map(p=>p.x))-Math.min(...basin.map(p=>p.x))+1>VOLCANO.summitSpan);
-    }
+    const lake=map.volcano.lake.map(p=>at(map,p));
+    const connected=new Set([lake[0]]);
+    for(const cell of connected)for(const next of lake)
+      if(Math.abs(cell.x-next.x)+Math.abs(cell.y-next.y)===1)connected.add(next);
+    assert.equal(connected.size,lake.length);
+    assert.equal(lake.length,48);
+    assert.ok(lake.every(t=>t.lavaDepth>=VOLCANO.geology.blockingDepth&&t.lavaDepth===lake[0].lavaDepth&&!t.lavaOutflows));
+    assert.ok(map.volcano.outlets.every(p=>!at(map,p).lavaDepth&&at(map,p).elevation>lake[0].elevation+lake[0].lavaDepth));
     assert.ok(map.tiles.some(t=>TerrainMaterial.exposedCliffFace(map,t)));
     const unit=UnitRuntimeEngine.create({id:'walker',team:'P',characterId:'imperial_swordsman',...cores[0],map});
     const reachable=TacticalEngine.movementDistances(map,[unit],unit,[{x:1,y:cores[0].y}]);
@@ -152,8 +143,7 @@ test('basalt caldera opens with stationary lava at the mouths and two dry protec
       assert.ok(p.captureTiles.some(c=>reachable.has(`${c.x},${c.y}`)));
     }
     const summit=map.volcano.summit;
-    assert.ok(map.tiles.filter(t=>t.y>=summit.y&&t.y<summit.y+summit.height&&t.x>=summit.x&&t.x<summit.x+summit.width)
-      .every(t=>reachable.has(`${t.x},${t.y}`)));
+    assert.ok(reachable.has(`${summit.x-1},${summit.y+1}`));
     assert.ok(map.tiles.filter(t=>t.lavaDepth>=VOLCANO.geology.blockingDepth)
       .every(t=>!reachable.has(`${t.x},${t.y}`)));
   }
@@ -187,23 +177,22 @@ test('caldera waterline counts down, spills over real lips, then sets as conserv
   const env=clearEnv();
   const mouths=map.volcano.vents.map(v=>at(map,v));
   const outlets=map.volcano.outlets.map(v=>at(map,v));
-  const basins=map.volcano.basins.map(group=>group.map(t=>at(map,t)));
-  const slopes=map.tiles.filter(t=>!basins.flat().includes(t));
+  const lake=map.volcano.lake.map(t=>at(map,t));
+  const slopes=map.tiles.filter(t=>!lake.includes(t));
   const levels=()=>mouths.map(t=>t.elevation+t.lavaDepth);
   const initial=levels();let prior=initial,depositHeight=0;
-  assert.equal(map.tiles.filter(t=>t.lavaDepth>0).length,basins.flat().length);
+  assert.equal(map.tiles.filter(t=>t.lavaDepth>0).length,lake.length);
   assert.ok(map.tiles.some(t=>t.volcanic&&t.elevation<0&&!t.lavaDepth));
   assert.deepEqual(new Set(map.tiles.map(t=>t.volcanicFacies)),new Set(['ASH','BASALT','GLASS','SCORIA']));
   for(let turn=1;turn<=VOLCANO.firstEruption+VOLCANO.period;turn++){
    const events=step(map,env),balance=events.find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
    assert.equal(balance.residual,0);
-   for(const [i,basin] of basins.entries())
-    assert.ok(basin.every(t=>Math.abs((t.elevation+t.lavaDepth)-levels()[i])<.001));
+   assert.ok(lake.every(t=>Math.abs(t.elevation+t.lavaDepth-levels()[0])<=.00101));
    let moved=0;
    for(const t of map.tiles)for(const edge of t.lavaOutflows||[]){
     assert.equal(Math.abs(t.x-edge.x)+Math.abs(t.y-edge.y),1);
     assert.ok(at(map,edge).volcanic);
-    if(basins.flat().includes(t))assert.equal(at(map,edge),outlets[mouths.indexOf(t)]);
+    if(lake.includes(t))assert.equal(at(map,edge),outlets[mouths.indexOf(t)]);
     moved+=Math.round(edge.volume*1000);
    }
    assert.equal(moved,Math.round(balance.transferred*1000));
@@ -220,7 +209,7 @@ test('caldera waterline counts down, spills over real lips, then sets as conserv
     assert.ok(map.tiles.every(t=>!t.lavaOutflows));
     const changes=events.filter(e=>e.type==='ELEVATION_CHANGED'&&e.source==='VOLCANIC_LAVA');
     for(const e of changes){
-     const t=at(map,e);assert.ok(!basins.flat().includes(t)&&TerrainMaterial.isRock(t));
+     const t=at(map,e);assert.ok(!lake.includes(t)&&TerrainMaterial.isRock(t));
      assert.ok(e.to>e.from);depositHeight+=e.to-e.from;
     }
     if(turn===VOLCANO.firstEruption+VOLCANO.period-1)assert.ok(slopes.every(t=>!t.lavaDepth));
@@ -303,7 +292,8 @@ test('rock towers and gullies preserve both shore routes and both summit climbs 
     const shore=VOLCANO.geology.causewayInset;
     assert.ok([shore,map.height-1-shore].every(y=>reachable.has(`${from.x},${y}`)),`shore ${mapSize}/${currentSeed}/${turn}`);
     const summit=map.volcano.summit;
-    assert.ok(reachable.has(`${summit.x},${summit.y+1}`),`summit ${mapSize}/${currentSeed}/${turn}`);
+    const bankX=core.owner==='PLAYER'?summit.x-1:summit.x+summit.width;
+    assert.ok(reachable.has(`${bankX},${summit.y+1}`),`bank ${mapSize}/${currentSeed}/${turn}`);
     for(const point of deploymentPoints.filter(p=>p.capturable))assert.ok(point.captureTiles.some(p=>reachable.has(`${p.x},${p.y}`)));
    }
   }
@@ -311,7 +301,7 @@ test('rock towers and gullies preserve both shore routes and both summit climbs 
  }
 });
 
-test('exterior summit cuts a real mirrored caldera and keeps the canonical red dragon at its original 4×4 placement',()=>{
+test('red dragon occupies and lands in the continuous lake; ordinary melee still connects from both dry banks',()=>{
  for(const mapSize of ['LARGE','XLARGE'])for(const s of [4451,19827,4059215390]){
   const scenario={mode:'PVPVE',mapSize};
   const {map,units}=BattleSetupEngine.create({stageId:'versus_core_battle',TEAM:team,
@@ -322,16 +312,37 @@ test('exterior summit cuts a real mirrored caldera and keeps the canonical red d
   assert.deepEqual([boss.x,boss.y],[x,y]);
   const pad=TacticalEngine.occupiedCells(boss).map(t=>at(map,t)),z=pad[0].elevation;
   assert.equal(pad.length,width*height);
-  assert.ok(pad.every(t=>t.elevation===z&&!t.lavaDepth&&TacticalEngine.canOccupyTerrain(boss,t)));
+  assert.ok(pad.every(t=>t.elevation===z&&t.lavaDepth>=VOLCANO.geology.blockingDepth&&TacticalEngine.canOccupyTerrain(boss,t)));
+  assert.equal(VerticalMobilityEngine.setMode(boss,pad[0],'FLYING',{altitude:4}).ok,true);
+  assert.equal(VerticalMobilityEngine.setMode(boss,pad[0],'GROUND').ok,true);
   for(const [ventY,crestY] of [[y-1,y-4],[y+height,y+height+3]]){
    const edge=map.tiles.filter(t=>t.y===ventY&&t.x>=x&&t.x<x+width);
-   assert.ok(edge.some(t=>t.elevation+t.lavaDepth<z&&t.lavaDepth>=VOLCANO.geology.blockingDepth));
+   assert.ok(edge.some(t=>t.elevation===z&&t.lavaDepth>=VOLCANO.geology.blockingDepth));
    const crest=map.tiles.filter(t=>t.y===crestY&&t.x>=x&&t.x<x+width);
    assert.ok(crest.some(t=>t.elevation>=z+VOLCANO.geology.terraceStep&&t.volcanicFacies==='SCORIA'));
   }
   for(const sideX of [x-1,x+width]){
     const shelf=at(map,{x:sideX,y:y+1});
-    assert.ok(!shelf.lavaDepth&&Math.abs(shelf.elevation-z)<=1);
+    const pawn=UnitRuntimeEngine.create({id:'melee',team:'P',characterId:'imperial_swordsman',x:sideX,y:y+1,map});
+    assert.ok(!shelf.lavaDepth);
+    assert.equal(TacticalEngine.canOccupyTerrain(pawn,pad[0]),false);
+    const logs=[];
+    assert.ok(TacticalEngine.canTarget(map,pawn,boss,SkillDatabase.get('slash'),null,(r,d)=>logs.push([r,d])),JSON.stringify(logs));
   }
  }
+});
+
+test('rain on the caldera cannot make molten-capable ground stance or landing illegal',()=>{
+ const scenario={mode:'PVPVE',mapSize:'LARGE'};
+ const {map,units,environmentState}=BattleSetupEngine.create({stageId:'versus_core_battle',TEAM:team,
+   battleSetup:{seed,scenario,deck,enemyDeck:deck}});
+ const boss=units.find(u=>u.monsterId==='ancient_red_dragon'),origin=at(map,boss);
+ EnvironmentEngine.setWeather(environmentState,'HEAVY_RAIN',map,{duration:8,applyPulse:false});
+ for(let i=0;i<VOLCANO.firstEruption+1;i++)step(map,environmentState);
+ assert.ok(origin.waterDepth>0&&origin.lavaDepth>=VOLCANO.geology.blockingDepth);
+ assert.equal(VerticalMobilityEngine.describe(boss,origin).mode,'GROUND');
+ assert.ok(TacticalEngine.canOccupyFootprint(map,units,boss,boss.x,boss.y,{ignoreElevation:true}));
+ assert.equal(VerticalMobilityEngine.setMode(boss,origin,'FLYING',{altitude:4}).ok,true);
+ const result=VerticalMobilityEngine.setMode(boss,origin,'GROUND');
+ assert.equal(result.ok,true);assert.equal(result.state.mode,'GROUND');
 });

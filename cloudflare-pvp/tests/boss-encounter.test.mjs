@@ -239,14 +239,14 @@ test('dragon can legally patrol using its full footprint and emit a committed he
  const {game,boss}=setupGame('ancient_red_dragon');
  withCanonicalEngines(game,engine=>{
   const map=game.battlefield.map,units=game.units;
-  add(game,engine,boss,[{team:'P',x:boss.x-3,y:boss.y+1}]);
+  add(game,engine,boss,[{team:'P',x:boss.x-2,y:boss.y-2}]);
   const path=Neutral.bossOpeningStep({map,units,unit:boss,round:1,random:()=>.5,environmentState:game.environmentState});
   assert.equal(path.length,1);
   assert.ok(TacticalEngine.canOccupyFootprint(map,units,boss,path[0].x,path[0].y));
   const env=BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState:game.environmentState,round:1}),stageEvent(){},pushLog(){},handleDefeated(){},damageUnitFlat(){}});
-  const old=boss.x;
+  const old=boss.y;
   assert.equal(env.traverseUnitPath(boss,path).completed,true);
-  assert.notEqual(boss.x,old);
+  assert.notEqual(boss.y,old);
   assert.ok(UnitAnimationEngine.drain().some(e=>e.unitId===boss.id&&e.kind==="BOSS_HEAVY_STEP"));
  });
 });
@@ -377,11 +377,13 @@ test('red dragon uses the shared fire and burn rules in forecasts, combat, hazar
   const logs=[];
   const controller=BattleEnvironmentController.create({TEAM,state:()=>({map,environmentState:game.environmentState,units:game.units}),
    stageEvent:()=>{},pushLog:text=>logs.push(text),handleDefeated:()=>assert.fail('unexpected defeat')});
-  const tile=TacticalEngine.tile(map,boss.x,boss.y);
+  const lake=TacticalEngine.occupiedCells(boss).map(p=>TacticalEngine.tile(map,p.x,p.y));
+  const prior=lake.map(t=>t.lavaDepth);
+  for(const t of lake)delete t.lavaDepth;
   game.environmentState.effects.set(`${boss.x},${boss.y}`,[{type:EnvironmentEngine.EFFECT.BURNING,x:boss.x,y:boss.y,damage:25,duration:2}]);
   assert.equal(controller.applyEnvironmentHazardToUnit(boss),0);
   assert.ok(logs.some(line=>line.includes('燃燒傷害 0')));
-  tile.lavaDepth=.4;
+  lake.forEach((t,i)=>t.lavaDepth=prior[i]);
   assert.equal(controller.applyEnvironmentHazardToUnit(boss),0);
   assert.ok(logs.some(line=>line.includes('熔岩傷害 0')));
   assert.equal(boss.hp,hp);
