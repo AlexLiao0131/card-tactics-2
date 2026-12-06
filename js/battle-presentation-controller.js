@@ -52,7 +52,7 @@ function create(ctx){
   }
   function visibilityModel(legalTargets=null){
     const s=ctx.state(),contacts=unitVisibilityContext(s,legalTargets),allVisible=new Set((s.map?.tiles||[]).map(tile=>`${tile.x},${tile.y}`));
-    const intelMode=s.stage?.intelMode||(s.stage?.mode==="VERSUS"?"DYNAMIC_INTEL":"FULL_VISIBILITY");
+    const intelMode=TacticalEngine.battlefieldIntelMode(s);
     const intelActive=intelMode==="DYNAMIC_INTEL";
     const atmosphericSightLimited=TacticalEngine.environmentSightLimited(s.environmentState);
     if(!intelActive&&!atmosphericSightLimited&&!contacts.localSightLimited)

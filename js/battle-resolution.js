@@ -888,6 +888,11 @@ export function createBattleResolution({random=()=>Math.random()}={}){
             unitId:action.target.id,x:action.target.x,y:action.target.y,renderZ:action.target.z,
             sourceId:action.actor.id});
         }
+        // Redirected HP and actual shield absorption are disjoint; credit each
+        // consequence once, never an estimated hit or immunity.
+        if(isPrimary&&original.hit&&c.interception?.type==="GUARD_ALLY"&&
+           c.guardian===action.target&&c.originalTarget!==action.target)
+          globalThis.EffectEngine?.recordAllyInterception?.(action.actor,action.target,physLoss+magicLoss);
         const physicalCrit=original.type!=="MAGIC"&&(original.physicalCrit??original.crit)===true;
         const magicCrit=original.type==="MAGIC"&&original.crit===true||original.magicCrit===true;
         const result={...original,damage:physLoss+magicLoss,shieldAbsorbed:absorbed,

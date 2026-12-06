@@ -1,4 +1,6 @@
-import {BossEncounter} from "./monster-database.js";
+import {BossEncounter,MonsterDatabase} from "./monster-database.js";
+// Support raises less threat than the same confirmed HP damage.
+const COOP_SUPPORT_THREAT_WEIGHT=.5;
 // Execution capability is declared by the owning effect engine, not separately
 // in the PVP adapter. This subset is safe for single-target synchronous casts;
 // new effect types must first have a real EffectEngine.apply handler.
@@ -23,11 +25,13 @@ export function isSupportedChannelRule(rule){
     (!rule.enemyEffects||Array.isArray(rule.enemyEffects));
 }
 
-export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=null}={}) {
+export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=null,cooperativeThreat=null}={}) {
   // Browser defaults to its current battle field; the Worker supplies the
   // room-owned field state instead of reading an unrelated browser runtime.
   const underSanctuary=unit=>typeof sanctuaryProtects==='function'
     ?sanctuaryProtects(unit):!!globalThis.CardTacticsRuntime?.sanctuaryProtects?.(unit);
+  function threatMonster(unit){return !!(unit?.alive&&unit.team==='N'&&!unit.controlOverride&&!unit.hallucination&&
+    (unit.boss||MonsterDatabase.get(unit.monsterId)));}
   const clone=v=>JSON.parse(JSON.stringify(v));
   const relation=(source,target)=>source?.id===target?.id?"SELF":source?.team===target?.team?"ALLY":"ENEMY";
   const traits=unit=>new Set([...(unit?.character?.traits||[]),...(unit?.character?.race?[unit.character.race]:[])]);
@@ -67,10 +71,28 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       e.statusWards.some(id=>matchesNamedStatus(effect,id)))||null;
   }
   function maxHp(unit){return Math.max(1,Number(unit?.character?.combat?.hp||unit?.hp||1));}
-  function heal(unit,amount){const before=unit.hp;unit.hp=Math.min(maxHp(unit),unit.hp+Math.max(0,Math.round(Number(amount||0))));return unit.hp-before;}
+  function heal(unit,amount,source=null){
+    const before=unit.hp;
+    unit.hp=Math.min(maxHp(unit),unit.hp+Math.max(0,Math.round(Number(amount||0))));
+    const restored=unit.hp-before;
+    if(cooperativeThreat&&restored>0&&source?.alive&&source.team==='P'&&unit.team==='P'){
+      const {map,units,environmentState}=cooperativeThreat(), tactical=globalThis.TacticalEngine;
+      if(map&&tactical)for(const enemy of units||[]){
+        if(!threatMonster(enemy)||!(enemy.currentThreatTargetId===unit.id||BossEncounter.threat(enemy,unit)>0)||
+           !tactical.canSee(map,enemy,source,environmentState)||
+           !tactical.actorCanTrackTarget(map,units,enemy,source,environmentState,{map,units,environmentState}))continue;
+        BossEncounter.recordThreat(enemy,source,restored*COOP_SUPPORT_THREAT_WEIGHT,'HEAL');
+      }
+    }
+    return restored;
+  }
+  function recordAllyInterception(monster,guardian,redirectedHp){
+    if(cooperativeThreat&&threatMonster(monster)&&guardian?.team==='P')
+      BossEncounter.recordThreat(monster,guardian,redirectedHp*COOP_SUPPORT_THREAT_WEIGHT,'GUARD');
+  }
   function saintHealing({source,target,amount,overflowShield=null,skill=null,critical=false}={}){
     const requested=Math.max(0,Math.round(Number(amount||0)*(critical?1.5:1)));
-    const restored=heal(target,requested),overheal=Math.max(0,requested-restored);
+    const restored=heal(target,requested,source),overheal=Math.max(0,requested-restored);
     if(restored&&source?.alive)globalThis.UnitRuntimeEngine?.changeFaith?.(source,restored);
     let shieldGranted=0;
     if(overheal&&overflowShield){
@@ -114,13 +136,18 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function shieldHp(unit){return state(unit).filter(effect=>effect.type==="SHIELD").reduce((sum,effect)=>sum+Math.max(0,Number(effect.shieldHp||0)),0)}
   // The single HP-loss result owns shield absorption and blood gain. Presentation must never create damage twice.
-  function resolveIncomingDamage(unit,amount,{kind="EXTERNAL"}={}){
+  function resolveIncomingDamage(unit,amount,{kind="EXTERNAL",source=null}={}){
     let remaining=Math.max(0,Math.round(Number(amount||0))),absorbed=0,bloodAbsorbed=0;
     if(!unit||remaining<=0)return{damage:remaining,absorbed,bloodAbsorbed,shieldHp:shieldHp(unit)};
     for(const effect of state(unit)){
       if(effect.type!=="SHIELD"||remaining<=0||(kind==="INTERNAL"&&effect.overhealShield))continue;
       const available=Math.max(0,Number(effect.shieldHp||0));if(available<=0)continue;
       const blocked=Math.min(available,remaining);effect.shieldHp=available-blocked;remaining-=blocked;absorbed+=blocked;
+      if(blocked>0&&cooperativeThreat&&threatMonster(source)&&unit.team==='P'){
+        const sourceId=effect.overhealSourceId||effect.sourceUnitId;
+        const caster=sourceId&&cooperativeThreat().units?.find(actor=>actor.id===sourceId);
+        if(caster?.team==='P')BossEncounter.recordThreat(source,caster,blocked*COOP_SUPPORT_THREAT_WEIGHT,'SHIELD');
+      }
       if(effect.overhealShield){
         effect.overhealAbsorbed=Number(effect.overhealAbsorbed||0)+blocked;
         if(effect.shieldHp<=0){
@@ -173,7 +200,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     const cloak=damageType==="MAGIC"&&kind!=="INTERNAL"
       ?globalThis.UnitTraitEngine?.resistMagic?.(target,amount,{random,unresistable})
       :null;
-    const shield=resolveIncomingDamage(target,cloak?cloak.damage:amount,{kind});
+    const shield=resolveIncomingDamage(target,cloak?cloak.damage:amount,{kind,source});
     if(cloak?.blocked)shield.absorbed+=cloak.blocked;
     target.hp=Math.max(0,hpBefore-shield.damage);
     const hpLoss=hpBefore-target.hp;
@@ -187,7 +214,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     if(hpLoss>0)globalThis.UnitRuntimeEngine?.onRageDamage?.(source,target,hpLoss,{charge,kind});
     if(hpLoss>0&&kind!=="INTERNAL"&&["FIRE","THUNDER"].includes(damageType))elementalContact(target,{element:damageType,source,map,environmentState});
-    const bossChange=target.boss&&hpLoss>0?BossEncounter.recordHit(target,source,hpLoss,{targetCell,direct:kind!=="INTERNAL"&&charge==="DIRECT"}):null;
+    const bossChange=target.boss&&hpLoss>0?BossEncounter.recordHit(target,source,hpLoss,{targetCell,direct:kind!=="INTERNAL"&&charge==="DIRECT",countThreat:!cooperativeThreat}):null;
+    if(cooperativeThreat&&threatMonster(target)&&source?.team==='P')BossEncounter.recordThreat(target,source,hpLoss,'DAMAGE');
     return{...shield,hpLoss,damage:hpLoss,...(bossChange&&(bossChange.broken||bossChange.phase)?{bossChange}:{})};
   }
   function damage(unit,amount,options){const result=applyDamage(unit,amount,options);if(unit?.hp<=0)unit.alive=false;return result.hpLoss;}
@@ -516,7 +544,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
           random()*100<BattleEngine.critChance(source.character,SkillDatabase.get("saint_hero_heal"));
         return saintHealing({source,target,amount:effect.amount,overflowShield:effect.overflowShield,critical});
       }
-      return{applied:true,type:effect.type,amount:heal(target,effect.amount)};
+      return{applied:true,type:effect.type,amount:heal(target,effect.amount,source)};
     }
     if(effect.type==="STUN"){
       return {applied:true,type:"STUN",effect:addEffect(target,{
@@ -638,7 +666,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
         for(const ally of units){
           if(!ally?.alive||ally.team!==unit.team)continue;
           if(Math.abs(ally.x-unit.x)+Math.abs(ally.y-unit.y)>radius)continue;
-          const amount=heal(ally,effect.amount);
+          const amount=heal(ally,effect.amount,unit);
           if(amount>0)globalThis.UnitAnimationEngine?.emitHealingOverTime?.(ally,amount);
           healed.push({unitId:ally.id,amount});
         }
@@ -647,7 +675,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
         events.push({type:"HEALING_CHANNEL",effectId:effect.id,healed});
       }
       if(effect.type==="SONG_CHANNEL")events.push(pulseSongChannel(unit,effect,{units}));
-      if(effect.type==="HEAL_OVER_TIME"){const amount=heal(unit,effect.amount);globalThis.UnitAnimationEngine?.emitHealingOverTime?.(unit,amount);events.push({type:"HEAL_OVER_TIME",effectId:effect.id,amount});}
+      if(effect.type==="HEAL_OVER_TIME"){const amount=heal(unit,effect.amount,units.find(u=>u.id===effect.sourceUnitId));globalThis.UnitAnimationEngine?.emitHealingOverTime?.(unit,amount);events.push({type:"HEAL_OVER_TIME",effectId:effect.id,amount});}
       if(effect.type==="DAMAGE_OVER_TIME"){const source=units.find(u=>u.id===effect.sourceUnitId)||null;const internal=effect.id==="BLEEDING"||/POISON|TOXIN|SUFFOCAT|DROWN/.test(String(effect.id||""));const amount=damage(unit,effect.amount,{source,kind:internal?"INTERNAL":"EXTERNAL",charge:effect.id==="BLEEDING"?"BLEED":"NONE"});globalThis.UnitAnimationEngine?.emitDamageOverTime?.(unit,amount,effect);events.push({type:"DAMAGE_OVER_TIME",effectId:effect.id,amount});}
       if(effect.remaining!=null){
         if(effect.pendingFirstRoundTick===true)effect.pendingFirstRoundTick=false;
@@ -747,7 +775,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

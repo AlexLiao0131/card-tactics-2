@@ -9,13 +9,14 @@ export const VOLCANIC_EXPEDITION=Object.freeze({
     Object.freeze({id:"emberroot_colossus",name:"熔根聖所",monsterId:"emberroot_colossus",arenaLoot:"hp_potion_large"}),
     Object.freeze({id:"volcano_dragon",name:"遠古紅龍巢穴",monsterId:"ancient_red_dragon",arenaLoot:"hp_potion_large"})
   ]),
-  briefing:"遠征｜擊退任一條岔道的巡守與增援，於 B 傳送門集結進王房。前三隻王後開啟下一段，最後挑戰遠古紅龍。",
+  briefing:"遠征｜擊退任一條岔道的巡邏、守衛、伏兵與增援，於 B 傳送門集結進王房。前三隻王後開啟下一段，最後挑戰遠古紅龍。",
   // Authored bot pool, not predetermined slots. Cards, traits and actions
   // come from the official databases; pool order breaks equal coverage ties.
   aiTeammates:Object.freeze(["colin_card","church_saint_card","ophi_card","viola_card","imperial_swordsman_card",
     "imperial_heavy_guard_card","church_bishop_card","imperial_archer_card","imperial_mage_card"]),
   aiHealBelowHpRatio:2/3,
   chestLoot:Object.freeze({north:"hp_potion_medium",south:"torch"}),
+  residentEncounters:Object.freeze({patrolCount:1,guardCount:1,guardTerritoryRadius:2,firstMazeGuardDrop:"expedition_resource_bottle"}),
   routes:Object.freeze([
     Object.freeze({id:"cinder_shore",name:"北側・灰燼岩道",monsterId:"wild_hellhound",counts:Object.freeze([1,1,2,2]),territoryRadius:5,reinforcement:Object.freeze({id:"cinder_reinforcement",monsterId:"wild_demon_warrior",counts:Object.freeze([1,2,2,2]),territoryRadius:4})}),
     Object.freeze({id:"broken_terrace",name:"南側・碎岩台地",monsterId:"wild_demon_warrior",counts:Object.freeze([1,1,2,2]),territoryRadius:4,reinforcement:Object.freeze({id:"terrace_reinforcement",monsterId:"wild_hellhound",counts:Object.freeze([1,2,2,2]),territoryRadius:5})})

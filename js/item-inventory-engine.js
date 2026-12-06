@@ -17,7 +17,8 @@ export const ItemInventoryEngine=(()=>{
   function spendGold(amount){const n=Math.max(0,Math.floor(Number(amount||0))),s=state();if(Number(s.gold||0)<n)return false;s.gold-=n;save(s);return true}
   function stashCount(itemId){return Math.max(0,Math.floor(Number(state().stash?.[itemId]||0)))}
   function stash(){return{...state().stash}}
-  function grant(itemId,count=1){if(!ItemDatabase.get(itemId))return 0;const n=Math.max(0,Math.floor(Number(count||0))),s=state();s.stash[itemId]=Math.max(0,Math.floor(Number(s.stash[itemId]||0)))+n;save(s);return s.stash[itemId]}
+  function isProfileItem(itemId){const item=ItemDatabase.get(itemId);return !!item&&item.battleOnly!==true;}
+  function grant(itemId,count=1){if(!isProfileItem(itemId))return 0;const n=Math.max(0,Math.floor(Number(count||0))),s=state();s.stash[itemId]=Math.max(0,Math.floor(Number(s.stash[itemId]||0)))+n;save(s);return s.stash[itemId]}
   function consumeOwned(itemId,count=1){
     const n=Math.max(0,Math.floor(Number(count||0))),s=state(),have=Math.max(0,Math.floor(Number(s.stash[itemId]||0)));if(have<n)return false;
     s.stash[itemId]=have-n;if(s.stash[itemId]<=0)delete s.stash[itemId];trimAssignmentsInState(s,itemId);save(s);return true;
@@ -56,7 +57,7 @@ export const ItemInventoryEngine=(()=>{
   function assignedCount(itemId){return assignedCountInState(state(),itemId)}
   function availableCount(itemId,{excludeKey=null,excludeSlot=-1}={}){const s=state();return Math.max(0,Math.floor(Number(s.stash[itemId]||0))-assignedCountInState(s,itemId,excludeKey,excludeSlot))}
   function equip(key,slot,itemId,slotCount=ItemDatabase.RULES.defaultBattleSlots){
-    if(!ItemDatabase.get(itemId))return false;slot=Math.floor(Number(slot));if(slot<0||slot>=slotCount)return false;
+    if(!isProfileItem(itemId))return false;slot=Math.floor(Number(slot));if(slot<0||slot>=slotCount)return false;
     const s=state(),current=preparationFromState(s,key,slotCount),old=current.slots[slot];if(old===itemId)return true;
     if(assignedCountInState(s,itemId,key,slot)>=Math.max(0,Math.floor(Number(s.stash[itemId]||0))))return false;
     current.slots[slot]=itemId;s.preparations[key]=current;save(s);return true;
@@ -72,7 +73,7 @@ export const ItemInventoryEngine=(()=>{
   }
   function loadoutsForDeck(deck=[]){
     syncPreparationsForDeck(deck);
-    const result={};for(const entry of deckEntries(deck)){const slots=slotCountForCard(entry.card),prep=preparation(entry.key,slots),items=prep.slots.filter(id=>id&&ItemDatabase.get(id));(result[entry.cardId]??=[]).push({key:entry.key,items});}return result;
+    const result={};for(const entry of deckEntries(deck)){const slots=slotCountForCard(entry.card),prep=preparation(entry.key,slots),items=prep.slots.filter(id=>id&&isProfileItem(id));(result[entry.cardId]??=[]).push({key:entry.key,items});}return result;
   }
   /**
    * Transport-safe version of the SAME single-player preparation and slot rules.
@@ -94,7 +95,7 @@ export const ItemInventoryEngine=(()=>{
        !entries||typeof entries!=="object"||Array.isArray(entries))return fail("INVALID_ITEM_PREPARATION");
     const checkedStash={};
     for(const [id,count] of Object.entries(claimed)){
-      if(!ItemDatabase.get(id)||!Number.isSafeInteger(count)||count<0)
+      if(!isProfileItem(id)||!Number.isSafeInteger(count)||count<0)
         return fail("INVALID_ITEM_STASH");
       checkedStash[id]=count;
     }
@@ -116,7 +117,7 @@ export const ItemInventoryEngine=(()=>{
            specified.key!==entry.key||!Array.isArray(specified.items)||
            specified.items.length>slotCountForCard(entry.card))return fail("INVALID_ITEM_SLOTS");
         for(const id of specified.items){
-          if(typeof id!=="string"||!ItemDatabase.get(id))return fail("INVALID_ITEM_ID");
+          if(typeof id!=="string"||!isProfileItem(id))return fail("INVALID_ITEM_ID");
           used[id]=(used[id]||0)+1;
           if(used[id]>(checkedStash[id]||0))return fail("ITEM_COUNT_EXCEEDS_STASH");
         }
@@ -169,8 +170,8 @@ export const ItemInventoryEngine=(()=>{
     save(s);return true;
   }
   function beginBattle(loadouts={}){battleQueues=new Map();for(const[cardId,entries]of Object.entries(loadouts||{}))battleQueues.set(cardId,(entries||[]).map(entry=>clone(entry)));groundItems=[];groundSerial=0;return true}
-  function claimBattleLoadout(cardId){const q=battleQueues.get(cardId)||[];if(!q.length)return[];const entry=q.shift();battleQueues.set(cardId,q);return[...(entry?.items||[])].filter(id=>ItemDatabase.get(id))}
-  function makePayload(itemId,{owned=false,source="BATTLE"}={}){const item=ItemDatabase.get(itemId);if(!item)return null;return{id:`item_${Date.now().toString(36)}_${groundSerial++}`,itemId:item.id,type:"ITEM",kind:"ITEM",owned:owned===true,source}}
+  function claimBattleLoadout(cardId){const q=battleQueues.get(cardId)||[];if(!q.length)return[];const entry=q.shift();battleQueues.set(cardId,q);return[...(entry?.items||[])].filter(id=>isProfileItem(id))}
+  function makePayload(itemId,{owned=false,source="BATTLE"}={}){const item=ItemDatabase.get(itemId);if(!item||(item.battleOnly===true&&owned===true))return null;return{id:`item_${Date.now().toString(36)}_${groundSerial++}`,itemId:item.id,type:"ITEM",kind:"ITEM",owned:owned===true,source}}
   function spawnGroundItem(itemId,x,y,{owned=false,source="DEBUG"}={}){const payload=makePayload(itemId,{owned,source});if(!payload)return null;const entry={...payload,x:Number(x),y:Number(y)};groundItems.push(entry);return entry}
   function dropPayload(payload,x,y){if(!payload?.itemId||!ItemDatabase.get(payload.itemId))return null;const entry={...clone(payload),x:Number(x),y:Number(y)};groundItems.push(entry);return entry}
   function groundAt(x,y){return groundItems.filter(item=>item.x===Number(x)&&item.y===Number(y)).map(clone)}

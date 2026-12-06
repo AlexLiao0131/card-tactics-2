@@ -4,6 +4,8 @@ export const ITEM_RULES=Object.freeze({
   startingGold:0
 });
 
+const SMALL_MANA_POTION_RESTORE=30;
+
 export const ITEMS=Object.freeze({
   hp_potion_small:Object.freeze({
     id:"hp_potion_small",name:"小型生命藥水",category:"CONSUMABLE",description:"回復 50 HP。",
@@ -21,9 +23,9 @@ export const ITEMS=Object.freeze({
     use:Object.freeze({target:"SELF",consume:true,actionCost:"ACTION",effects:Object.freeze([{type:"HEAL",amount:180}])})
   }),
   mp_potion_small:Object.freeze({
-    id:"mp_potion_small",name:"小型魔力藥水",category:"CONSUMABLE",description:"回復 30 MP。",
+    id:"mp_potion_small",name:"小型魔力藥水",category:"CONSUMABLE",description:`回復 ${SMALL_MANA_POTION_RESTORE} MP。`,
     shop:Object.freeze({buyPrice:20}),
-    use:Object.freeze({target:"SELF",consume:true,actionCost:"ACTION",effects:Object.freeze([{type:"RESTORE_MANA",amount:30}])})
+    use:Object.freeze({target:"SELF",consume:true,actionCost:"ACTION",effects:Object.freeze([{type:"RESTORE_MANA",amount:SMALL_MANA_POTION_RESTORE}])})
   }),
   mp_potion_medium:Object.freeze({
     id:"mp_potion_medium",name:"中型魔力藥水",category:"CONSUMABLE",description:"回復 60 MP。",
@@ -34,6 +36,18 @@ export const ITEMS=Object.freeze({
     id:"mp_potion_large",name:"大型魔力藥水",category:"CONSUMABLE",description:"回復 100 MP。",
     shop:Object.freeze({buyPrice:70}),
     use:Object.freeze({target:"SELF",consume:true,actionCost:"ACTION",effects:Object.freeze([{type:"RESTORE_MANA",amount:100}])})
+  }),
+  expedition_resource_bottle:Object.freeze({
+    id:"expedition_resource_bottle",name:"副本資源瓶",category:"CONSUMABLE",battleOnly:true,
+    description:"消耗一次行動，選擇回復魔力或角色支援的專屬資源。只限本次副本使用。",
+    use:Object.freeze({
+      target:"SELF",consume:true,actionCost:"ACTION",
+      choices:Object.freeze({
+        MP:Object.freeze({type:"RESTORE_MANA",amount:SMALL_MANA_POTION_RESTORE}),
+        CLASS:Object.freeze({type:"RESTORE_CLASS_RESOURCE",
+          amounts:Object.freeze({forestSoul:6,rage:8})})
+      })
+    })
   }),
   stealth_potion:Object.freeze({
     id:"stealth_potion",name:"隱身藥水",category:"CONSUMABLE",description:"進入潛行 2 回合；主動攻擊／技能等既有規則仍會解除潛行。",
@@ -74,7 +88,7 @@ export const ItemDatabase=(()=>{
   function get(id){const key=String(id);return Object.hasOwn(ITEMS,key)?ITEMS[key]:null}
   function list(ids=null){return ids?(ids||[]).map(get).filter(Boolean):Object.values(ITEMS)}
   function shopList(){return list().filter(item=>Number.isFinite(Number(item?.shop?.buyPrice)))}
-  function price(id){const item=get(id);return item?Math.max(0,Number(item.shop?.buyPrice||0)):null}
+  function price(id){const price=get(id)?.shop?.buyPrice;return Number.isFinite(price)?Math.max(0,price):null}
   function validate(){
     const allowed=new Set(["CONSUMABLE","PASSIVE_TRIGGER","FIELD_GEAR"]);
     for(const item of list()){

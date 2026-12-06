@@ -172,7 +172,14 @@ export const BossEncounter=(()=>{
    }
    return best;
  }
- function recordHit(unit,source,hpLoss,{targetCell=null,direct=true}={}){
+ function recordThreat(unit,source,value,reason){
+   if(!unit||!source?.alive||source.id==null||source.team===unit.team||source.hallucination||!Number.isFinite(value)||value<=0)return;
+   const table=unit.boss?.threat??(unit.neutralThreat??=[]),id=String(source.id);
+   const entry=table.find(t=>t.id===id);
+   if(entry){entry.value+=value;if(reason)entry.reason=reason;}
+   else table.push({id,value,...(reason?{reason}:{})});
+ }
+ function recordHit(unit,source,hpLoss,{targetCell=null,direct=true,countThreat=true}={}){
    const s=unit?.boss;
    if(!s||!Number.isFinite(hpLoss)||hpLoss<=0||unit.hallucination)return null;
    const before=s.phase,cap=Number(unit.character?.combat?.hp);
@@ -180,8 +187,7 @@ export const BossEncounter=(()=>{
    const qualified=source?.alive&&source.team!==unit.team&&source.id!=null&&!source.hallucination;
    let broken=null;
    if(qualified){
-     const id=String(source.id),entry=s.threat.find(t=>t.id===id);
-     if(entry)entry.value+=hpLoss;else s.threat.push({id,value:hpLoss});
+     if(countThreat)recordThreat(unit,source,hpLoss);
      const index=direct?resolvePart(unit,source,targetCell):-1;
      if(index>=0&&s.parts[index].hp>0){
        s.parts[index].hp=Math.max(0,s.parts[index].hp-hpLoss);
@@ -191,7 +197,8 @@ export const BossEncounter=(()=>{
    if(unit.hp<=0||(s.warning&&skillDisabled(unit,s.warning.skillId)))s.warning=null;
    return {broken,phase:before!==s.phase?phase(unit)?.id:null};
  }
- function threat(unit,target){return unit?.boss?.threat.find(t=>t.id===String(target?.id))?.value??0;}
+ function threatEntry(unit,target){return (unit?.boss?.threat??unit?.neutralThreat??[]).find(t=>t.id===String(target?.id));}
+ function threat(unit,target){return threatEntry(unit,target)?.value??0;}
  function exhausted(unit,round){return !unit?.boss||unit.boss.actionRound===round&&unit.boss.actionsUsed>=phase(unit).actions;}
  function spend(unit,round){
    const s=unit.boss;if(s.actionRound!==round){s.actionRound=round;s.actionsUsed=0;}
@@ -203,7 +210,7 @@ export const BossEncounter=(()=>{
    return {phase:p.id,phaseName:p.name,parts:s.parts.map((part,i)=>({
      id:part.id,name:s.profile.parts[i].name,hp:part.hp,maxHp:part.maxHp??s.profile.parts[i].hp,broken:part.hp<=0}))};
  }
- return Object.freeze({initialize,phase,skillDisabled,recordHit,threat,exhausted,spend,snapshot});
+ return Object.freeze({initialize,phase,skillDisabled,recordHit,recordThreat,threatEntry,threat,exhausted,spend,snapshot});
 })();
 
 export const MonsterDatabase=(()=>{
@@ -285,7 +292,7 @@ export const EncounterEngine=(()=>{
  function conditionMatches(c,{map,units,event,state}={}){if(!c)return true;
    if(c.type==="ANY_ENCOUNTER_CLEARED")return (c.encounterIds||[]).some(id=>isCleared(state,id,units));if(c.type==="FLAG")return event?.flags?.[c.key]===c.value;if(c.type==="ROUND_AT_LEAST")return Number(event?.round||0)>=Number(c.round||0);if(c.type==="TERRAIN_EXISTS")return(map?.tiles||[]).some(t=>t.terrain===c.terrain);if(c.type==="MONSTER_ABSENT")return!(units||[]).some(u=>u.alive&&u.monsterId===c.monsterId);return true}
  function nextUnitId(state,d,units){const base=`n_${d.id}`;let id;do{id=`${base}_${state.nextSerial++}`}while((units||[]).some(u=>u.id===id));return id}
- function spawnDefinition(state,d,{map,units,createUnit,pushLog,event,preferredEcologyTiles}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event,state})))return[];const spawn=spawnRules(d,map);const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];const preferred=preferredEcologyTiles?.get(d.id);if(preferred){const i=c.findIndex(t=>t.x===preferred.x&&t.y===preferred.y);if(i>0)c.unshift(...c.splice(i,1));}for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;if(m.title)u.character={...u.character,name:m.title};u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};BossEncounter.initialize(u,m.boss,{partySize:d.spawn.partySize});units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${d.announcedAs?`${d.announcedAs}｜`:""}${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
+ function spawnDefinition(state,d,{map,units,createUnit,pushLog,event,preferredEcologyTiles}={}){const m=MonsterDatabase.get(d.monsterId);if(!m||d.once&&state?.fired?.has(d.id)||!triggerMatches(d.trigger,event)||!(d.conditions||[]).every(c=>conditionMatches(c,{map,units,event,state})))return[];const spawn=spawnRules(d,map);const c=chooseSpawnTiles({map,units,monster:m,spawn}),out=[],factory=createUnit||((id,team,characterId,x,y)=>globalThis.UnitRuntimeEngine?.create?.({id,team,characterId,x,y,map}));if(typeof factory!=="function")return[];const preferred=preferredEcologyTiles?.get(d.id);if(preferred){const i=c.findIndex(t=>t.x===preferred.x&&t.y===preferred.y);if(i>0)c.unshift(...c.splice(i,1));}for(let i=0,n=Math.max(1,Math.floor(Number(d.spawn?.count||1)));i<n&&c.length;i++){const t=c.shift();if(!footprintSpawnLegal({map,units,monster:m,spawn,x:t.x,y:t.y})){i--;continue;}const id=nextUnitId(state,d,units),u=factory(id,TEAM_NEUTRAL,m.characterId,t.x,t.y);if(!u)continue;if(m.title)u.character={...u.character,name:m.title};u.faction="NEUTRAL";u.monsterId=m.id;u.encounterId=d.id;u.encounterAI=m.aiProfile;if(d.spawn.route)u.encounterRoute={...clone(d.spawn.route),index:0};if(d.spawn.defeatItemId)u.encounterDefeatItemId=d.spawn.defeatItemId;if(Number.isFinite(Number(d.spawn?.territoryRadius)))u.encounterTerritory={x:t.x,y:t.y,radius:Number(d.spawn.territoryRadius)};u.encounterHabitat=[...(m.habitat||[])];u.footprint={...m.footprint};BossEncounter.initialize(u,m.boss,{partySize:d.spawn.partySize});units.push(u);state.spawned.push({encounterId:d.id,unitId:u.id,monsterId:m.id,x:t.x,y:t.y,eventType:event?.type||null});out.push(u);pushLog?.(`遭遇事件｜${d.announcedAs?`${d.announcedAs}｜`:""}${u.character.name} 出現在 (${t.x},${t.y})。`,"SYSTEM")}if(out.length&&d.once)state.fired.add(d.id);return out}
  function trigger(state,event,ctx={}){
    if(!state)return[];
    if(!ctx.map||!Array.isArray(ctx.units))throw new Error("ENCOUNTER_WORLD_REQUIRED");

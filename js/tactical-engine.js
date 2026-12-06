@@ -696,6 +696,10 @@ export const TacticalEngine=(()=>{
     for(const target of map.tiles||[])if(observersCanSee(map,observers,target,environmentState,query))visible.add(K(target.x,target.y));
     return visible;
   }
+  function battlefieldIntelMode(world){
+    return world?.map?.dungeon?.intelMode??world?.stage?.intelMode??
+      (world?.stage?.mode==="VERSUS"?"DYNAMIC_INTEL":"FULL_VISIBILITY");
+  }
   // A viewer's battlefield-intel mode and physical LOS are different rules.
   // This is the only enemy-identity visibility decision used by presentation:
   // FULL_VISIBILITY reveals an unobscured chessboard, but never bypasses
@@ -710,7 +714,7 @@ export const TacticalEngine=(()=>{
       return (world?.units||[]).some(observer=>observer?.alive&&observer.team===team&&underwaterTargetVisibleTo(observer,target)&&canSee(world.map,observer,target,environmentState));
     if(target.team===team)return true;
     const map=world?.map;if(!map)return false;
-    const mode=world?.stage?.intelMode||(world?.stage?.mode==="VERSUS"?"DYNAMIC_INTEL":"FULL_VISIBILITY");
+    const mode=battlefieldIntelMode(world);
     if(mode!=="FULL_VISIBILITY"||globalThis.EffectEngine?.isStealthed?.(target))
       return teamCanSee(map,world.units,team,target,environmentState,world);
     // All climate and night visibility limits share the one EnvironmentEngine
@@ -936,6 +940,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;

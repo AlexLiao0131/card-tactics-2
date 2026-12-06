@@ -917,7 +917,7 @@ export class PvpTacticalUI {
     if(['items','item-drop','item-transfer'].includes(this.menu)){
       this.menuUI.close(()=>{this.menu='closed';this.update();});
       const items=(actor.itemChoices||[]).map(item=>({
-        payloadId:item.payloadId,name:item.name,usable:item.usable===true
+        payloadId:item.payloadId,name:item.name,usable:item.usable===true,choices:item.choices
       }));
       const ground=(actor.groundItemChoices||[]).map(item=>({
         groundId:item.groundId,name:item.name,usable:!!actor.itemInteractionAvailable&&item.usable!==false
@@ -928,7 +928,8 @@ export class PvpTacticalUI {
       for(const entry of battleItemMenuEntries({mode:this.menu==='items'?'item-menu':this.menu,
         items,ground,allies,interactionAvailable:!!actor.itemInteractionAvailable,separateLogistics:true})){
         const actions={
-          USE:()=>this.request({type:'USE_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId}),
+          USE:()=>this.request({type:'USE_BATTLE_ITEM',unitId:actor.id,payloadId:entry.payloadId,
+            ...(entry.effectId?{effectId:entry.effectId}:{})}),
           PICKUP:()=>this.request({type:'PICKUP_BATTLE_ITEM',unitId:actor.id,groundId:entry.groundId}),
           OPEN_DROP:()=>{this.menu='item-drop';this.update();},
           OPEN_TRANSFER:()=>{this.menu='item-transfer';this.update();},

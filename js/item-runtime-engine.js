@@ -1,3 +1,5 @@
+import {ResourceEngine} from "./resource-engine.js";
+
 export const ItemRuntimeEngine=(()=>{
   const clone=value=>JSON.parse(JSON.stringify(value));
   function cargoAcceptsItem(unit){const profile=unit?.character?.cargo;if(!profile)return false;const allowed=(profile.payloadTypes||[]).map(v=>String(v).toUpperCase());return !allowed.length||allowed.includes("ITEM")}
@@ -17,12 +19,42 @@ export const ItemRuntimeEngine=(()=>{
   function movementRules(unit){const out={};for(const effect of globalThis.EffectEngine?.state?.(unit)||[]){const r=effect?.movementRules;if(!r)continue;for(const[k,v]of Object.entries(r))if(v!=null)out[k]=v;}return out}
   function visionBonus(unit){return(globalThis.EffectEngine?.state?.(unit)||[]).reduce((sum,effect)=>sum+Number(effect?.visionBonus||0),0)}
   function applyItemEffect(unit,effect,item,payload=null){
+    if(effect?.type==="RESTORE_CLASS_RESOURCE"){
+      const amount=globalThis.UnitRuntimeEngine?.changeResource?.(unit,effect.key,effect.amount)||0;
+      return{applied:amount>0,type:effect.type,resource:effect.key,amount};
+    }
     if(effect?.type==="STEALTH"){const stealth={...clone(effect),id:effect.id||`ITEM_${item.id}_STEALTH`,type:"STEALTH",classification:effect.classification||"POSITIVE"};if(globalThis.EffectEngine?.addEffect)return EffectEngine.addEffect(unit,stealth,unit);return globalThis.EffectEngine?.applyStealth?.(unit,{id:stealth.id,detectionRange:Number(stealth.detectionRange??1),source:unit});}
     if(!globalThis.EffectEngine?.apply)return{applied:false,reason:"EFFECT_ENGINE_UNAVAILABLE"};
     const prepared={...clone(effect)};if(prepared.type==="BUFF"){if(!prepared.sourceItemId)prepared.sourceItemId=item.id;if(payload?.id&&!prepared.sourcePayloadId)prepared.sourcePayloadId=payload.id;}return EffectEngine.apply({source:unit,target:unit,effect:prepared});
   }
-  function canUse(unit,payloadOrItemId){
+  function useChoiceEntries(unit,payload,item){
+    const choices=item?.use?.choices;
+    if(!choices)return null;
+    if(!unit?.alive||payload?.owned||payload?.source!=="EXPEDITION_DEFEAT")return[];
+    const entries=[];
+    if(choices.MP){
+      entries.push({id:"MP",label:"回復魔力",effect:choices.MP,
+        usable:Number(unit.maxMana)>0&&Number(unit.mana)<Number(unit.maxMana)});
+    }
+    const declared=ResourceEngine.resourceRules(unit);
+    for(const [key,amount] of Object.entries(choices.CLASS?.amounts||{})){
+      const resource=unit.resources?.[key],rule=declared[key];
+      if(!rule||!resource)continue;
+      entries.push({id:"CLASS",label:`回復${ResourceEngine.resourceLabel(key,rule)}`,
+        effect:{type:"RESTORE_CLASS_RESOURCE",key,amount},
+        usable:Number(resource.max)>0&&Number(resource.value)<Number(resource.max)});
+      break; // Only the actor's authored class meter can be restored.
+    }
+    return entries;
+  }
+  function useChoices(unit,payloadOrItemId){
+    const payload=findPayload(unit,payloadOrItemId),item=payload&&ItemDatabase.get(payload.itemId);
+    return useChoiceEntries(unit,payload,item)?.map(({id,label,usable})=>({id,label,usable}))??null;
+  }
+  function canUse(unit,payloadOrItemId,effectId=null){
     const payload=findPayload(unit,payloadOrItemId),item=payload&&ItemDatabase.get(payload.itemId);if(!unit?.alive||!payload||!item?.use)return false;
+    if(item.use.choices)return useChoiceEntries(unit,payload,item).some(c=>c.id===effectId&&c.usable);
+    if(effectId!==null)return false;
     for(const effect of item.use.effects||[]){
       if(effect.type==="HEAL"&&Number(unit.hp)>=Number(unit.character?.combat?.hp||0))return false;
       if(effect.type==="RESTORE_MANA"&&(Number(unit.maxMana||0)<=0||Number(unit.mana||0)>=Number(unit.maxMana||0)))return false;
@@ -41,9 +73,11 @@ export const ItemRuntimeEngine=(()=>{
       amounts[payload.itemId]=Number(amounts[payload.itemId]||0)+1;
     }
   }
-  function use(unit,payloadOrItemId){
-    const payload=findPayload(unit,payloadOrItemId),item=payload&&ItemDatabase.get(payload.itemId);if(!canUse(unit,payloadOrItemId))return{ok:false,reason:"CANNOT_USE"};
-    const results=(item.use.effects||[]).map(effect=>applyItemEffect(unit,effect,item,payload));
+  function use(unit,payloadOrItemId,effectId=null){
+    const payload=findPayload(unit,payloadOrItemId),item=payload&&ItemDatabase.get(payload.itemId);if(!canUse(unit,payloadOrItemId,effectId))return{ok:false,reason:"CANNOT_USE"};
+    const choice=item.use.choices?useChoiceEntries(unit,payload,item).find(c=>c.id===effectId):null;
+    const results=(choice?[choice.effect]:item.use.effects||[]).map(effect=>applyItemEffect(unit,effect,item,payload));
+    if(choice&&!results.some(result=>Number(result?.amount)>0))return{ok:false,reason:"CANNOT_USE"};
     if(item.use.consume===true){const removed=removePayload(unit,payload.id,{removeEffects:false});if(removed?.owned)ItemInventoryEngine.consumeOwned(removed.itemId,1);if(removed)trackPreparationConsumption(unit,removed);}
     return{ok:true,item,payload,results,consumeAction:item.use.actionCost!=="FREE"};
   }
@@ -87,7 +121,7 @@ export const ItemRuntimeEngine=(()=>{
     if(!interactionAvailable(unit))return{ok:false,reason:"NO_INTERACTION"};if(container(unit).length>=capacity(unit))return{ok:false,reason:"NO_CAPACITY"};
     const payload=ItemInventoryEngine.takeGround(groundId,unit.x,unit.y);if(!payload)return{ok:false,reason:"NOT_FOUND"};container(unit).push(payload);spendInteraction(unit);return{ok:true,payload};
   }
-  return Object.freeze({storageKind,inventoryCapacity,capacity,list,canAdd,addPayload,addItem,initializeUnitInventory,findPayload,removePayload,removeItemEffects,effectWaterRules,movementRules,visionBonus,canUse,use,resolveTrigger,interactionAvailable,canOpenFieldChest,openFieldChest,transfer,drop,pickup});
+  return Object.freeze({storageKind,inventoryCapacity,capacity,list,canAdd,addPayload,addItem,initializeUnitInventory,findPayload,removePayload,removeItemEffects,effectWaterRules,movementRules,visionBonus,useChoices,canUse,use,resolveTrigger,interactionAvailable,canOpenFieldChest,openFieldChest,transfer,drop,pickup});
 })();
 
 globalThis.ItemRuntimeEngine=ItemRuntimeEngine;

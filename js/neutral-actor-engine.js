@@ -12,8 +12,29 @@ const isAutonomousNeutral=unit=>unit?.team==='N'&&
     !!MonsterDatabase.forCharacter(unit?.character?.id));
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function territoryContains(unit,point){const t=unit?.encounterTerritory;return !t||Math.abs(t.x-point.x)+Math.abs(t.y-point.y)<=t.radius;}
+const usesCoopThreat=unit=>globalThis.EffectEngine?.cooperativeThreat===true&&!unit?.controlOverride&&
+  !unit?.hallucination&&!!(unit?.boss||MonsterDatabase.get(unit?.monsterId));
+const THREAT_SWITCH_RATIO=1.10;
+function locallyVisible(map,unit,target,environmentState){
+  if(!usesCoopThreat(unit))return true;
+  if(!TacticalEngine.canSee(map,unit,target,environmentState))return false;
+  if(unit.encounterRoute?.kind!=='PATROL'||target.id===unit.currentThreatTargetId)return true;
+  return TacticalEngine.distanceBetween(unit,target)<=1||TacticalEngine.relativeArc(unit,target)!=='BACK';
+}
+function rankedThreats(unit,targets){
+  const sorted=[...targets].sort((a,b)=>BossEncounter.threat(unit,b)-BossEncounter.threat(unit,a)||
+    TacticalEngine.distanceBetween(unit,a)-TacticalEngine.distanceBetween(unit,b)||String(a.id).localeCompare(String(b.id)));
+  const incumbent=sorted.find(t=>t.id===unit.currentThreatTargetId);
+  if(incumbent&&BossEncounter.threat(unit,sorted[0])<=BossEncounter.threat(unit,incumbent)*THREAT_SWITCH_RATIO)
+    sorted.unshift(...sorted.splice(sorted.indexOf(incumbent),1));
+  return sorted;
+}
+function rememberVisibleTarget(unit,target){
+  if(!usesCoopThreat(unit)||unit.encounterRoute?.kind!=='PATROL'||!target)return;
+  unit.lastSeenThreat={x:target.x,y:target.y};
+}
 function visibleThreats({map,units,unit,environmentState=null}){
-  return (units||[]).filter(other=>other?.alive&&other.team!=="N"&&other.occupiesTile!==false&&territoryContains(unit,other)&&(!globalThis.TacticalEngine?.actorCanTrackTarget||TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,{map,units,environmentState})));
+  return (units||[]).filter(other=>other?.alive&&other.team!=="N"&&other.occupiesTile!==false&&territoryContains(unit,other)&&locallyVisible(map,unit,other,environmentState)&&(!globalThis.TacticalEngine?.actorCanTrackTarget||TacticalEngine.actorCanTrackTarget(map,units,unit,other,environmentState,{map,units,environmentState})));
 }
 function nearbyRocks(map,unit){
   const cells=globalThis.TacticalEngine?.occupiedCells?.(unit)||[unit];
@@ -33,7 +54,7 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
   for(const skill of skills){
     const active=runtime.skillForUnit(unit,skill);
     for(const target of units||[]){
-      if(!target.alive||target.id===unit.id||target.team==='N'||!territoryContains(unit,target))continue;
+      if(!target.alive||target.id===unit.id||target.team==='N'||!territoryContains(unit,target)||!locallyVisible(map,unit,target,environmentState))continue;
       if(globalThis.TacticalEngine?.canTarget?.(map,unit,target,active,environmentState)&&
         (!globalThis.TacticalEngine.actorCanTrackTarget||
           globalThis.TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState,{map,units,environmentState})))
@@ -41,6 +62,15 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
     }
   }
   if(!valid.length)return null;
+  if(usesCoopThreat(unit)){
+    const target=rankedThreats(unit,new Set(valid.map(a=>a.target)))[0];
+    const options=valid.filter(a=>a.target===target);
+    if(unit.boss){
+      const phase=BossEncounter.phase(unit);
+      return options.sort((a,b)=>Number(phase.telegraphSkills.includes(b.skill.id))-Number(phase.telegraphSkills.includes(a.skill.id)))[0];
+    }
+    return options[Math.floor(clamp(random(),0,.999999)*options.length)];
+  }
   if(unit.boss){
     const p=BossEncounter.phase(unit);
     return valid.sort((a,b)=>BossEncounter.threat(unit,b.target)-BossEncounter.threat(unit,a.target)||
@@ -69,14 +99,47 @@ function chooseAttack({map,units,unit,runtime,random=Math.random,environmentStat
 /** A berserk actor's policy first chooses a RANDOM legal target among both
  * former allies and enemies; when none are in range, use the unchanged
  * TacticalEngine pathfinder for exactly one normal movement allowance. */
+function patrolMove(map,units,unit,tactical,environmentState){
+  const route=unit.encounterRoute,points=route?.points;
+  if(!Array.isArray(points)||points.length<2)return[];
+  const index=route.index%points.length;
+  const target=points[index];
+  if(unit.x===target.x&&unit.y===target.y)route.index=(index+1)%points.length;
+  const safe=point=>tactical.occupiedCells(unit,point).every(({x,y})=>{
+    const tile=tactical.tile(map,x,y);
+    return tile&&territoryContains(unit,{x,y})&&!(Number(tile.lavaDepth)>0)&&
+      !globalThis.EnvironmentEngine?.isBurning?.(environmentState,x,y);
+  });
+  const landing=tactical.strategicDestination(map,units,unit,[points[route.index]],
+    tactical.reachable(map,units,unit),{allowStep:safe});
+  if(!landing)return[];
+  const path=tactical.pathTo(map,units,unit,landing.x,landing.y)||[];
+  return path.every(step=>safe(step)&&(!step.shieldTransit?.via||safe(step.shieldTransit.via)))?path:[];
+}
 function chooseMove({map,units,unit,random=Math.random,environmentState=null}={}){
   if(!map||!unit?.alive||!isAutonomousNeutral(unit))return[];
   const tactical=globalThis.TacticalEngine;
   if(!tactical?.reachable||!tactical?.pathTo)return[];
+  const route=!unit.controlOverride&&!unit.boss?unit.encounterRoute:null;
+  if(route?.kind==="GUARD")return[];
   const observers=(units||[]).filter(other=>other?.alive&&other.id!==unit.id&&
     other.team!=='N'&&other.occupiesTile!==false&&territoryContains(unit,other)&&
+    locallyVisible(map,unit,other,environmentState)&&
     (!tactical.actorCanTrackTarget||tactical.actorCanTrackTarget(map,units,unit,other,environmentState)));
-  if(!observers.length)return[];
+  if(!observers.length){
+    if(route?.kind!=="PATROL")return[];
+    const last=unit.lastSeenThreat;
+    if(last){
+      const within=point=>territoryContains(unit,point);
+      const landing=within(last)&&tactical.strategicDestination(map,units,unit,[last],
+        tactical.reachable(map,units,unit),{allowStep:within});
+      const search=landing?(tactical.pathTo(map,units,unit,landing.x,landing.y)||[]):[];
+      if(search.length&&search.every(step=>within(step)&&(!step.shieldTransit?.via||within(step.shieldTransit.via))))return search;
+      delete unit.lastSeenThreat;
+      delete unit.currentThreatTargetId;
+    }
+    return patrolMove(map,units,unit,tactical,environmentState);
+  }
   if(MonsterDatabase.get(unit.monsterId)?.traits?.includes("BOULDER_CARRIER")&&!globalThis.EnvironmentObjectEngine?.carriedObjects?.(map,unit.id)?.length){
     const rocks=nearbyRocks(map,unit),reachable=tactical.reachable(map,units,unit),options=[];
     for(const [key,cost] of reachable){const [x,y]=key.split(",").map(Number);if(!territoryContains(unit,{x,y}))continue;
@@ -87,6 +150,25 @@ function chooseMove({map,units,unit,random=Math.random,environmentState=null}={}
     }
     options.sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x||String(a.rock).localeCompare(String(b.rock)));
     if(options.length){const landing=options[0];return tactical.pathTo(map,units,unit,landing.x,landing.y)||[];}
+  }
+  if(usesCoopThreat(unit)){
+    const reachable=tactical.reachable(map,units,unit),within=point=>territoryContains(unit,point);
+    for(const target of rankedThreats(unit,observers)){
+      const start=tactical.distanceBetween(unit,target);
+      const options=[...reachable].map(([key,cost])=>{
+        const [x,y]=key.split(',').map(Number);
+        return {x,y,cost,distance:tactical.distanceBetween({...unit,x,y},target)};
+      }).filter(cell=>within(cell)&&cell.distance<start)
+        .sort((a,b)=>a.distance-b.distance||a.cost-b.cost||a.y-b.y||a.x-b.x);
+      for(const cell of options){
+        const path=tactical.pathTo(map,units,unit,cell.x,cell.y)||[];
+        if(path.length&&path.every(step=>within(step)&&(!step.shieldTransit?.via||within(step.shieldTransit.via)))){
+          rememberVisibleTarget(unit,target);
+          return path;
+        }
+      }
+    }
+    return [];
   }
   const target=unit.boss?observers.slice().sort((a,b)=>
     BossEncounter.threat(unit,b)-BossEncounter.threat(unit,a)||String(a.id).localeCompare(String(b.id)))[0]:
@@ -179,7 +261,8 @@ function bossAreaAim(map,unit,center,skill,environmentState){
     {x:center.x,y:center.y,id:null,alive:true},{...skill,target:"TILE"},environmentState);
 }
 function chooseBossArea({map,units,unit,runtime,environmentState}){
-  const p=BossEncounter.phase(unit),candidates=visibleThreats({map,units,unit,environmentState})
+  const p=BossEncounter.phase(unit),visible=visibleThreats({map,units,unit,environmentState});
+  const candidates=usesCoopThreat(unit)?rankedThreats(unit,visible):visible
     .sort((a,b)=>BossEncounter.threat(unit,b)-BossEncounter.threat(unit,a)||String(a.id).localeCompare(String(b.id)));
   for(const target of candidates)for(const id of p.telegraphSkills){
     const base=globalThis.SkillDatabase.get(id);
@@ -260,7 +343,11 @@ function terrainBossPlan({map,units,unit,round,runtime,random,environmentState})
   if(options.length){
     const choose=choices=>choices[Math.floor(clamp(random?.()??0,0,.999999)*choices.length)];
     const attack=choose(options);
-    return {type:"ATTACK",skill:attack.skill,target:choose(attack.targets)};
+    // The encounter authors expressly randomize whom the grab picks.
+    // Threat still prioritizes legal targets for the other direct attacks.
+    const target=usesCoopThreat(unit)&&attack.skill.id!==p.throwActor
+      ?rankedThreats(unit,attack.targets)[0]:choose(attack.targets);
+    return {type:"ATTACK",skill:attack.skill,target};
   }
   const path=chooseMove({map,units,unit,random,environmentState});
   return path.length?{type:"TERRAIN_BOSS_MOVE",path}:{type:"WAITING"};
@@ -323,7 +410,7 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
       return {type:"AREA",skill,center:tile,warning};
     }
     if(target?.alive&&target.team!=="N"&&skill&&!BossEncounter.skillDisabled(unit,base.id)&&
-       territoryContains(unit,target)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
+       territoryContains(unit,target)&&locallyVisible(map,unit,target,environmentState)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
        TacticalEngine.canTarget(map,unit,target,skill,environmentState))
       return {type:"ATTACK",skill,target};
     return {type:"MISSED",warning};
@@ -352,7 +439,7 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
   return {type:"WARNING",warning:s.warning};
 }
 
-function bossOpeningStep({map,units,unit,round,random,environmentState}){
+function bossOpeningStep({map,units,unit,round,random,environmentState,runtime}){
   const b=unit?.boss,p=BossEncounter.phase(unit);
   if(!b?.profile?.heavySteps||b.profile.terrainTactics||b.warning||b.repositionRound===round)return[];
   if(globalThis.VerticalMobilityEngine?.isAirborne?.(unit)){
@@ -369,6 +456,7 @@ function bossOpeningStep({map,units,unit,round,random,environmentState}){
     return orbit[Math.floor(clamp(random?.()??0,0,.999999)*orbit.length)];
   }
   if(p?.opener&&b.phaseOpener!==p.id)return[];
+  if(usesCoopThreat(unit)&&runtime&&chooseAttack({map,units,unit,runtime,random:()=>0,environmentState}))return[];
   const enemies=visibleThreats({map,units,unit,environmentState});
   if(!enemies.length||enemies.some(t=>TacticalEngine.distanceBetween(t,unit)<=1))return[];
   const path=chooseMove({map,units,unit,random,environmentState});
@@ -394,5 +482,5 @@ function finishAction(unit,round,queue){
   if(unit.alive&&unit.boss&&!isUncontrolled(unit)&&!BossEncounter.exhausted(unit,round))queue.push(unit);
 }
 export const NeutralActorEngine=Object.freeze({chooseAttack,chooseMove,tryPickup,chooseAquaticStance,
-  beginAction,planBossAction,commitBossPositioning,bossOpeningStep,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
+  beginAction,planBossAction,rememberVisibleTarget,commitBossPositioning,bossOpeningStep,syncBossFlight,availableActors,markActed,finishAction,isUncontrolled,isAutonomousNeutral});
 globalThis.NeutralActorEngine=NeutralActorEngine;

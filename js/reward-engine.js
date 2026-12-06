@@ -71,7 +71,19 @@ export const RewardEngine=(()=>{
     if(!unit||unit._goldRewardResolved)return{ok:false,reason:"ALREADY_RESOLVED"};
     if(!['P','E'].includes(source?.team)||source.team===unit.team||(!match&&source.team!=="P"))
       return{ok:false,reason:"NOT_PLAYER_KILL"};
-    unit._goldRewardResolved=true;const amount=Math.max(0,RewardDatabase.killGold(unit)-lootState(unit).stolenGold);if(amount<=0)return{ok:false,reason:"NO_GOLD"};
+    unit._goldRewardResolved=true;
+    // Authored expedition drops belong to the room's existing ground inventory.
+    // Resolve them once with the defeat, even if pickpocketing used up the gold.
+    if(match?.scenario?.mode==="PVE_COOP"&&unit.team==="N"&&source.team==="P"&&
+        !unit.hallucination&&!source.hallucination&&unit.encounterDefeatItemId){
+      const mapId=match.battlefield?.map?.id;
+      const claimed=match.expeditionDefeatItemByMap?.[mapId];
+      if(mapId&&!claimed&&ItemInventoryEngine.spawnGroundItem(unit.encounterDefeatItemId,unit.x,unit.y,
+          {owned:false,source:"EXPEDITION_DEFEAT"})){
+        (match.expeditionDefeatItemByMap??={})[mapId]=true;
+      }
+    }
+    const amount=Math.max(0,RewardDatabase.killGold(unit)-lootState(unit).stolenGold);if(amount<=0)return{ok:false,reason:"NO_GOLD"};
     const total=awardGold(source.team,amount,"DEFEAT",unit,source);return{ok:true,amount,total,unitId:unit.id,cause:cause?.type||cause?.id||null};
   }
   return Object.freeze({resolveDefeat,stealable,stealLoot,withMatchRewards});

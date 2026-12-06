@@ -109,10 +109,10 @@ export const BattleSetupEngine=(()=>{
   }
 
   function expeditionSection(map,scenario){
-    const {leg,section,chambers,patrolPads,chests,bossAnchor}=map.dungeon;
+    const {leg,section,chambers,patrolPads,routeEncounters,chests,bossAnchor}=map.dungeon;
     const campaign=VOLCANIC_EXPEDITION,boss=campaign.chamberBosses[leg];
     if(!boss)throw new Error("INVALID_EXPEDITION_SEGMENT");
-    const last=leg===campaign.chamberBosses.length-1,definitions=[],clearIds=[];
+    const last=leg===campaign.chamberBosses.length-1,definitions=[],clearIds=[],branchClearIds=[];
     if(section==="ARENA"){
       definitions.push({id:boss.id,monsterId:boss.monsterId,announcedAs:`王房 ${leg+1}｜${boss.name}`,
         trigger:{type:"BATTLE_START"},spawn:{tiles:[bossAnchor],dry:true,partySize:scenario.partySize}});
@@ -121,16 +121,29 @@ export const BattleSetupEngine=(()=>{
       for(const [i,room] of chambers.entries()){
         const wave=campaign.routes[(i+leg)%campaign.routes.length],backup=wave.reinforcement;
         const id=`leg_${leg}_${wave.id}`,reinforcement=`leg_${leg}_${backup.id}`;
+        const patrolId=`${id}_patrol`,guardId=`${id}_guard`;
+        const side=i?"南側":"北側",residents=campaign.residentEncounters;
+        const route=routeEncounters[room.id];
         const trigger=[];
         for(let y=room.y;y<room.y+room.height;y++)for(let x=room.x;x<room.x+room.width;x++)trigger.push({x,y});
         const spawn={tiles:patrolPads[room.id],territoryRadius:wave.territoryRadius,dry:true};
-        definitions.push({id,monsterId:wave.monsterId,announcedAs:`第 ${leg+1} 段｜${i?"南側":"北側"}巡守`,
+        definitions.push({id:patrolId,monsterId:wave.monsterId,announcedAs:`${side}巡邏`,
+          trigger:{type:"BATTLE_START"},spawn:{tiles:[route.patrol[0]],dry:true,
+            count:residents.patrolCount,territoryRadius:wave.territoryRadius,
+            route:{kind:"PATROL",points:route.patrol}}});
+        definitions.push({id:guardId,monsterId:backup.monsterId,announcedAs:`${side}守衛`,
+          trigger:{type:"BATTLE_START"},spawn:{tiles:[route.guard],dry:true,
+            count:residents.guardCount,territoryRadius:residents.guardTerritoryRadius,
+            ...(leg===0?{defeatItemId:residents.firstMazeGuardDrop}:{}),
+            route:{kind:"GUARD",points:[]}}});
+        definitions.push({id,monsterId:wave.monsterId,announcedAs:`第 ${leg+1} 段｜${side}伏兵`,
           trigger:{type:"TILE_ENTER",team:"PLAYER",tiles:trigger},
           spawn:{...spawn,count:wave.counts[scenario.partySize-1]}});
         definitions.push({id:reinforcement,monsterId:backup.monsterId,announcedAs:"通道增援",
           trigger:{type:"ENCOUNTER_PROGRESS"},conditions:[{type:"ANY_ENCOUNTER_CLEARED",encounterIds:[id]}],
           spawn:{...spawn,count:backup.counts[scenario.partySize-1]}});
         clearIds.push(reinforcement);
+        branchClearIds.push([patrolId,guardId,id,reinforcement]);
       }
     }
     const chestState=Object.fromEntries(chests.map(({lootKey,...site})=>{
@@ -139,7 +152,7 @@ export const BattleSetupEngine=(()=>{
       return [site.id,{...site,itemId,opened:false}];
     }));
     return {definitions,chests:chestState,progress:{leg,section,title:section==="ARENA"?boss.name:`第 ${leg+1} 段｜熔岩迷宮`,
-      finalArena:last&&section==="ARENA",clearIds}};
+      finalArena:last&&section==="ARENA",clearIds,branchClearIds}};
   }
   function spawnExpeditionSection(definitions,context){
     const state=globalThis.EncounterEngine.create(definitions,{naturalEcology:false});
@@ -150,7 +163,8 @@ export const BattleSetupEngine=(()=>{
     const progress=stageState?.expedition;
     if(!progress||progress.finalArena||!map?.dungeon?.exit)return null;
     const {x,y}=map.dungeon.exit;
-    const ready=progress.clearIds.some(id=>globalThis.EncounterEngine?.isCleared?.(stageState.encounterState,id,units));
+    const clear=ids=>ids.every(id=>globalThis.EncounterEngine?.isCleared?.(stageState.encounterState,id,units));
+    const ready=progress.branchClearIds?.length?progress.branchClearIds.some(clear):progress.clearIds.some(id=>clear([id]));
     return {x,y,ready,reachable:!!unit?.alive&&Math.abs(unit.x-x)+Math.abs(unit.y-y)<=1,
       label:progress.section==="MAZE"?"進入王房":"進入下一段迷宮"};
   }
@@ -329,7 +343,7 @@ export const BattleSetupEngine=(()=>{
 
     if(encounterState){
       stageState.encounterState=encounterState;
-      EncounterEngine.spawnInitial(encounterState,{map,units,createUnit,stage,selectInitialEcology});
+      if(!coop)EncounterEngine.spawnInitial(encounterState,{map,units,createUnit,stage,selectInitialEcology});
     }
 
     if(coop){
@@ -350,6 +364,7 @@ export const BattleSetupEngine=(()=>{
       stageState.expeditionBriefing=VOLCANIC_EXPEDITION.briefing;
       stageState.expedition=expedition.progress;
       stageState.expeditionChests=expedition.chests;
+      EncounterEngine.spawnInitial(encounterState,{map,units,createUnit,stage});
     }
 
     return{

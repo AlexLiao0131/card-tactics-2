@@ -33,8 +33,12 @@ export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chest
   const result=[];
   if(mode==='item-menu'){
     if(!items.length&&!ground.length&&!chests.length)result.push({id:'EMPTY',label:'沒有可用道具',disabled:true});
-    for(const item of items)result.push({id:'USE',payloadId:item.payloadId,
-      label:`使用｜${item.name}`,disabled:item.usable!==true});
+    for(const item of items){
+      if(Array.isArray(item.choices)){
+        for(const choice of item.choices)result.push({id:'USE',payloadId:item.payloadId,effectId:choice.id,
+          label:`${item.name}｜${choice.label}`,disabled:choice.usable!==true});
+      }else result.push({id:'USE',payloadId:item.payloadId,label:`使用｜${item.name}`,disabled:item.usable!==true});
+    }
     for(const entry of ground)result.push({id:'PICKUP',groundId:entry.groundId,
       label:`${separateLogistics?'撿拾':'拾取'}｜${entry.name}`,disabled:entry.usable!==true});
     for(const chest of chests)result.push({id:'OPEN_CHEST',chestId:chest.chestId,

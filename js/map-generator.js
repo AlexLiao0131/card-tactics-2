@@ -1612,7 +1612,7 @@ export const MapGenerator=(()=>{
     const start={x:2,y:middleY},exit={x:backX,y:middleY};
     const safeRoster=[{x:1,y:middleY-1},{x:1,y:middleY+1},{x:2,y:middleY-2},{x:2,y:middleY+2}];
     passage(start.x-1,start.y-2,4,5);passage(exit.x-1,exit.y-1,3,3);
-    const chambers=[],patrolPads={},chests=[];
+    const chambers=[],patrolPads={},routeEncounters={},chests=[];
     let bossAnchor=null;
     if(section==="MAZE"){
       const n=2+(leg%2),s=height-3,west=3,east=width-4;
@@ -1630,6 +1630,12 @@ export const MapGenerator=(()=>{
         const roomY=innerY>0?y+1:y-3;
         passage(x-1,roomY,3,3);
         patrolPads[branch]=[{x:x-1,y:roomY+1},{x,y:roomY+1},{x:x+1,y:roomY+1}];
+        // Distinct dry pads: a patrol loops the two-lane approach; a guard
+        // waits in the back of the side alcove. Neither occupies the choke.
+        const outerY=innerY>0?n:s-1;
+        const approachX=Math.max(west,x-3);
+        const patrol=[{x:approachX,y:outerY},{x:x-1,y:outerY},{x:x-1,y:roomY+1}];
+        routeEncounters[branch]={patrol,guard:{x:x+1,y:roomY+2}};
         chests.push({id:`leg_${leg}_${branch}`,lootKey:branch,x:x+1,y:roomY,name:branch==="north"?"北側壁龕寶箱":"南側壁龕寶箱"});
         chambers.push({id:branch,x:x-1,y:roomY,width:3,height:3});
       }
@@ -1659,8 +1665,9 @@ export const MapGenerator=(()=>{
     }
     map.volcano={vents:pool.slice(0,1).map(({x,y})=>({x,y})),nextEruption:VOLCANO.firstEruption,
       ...(bossAnchor?{summit:{...bossAnchor,width:bossFootprint,height:bossFootprint}}:{})};
-    map.dungeon={interior:true,leg,section,start,exit,roster:safeRoster,bossAnchor,chambers,patrolPads,chests};
-    const waypoints=[exit,...safeRoster,...chests,...Object.values(patrolPads).flat()];
+    map.dungeon={interior:true,leg,section,...(section==="MAZE"?{intelMode:"DYNAMIC_INTEL"}:{}),start,exit,roster:safeRoster,bossAnchor,chambers,patrolPads,routeEncounters,chests};
+    const waypoints=[exit,...safeRoster,...chests,...Object.values(patrolPads).flat(),
+      ...Object.values(routeEncounters).flatMap(({patrol,guard})=>[...patrol,guard])];
     if(bossAnchor)waypoints.push(...zoneTiles(map,bossAnchor.x,bossAnchor.y,bossFootprint,bossFootprint));
     if(waypoints.some(t=>!hasPath(map,map.objects,start,t)))throw new Error("EXPEDITION_SEGMENT_NOT_CONNECTED");
     MassFlowEngine.initializeMoltenOutflows(map,VOLCANO);
