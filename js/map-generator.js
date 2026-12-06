@@ -1472,7 +1472,8 @@ export const MapGenerator=(()=>{
     const craterFloor=summitHeight-shape.terraceStep;
     const opposite=(x,y)=>({x:cfg.width-1-x,y:cfg.height-1-y});
     const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`);
-    const offset=rng()<.5?0:span-1,westVent=offset===0,north={x:left+offset,y:top-1};
+    const offset=rng()<.5?0:span-1,westVent=offset===0,outward=westVent?-1:1,
+      north={x:left+offset+outward,y:top-2};
     const vents=[north,opposite(north.x,north.y)];
     const apron=elevationField(cfg.width,cfg.height,cfg,createRandom(`${resolvedSeed}:VOLCANIC_APRON`));
     // Paired ridges and collapsed benches are actual step heights. The broad
@@ -1506,35 +1507,50 @@ export const MapGenerator=(()=>{
       rock(x,y,elevation,options);
       const pair=opposite(x,y);rock(pair.x,pair.y,elevation,options);
     }
-    // Carve dry channels into the canonical heightfield. A low, contained
-    // molten surface on each side of the boss pad is the eruption countdown.
-    const inward=westVent?1:-1;
-    for(let y=border+1;y<north.y;y++){
-      const basin=y<=border+shape.channelBankWidth;
-      const courseX=north.x+inward*(y<=border+shape.channelBankWidth+1?1:0);
-      const bed=y-border-1-Math.max(0,shape.basinCut-(y-border-1));
-      for(const x of [north.x,courseX,courseX+inward,...(basin?[courseX-inward*2,courseX+inward*2]:[])])
-        mirroredRock(x,y,bed,{hot:true});
+    // One wide summit depression with a dry central dragon shelf. The two
+    // opposing halves of its lake stay separated by that shelf and its two
+    // access saddles: the original tactical routes are not submerged.
+    const basinBed=craterFloor-shape.terraceStep-1,lakeLip=craterFloor-1;
+    const basin=[],rim=new Map();
+    for(let y=top-3;y<top;y++){
+      const bankInset=y===top-3?0:1;
+      for(let x=left-bankInset;x<=right+bankInset;x++)basin.push({x,y});
     }
-    const lip={x:north.x,y:top-2};
-    mirroredRock(lip.x,lip.y,craterFloor,{hot:true});
-    mirroredRock(north.x,north.y,craterFloor-shape.terraceStep,
-      {hot:true,depth:shape.terraceStep*VOLCANO.exteriorLava.restingFill});
+    const lakeKeys=new Set(basin.map(t=>key(t.x,t.y)));
+    for(const t of basin)for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){
+      const x=t.x+dx,y=t.y+dy,k=key(x,y);
+      if(y>=top||lakeKeys.has(k))continue;
+      rim.set(k,{x,y});
+    }
+    for(const p of rim.values()){
+      const narrow=p.x<left||p.x>right;
+      const crest=narrow?summitHeight-1:summitHeight+(p.x+offset)%2;
+      mirroredRock(p.x,p.y,crest);
+      tileAt(map,p.x,p.y).volcanicFacies="SCORIA";
+      const other=opposite(p.x,p.y);tileAt(map,other.x,other.y).volcanicFacies="SCORIA";
+    }
+    for(const p of basin)
+      mirroredRock(p.x,p.y,basinBed,{hot:true,depth:(lakeLip-basinBed)*VOLCANO.exteriorLava.restingFill});
+    // Cut an actual narrow spillway out through the broad rim. The channel
+    // bends away from the fighting shelves and ends before the outer causeway.
+    const lip={x:north.x+outward,y:north.y};
+    mirroredRock(lip.x,lip.y,lakeLip,{hot:true});
+    for(let y=border+1;y<=lip.y;y++){
+      const drop=lip.y-y;
+      const z=Math.min(lakeLip-1-drop,shape.terraceStep);
+      mirroredRock(lip.x+outward,y,z,{hot:true});
+      if(drop>0)mirroredRock(lip.x,y,z,{hot:true});
+      if(y<=border+shape.channelBankWidth)mirroredRock(lip.x+outward*2,y,z-1,{hot:true});
+    }
     map.volcano.outlets=[lip,opposite(lip.x,lip.y)];
-    for(let i=shape.channelBankWidth;i<span;i++){
-      const x=north.x+inward*i;
-      mirroredRock(x,top-1,craterFloor-1);
-      mirroredRock(x,top-2,summitHeight-(i===span-1?1:0));
-      for(const point of [{x,y:top-2},opposite(x,top-2)])
-        tileAt(map,point.x,point.y).volcanicFacies="SCORIA";
-    }
+    map.volcano.basins=[basin,basin.map(({x,y})=>opposite(x,y))];
     // Karst-like erosion silhouette in volcanic rock, not a separate
     // limestone physics system. Deep slots and separated spires are real
     // ground heights. Keep this formation off both main approaches.
     const flank=westVent?right+1:left-1,flankDir=westVent?1:-1;
     for(let i=0;i<shape.spireCells;i++){
       const x=flank+flankDir*i,y=top-1-(i%2);
-      mirroredRock(x,y,summitHeight-1-(i%2));
+      if(!tileAt(map,x,y)?.lavaDepth)mirroredRock(x,y,summitHeight-1-(i%2));
       const slotY=y-1,slotX=x+flankDir;
       if(!tileAt(map,slotX,slotY)?.lavaDepth&&slotY>border)
         mirroredRock(slotX,slotY,-shape.gullyDepth);

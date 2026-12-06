@@ -825,7 +825,7 @@ export const EnvironmentEngine=(()=>{
     state.climate.volcanicAtmosphere={ash,phase:erupt||flow?"ERUPTING":warning?"WARNING":
       ash>base.backgroundAsh?"AFTERMATH":"ACTIVE"};
     syncLegacyWeather(state);
-    const mouths=new Set(exterior?volcano.vents.map(v=>`${v.x},${v.y}`):[]);
+    const mouths=new Set(exterior?(volcano.basins?.flat()??volcano.vents).map(v=>`${v.x},${v.y}`):[]);
     const canEnter=t=>t?.volcanic===true&&!mouths.has(`${t.x},${t.y}`);
     const mass=globalThis.MassFlowEngine,flowFor=t=>mass.trace(map,t,"ROCK",VOLCANO.rockRelease,{canEnter});
     const wind=windAt(state),wet=precipitationAt(state).type!==PRECIPITATION.NONE;

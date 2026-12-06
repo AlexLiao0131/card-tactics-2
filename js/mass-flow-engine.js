@@ -278,7 +278,13 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     const before=[...stores.values()].reduce((a,b)=>a+b,0);
     const delta=new Map(),add=(t,value)=>delta.set(t,(delta.get(t)||0)+value);
     let injected=0,returned=0,transferred=0,solidified=0,cells=0;
-    const reservoirs=new Map();
+    const reservoirs=new Map(),basinLevels=[];
+    const supply=(t,target)=>{
+      const prior=stores.get(t);
+      injected+=Math.max(0,target-prior);
+      returned+=Math.max(0,prior-target);
+      stores.set(t,target);
+    };
     for(const [i,vent] of map.volcano.vents.entries()){
       const t=byKey.get(key(vent.x,vent.y));
       if(!t)continue;
@@ -288,11 +294,12 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
         // returns to the underground source, not to the downstream rock ledger.
         const lip=tileAt(map,p.x,p.y),rim=units(elevation(lip)-elevation(t));
         reservoirs.set(t,{lip,rim});
-        const prior=stores.get(t);
         const target=cycle.flow?rim+inflow:Math.floor(rim*cycle.fill);
-        injected+=Math.max(0,target-prior);
-        returned+=Math.max(0,prior-target);
-        stores.set(t,target);
+        supply(t,target);
+        const shore=(map.volcano.basins?.[i]??[]).map(p=>byKey.get(key(p.x,p.y)))
+          .filter(cell=>cell&&cell!==t);
+        for(const cell of shore)reservoirs.set(cell,{lip:null,rim:0});
+        basinLevels.push({sourceTile:t,shore});
       }else if(inflow>0){stores.set(t,stores.get(t)+inflow);injected+=inflow;}
     }
     for(const t of map.tiles)if(t.lavaOutflows)delete t.lavaOutflows;
@@ -303,6 +310,14 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
         {accept:to=>!reservoirs.has(to)});
       if(edges.length)t.lavaOutflows=edges.map(({to,amount})=>({x:to.x,y:to.y,volume:volume(amount)}));
       for(const {to,amount} of edges){add(t,-amount);add(to,amount);transferred+=amount;}
+    }
+    // Equilibrate the connected basin to the spill cell's free height after
+    // discharge. Internal level adjustment and underground exchange are not
+    // surface outflows: only the actual spillway can produce visible current.
+    for(const {sourceTile,shore} of basinLevels){
+      const depth=volume(stores.get(sourceTile)+(delta.get(sourceTile)||0));
+      const head=elevation(sourceTile)+depth;
+      for(const cell of shore)supply(cell,units(head-elevation(cell)));
     }
     for(const [t,amount] of stores){
       const molten=amount+(delta.get(t)||0);
