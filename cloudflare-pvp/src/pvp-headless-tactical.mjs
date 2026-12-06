@@ -452,22 +452,30 @@ function enterExpeditionPortal(game,action,seat,engine,hooks){
   const party=game.stageState.coopParty;
   // Do not instantiate the players again or run a fake extra turn; preserve
   // their HP, statuses, inventories, RNG and acted flags in the same room.
-  game.units=game.units.filter(u=>u.team==='P'||u.controlOverride?.originalTeam==='P'||party.unitIds.includes(u.id));
-  const roster=game.units.filter(u=>u.alive)
-    .sort((a,b)=>Number(party.unitIds.includes(b.id))-Number(party.unitIds.includes(a.id))||
-      String(a.id).localeCompare(String(b.id)));
-  const start=map.dungeon.start,occupied=new Set();
-  const tiles=[...map.dungeon.roster,...map.tiles.filter(t=>t.terrain==='HIGH_GROUND'&&!t.lavaDepth)
-    .sort((a,b)=>Math.abs(a.x-start.x)+Math.abs(a.y-start.y)-Math.abs(b.x-start.x)-Math.abs(b.y-start.y))];
-  for(const unit of roster){
-    const cells=(t)=>TacticalEngine.occupiedCells({...unit,x:t.x,y:t.y});
-    const pos=unit.occupiesTile===false?(game.units.find(u=>u.id===unit.ownerUnitId)||start):
-      tiles.find(t=>cells(t).every(({x,y})=>{
+  const retained=game.units.filter(u=>u.team==='P'||u.controlOverride?.originalTeam==='P'||party.unitIds.includes(u.id));
+  const heroes=party.unitIds.map(id=>retained.find(unit=>unit.id===id&&unit.alive)).filter(Boolean);
+  const others=retained.filter(unit=>unit.alive&&!heroes.includes(unit))
+    .sort((a,b)=>String(a.id).localeCompare(String(b.id)));
+  const arrival=map.dungeon.arrival,placed=[],positions=new Map();
+  const planGroup=(units,pads)=>{
+    const allowed=new Set(pads.map(({x,y})=>`${x},${y}`));
+    for(const unit of units.filter(u=>u.occupiesTile!==false)){
+      const pos=pads.find(t=>TacticalEngine.occupiedCells(unit,t).every(({x,y})=>{
         const tile=TacticalEngine.tile(map,x,y);
-        return tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth&&!occupied.has(`${x},${y}`);
-      }));
-    if(!pos)fail('NO_COOP_DEPLOYMENT_CELL');
-    if(unit.occupiesTile!==false)for(const c of cells(pos))occupied.add(`${c.x},${c.y}`);
+        return allowed.has(`${x},${y}`)&&tile?.terrain==='HIGH_GROUND'&&!tile.lavaDepth;
+      })&&TacticalEngine.canOccupyFootprint(map,placed,unit,t.x,t.y,{ignoreElevation:true}));
+      if(!pos)fail('NO_COOP_DEPLOYMENT_CELL');
+      positions.set(unit.id,pos);
+      placed.push({...unit,x:pos.x,y:pos.y});
+    }
+  };
+  planGroup(heroes,arrival.heroes);
+  planGroup(others,arrival.support);
+  // Plan before writing positions so a failed formation cannot move part of
+  // the roster. Non-blocking companions use their owner's NEW position.
+  game.units=retained;
+  for(const unit of [...heroes,...others]){
+    const pos=positions.get(unit.id)??positions.get(unit.ownerUnitId??unit.summonerId)??map.dungeon.start;
     unit.x=pos.x;unit.y=pos.y;
     unit.shieldPassengerId=null;unit.shieldRidingOn=null;
     delete unit.carriedEnvironmentObjectId;
