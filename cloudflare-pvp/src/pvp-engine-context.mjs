@@ -44,7 +44,9 @@ export function withCanonicalEngines(state, execute) {
         createCanonicalPerception(state,engine).charge(args[0],spent);
       return spent;
     }},
-    effect:createEffectEngine({random,sanctuaryProtects:unit=>isSanctuaryProtected(state.fieldState,unit)}),
+    effect:createEffectEngine({random,sanctuaryProtects:unit=>isSanctuaryProtected(state.fieldState,unit),
+      cooperativeThreat:state.stageState?.coopParty
+        ?()=>({units:state.units,map:state.battlefield?.map,environmentState:state.environmentState}):null}),
     battleResolution:createBattleResolution({random})
   };
   const existing={

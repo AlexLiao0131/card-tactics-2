@@ -5,7 +5,7 @@ import {UnitTraitEngine} from '../../js/unit-trait-engine.js';
 import {BattlefieldFieldEngine} from '../../js/battlefield-field-engine.js';
 import {BattleRoundRuleEngine} from '../../js/battle-round-rule-engine.js';
 import {NeutralActorEngine} from '../../js/neutral-actor-engine.js';
-import {MonsterDatabase} from '../../js/monster-database.js';
+import {BossEncounter,MonsterDatabase} from '../../js/monster-database.js';
 import {chooseAutonomousBattleReaction} from '../../js/battle-reaction-decision-engine.js';
 /**
  * Headless battle command integration under development. NOT DEPLOYED.
@@ -182,6 +182,12 @@ function serverCallbacks(game,engine){
         engine.effect.syncConditionalPassives([unit],game.environmentState);
         if(game.fieldState?.smokeFields?.length)
           createCanonicalAreaFields(game,engine,{pushLog,handleDefeated}).syncSmokeCover(unit);
+        if(game.stageState.coopParty&&game.stageState.expedition?.section==='MAZE'){
+          const encounter=game.stageState.encounterState?.definitions.find(d=>d.id===unit.encounterId);
+          if(encounter?.announcedAs)
+            pushLog(`${encounter.announcedAs}｜${unit.character.name} 現身。`,'BATTLE',
+              {viewerTeam:'P',units:[unit]});
+        }
       },
       log:pushLog,spawn:spawned,onObjectiveChanged:()=>{}
     });
@@ -301,7 +307,7 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
     const picked=NeutralActorEngine.tryPickup?.({map:game.battlefield.map,units:game.units,unit:neutral,environmentState:game.environmentState});
     if(picked){hooks.pushLog(`${neutral.character.name} 拾起巨石。`,'BATTLE');finishNeutral();neutral.moved=true;neutral.acted=true;neutral.waited=true;continue;}
     const bossStep=NeutralActorEngine.bossOpeningStep({map:game.battlefield.map,units:game.units,
-      unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState});
+      unit:neutral,round:game.round,random:engine.random,environmentState:game.environmentState,runtime:engine.unitRuntime});
     if(bossStep.length){
       BattlefieldFieldEngine.beginMove(neutral);
       createCanonicalEnvironmentController(game,hooks).traverseUnitPath(neutral,bossStep);
@@ -372,6 +378,17 @@ function continueCanonicalNeutralPhase(game,engine,hooks,
       continue;
     }
     if(action){
+      if(game.stageState?.coopParty&&neutral.monsterId&&!neutral.controlOverride){
+        const previous=neutral.currentThreatTargetId;
+        neutral.currentThreatTargetId=action.target.id;
+        NeutralActorEngine.rememberVisibleTarget(neutral,action.target);
+        if(previous!==action.target.id){
+          const reason={DAMAGE:'造成傷害',HEAL:'有效治療',GUARD:'護援',SHIELD:'護盾吸收'}[
+            BossEncounter.threatEntry(neutral,action.target)?.reason];
+          hooks.pushLog(`${neutral.character.name} ${previous?'轉向':'盯上'} ${action.target.character.name}${reason?`｜最近的仇恨：${reason}`:''}。`,
+            'BATTLE',{viewerTeam:'P',units:[neutral,action.target]});
+        }
+      }
       if(game.stageState?.coopParty&&beginCooperativeNeutralReaction(game,neutral,action.target,action.skill)){
         // Persist only the tail after the current action; its movement, RNG
         // and reserved attack already happened. Resume without replanning it.
@@ -475,7 +492,9 @@ function enterExpeditionPortal(game,action,seat,engine,hooks){
       if(!created)return null;
       const {_runtimeMap,...unit}=created;return unit;
     },
-    pushLog:(text)=>hooks.pushLog(text,'SYSTEM',{public:true})});
+    // Boss-room arrival is authored public information. Maze residents
+    // must not announce their unseen names or coordinates on zone load.
+    pushLog:nextSection==='ARENA'?(text)=>hooks.pushLog(text,'SYSTEM',{public:true}):undefined});
   game.stageState.encounterState=encounters;
   if(nextSection==='ARENA'&&!encounters.spawned.length)fail('EXPEDITION_BOSS_SPAWN_FAILED');
   engine.unitRuntime.syncLiveRoster(game.units);
@@ -676,18 +695,20 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       return{accepted:true,state:game,unitId:unit.id,itemId:result.payload?.itemId};
     }
     if(action?.type==='USE_BATTLE_ITEM'){
+      const base=['type','unitId','payloadId'];
+      const hasChoice=!!game.stageState?.coopParty&&sameKeys(action,[...base,'effectId'])&&typeof action.effectId==='string';
       if(game.phase!==TACTICAL_PHASE[seat]||
-         !sameKeys(action,['type','unitId','payloadId'])||
+         !(sameKeys(action,base)||hasChoice)||
          typeof action.unitId!=='string'||typeof action.payloadId!=='string')
         fail('INVALID_ITEM_COMMAND');
       const unit=game.units.find(u=>u.id===action.unitId&&u.alive&&u.team===UNIT_TEAM[seat]);
       if(!unit||unit.acted||unit.waited)fail('UNIT_CANNOT_USE_ITEM');
       const available=ItemRuntimeEngine.list(unit).find(({payload})=>payload.id===action.payloadId);
-      if(!available||!ItemRuntimeEngine.canUse(unit,action.payloadId))fail('ITEM_NOT_AVAILABLE');
+      if(!available||!ItemRuntimeEngine.canUse(unit,action.payloadId,hasChoice?action.effectId:null))fail('ITEM_NOT_AVAILABLE');
       // Owned player stash is browser-private: this test backend cannot
       // consume its localStorage counter as if it were an authoritative DB.
       if(available.payload.owned===true)fail('PVP_OWNED_INVENTORY_NOT_CONNECTED');
-      const result=ItemRuntimeEngine.use(unit,action.payloadId);
+      const result=ItemRuntimeEngine.use(unit,action.payloadId,hasChoice?action.effectId:null);
       if(!result.ok)fail('CANONICAL_ITEM_USE_REJECTED');
       if(result.consumeAction){unit.acted=true;unit.waited=true;unit.moved=true;}
       hooks.pushLog(`${unit.character.name} 使用「${result.item.name}」。`,'BATTLE');
@@ -1060,10 +1081,13 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
             Math.abs(other.x-unit.x)+Math.abs(other.y-unit.y)<=1&&
             ItemRuntimeEngine.list(other).length<ItemRuntimeEngine.capacity(other))
             .map(other=>({unitId:other.id,name:other.character?.name||other.id})):[],
-          itemChoices:ItemRuntimeEngine.list(unit).map(({payload,item})=>({
-            payloadId:payload.id,itemId:item.id,name:item.name,
-            usable:payload.owned!==true&&ItemRuntimeEngine.canUse(unit,payload.id)
-          })),
+          itemChoices:ItemRuntimeEngine.list(unit).map(({payload,item})=>{
+            const choices=game.stageState?.coopParty?ItemRuntimeEngine.useChoices?.(unit,payload.id):null;
+            return {payloadId:payload.id,itemId:item.id,name:item.name,
+              ...(Array.isArray(choices)?{choices:choices.map(c=>({...c,usable:payload.owned!==true&&c.usable===true}))}:{}),
+              usable:payload.owned!==true&&(Array.isArray(choices)
+                ?choices.some(c=>c.usable===true):ItemRuntimeEngine.canUse(unit,payload.id))};
+          }),
           capturePoint:allowsCommand("CAPTURE_POINT")?(()=>{
             const point=DeploymentEngine.pointAt(stage,unit.x,unit.y);
             return point&&DeploymentEngine.canCapture({stage,units:game.units,unit,point})
