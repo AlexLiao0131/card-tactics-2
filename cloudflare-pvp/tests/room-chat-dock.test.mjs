@@ -19,6 +19,9 @@ test('native online chat entry is in lower rail, separate from lobby exit and to
   assert.match(shell,/menu\.append\(settings,surrender,back\)/);
   assert.match(css,/#pvpBattleChat\s*\{[^}]*min-height:44px;min-width:44px/);
   assert.match(css,/#pvpBattleChat\[hidden\]\{display:none!important\}/);
+  assert.match(html,/id="pvpBattleChatPreview" class="pvp-chat-preview" role="status" hidden/);
+  assert.match(css,/\.pvp-chat-preview\{[^}]*-webkit-line-clamp:2;[^}]*pointer-events:none/);
+  assert.match(css,/\.enemy-reaction-panel,\.engagement-overlay\):not\(:empty\).* #pvpBattleChat\{/);
 });
 
 test('one room chat dialog restores its own visible trigger and does not restore a departing screen',()=>{
@@ -64,12 +67,13 @@ test('one room chat dialog restores its own visible trigger and does not restore
   }finally{globalThis.document=before;}
 });
 
-for(const mode of ['PVP','PVPVE','PVE_COOP'])test(`${mode} closed chat shows accessible unread until opened`,()=>{
+for(const mode of ['PVP','PVPVE','PVE_COOP'])test(`${mode} preview fades independently of persistent unread; confirms on opening`,t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
   const before={document:globalThis.document,WebSocket:globalThis.WebSocket};
   const nodes=new Map(),el=id=>{
-    if(!nodes.has(id))nodes.set(id,{dataset:{},attrs:{},children:[],textContent:'',
+    if(!nodes.has(id))nodes.set(id,{dataset:{},attrs:{},children:[],textContent:'',hidden:true,
       setAttribute(k,v){this.attrs[k]=v;},querySelectorAll(){return [];},
-      append(...children){this.children.push(...children);},get childElementCount(){return this.children.length;}});
+      append(...children){this.children.push(...children);},replaceChildren(...children){this.children=children;},get childElementCount(){return this.children.length;}});
     return nodes.get(id);
   };
   try{
@@ -77,19 +81,30 @@ for(const mode of ['PVP','PVPVE','PVE_COOP'])test(`${mode} closed chat shows acc
     globalThis.document={getElementById:el,createElement:()=>el(Symbol()),createTextNode:String};
     const controller=new PvpLobbyController({shell:{},createSharedRenderer(){},
       cardUI:{setRemoteCards(){},clearRemoteCards(){}}});
-    const badge={hidden:true},dock=el('pvpBattleChat'),dialog={open:false,showModal(){this.open=true;}};
-    dock.querySelector=()=>badge;
+    const badge={hidden:true},lobbyBadge={hidden:true},dock=el('pvpBattleChat'),lobby=el('pvpLobbyChat'),
+      preview=el('pvpBattleChatPreview'),dialog={open:false,showModal(){this.open=true;}};
+    dock.querySelector=()=>badge;lobby.querySelector=()=>lobbyBadge;
     Object.assign(controller,{session:{seat:0},chatDialog:dialog,chatAvailable:true,battleVisible:true,
       socket:{readyState:1},room:{scenario:{mode},seats:[{seat:0,online:true},{seat:1,online:true,name:'友軍'}]}});
     let id=0;
     const incoming=(seat,text)=>controller.receiveChat({type:'ROOM_CHAT',id:++id,seat,text});
-    incoming(0,'自己的訊息');assert.equal(badge.hidden,true);
-    incoming(1,'對方訊息');assert.equal(badge.hidden,false);
+    incoming(0,'自己的訊息');assert.equal(badge.hidden,true);assert.equal(preview.hidden,true);
+    incoming(1,'第一則');assert.equal(badge.hidden,false);assert.equal(lobbyBadge.hidden,false);
+    assert.equal(preview.hidden,false);
+    assert.deepEqual(preview.children.map(child=>child.textContent??child),['友軍','：第一則']);
+    t.mock.timers.tick(4400);
+    incoming(1,'<b>最新</b>');assert.equal(preview.children[1],'：<b>最新</b>');
+    t.mock.timers.tick(4400);
+    assert.equal(preview.hidden,false,'Only the newest message controls the timer');
+    t.mock.timers.tick(100);
+    assert.equal(preview.hidden,true);assert.equal(badge.hidden,false);assert.equal(lobbyBadge.hidden,false);
     assert.match(dock.attrs['aria-label'],/有新訊息/);
-    assert.match(el('pvpLobbyChat').textContent,/有新訊息/);
-    controller.openChat(dock);assert.equal(badge.hidden,true);
-    incoming(1,'開啟中收到');assert.equal(badge.hidden,true);
-    dialog.open=false;dock.querySelector=()=>null;
-    incoming(1,'快取相容檢查');assert.equal(dock.textContent,'聊天・新');
+    assert.match(lobby.attrs['aria-label'],/有新訊息/);
+    controller.openChat(dock);assert.equal(badge.hidden,true);assert.equal(lobbyBadge.hidden,true);
+    incoming(1,'開啟中收到');assert.equal(badge.hidden,true);assert.equal(preview.hidden,true);
+    controller.battleVisible=false;dialog.open=false;dock.querySelector=()=>null;lobby.querySelector=()=>null;
+    incoming(1,'快取相容檢查');
+    assert.equal(preview.hidden,true,'Lobby never receives a battle preview');
+    assert.equal(dock.textContent,'聊天・新');assert.match(lobby.textContent,/有新訊息/);
   }finally{Object.assign(globalThis,before);}
 });

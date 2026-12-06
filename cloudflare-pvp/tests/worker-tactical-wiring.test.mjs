@@ -830,10 +830,16 @@ test('volcano scenario HTTP accepts only authored large maps and requires the li
 async function volcanoFixture(size){
  const match=await createReadyRoom(true,volcanoScenario(size));
  assert.deepEqual(match.players[0].scenario,volcanoScenario(size));
+ let draft=await match.room.ctx.storage.get('authoritative-battle-session');
+ // Fixed geometry/climate for the exact attack-cell assertions below;
+ // room creation still uses real server entropy outside this fixture.
+ draft.state.serverMapSeed=2112;
+ await match.room.ctx.storage.put('authoritative-battle-session',draft);
  await prepare(match);
  await send(match.room,match.ws[0],{type:'BEGIN_BATTLE'});
- let draft=await match.room.ctx.storage.get('authoritative-battle-session');
+ draft=await match.room.ctx.storage.get('authoritative-battle-session');
  const game=draft.state,config=globalThis.MapGenerator.SIZE_PRESETS[size];
+ assert.equal(game.battlefield.map.seed,2112);
  assert.equal(game.battlefield.map.width,config.width);
  assert.equal(game.battlefield.map.height,config.height);
  const boss=game.units.find(u=>u.monsterId==='ancient_red_dragon');
