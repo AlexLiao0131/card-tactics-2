@@ -17,7 +17,7 @@ const defs={
     events:['UNIT_FLOAT_TEXT','LIVIA_GANFAN_PARRY','LIVIA_GANFAN_BREAK_STANCE'],legacy:'swordsmanshipVfx'},
   'physical-impact':{
     roles:{RAGE_SLASH:['magda_rage_slash'],QUAKE:['magda_leap_quake','red_dragon_wing','lava_giant_quake'],FLAME_STREAM:['red_dragon_breath','red_dragon_aerial_breath'],CLEAVE:['magda_breaking_cleave','felguard_cleave','felguard_armor_break'],EXECUTION:['magda_execution']},
-    movementKinds:['BOSS_HEAVY_STEP','BOSS_LAND'],events:[],legacy:'physicalImpactVfx'},
+    movementKinds:['BOSS_HEAVY_STEP','BOSS_LAND','BOSS_AERIAL_SWEEP'],events:[],legacy:'physicalImpactVfx'},
   'holy-blade':{
     roles:{VERDICT:['templar_verdict']},events:['TEMPLAR_VERDICT_IMPACT'],
     legacy:'verdictVfx'},

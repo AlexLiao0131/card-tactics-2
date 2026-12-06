@@ -35,13 +35,13 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       this.pending.clear();
     const now=performance.now();
     for(const event of events){
-      if(event?.type==="UNIT_ANIMATION"&&event.state==="WALK"&&["BOSS_HEAVY_STEP","BOSS_LAND"].includes(event.kind)){
+      if(event?.type==="UNIT_ANIMATION"&&event.state==="WALK"&&["BOSS_HEAVY_STEP","BOSS_LAND","BOSS_AERIAL_SWEEP"].includes(event.kind)){
         const end=event.path?.at(-1),key=`${this.lastMapId}:${event.sequence}:${event.unitId}:boss-step`;
         if(end&&this.findUnit(snapshot,event.unitId)&&!this.seen.has(key)){
           this.seen.add(key);
           if(this.seen.size>192)this.seen.delete(this.seen.values().next().value);
           this.pending.set(event.sequence,{event:{...event,targetX:end.x,targetY:end.y},
-            role:event.kind==="BOSS_LAND"?"HEAVY_LAND":"HEAVY_STEP",snapshot,received:now});
+            role:event.kind==="BOSS_AERIAL_SWEEP"?"AERIAL_SWEEP":event.kind==="BOSS_LAND"?"HEAVY_LAND":"HEAVY_STEP",snapshot,received:now});
         }
         continue;
       }
@@ -57,18 +57,24 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
 
   startEffect(pending,now){
     const {event,role,snapshot}=pending;
-    const fx=this.createEffect(role,event,snapshot,now,LIFE[role]);
+    const fx=this.createEffect(role,event,snapshot,now,role==="AERIAL_SWEEP"?event.duration:LIFE[role]);
     fx.role=role;
     if(role==="HEAVY_STEP"||role==="HEAVY_LAND")return fx;
     fx.direction=fx.to.subtract(fx.from);
     const length=Math.hypot(fx.direction.x,fx.direction.z)||1;
     fx.direction.x/=length;fx.direction.z/=length;
     fx.parts=[];
-    if(role==='FLAME_STREAM'){
+    if(role==='FLAME_STREAM'||role==='AERIAL_SWEEP'){
       fx.root.position.set(0,0,0);
       // An authored action activates the flame only after the matching rig
       // begins to cast; these particles have no effect on damage or geometry.
       fx.mouth=this.units?.entries?.get?.(String(event.unitId))?.figureParts?.jaw||null;
+      if(role==="AERIAL_SWEEP"){
+        const unit=this.findUnit(snapshot,event.unitId);
+        const cx=(Number(unit?.footprint?.width||1)-1)/2,cy=(Number(unit?.footprint?.height||1)-1)/2;
+        fx.groundPath=event.path.map(p=>vfxVec((p.x+cx)*VFX_TILE,
+          this.terrainY(snapshot,p.x+Math.round(cx),p.y+Math.round(cy))+.16,(p.y+cy)*VFX_TILE));
+      }
       fx.flames=Array.from({length:12},(_,i)=>this.orb(fx.root,`flame-stream-${i}`,.37,i%4===0?'flash':'ember'));
     }else if(role==='QUAKE')this.createQuake(fx,snapshot);
     else this.createSword(fx,role);
@@ -172,6 +178,21 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
 
   updateEffect(fx,elapsed,t){
     if(fx.role==="HEAVY_STEP"||fx.role==="HEAVY_LAND")return;
+    if(fx.role==="AERIAL_SWEEP"){
+      const path=fx.groundPath,start=fx.mouth?.getAbsolutePosition?.();
+      if(!start||path.length<2)return;
+      fx.flames.forEach((particle,i)=>{
+        const cycle=(elapsed/290+i/fx.flames.length)%1;
+        const along=vfxClamp(t-cycle*.17)*(path.length-1),j=Math.min(path.length-2,Math.floor(along));
+        const floor=path[j].add(path[j+1].subtract(path[j]).scale(along-j));
+        const point=start.add(floor.subtract(start).scale(cycle));
+        const spread=Math.sin(i*5.7)*cycle*.65;
+        particle.position.set(point.x+spread,point.y,point.z-spread);
+        particle.scaling.setAll(.75+cycle*3);
+        particle.visibility=Math.min(1,cycle*9,(1-cycle)*6,t*18,(1-t)*15);
+      });
+      return;
+    }
     if(fx.role==='FLAME_STREAM'){
       const node=fx.mouth;
       const start=node?.getAbsolutePosition?.()||fx.from;

@@ -120,25 +120,27 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   // One official gameplay implementation for browser (paced by animation) and
   // authoritative server (one synchronous transaction). Animation has no right
   // to determine damage, force ordering, or the committed battlefield state.
+  const defeatCreditFor=(card,s)=>globalThis.DeathLifecycleEngine?.redDragonCredit(TEAM.PLAYER,s.round,card);
   function resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted){
     const u=unitContact(tile,contacted);
-    if(u&&Number(effect.damage||0)>0)ctx.damageUnitFlat(u,effect.damage||0,card.name);
+    if(u&&Number(effect.damage||0)>0)ctx.damageUnitFlat(u,effect.damage||0,card.name,defeatCreditFor(card,s));
     const events=AreaSpellMechanics.applyTerrainImpact({map:s.map,environmentState:s.environmentState,
       affected:[tile],forces:effect.forces||[],logEnvironmentEvent:ctx.logEnvironmentEvent});
     environmentEvents.push(...events);
   }
-  function finishAreaDamage(card,center,effect,environmentEvents){
+  function finishAreaDamage(card,center,effect,environmentEvents,s){
+    const defeatCredit=defeatCreditFor(card,s);
     AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(effect.radius||0),
       shockwave:effect.shockwave||null,aoeTiles:ctx.aoeTiles,unitAt:ctx.unitAt,
-      applyForcedMovement:ctx.applyForcedMovement,name:card.name,pushLog:ctx.pushLog});
-    ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`});
+      applyForcedMovement:ctx.applyForcedMovement,name:card.name,pushLog:ctx.pushLog,defeatCredit});
+    ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`,defeatCredit});
   }
   // Server-only synchronous path: same tile and shockwave reducers, no frames,
   // timers, or uncommitted async gameplay mutations in Durable Object storage.
   function resolveAreaDamageImmediate(card,center,effect,affected,s){
     const environmentEvents=[],contacted=new Set();
     for(const tile of affected)resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted);
-    finishAreaDamage(card,center,effect,environmentEvents);
+    finishAreaDamage(card,center,effect,environmentEvents,s);
     return true;
   }
   async function resolveAreaDamage(card,center,effect,affected,s,generation){
@@ -152,7 +154,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(performance.now()-sliceStarted>=8){await nextPresentationFrame();sliceStarted=performance.now();}
     }
     if(state().map!==s.map||generation!==presentationGeneration)return false;
-    finishAreaDamage(card,center,effect,environmentEvents);
+    finishAreaDamage(card,center,effect,environmentEvents,s);
     return true;
   }
 
@@ -169,7 +171,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
     if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);ctx.pushLog(`${card.name} 只能施放在實際水域。`,"SYSTEM");return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0));if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
-    const presentation=effect.presentation||null;
+    const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){
         const completed=resolveAreaDamageImmediate(card,center,effect,affected,s);
@@ -200,12 +202,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       return true;
     }
     if(effect.type==="AREA_FIRE"){
-      const environmentEvents=[];affected.forEach(tile=>{const events=EnvironmentEngine.apply({map:s.map,state:s.environmentState,x:tile.x,y:tile.y,forces:effect.forces||["FIRE"]})||[];environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);});ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`});for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt))ctx.applyEnvironmentHazardToUnit(u,{reason:"遭野火波及",waterTrigger:"CHECK",includeElectric:false,includeBoiling:false,includeFire:true});
+      const environmentEvents=[];affected.forEach(tile=>{const events=EnvironmentEngine.apply({map:s.map,state:s.environmentState,x:tile.x,y:tile.y,forces:effect.forces||["FIRE"]})||[];environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);});ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`,defeatCredit});for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt))ctx.applyEnvironmentHazardToUnit(u,{reason:"遭野火波及",defeatCredit,waterTrigger:"CHECK",includeElectric:false,includeBoiling:false,includeFire:true});
     }else if(effect.type==="AREA_PUSH"){
       AreaSpellMechanics.resolveAreaPush({map:s.map,environmentState:s.environmentState,
         center,affected,effect,name:card.name,unitAt:ctx.unitAt,
         applyForcedMovement:ctx.applyForcedMovement,logEnvironmentEvent:ctx.logEnvironmentEvent,
-        resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog});
+        resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog,defeatCredit});
     }else if(effect.type==="AREA_HEAL"){
       for(const u of AreaSpellMechanics.distinctLivingOccupants(affected,ctx.unitAt)){
         if(u.team!==TEAM.PLAYER)continue;
@@ -221,7 +223,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(e.type==="HEAL")ctx.pushLog(`${card.name} → ${u.character.name}｜回復 ${r.amount||0} HP｜HP ${u.hp}。`,"BATTLE");
         else if(e.type==="MAGIC_DAMAGE"){
           ctx.pushLog(`${card.name} → ${u.character.name}｜${r.amount||0} 神聖傷害｜HP ${u.hp}。`,"BATTLE");
-          if(!u.alive)ctx.handleDefeated(u,null,card);
+          if(!u.alive)ctx.handleDefeated(u,null,globalThis.DeathLifecycleEngine?.creditedCause(card,defeatCredit)??card);
         }
       }
     }else if(effect.type==="AREA_BUFF"){
@@ -238,7 +240,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const events=HydrologyEngine.floodArea(s.map,affected,{surfaceRise:Number(effect.surfaceRise||1),source:card.id,
           intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(s.map,s.environmentState,tile,volume,events,{source:card.id,clusterKeys})});
         EnvironmentEngine.resolveStandingWaterFire(s.map,s.environmentState,events,{source:card.id});
-        const resolved=events.find(event=>event.type==="FLOOD_AREA_RESOLVED"),wetCount=resolved?.tiles?.filter(tile=>Number(tile.waterDepth||0)>0).length||0;ctx.pushLog(`${card.name}｜注入 Water Volume ${Number(resolved?.injectedVolume||0).toFixed(2)}｜目標水面 H${resolved?.targetSurface??"?"}｜${wetCount} 格形成／加深水域。`,"SYSTEM");events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`${card.name} 造成水位重新分配`});}
+        const resolved=events.find(event=>event.type==="FLOOD_AREA_RESOLVED"),wetCount=resolved?.tiles?.filter(tile=>Number(tile.waterDepth||0)>0).length||0;ctx.pushLog(`${card.name}｜注入 Water Volume ${Number(resolved?.injectedVolume||0).toFixed(2)}｜目標水面 H${resolved?.targetSurface??"?"}｜${wetCount} 格形成／加深水域。`,"SYSTEM");events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`${card.name} 造成水位重新分配`,defeatCredit});}
     }else if(effect.type==="WHIRLPOOL"){
       const events=EnvironmentEngine.createWhirlpool?.(s.environmentState,s.map,center.x,center.y,{duration:Number(effect.durationTurns||2),radius:Number(effect.radius||2),strength:Number(effect.strength||2.4),pullDistance:Number(effect.pullDistance||1),submergeTurns:Number(effect.submergeTurns||1),damage:Number(effect.damage||0)})||[];events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`${card.name} 水流牽引`});
     }

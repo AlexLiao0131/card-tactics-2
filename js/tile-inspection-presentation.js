@@ -40,6 +40,8 @@ export const TileInspectionPresentation=(()=>{
     if(ice>0)details.push(`冰厚：${fmt(ice)}｜重量越大需要越厚冰面；踩裂後重新進入水域判定。`);
     if(tile.river)details.push(`河流：流速 ${fmt(flow)}｜流量 ${fmt(tile.discharge||0)}${tile.ford?"｜此格為淺灘／渡口":""}`);
     if(objects.length)details.push(`物件：${objects.map(o=>`${o.name||o.type||o.id}${o.destructible?`｜耐久 ${Math.round(Number(o.durability??o.maxDurability??0))}/${Math.round(Number(o.maxDurability??o.durability??0))}`:""}`).join("、")}`);
+    if(objects.some(o=>o.type==="BUSH"&&o.visualStyle==="VOLCANIC_SCRUB"))
+      details.push("奧菲：靠近活灌木可收取森靈之魂。");
     details.push(`效果：${effects.length?effects.map(e=>`${EFFECT[e.type]||e.type}${e.duration==null?"":` ${e.duration}回合`}${e.type==="BOILING"?`｜Heat ${e.heat||1}`:e.type==="SMOKE"?`｜濃度 ${fmt(e.intensity||0)}`:""}`).join("、"):"無"}`);
     if(Number(tile.lavaDepth)>0)details.push(`流動熔岩：厚度 ${fmt(tile.lavaDepth)}｜${isDeepVolcanicLava(tile)?"地面禁止通行":"接觸造成火焰傷害"}；凝固後抬高地表。`);
     else if(tile.basalt&&globalThis.TerrainMaterial?.isRock(tile))details.push("玄武岩地表。");

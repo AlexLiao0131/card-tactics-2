@@ -1,4 +1,13 @@
 export const DeathLifecycleEngine=(()=>{
+  // A card is owned by a seat, not a fictitious combat unit. Credit is
+  // carried separately from the damage source and expires at the round boundary.
+  function redDragonCredit(team,round,cause){
+    if(!["P","E"].includes(team)||!Number.isSafeInteger(round)||!cause?.id)return null;
+    return {bossCredit:{team,round},cause};
+  }
+  function creditedCause(cause,credit){
+    return credit?.bossCredit?{...cause,bossCredit:credit.bossCredit}:cause;
+  }
   function create(ctx){
     if(!ctx?.stageEvent||!ctx?.cardStateFor||!ctx?.pushLog)throw new Error("DeathLifecycleEngine requires stage/card/log callbacks.");
     const finalized=new Set(),mirrorFinalized=new WeakMap();
@@ -46,7 +55,11 @@ export const DeathLifecycleEngine=(()=>{
       // deaths cannot award a team victory, even if it had highest threat.
       if(unit.boss&&!Object.hasOwn(unit.boss,"defeatedBy"))
         unit.boss.defeatedBy=!unit.hallucination&&!source?.hallucination&&source?.id&&
-          ["P","E"].includes(source.team)&&source.id!==unit.id?source.team:null;
+          ["P","E"].includes(source.team)&&source.id!==unit.id?source.team:
+          (!unit.hallucination&&!source?.hallucination&&
+            (unit.monsterId==="ancient_red_dragon"||unit.character?.id==="ancient_red_dragon")&&
+            ["P","E"].includes(cause?.bossCredit?.team)&&cause.bossCredit.round===ctx.round?.()
+            ?cause.bossCredit.team:null);
 
       ctx.stageEvent({type:"UNIT_DEFEATED",unitId:unit.id,characterId:unit.character.id,team:unit.team});
 
@@ -78,6 +91,6 @@ export const DeathLifecycleEngine=(()=>{
     function reset(){finalized.clear()}
     return Object.freeze({finalize,reset});
   }
-  return Object.freeze({create});
+  return Object.freeze({create,redDragonCredit,creditedCause});
 })();
 globalThis.DeathLifecycleEngine=DeathLifecycleEngine;

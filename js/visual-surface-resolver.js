@@ -343,7 +343,7 @@ export class VisualSurfaceResolver{
     const indexed=new Map(tiles.map(t=>[keyOf(t.x,t.y),t]));
     const wet=t=>Number(t?.lavaDepth||0)>0;
     const head=t=>(elevationOf(t)+Number(t.lavaDepth||0))*ELEVATION_HEIGHT;
-    const polygons=[],falls=[];
+    const polygons=[],falls=[],runoff=[],wetByTile=new Map();
     const continuous=(a,b)=>{
       if(!wet(a)||!wet(b))return false;
       const dx=b.x-a.x,dy=b.y-a.y;
@@ -374,7 +374,12 @@ export class VisualSurfaceResolver{
       };
       for(const triangle of terrain.triangles){
         const points=this.clipPublishedWaterTriangle(triangle,sharedLevel);
-        if(points.length>=3)polygons.push({tile,points,flow});
+        if(points.length>=3){
+          const piece={tile,points,flow},key=keyOf(tile.x,tile.y);
+          polygons.push(piece);
+          if(!wetByTile.has(key))wetByTile.set(key,[]);
+          wetByTile.get(key).push(piece);
+        }
       }
       for(const edge of edges){
         const next=indexed.get(keyOf(edge.x,edge.y));
@@ -398,7 +403,31 @@ export class VisualSurfaceResolver{
         }
       }
     }
-    return {polygons,falls};
+    // Rock re-forms between eruptions and can strand two thin visible pools
+    // on opposite sides of their shared ramp even while a measured flux
+    // connects them. Reuse the water Q corridor on the registered terrain,
+    // only for a real, still-wet flowing edge whose stored surface leaves a gap.
+    for(const from of tiles){
+      if(!wet(from))continue;
+      for(const edge of from.lavaOutflows||[]){
+        const to=indexed.get(keyOf(edge.x,edge.y)),q=Number(edge.volume);
+        if(!wet(to)||!continuous(from,to)||!(q>0))continue;
+        const dx=to.x-from.x,dz=to.y-from.y;
+        if(Math.abs(dx)+Math.abs(dz)!==1)continue;
+        const axis=dx?"x":"z",seam=(dx?from.x+dx*.5:from.y+dz*.5)*TILE_SIZE;
+        const atSeam=tile=>wetByTile.get(keyOf(tile.x,tile.y))?.some(p=>
+          p.points.some(v=>Math.abs(v[axis]-seam)<EPSILON));
+        if(atSeam(from)&&atSeam(to))continue;
+        const fraction=Math.min(1,Math.sqrt(q/Math.max(q,Number(from.lavaDepth)+Number(to.lavaDepth))));
+        const corridor=this.transportSurfaceFootprint({from,to,edgeDischarge:fraction,totalDischarge:1},{start:0,end:1});
+        const depth=Math.min(Number(from.lavaDepth),Number(to.lavaDepth),q);
+        for(const piece of corridor.polygons)runoff.push({
+          tile:piece.tile,flow:{x:dx*q,z:dz*q},
+          points:piece.points.map(p=>({...p,depth,waterY:p.y+Math.sqrt(depth)*.06}))
+        });
+      }
+    }
+    return {polygons,falls,runoff};
   }
 
   // Clip Q's footprint analytically against the REAL terrain triangles. The
@@ -829,7 +858,7 @@ export class VisualSurfaceResolver{
     const from=edge?.from;
     const microWidth=TILE_SIZE/Math.sqrt(MICRO_REGION_LAYOUT.length);
     const discharge=Math.max(0,Number(edge?.edgeDischarge??edge?.persistentRate??edge?.rate??0));
-    const outgoing=Object.values(from?.hydrologyEdgeDischarge||{}).reduce((sum,item)=>sum+Math.max(0,Number(item?.rate||0)),0);
+    const outgoing=edge?.totalDischarge??Object.values(from?.hydrologyEdgeDischarge||{}).reduce((sum,item)=>sum+Math.max(0,Number(item?.rate||0)),0);
     return microWidth*.5*(outgoing>EPSILON?Math.min(1,discharge/outgoing):1);
   }
 

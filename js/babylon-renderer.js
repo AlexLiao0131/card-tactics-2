@@ -192,6 +192,7 @@ export class BabylonRenderer{
     // Props use the same published terrain geometry as water. No second surface resolver.
     this.mapObjects=new MapObjectRenderer(this.scene,this.terrain);
     this.environment=new EnvironmentRenderer(this.scene,null);
+    this.environment.onVolcanicEruption=()=>this.camera.startEruptionShake();
     // Water publishes D/Q wet polygons before EnvironmentRenderer.sync().
     // Ice is a visual state of that surface, not an independent terrain grid.
     this.environment.water=this.water;

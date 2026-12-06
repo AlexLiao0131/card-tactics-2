@@ -59,8 +59,18 @@ export const TacticalEngine=(()=>{
   }
   function occupiesCell(unit,x,y){return !!unit?.alive&&unit.occupiesTile!==false&&
     occupiedCells(unit).some(cell=>cell.x===x&&cell.y===y)}
-  function occupantAt(units,x,y,excludeId=null){return (units||[]).find(u=>
-    u?.id!==excludeId&&occupiesCell(u,x,y))||null}
+  function arenaOverflight(unit){
+    return !!unit?.boss?.arenaPatrol&&globalThis.VerticalMobilityEngine?.isAirborne?.(unit);
+  }
+  function occupantAt(units,x,y,excludeId=null){
+    let flyer=null;
+    for(const u of units||[]){
+      if(u?.id===excludeId||!occupiesCell(u,x,y))continue;
+      if(!arenaOverflight(u))return u;
+      flyer??=u;
+    }
+    return flyer;
+  }
   function occupied(us,x,y,id){return !!occupantAt(us,x,y,id)}
   function distanceBetween(a,b){if(!a||!b)return Infinity;
     let result=Infinity;
@@ -78,7 +88,9 @@ export const TacticalEngine=(()=>{
       // A hostile drop is a forced contact, not permission to walk into deep lava.
       const lavaImpact=forcedDrop&&!!map.volcano&&isDeepVolcanicLava(t)&&TERRAINS[t?.terrain]?.passable===true;
       return !!t&&(lavaImpact||canOccupyTerrain(unit,t))&&!isBlockedByObject(map,c.x,c.y,unit)&&
-        !occupied(units,c.x,c.y,unit.id)&&
+        !(units||[]).some(other=>other?.id!==unit.id&&occupiesCell(other,c.x,c.y)&&
+          (!(arenaOverflight(unit)||arenaOverflight(other))||
+           !!globalThis.VerticalMobilityEngine?.isAirborne?.(unit)===!!globalThis.VerticalMobilityEngine?.isAirborne?.(other)))&&
         (ignoreElevation||!!old&&canTraverseElevation(old,t,unit));
     });
   }
@@ -292,10 +304,10 @@ export const TacticalEngine=(()=>{
     }
     return best;
   }
-  function pathTo(m,us,u,endX,endY){
+  function pathTo(m,us,u,endX,endY,{budget=u?.character?.combat?.move}={}){
     if(!u?.alive||u.shieldRidingOn||effectMovementRules(u).immobilized===true)return [];
     const start=K(u.x,u.y),goal=K(endX,endY),max=globalThis.BurialEngine?.movementAllowance
-      ?BurialEngine.movementAllowance(u,u.character.combat.move):u.character.combat.move;
+      ?BurialEngine.movementAllowance(u,budget):budget;
     const best=new Map([[start,0]]),previous=new Map(),queue=[{x:u.x,y:u.y,spent:0}];
     while(queue.length){
       queue.sort((a,b)=>a.spent-b.spent);
@@ -463,7 +475,7 @@ export const TacticalEngine=(()=>{
     return (candidates||[]).filter(target=>target?.alive&&target.team!==actor.team&&!legal.has(target.id)&&
       sources.every(source=>occupiedCells(target).every(destination=>{
         const a={...actor,...source},b={...target,...destination};
-        return opticalRayBlocked(environmentState,a,b)&&!canSee(map,a,b,environmentState);
+        return opticalRayBlocked(environmentState,a,b)&&!canSeeContact(map,a,b,environmentState);
       }))).map(t=>t.id);
   }
   function observationRules(observer){return SkillDatabase.passiveList(observer?.character?.passives||[]).flatMap(passive=>passive?.observationNetworks||[])}
@@ -636,6 +648,15 @@ export const TacticalEngine=(()=>{
   const reject=(trace,reason,details)=>{if(trace)trace(reason,details);return false;};
   function canSee(m,observer,target,environmentState=null,trace=null,query=null){
     if(!m||!observer||!target)return reject(trace,"INVALID_VISION_CONTEXT");
+    // Units may be physically present several grids away from the anchor.
+    // Reuse the very same contact-ray test used to certify skill targeting.
+    const {width,height}=footprintOf(target);
+    if(width===1&&height===1)return canSeeContact(m,observer,target,environmentState,trace,query);
+    return targetContactCells(observer,target).some(cell=>
+      canSeeContact(m,observer,{...target,...cell},environmentState,trace,query));
+  }
+  function canSeeContact(m,observer,target,environmentState=null,trace=null,query=null){
+    if(!m||!observer||!target)return reject(trace,"INVALID_VISION_CONTEXT");
     if(!underwaterTargetVisibleTo(observer,target))return reject(trace,"DIVER_HIDDEN");
     if(target?.character&&observer?.team!==target?.team&&globalThis.EffectEngine?.isStealthed?.(target)){
       const proximityVisible=globalThis.EffectEngine?.directTargetAllowed?.(observer,target)===true;
@@ -726,7 +747,8 @@ export const TacticalEngine=(()=>{
     const observers=[...(world.units||[]).filter(unit=>unit?.alive&&unit.team===team),...teamVisionSources(world,team)];
     // Tactical terrain blocking is not a permanent fog-of-war in a fully
     // revealed stage. Only actual atmospheric blockers conceal a contact.
-    return !observers.length||observers.some(observer=>!opticalRayBlocked(environmentState,observer,target));
+    return !observers.length||observers.some(observer=>occupiedCells(target).some(cell=>
+      !opticalRayBlocked(environmentState,observer,cell)));
   }
   // AI perception is actor-scoped for STEALTH. An ally spotting a thief does
   // not make every other unit able to pursue the thief. Non-stealth units keep
@@ -782,7 +804,7 @@ export const TacticalEngine=(()=>{
     if(s?.targeting?.mode==="INDIRECT_OBSERVED")return !!indirectObservationSource(m,u,target,s,environmentState)||reject(trace,"INDIRECT_OBSERVATION_MISSING");
     const companionVision=hasCompanionVision(m,u,target,s,environmentState);
     if(s?.requiresCompanionVision&&!companionVision)return reject(trace,"COMPANION_VISION_MISSING");
-    if(!companionVision&&s?.ignoreVision!==true&&!canSee(m,u,target,environmentState,trace))return false;
+    if(!companionVision&&s?.ignoreVision!==true&&!canSeeContact(m,u,target,environmentState,trace))return false;
     if(companionVision&&s?.trajectory==="ARC")return true;
     const ranged=attackDelivery(u,s)==="RANGED";
     if(!ranged||s?.trajectory==="ARC")return true;

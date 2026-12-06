@@ -1535,12 +1535,25 @@ export const MapGenerator=(()=>{
     // bends away from the fighting shelves and ends before the outer causeway.
     const lip={x:north.x+outward,y:north.y};
     mirroredRock(lip.x,lip.y,lakeLip,{hot:true});
-    for(let y=border+1;y<=lip.y;y++){
-      const drop=lip.y-y;
-      const z=Math.min(lakeLip-1-drop,shape.terraceStep);
-      mirroredRock(lip.x+outward,y,z,{hot:true});
-      if(drop>0)mirroredRock(lip.x,y,z,{hot:true});
-      if(y<=border+shape.channelBankWidth)mirroredRock(lip.x+outward*2,y,z-1,{hot:true});
+    if(dryBossTrial){
+      for(let y=border+1;y<=lip.y;y++){
+        const drop=lip.y-y,z=Math.min(lakeLip-1-drop,shape.terraceStep);
+        mirroredRock(lip.x+outward,y,z,{hot:true});
+        if(drop>0)mirroredRock(lip.x,y,z,{hot:true});
+        if(y<=border+shape.channelBankWidth)mirroredRock(lip.x+outward*2,y,z-1,{hot:true});
+      }
+    }else{
+      // A continuous descending ravine turns along the inner shoulder of the
+      // dry causeway into a low catch basin, not across the objective roads.
+      const footY=border+1,feet=[];
+      for(let y=lip.y-1;y>=footY;y--)feet.push({x:lip.x,y});
+      for(let i=1;i<=shape.channelBankWidth+1;i++)feet.push({x:lip.x+outward*i,y:footY});
+      feet.forEach(({x,y},i)=>{
+        const depth=(lakeLip+shape.basementDepth)*(i+1)/feet.length;
+        mirroredRock(x,y,Math.round((lakeLip-depth)*1000)/1000,{hot:true});
+      });
+      const end=feet.at(-1);
+      map.volcano.runout={basins:[end,opposite(end.x,end.y)]};
     }
     map.volcano.outlets=[lip,opposite(lip.x,lip.y)];
     const reflected=basin.map(({x,y})=>opposite(x,y));

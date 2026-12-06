@@ -33,6 +33,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     const MAP_TRANSIT_ACTIONS=new Set(["TELEPORT_TO_TILE","WORMHOLE_TRANSIT"]);
 
     function state(){return ctx.actionState();}
+    const dragonCredit=(actor,cause)=>!actor?.hallucination
+      ?globalThis.DeathLifecycleEngine?.redDragonCredit(actor?.team,state().round,cause):null;
     // Authoritative active-action gate. UI target previews are never a substitute
     // for checking the live actor again at the actual combat commit entry.
     function canCommitActiveAction(unit){return !!unit?.alive&&unit.acted!==true&&unit.waited!==true;}
@@ -1017,14 +1019,15 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const {map,environmentState}=state();
       if(!environmentState||!entries?.length)return 0;
       const contact=globalThis.EnvironmentContactEngine,profile=contact?.PROFILE;
-      const events=[],firePositions=new Set();
+      const events=[],firePositions=new Set(),credits=new Map();
+      function collectEvents(next,credit){for(const event of next){events.push(event);if(credit)credits.set(event,credit);}}
       // The resolution actor's real target (including interception) owns its
       // direct hit. It is excluded only from this weapon's electric pulse.
       const directTargets=new Set(entries.filter(e=>e?.result?.hit&&e?.target?.id)
         .map(e=>String(e.target.id)));
       const explosions=[];
       for(const entry of entries){
-        const enchant=entry?.enchantment,target=entry?.target;
+        const enchant=entry?.enchantment,target=entry?.target,credit=dragonCredit(entry?.actor,entry?.skill);
         if(!enchant||!entry.result?.hit||!target||target.hallucination===true)continue;
         const origin=TacticalEngine.tile(map,target.x,target.y);
         if(!origin)continue;
@@ -1038,13 +1041,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           // cannot roll a second hit or consume a second enchantment.
           const area=ctx.aoeTiles(origin,Number(explosion.radius));
           explosions.push({center:origin,area,rule:explosion,source:entry.actor,
-            skillId:entry.skill?.id||enchant.sourceSkillId||null,volley:entry.volley===true});
+            skillId:entry.skill?.id||enchant.sourceSkillId||null,volley:entry.volley===true,credit});
           continue;
         }
         const force=enchant.element==="FIRE"?"FIRE":enchant.element==="THUNDER"?"THUNDER":null;
         if(!force)continue;
         if(entry.terrainImpact===true){
-          events.push(...EnvironmentEngine.apply({map,state:environmentState,x:origin.x,y:origin.y,forces:[force]}));
+          collectEvents(EnvironmentEngine.apply({map,state:environmentState,x:origin.x,y:origin.y,forces:[force]}),credit);
           if(force==="FIRE")firePositions.add(`${origin.x},${origin.y}`);
           continue;
         }
@@ -1058,7 +1061,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           .some(e=>e.type===EnvironmentEngine.EFFECT.TORNADO&&e.element==="WATER");
         const column=tornado&&contact.contacts(body,origin,profile.AIR_COLUMN);
         if(!surface&&!water&&!column)continue;
-        events.push(...EnvironmentEngine.apply({map,state:environmentState,x:target.x,y:target.y,forces:[force]}));
+        collectEvents(EnvironmentEngine.apply({map,state:environmentState,x:target.x,y:target.y,forces:[force]}),credit);
         if(force==="FIRE")firePositions.add(`${target.x},${target.y}`);
       }
       // Apply the old fire-arrow AREA forces over its actual blast area,
@@ -1066,14 +1069,14 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // foe, receives the original flat splash damage, once per blast.
       for(const explosion of explosions){
         for(const tile of explosion.area){
-          events.push(...EnvironmentEngine.apply({map,state:environmentState,x:tile.x,y:tile.y,
-            forces:explosion.rule.environmentForces}));
+          collectEvents(EnvironmentEngine.apply({map,state:environmentState,x:tile.x,y:tile.y,
+            forces:explosion.rule.environmentForces}),explosion.credit);
           firePositions.add(`${tile.x},${tile.y}`);
         }
       }
       for(const explosion of explosions){
         for(const unit of AreaSpellMechanics.distinctLivingOccupants(explosion.area,ctx.unitAt))
-          if(unit.alive)ctx.damageUnitFlat(unit,explosion.rule.aoeDamage,"火附魔箭・爆裂");
+          if(unit.alive)ctx.damageUnitFlat(unit,explosion.rule.aoeDamage,"火附魔箭・爆裂",explosion.credit);
         // One canonical impact event drives both the combat log and Babylon
         // presentation. Neither the renderer nor PvP recalculates damage.
         const description=explosion.volley?"集團齊射・火附魔爆裂":"火附魔箭・爆裂";
@@ -1095,7 +1098,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       }
       if(events.length){
         events.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(events,{reason:"附魔武器環境連鎖"});
+        ctx.resolveEnvironmentEvents?.(events,{reason:"附魔武器環境連鎖",effectCredits:credits});
       }
       for(const key of firePositions){
         const [x,y]=key.split(',').map(Number);
@@ -1477,7 +1480,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     function executeMapSkill(attacker,center,skill,{impactCells=null}={}){
       // Canonical action gate: stale UI button clicks may never cast after commit.
       if(!skill||!canCommitActiveAction(attacker))return false;
-      const {map,environmentState}=state();
+      const {map,environmentState}=state(),defeatCredit=dragonCredit(attacker,skill);
       // A self-centered sweep has no legal remote aim. Reject stale/forged
       // coordinates even when called through the authoritative PvP bridge.
       if(skill?.target==="SELF"&&skill.areaDamage?.mode==="PHYSICAL_SWEEP"&&
@@ -1600,7 +1603,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const fanAffected=skill.fanShot?TacticalEngine.fanTiles(map,attacker,center,skill.fanShot):null;
       // Present the validated landing without changing the authored hit center.
       // Browser and headless PVP use the SAME canonical LINE transit plan.
-      const mapActionVisual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,skill,{targetKind:"MAP",
+      const mapActionVisual=!skill.arenaSweep&&globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,skill,{targetKind:"MAP",
         projectileKind:attackWeaponFor(attacker,skill)?.weaponKind||null,
         landingX:transit?.landing?.x??null,landingY:transit?.landing?.y??null,
         fanTargetCells:fanAffected?.map(t=>({x:t.x,y:t.y}))||null,
@@ -1616,7 +1619,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           fronts:tsunamiPlan.fronts,cells:tsunamiPlan.cells.map(t=>({x:t.x,y:t.y})),
           dx:tsunamiPlan.dx,dy:tsunamiPlan.dy,shieldHp:Math.max(0,Math.round(Number(attacker.character?.combat?.matk||0))),
           pushDistance:1,waveHeight:.8,durationMs:1600,contactProfile:"WAVE_VOLUME"};
-        ctx.resolveEnvironmentEvents?.([pulse],{reason:`${skill.name} 迎面巨浪`});
+        ctx.resolveEnvironmentEvents?.([pulse],{reason:`${skill.name} 迎面巨浪`,defeatCredit});
         // Stage 2: deposit the original authored 1.25 rise as REAL water
         // volume along swept, traversable terrain, not a flat surface cap.
         const floodEvents=[],rise=Math.max(0,Number(skill.hydrologyFlood?.surfaceRise||0)),
@@ -1628,7 +1631,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         HydrologyEngine.redistribute(map,{source:skill.id,events:floodEvents});
         EnvironmentEngine.resolveStandingWaterFire(map,environmentState,floodEvents,{source:skill.id});
         floodEvents.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(floodEvents,{reason:`${skill.name} 浪後淹水`});
+        ctx.resolveEnvironmentEvents?.(floodEvents,{reason:`${skill.name} 浪後淹水`,defeatCredit});
         ctx.pushLog(`${attacker.character.name} 施放海嘯｜浪牆寬度 ${skill.tsunamiWave.width}、沿地形推進 ${tsunamiPlan.cells.length} 格。`,"BATTLE",{units:[attacker]});
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
@@ -1645,7 +1648,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const effect=AreaSpellMechanics.resolveAreaPush({map,environmentState,center,
           affected,effect:cardEffect,name:skill.name,unitAt:ctx.unitAt,
           applyForcedMovement:ctx.applyForcedMovement,logEnvironmentEvent:ctx.logEnvironmentEvent,
-          resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog});
+          resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog,defeatCredit});
         ctx.pushLog(`${attacker.character.name} 施放${skill.name}｜與卡牌相同的 ${effect.affectedTiles} 格龍捲風｜接觸 ${effect.contacts} 名單位。`,"BATTLE");
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
@@ -1659,7 +1662,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           sourceUnitId:attacker.id,onlyEnemies:skill.whirlpool.onlyEnemies===true,damage:0
         });
         events.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(events,{reason:`${skill.name} 形成漩渦`});
+        ctx.resolveEnvironmentEvents?.(events,{reason:`${skill.name} 形成漩渦`,defeatCredit});
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
       }
@@ -1877,7 +1880,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           shockwave:cardEffect.shockwave,aoeTiles:ctx.aoeTiles,unitAt:ctx.unitAt,
           applyForcedMovement:ctx.applyForcedMovement,name:skill.name,pushLog:ctx.pushLog,
           defeatCredit:{unit:attacker,cause:skill}});
-        ctx.resolveEnvironmentEvents?.(meteorEvents,{reason:`${skill.name} 引發環境連鎖`});
+        ctx.resolveEnvironmentEvents?.(meteorEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
       }
       const environmentEvents=[];
       if(skill?.alchemyCast?.mode==='BASIC'&&skill.id==='alchemy_explosion'){
@@ -1901,7 +1904,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           for(const victim of state().units.filter(u=>u.alive&&u.team!==attacker.team&&
             affected.some(t=>TacticalEngine.occupiesCell(u,t.x,t.y)))){
             ctx.applyForcedMovement(center,victim,Number(skill.alchemyKnockback),
-              {name:skill.name,damage:0,damageType:'PHYSICAL'});
+              {name:skill.name,damage:0,damageType:'PHYSICAL',defeatCredit});
           }
         }
       }
@@ -1926,7 +1929,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const resolved=floodEvents.find(event=>event.type==="FLOOD_AREA_RESOLVED"),wetCount=resolved?.tiles?.filter(tile=>Number(tile.waterDepth||0)>0).length||0;
         ctx.pushLog(`${skill.name}｜注入 Water Volume ${Number(resolved?.injectedVolume||0).toFixed(2)}｜${wetCount} 格形成／加深水域。`,"SYSTEM");
       }
-      ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${skill.name} 引發環境連鎖`});
+      ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
       const burnedUnitIds=new Set();
       affected.forEach(tile=>{
         if(!EnvironmentEngine.effectAt(environmentState,tile.x,tile.y).some(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING))return;

@@ -220,7 +220,7 @@ function create(ctx){
       manaWell:(s.map.manaWells||[]).some(w=>w.x===tile.x&&w.y===tile.y&&w.team===viewerTeam),
       spatialDistortion:(s.map.spatialDistortions||[]).some(d=>Number(d.expireRound)>Number(s.round||0)&&d.cells.some(c=>c.x===tile.x&&c.y===tile.y)),reachable:reachable.has(tile.x+","+tile.y),targetRange:targetRange.includes(tile),attackable,deployable,inspected:!!(s.inspectedTile&&s.inspectedTile.x===tile.x&&s.inspectedTile.y===tile.y),effects:effects.map(effect=>effect.type),effectDetails:effects.map(effect=>({
       type:String(effect?.type||""),
-      ...(effect?.source==="VOLCANIC_ASH"?{source:effect.source}:{}),
+      ...(["VOLCANIC_ASH","SKILL_SMOKE"].includes(effect?.source)?{source:effect.source}:{}),
       intensity:effect?.intensity==null?null:Number(effect.intensity),
       duration:effect?.duration==null?null:Number(effect.duration),
       visionBlock:effect?.visionBlock===true,

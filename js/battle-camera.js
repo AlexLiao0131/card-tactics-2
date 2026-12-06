@@ -90,6 +90,8 @@ export class BattleCamera{
     this.baseTarget=BABYLON.Vector3.Zero();
     this.homeTarget=BABYLON.Vector3.Zero();
     this.focusMotion=null;
+    this.eruptionShake=null;
+    this.eruptionOffset=BABYLON.Vector2.Zero();
 
     // Panning is a screen-space view offset, not a world-space target translation.
     // This keeps pan independent from camera depth and prevents the map from
@@ -110,7 +112,7 @@ export class BattleCamera{
     this.camera.inputs.clear();
     // Animation advances under the renderer's existing scene.render() loop.
     // There is no independent requestAnimationFrame, timer, or camera runtime.
-    this.scene.onBeforeRenderObservable.add(()=>this.advanceEngagementFocus());
+    this.scene.onBeforeRenderObservable.add(()=>{this.advanceEngagementFocus();this.advanceEruptionShake();});
     this.sync(state);
   }
 
@@ -148,6 +150,8 @@ export class BattleCamera{
     const key=`${info.id}|${info.width}x${info.height}`;
 
     if(key!==this.mapKey){
+      this.eruptionShake=null;
+      this.eruptionOffset?.set(0,0);
       this.mapKey=key;
       this.info=info;
       this.homeTarget=new BABYLON.Vector3(
@@ -205,6 +209,10 @@ export class BattleCamera{
     // Keep the orbit target anchored at the battlefield center.
     this.camera.setTarget(this.baseTarget,false,false,true);
 
+    this.applyVisualOffset();
+  }
+
+  applyVisualOffset(){
     // Babylon applies targetScreenOffset directly in camera view space. This is
     // the correct layer for a UI-style drag pan: X/Y changes without changing
     // object depth, camera radius, terrain geometry or game state.
@@ -215,11 +223,32 @@ export class BattleCamera{
     const worldH=this.camera.orthoTop-this.camera.orthoBottom;
 
     this.camera.targetScreenOffset.set(
-      this.panPixels.x*(worldW/cssW),
-      -this.panPixels.y*(worldH/cssH)
+      (this.panPixels.x+(this.eruptionOffset?.x||0))*(worldW/cssW),
+      -(this.panPixels.y+(this.eruptionOffset?.y||0))*(worldH/cssH)
     );
 
     // The existing BabylonRenderer render loop owns scene rendering.
+  }
+
+  startEruptionShake(){
+    if(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return false;
+    this.eruptionShake={elapsed:0};
+    return true;
+  }
+
+  advanceEruptionShake(){
+    if(!this.eruptionShake)return;
+    const pulse=this.eruptionShake;
+    pulse.elapsed+=Math.min(.05,Math.max(0,Number(this.camera.getEngine().getDeltaTime()||16)/1000));
+    const duration=.56,t=pulse.elapsed/duration;
+    if(t>=1){
+      this.eruptionShake=null;
+      this.eruptionOffset.set(0,0);
+    }else{
+      const decay=(1-t)**2,time=pulse.elapsed;
+      this.eruptionOffset.set(Math.sin(time*63)*5*decay,Math.sin(time*91)*7*decay);
+    }
+    this.applyVisualOffset();
   }
 
   rotate(delta=1){

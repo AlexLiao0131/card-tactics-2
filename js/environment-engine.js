@@ -835,7 +835,14 @@ export const EnvironmentEngine=(()=>{
 
   function advanceVolcano(map,state,turn,events){
     const volcano=map.volcano;if(!volcano)return;
-    const due=volcano.nextEruption,erupt=turn===due,warning=turn===due-1;
+    // Restore the next scheduled pulse if an older save or map import
+    // missed the event. Advance along the original cadence, never replay
+    // several eruptions on the same tick.
+    const scheduled=Number(volcano.nextEruption),period=VOLCANO.period;
+    const next=Number.isSafeInteger(scheduled)&&scheduled>0?scheduled:VOLCANO.firstEruption;
+    const missed=Math.max(0,Math.ceil((turn-next)/period));
+    const due=next+missed*period,erupt=turn===due,warning=turn===due-1;
+    if(volcano.nextEruption!==due)volcano.nextEruption=due;
     const exterior=volcano.outlets?.length?VOLCANO.exteriorLava:null;
     const flow=!!exterior&&(erupt||turn>due-VOLCANO.period&&turn<due-VOLCANO.period+exterior.eruptionTurns);
     const base=VOLCANO.atmosphere,prior=Number(state.climate.volcanicAtmosphere?.ash||base.backgroundAsh);

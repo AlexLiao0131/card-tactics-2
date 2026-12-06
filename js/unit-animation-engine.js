@@ -300,8 +300,8 @@ export const UnitAnimationEngine=(()=>{
     // Only successive committed ordinary steps may share a WALK. Never merge
     // across a hazard, teleport, forced move, attack, other actor or drain.
     const previous=queue.at(-1),last=previous?.path?.at(-1),first=points[0];
-    if(traversal&&kind==="UNIT"&&duration==null&&previous?.traversal===true&&
-       previous.kind==="UNIT"&&previous.state===STATE.WALK&&
+    if(traversal&&(kind==="UNIT"||kind==="BOSS_AERIAL_SWEEP")&&duration==null&&previous?.traversal===true&&
+       previous.kind===kind&&previous.state===STATE.WALK&&
        String(previous.unitId)===String(unit.id)&&last&&
        last.x===first.x&&last.y===first.y&&last.z===first.z){
       previous.path.push(...points.slice(1));

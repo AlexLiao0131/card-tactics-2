@@ -184,20 +184,20 @@ export class MapObjectRenderer{
     // One leaf mesh and one merged stem mesh replace the three rounded blobs.
     let seed=Math.floor(hash01(object.id)*4294967295);
     const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    const stems=[];
+    const stems=[],fruit=[];
     for(let shoot=0;shoot<(scrub?5:7);shoot++){
-      const angle=shoot*2.399+random()*(scrub?.9:.4);
-      const radius=shoot===0?0:scrub?.09+random()*.28:.12+random()*.2;
+      const angle=shoot*2.399+random()*(scrub?.75:.4);
+      const radius=shoot===0?0:scrub?.13+random()*.30:.12+random()*.2;
       const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-      const height=scrub?.25+random()*.20:.55+random()*.30;
+      const height=scrub?(shoot===0?.39:.30)+random()*.20:.55+random()*.30;
       const stem=BABYLON.MeshBuilder.CreateCylinder(`bush-stem-${object.id}-${shoot}`,{height,diameterTop:.018,diameterBottom:.035,tessellation:5},this.scene);
       stem.position.set(x,height*.5,z);
       if(scrub){stem.rotation.x=Math.sin(angle)*.30;stem.rotation.z=-Math.cos(angle)*.30;}
       stems.push(stem);
       for(let leaf=0;leaf<5;leaf++){
         const a=angle+leaf*2.4,dx=Math.cos(a),dz=Math.sin(a),sideX=-dz,sideZ=dx;
-        const y=height*(.28+leaf*.13),length=scrub?.14+random()*.13:.22+random()*.13;
-        const width=scrub?.044+random()*.025:.06+random()*.045,rise=scrub?.55:1;
+        const y=height*(.28+leaf*.13),length=scrub?.18+random()*.14:.22+random()*.13;
+        const width=scrub?.05+random()*.035:.06+random()*.045,rise=scrub?.64:1;
         const start=positions.length/3;
         positions.push(x,y,z,
           x+dx*length*.5+sideX*width,y+.07*rise,z+dz*length*.5+sideZ*width,
@@ -211,16 +211,30 @@ export class MapObjectRenderer{
           indices.push(a,b,c,c,b,a);
         }
       }
+      if(scrub&&(shoot===1||shoot===3))
+        fruit.push([x+Math.cos(angle)*.065,height*.77,z+Math.sin(angle)*.065]);
+    }
+    // Two small fruits in the same mesh/batch make the living scrub readable
+    // without more materials or draw calls on mobile.
+    const fruitStart=positions.length/3;
+    for(const [x,y,z] of fruit){
+      const i=positions.length/3,r=.065,h=.068;
+      positions.push(x+r,y,z,x-r,y,z,x,y+h,z,x,y-h,z,x,y,z+r,x,y,z-r);
+      weights.push(.76,.76,.76,.76,.76,.76);
+      const faces=[2,4,0,2,1,4,2,5,1,2,0,5,3,0,4,3,4,1,3,1,5,3,5,0];
+      for(let k=0;k<faces.length;k+=3){
+        const a=i+faces[k],b=i+faces[k+1],c=i+faces[k+2];indices.push(a,b,c,c,b,a);
+      }
     }
     const normals=[];
     // Calculate lighting normals from front faces, then retain reverse triangles
     // for opaque two-sided leaves without changing other props' material.
     const front=[];for(let i=0;i<indices.length;i+=6)front.push(...indices.slice(i,i+3));
     BABYLON.VertexData.ComputeNormals(positions,front,normals);
-    for(let i=0;i<normals.length;i+=3)if(normals[i+1]<0){normals[i]*=-1;normals[i+1]*=-1;normals[i+2]*=-1;}
+    for(let i=0;i<fruitStart*3;i+=3)if(normals[i+1]<0){normals[i]*=-1;normals[i+1]*=-1;normals[i+2]*=-1;}
     const leaves=this.mesh(root,new BABYLON.Mesh(`bush-leaves-${object.id}`,this.scene),this.materials.bush);
     const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals});data.applyToMesh(leaves,true);
-    leaves.metadata={leafSway:{rest:new Float32Array(positions),positions:new Float32Array(positions),weights,phase:random()*Math.PI*2},visualMaterialRole:scrub?"volcanic-scrub-leaf":"bush-leaf"};
+    leaves.metadata={fruitStart:scrub?fruitStart:null,leafSway:{rest:new Float32Array(positions),positions:new Float32Array(positions),weights,phase:random()*Math.PI*2},visualMaterialRole:scrub?"volcanic-scrub-leaf":"bush-leaf"};
     const bounds=leaves.getBoundingInfo().boundingBox;
     leaves.setBoundingInfo(new BABYLON.BoundingInfo(bounds.minimum.subtract(new BABYLON.Vector3(.24,0,.24)),bounds.maximum.add(new BABYLON.Vector3(.24,0,.24))));
     const stemMesh=BABYLON.Mesh.MergeMeshes(stems,true,true);
@@ -642,11 +656,14 @@ export class MapObjectRenderer{
       color=mixColor(color,[.07,.28,.10],.10+.13*(1-variation));
       color=mixColor(color,[.20,.47,.19],.06+.14*tip*variation);
     }else if(role==="volcanic-scrub-leaf"){
-      // Ash-grey waxy mature leaves, with some copper growth at shoot ends.
-      // Same vertex-color path, mesh batch and scrolling shadow pass as bushes.
-      const tip=clamp(point.y/.52,0,1),newGrowth=hash01(`${objectId}:shoot:${Math.floor(vertexIndex/25)}`);
-      color=mixColor([.16,.24,.14],[.42,.43,.29],.40*noise+.28*up);
-      if(newGrowth>.73)color=mixColor(color,[.45,.24,.12],tip*.58);
+      const fruitStart=mesh.metadata?.fruitStart;
+      if(Number.isInteger(fruitStart)&&vertexIndex>=fruitStart)
+        color=mixColor([.25,.035,.045],[.56,.15,.105],.36*noise+.45*up);
+      else {
+        const tip=clamp(point.y/.63,0,1),newGrowth=hash01(`${objectId}:shoot:${Math.floor(vertexIndex/25)}`);
+        color=mixColor([.15,.22,.11],[.48,.50,.29],.32*noise+.34*up+.14*tip);
+        if(newGrowth>.75)color=mixColor(color,[.43,.285,.15],tip*.40);
+      }
     }else if(role==="boulder"){
       const strata=.5+.5*Math.sin(point.y*8.5+point.x*4.0-point.z*3.0+seed*7.0);
       const face=clamp(Math.abs(worldNormal.y)*.65+noise*.35,0,1);

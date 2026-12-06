@@ -1,3 +1,4 @@
+import {BossEncounter} from "./monster-database.js";
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
 import {attackWeaponFor} from './equipment-database.js';
 import {officialEngagementForecast} from './battle-engagement-forecast.js';
@@ -435,7 +436,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     }
     return result;
   }
-  function damageUnitFlat(unit,damage,sourceName,defeatCredit=null){if(!unit?.alive)return;const dealt=EffectEngine.applyDamage(unit,Math.max(0,Number(damage||0)),{kind:"EXTERNAL"}).hpLoss;pushLog(`${sourceName} → ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;handleDefeated(unit,defeatCredit?.unit??null,defeatCredit?.cause??{type:"CARD_SPELL",name:sourceName});}}
+  function damageUnitFlat(unit,damage,sourceName,defeatCredit=null){if(!unit?.alive)return;const dealt=EffectEngine.applyDamage(unit,Math.max(0,Number(damage||0)),{kind:"EXTERNAL"}).hpLoss;pushLog(`${sourceName} → ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;handleDefeated(unit,defeatCredit?.unit??null,DeathLifecycleEngine.creditedCause(defeatCredit?.cause??{type:"CARD_SPELL",name:sourceName},defeatCredit));}}
   function createMap(){return MapDatabase.createMap(stage.mapId);}
   function grantInitialGeneratedCards(){if(!cardState?.zones?.hand||!globalThis.CardPhaseEngine?.grantGeneratedCards)return[];const granted=[];for(const unit of units||[]){if(!unit?.alive||unit.team!==TEAM.PLAYER)continue;const ids=unit.character?.generatedCardsOnDeploy||[];if(ids.length)granted.push(...CardPhaseEngine.grantGeneratedCards(cardState,ids,unit.id));}return granted;}
   function createUnit(id,team,characterId,x,y){return UnitRuntimeEngine.create({id,team,characterId,x,y,map});}
@@ -671,10 +672,9 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       if(stone){dual.finishAction(actor,round,actors);actor.moved=true;actor.acted=true;actor.waited=true;pushLog(`${actor.character.name} 拾起巨石。`,"BATTLE");render();processNext();return;}
       const bossStep=dual.bossOpeningStep({map,units,unit:actor,round,random:Math.random,environmentState});
       if(bossStep.length){
-        const before=`${actor.x},${actor.y}`;
-        traverseUnitPath(actor,bossStep);
-        if(actor.boss?.arenaPatrol&&VerticalMobilityEngine.isAirborne(actor)&&before!==`${actor.x},${actor.y}`)
-          pushLog(`${actor.character.name} 離巢巡遊，逼近${actor.x<actor.boss.launchAnchor.x?"西":"東"}側戰線。`,"BATTLE",{units:[actor],public:true});
+        const sweep=actor.boss?.arenaLap&&actor.boss.warning?.cells?.length>0&&
+          !BossEncounter.skillDisabled(actor,actor.boss.warning.skillId);
+        traverseUnitPath(actor,bossStep,sweep?{kind:"BOSS_AERIAL_SWEEP"}:undefined);
       }
       let plan=bossPlan();
       let attack=actor.boss?plan:dual.chooseAttack({map,units,unit:actor,runtime:UnitRuntimeEngine,
@@ -1430,9 +1430,9 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   if(!window.BattlePresentationController?.create)throw new Error("BattlePresentationController is not loaded.");presentationController=window.BattlePresentationController.create({TEAM,PHASE,state:presentationState,targetType,targetableEntities,targetRangeTiles,mapTargetTiles:wingTargetTiles,environmentTargetTiles,unitAt:presentationUnitAt,coreAt:presentationCoreAt,effectiveSkill});
   if(!window.BattleObjectiveController?.create)throw new Error("BattleObjectiveController is not loaded.");objectiveController=window.BattleObjectiveController.create({state:()=>({stage,stageState,round,units,cores,cardState,enemyCardState,matchResult}),setMatchResult:value=>{matchResult=value;phase=PHASE.ENDED;},onMatchEnd:(value,reason)=>{window.dispatchEvent(new CustomEvent("cardtactics:solo-finish"));clearSelection();clearEnemyReaction();if(reason==="BOSS_DEFEATED")pushLog("遠古紅龍已遭擊殺，屠龍方獲勝。","SYSTEM",{public:true});pushLog(`Round ${round}｜${value}｜關卡目標已${value==="VICTORY"?"達成":"失敗"}。`,"SYSTEM");}});
   if(!window.EncounterRewardEngine?.create)throw new Error("EncounterRewardEngine is not loaded.");encounterRewards=window.EncounterRewardEngine.create({playerCardState:()=>cardState,pushLog});
-  if(!window.DeathLifecycleEngine?.create)throw new Error("DeathLifecycleEngine is not loaded.");deathLifecycle=window.DeathLifecycleEngine.create({stageEvent,units:()=>units,cardStateFor:unit=>unit.team===TEAM.PLAYER?(perceptionState.session?.defeatCards?.[0]||cardState):unit.team===TEAM.ENEMY?(perceptionState.session?.defeatCards?.[1]||enemyCardState):null,deathScope:()=>perceptionState.session,allowRewards:()=>!perceptionState.session?.active,pushLog,encounterRewardContext:()=>({playerCardState:()=>cardState,enemyCardState:()=>enemyCardState}),onDefeated:()=>{},onFinalized:()=>checkMatchEnd()});
+  if(!window.DeathLifecycleEngine?.create)throw new Error("DeathLifecycleEngine is not loaded.");deathLifecycle=window.DeathLifecycleEngine.create({stageEvent,round:()=>round,units:()=>units,cardStateFor:unit=>unit.team===TEAM.PLAYER?(perceptionState.session?.defeatCards?.[0]||cardState):unit.team===TEAM.ENEMY?(perceptionState.session?.defeatCards?.[1]||enemyCardState):null,deathScope:()=>perceptionState.session,allowRewards:()=>!perceptionState.session?.active,pushLog,encounterRewardContext:()=>({playerCardState:()=>cardState,enemyCardState:()=>enemyCardState}),onDefeated:()=>{},onFinalized:()=>checkMatchEnd()});
   if(!window.BattleCoreCaptureController?.create)throw new Error("BattleCoreCaptureController is not loaded.");coreCaptureController=window.BattleCoreCaptureController.create({TEAM,state:()=>({stage,units,cores}),pushLog,checkMatchEnd,commitPendingMove:unit=>commitPendingMove(unit),stageEvent,onCaptureComplete:()=>{mode="inspect";if(!maybeAutoEndPlayerTurn()){window.dispatchEvent(new CustomEvent("cardtactics:state"));render();}}});
-  if(!window.BattleEnvironmentController?.create)throw new Error("BattleEnvironmentController is not loaded.");environmentController=window.BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState}),living,pushLog,handleDefeated,stageEvent,damageUnitFlat});
+  if(!window.BattleEnvironmentController?.create)throw new Error("BattleEnvironmentController is not loaded.");environmentController=window.BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState,round}),living,pushLog,handleDefeated,stageEvent,damageUnitFlat});
   if(!window.TacticalEnemyController?.create)throw new Error("TacticalEnemyController is not loaded.");enemyController=window.TacticalEnemyController.create(battleContext);
   if(!window.CardPhaseController?.create)throw new Error("CardPhaseController is not loaded.");cardPhaseController=window.CardPhaseController.create({TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,cardState,enemyCardState,pendingCard,environmentState}),setPhase:value=>{phase=value;},getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},clearSelection,pushLog,render,emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),onUnitCreated:unit=>{
     onUnitCreated(unit);

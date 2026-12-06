@@ -3789,6 +3789,10 @@ export class UnitRenderer{
       if(flying&&entry.definition?.figure?.wingMotion){
         this.applyFigureWingPose(entry,unit,local,{moving:true});
         const parts=entry.figureParts||{},sway=Math.sin(local*Math.PI*2);
+        if(event.kind==="BOSS_AERIAL_SWEEP"){
+          if(parts.jaw)parts.jaw.rotation.x+=.55;
+          if(parts.head)parts.head.rotation.x+=.24;
+        }
         if(parts.leftLeg)parts.leftLeg.rotation.x+=.12+sway*.10;
         if(parts.rightLeg)parts.rightLeg.rotation.x+=.05-sway*.10;
         if(parts.leftArm)parts.leftArm.rotation.x-=sway*.11;

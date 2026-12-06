@@ -18,7 +18,7 @@ export const AreaSpellMechanics=Object.freeze({
     return targets;
   },
   resolveAreaPush({map,environmentState,center,affected,effect,name,
-    unitAt,applyForcedMovement,logEnvironmentEvent,resolveEnvironmentEvents,pushLog}){
+    unitAt,applyForcedMovement,logEnvironmentEvent,resolveEnvironmentEvents,pushLog,defeatCredit=null}){
     if(!map||!environmentState||!center||!Array.isArray(affected)||!effect||effect.type!=='AREA_PUSH')
       throw Error('CANONICAL_AREA_PUSH_CONTEXT_REQUIRED');
     for(const key of ['unitAt','applyForcedMovement','logEnvironmentEvent','resolveEnvironmentEvents'])
@@ -32,7 +32,7 @@ export const AreaSpellMechanics=Object.freeze({
         damage:Number(effect.damage||20),fireDamage:Number(effect.fireTornadoDamage||45),
         resistAxes:effect.resistAxes||{horizontal:false,vertical:true}}));
     events.forEach(logEnvironmentEvent);
-    resolveEnvironmentEvents(events,{reason:`${name} 捲起實際水量`});
+    resolveEnvironmentEvents(events,{reason:`${name} 捲起實際水量`,defeatCredit});
     if(events.some(e=>e.type==='FIRE_TORNADO_CREATED'))pushLog?.('🔥🌪 火焰與龍捲風結合，形成火龍捲！','SYSTEM');
     let contacts=0;
     const contactedUnitIds=new Set();
@@ -51,7 +51,8 @@ export const AreaSpellMechanics=Object.freeze({
       applyForcedMovement(center,unit,Number(wind?.pushDistance||effect.distance||2),{
         name:windName,lift:Number(wind?.lift||effect.lift||0),
         damage:Number(wind?.damage||effect.damage||0),
-        damageType:wind?.damageType||'PHYSICAL',resistAxes:wind?.resistAxes||effect.resistAxes});
+        damageType:wind?.damageType||'PHYSICAL',resistAxes:wind?.resistAxes||effect.resistAxes,
+        ...(defeatCredit?{defeatCredit}:{})});
       contacts++;
     }
     return{events,contacts,affectedTiles:affected.length};

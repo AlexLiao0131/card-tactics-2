@@ -241,21 +241,42 @@ function commitAlchemyHarvest(unit){
 function create(ctx){
  if(!ctx?.state||!ctx?.pushLog||!ctx?.handleDefeated||!ctx?.stageEvent)throw new Error("BattleEnvironmentController requires state/log/lifecycle callbacks.");
  const state=()=>ctx.state();
+ const bossCause=(cause,credit)=>globalThis.DeathLifecycleEngine?.creditedCause(cause,credit)??cause;
+ const actorCredit=(team,cause)=>globalThis.DeathLifecycleEngine?.redDragonCredit(team,state().round,cause);
+ // Ownership belongs only to an actual caused effect, never to the entire
+ // round, the caster's last victim, or unrelated ambient hazards.
+ const stampEffect=(s,x,y,type,credit)=>{
+   const effect=EnvironmentEngine.effectAt(s.environmentState,x,y).find(item=>item.type===type);
+   if(!effect)return;
+   if(credit?.bossCredit)effect.dragonHazardCredit=credit.bossCredit;
+   else delete effect.dragonHazardCredit;
+ };
+ const oldCredit=effect=>effect?.dragonHazardCredit?{bossCredit:effect.dragonHazardCredit}:null;
  function tileFor(unit){const s=state();return TacticalEngine.tile(s.map,unit?.x,unit?.y)}
  function effectContacts(unit,tile,effect){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.effectContacts(unit,tile,effect)}
  function eventContacts(unit,tile,event){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.eventContacts(unit,tile,event)}
  function profileContacts(unit,tile,profile,source={}){return !globalThis.EnvironmentContactEngine||EnvironmentContactEngine.contacts(unit,tile,profile,source)}
- function resolveCollisionRuntime(collision,{mover,source}={}){
+ function resolveCollisionRuntime(collision,{mover,source,defeatCredit}={}){
   if(!collision)return;const s=state(),surface=collision.surface||{},moverName=mover?.character?.name||"單位";
   if(surface.kind==="SHIELD")ctx.pushLog(`${moverName} 撞上 ${surface.unit?.character?.name||"防禦者"} 的防禦面｜撞擊傷害 ${collision.damage||0}｜HP ${mover?.hp??"-"}。`,"BATTLE");
   else if(surface.kind==="UNIT")ctx.pushLog(`${moverName} 撞上 ${surface.unit?.character?.name||"單位"}｜撞擊傷害 ${collision.damage||0}${collision.transferred?"｜力量傳遞，觸發連鎖擊飛":"｜位移被阻擋"}。`,"BATTLE");
   else if(surface.kind==="OBJECT"){const object=surface.object;ctx.pushLog(`${moverName} 撞上 ${object?.name||object?.id||"物件"}｜撞擊傷害 ${collision.damage||0}${collision.objectDamage?`｜物件耐久 -${collision.objectDamage}`:""}${collision.objectDestroyed?"｜物件破壞":""}。`,"BATTLE");if(collision.objectDestroyed&&s.environmentState){s.environmentState.destroyedObjects?.add?.(object.id);const tile=TacticalEngine.tile(s.map,object.x,object.y);if(tile&&object.breaksIntoTerrain)tile.terrain=object.breaksIntoTerrain;}}
   else ctx.pushLog(`${moverName} 撞上地形／邊界｜撞擊傷害 ${collision.damage||0}｜HP ${mover?.hp??"-"}。`,"BATTLE");
-  if(mover&&!mover.alive)ctx.handleDefeated(mover,source,{type:"COLLISION",surface:surface.kind});
+  if(mover&&!mover.alive)ctx.handleDefeated(mover,source,bossCause({type:"COLLISION",surface:surface.kind},defeatCredit));
  }
  function teamLabel(team){if(team===ctx.TEAM?.PLAYER||team==="P")return"PLAYER";if(team===ctx.TEAM?.ENEMY||team==="E")return"ENEMY";return"NEUTRAL";}
- function applyWaterInteraction(unit,{trigger="CHECK",reason="水域"}={}){
+ function applyWaterInteraction(unit,{trigger="CHECK",reason="水域",defeatCredit=null}={}){
   const s=state();if(!unit?.alive||!globalThis.WaterInteractionEngine)return{damage:0,state:null};const tile=TacticalEngine.tile(s.map,unit.x,unit.y),result=WaterInteractionEngine.resolve(unit,tile,{trigger});
+  const isDragon=unit.monsterId==="ancient_red_dragon"||unit.character?.id==="ancient_red_dragon";
+  const inDeepWater=[WaterInteractionEngine.STATE.SWIMMING,WaterInteractionEngine.STATE.SINKING].includes(result.state);
+  if(isDragon){
+    const prior=unit.dragonWaterCredit;
+    if(!inDeepWater||trigger==="ENTER"||prior?.x!==unit.x||prior?.y!==unit.y||
+        prior?.bossCredit?.round!==s.round||(result.depth!==result.previousDepth&&!defeatCredit))
+      delete unit.dragonWaterCredit;
+    if(inDeepWater&&defeatCredit?.bossCredit&&(trigger==="ENTER"||result.changed))
+      unit.dragonWaterCredit={x:unit.x,y:unit.y,bossCredit:defeatCredit.bossCredit};
+  }
   if(result.ice?.broke)ctx.pushLog(`${unit.character.name} 踩裂冰面｜冰厚 ${Number(result.ice.thickness||0).toFixed(2)} < ${result.ice.weight} 所需 ${Number(result.ice.threshold||0).toFixed(2)}。`,"BATTLE",{units:[unit]});
   if(result.changed){
     if(result.state===WaterInteractionEngine.STATE.ICE)ctx.pushLog(`${unit.character.name} 踏上結冰水面｜冰厚 ${Number(result.iceThickness||0).toFixed(2)}。`,"DETAIL",{units:[unit]});
@@ -264,16 +285,16 @@ function create(ctx){
     else if(result.state===WaterInteractionEngine.STATE.SINKING)ctx.pushLog(`${unit.character.name} ${reason}｜游泳疲勞 ${Number(result.fatigue).toFixed(1)}/${result.fatigueLimit}｜體力耗盡，開始沉沒。`,"BATTLE",{units:[unit]});
     else if(result.previousState===WaterInteractionEngine.STATE.SINKING)ctx.pushLog(`${unit.character.name} ${reason}｜脫離沉沒狀態。`,"DETAIL",{units:[unit]});
   }
-  if(result.damage>0&&unit.alive){globalThis.EffectEngine?.applyDamage?.(unit,result.damage,{kind:"INTERNAL"});const label=trigger==="TICK"?"溺水／沉沒持續傷害":"沉沒衝擊傷害";ctx.pushLog(`${unit.character.name}｜${label} ${Math.round(result.damage)}｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0){unit.alive=false;ctx.pushLog(`${unit.character.name} 因沉沒／溺水戰敗。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"WATER_HAZARD",state:result.state,depth:result.depth,weight:result.weight,fatigue:result.fatigue,trigger});}}
+  if(result.damage>0&&unit.alive){globalThis.EffectEngine?.applyDamage?.(unit,result.damage,{kind:"INTERNAL"});const label=trigger==="TICK"?"溺水／沉沒持續傷害":"沉沒衝擊傷害";ctx.pushLog(`${unit.character.name}｜${label} ${Math.round(result.damage)}｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0){unit.alive=false;ctx.pushLog(`${unit.character.name} 因沉沒／溺水戰敗。`,"BATTLE");ctx.handleDefeated(unit,null,bossCause({type:"WATER_HAZARD",state:result.state,depth:result.depth,weight:result.weight,fatigue:result.fatigue,trigger},defeatCredit??unit.dragonWaterCredit));}}
   return result;
  }
  function applyElectricHazard(unit,effects,reason){
   const electric=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.ELECTRIFIED);if(!electric||!unit?.alive)return 0;const tile=tileFor(unit);if(!effectContacts(unit,tile,electric))return 0;const hitIds=Array.isArray(electric.damagedUnitIds)?electric.damagedUnitIds:(electric.damagedUnitIds=[]);if(hitIds.includes(String(unit.id)))return 0;hitIds.push(String(unit.id));const damage=Math.max(0,Number(electric.damage||EnvironmentEngine.HAZARD?.ELECTRIC_DAMAGE||0));if(damage<=0)return 0;
   const protection=globalThis.ItemRuntimeEngine?.resolveTrigger?.(unit,"ELECTRIC_DAMAGE",{damage,reason,electric});if(protection?.preventDamage){ctx.pushLog(`${unit.character.name}｜${protection.item?.name||"防雷道具"} 自動觸發，防止 ${damage} 雷電傷害。`,"SYSTEM",{units:[unit]});return 0;}
-  const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜水體雷電傳導 ${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被水體雷電傳導擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"ELECTRIFIED",source:"ENVIRONMENT",origin:electric.origin||null});}return dealt;
+  const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL",damageType:"THUNDER",map:state().map,environmentState:state().environmentState})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜水體雷電傳導 ${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被水體雷電傳導擊倒。`,"BATTLE");ctx.handleDefeated(unit,null,bossCause({type:"ELECTRIFIED",source:"ENVIRONMENT",origin:electric.origin||null},oldCredit(electric)));}return dealt;
  }
- function applyBoilingHazard(unit,effects,reason){if(!unit?.alive)return 0;const s=state(),tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(!HydrologyEngine.isWater(tile))return 0;const boiling=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BOILING);if(!boiling||!effectContacts(unit,tile,boiling))return 0;const damage=Math.max(0,Number(boiling.damage||EnvironmentEngine.HAZARD?.BOILING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜沸騰水域 ${dealt} 火焰傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被沸騰水域煮倒。`,"BATTLE");ctx.handleDefeated(unit,null,{type:"BOILING",source:"ENVIRONMENT",heat:boiling.heat||1});}return dealt;}
- function applyFireHazard(unit,effects,reason){
+ function applyBoilingHazard(unit,effects,reason){if(!unit?.alive)return 0;const s=state(),tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(!HydrologyEngine.isWater(tile))return 0;const boiling=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BOILING);if(!boiling||!effectContacts(unit,tile,boiling))return 0;const damage=Math.max(0,Number(boiling.damage||EnvironmentEngine.HAZARD?.BOILING_DAMAGE||0));if(damage<=0)return 0;const dealt=globalThis.EffectEngine?.applyDamage?.(unit,damage,{kind:"EXTERNAL"})?.hpLoss??damage;ctx.pushLog(`${unit.character.name} ${reason}｜沸騰水域 ${dealt} 火焰傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;ctx.pushLog(`${unit.character.name} 被沸騰水域煮倒。`,"BATTLE");ctx.handleDefeated(unit,null,bossCause({type:"BOILING",source:"ENVIRONMENT",heat:boiling.heat||1},oldCredit(boiling)));}return dealt;}
+ function applyFireHazard(unit,effects,reason,defeatCredit=null){
   if(!unit?.alive)return 0;
   const s=state(),tile=tileFor(unit);
   const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);
@@ -288,7 +309,7 @@ function create(ctx){
   ctx.pushLog(`${unit.character.name} ${reason}｜${name}傷害 ${dealt}｜HP ${unit.hp}。`,"BATTLE",lava?{units:[unit]}:undefined);
   if(unit.hp<=0&&unit.alive){
     unit.alive=false;ctx.pushLog(`${unit.character.name} 被環境${lava?name:"火焰"}擊倒。`,"BATTLE",lava?{units:[unit]}:undefined);
-    ctx.handleDefeated(unit,null,{type:lava?"VOLCANIC_LAVA":"BURNING",source:"ENVIRONMENT"});
+    ctx.handleDefeated(unit,null,bossCause({type:lava?"VOLCANIC_LAVA":"BURNING",source:"ENVIRONMENT"},lava?defeatCredit:(oldCredit(burning)||defeatCredit)));
   }
   return dealt;
  }
@@ -353,30 +374,30 @@ function create(ctx){
      }
    });
    events.forEach(logEnvironmentEvent);
-   resolveEnvironmentEvents(events,{reason:`${entry.skill.name} 水流接觸`});
+   resolveEnvironmentEvents(events,{reason:`${entry.skill.name} 水流接觸`,defeatCredit:actorCredit(entry.actor?.team,entry.skill)});
  }
- function applyEnvironmentHazardToUnit(unit,{reason="環境",waterTrigger="CHANGE",includeElectric=true,includeBoiling=true,includeFire=true,waterReactionEvents=null}={}){const s=state();if(!unit?.alive)return 0;let total=0;const water=applyWaterInteraction(unit,{trigger:waterTrigger,reason});total+=Number(water?.damage||0);if(!unit.alive||!s.environmentState)return total;resolveWetContact(unit,{reason,events:waterReactionEvents});const effects=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y);if(includeElectric&&unit.alive)total+=applyElectricHazard(unit,effects,reason);if(includeBoiling&&unit.alive)total+=applyBoilingHazard(unit,effects,reason);if(includeFire&&unit.alive)total+=applyFireHazard(unit,effects,reason);return total;}
+ function applyEnvironmentHazardToUnit(unit,{reason="環境",waterTrigger="CHANGE",includeElectric=true,includeBoiling=true,includeFire=true,waterReactionEvents=null,defeatCredit=null}={}){const s=state();if(!unit?.alive)return 0;let total=0;const water=applyWaterInteraction(unit,{trigger:waterTrigger,reason,defeatCredit});total+=Number(water?.damage||0);if(!unit.alive||!s.environmentState)return total;resolveWetContact(unit,{reason,events:waterReactionEvents});const effects=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y);if(includeElectric&&unit.alive)total+=applyElectricHazard(unit,effects,reason);if(includeBoiling&&unit.alive)total+=applyBoilingHazard(unit,effects,reason);if(includeFire&&unit.alive)total+=applyFireHazard(unit,effects,reason,defeatCredit);return total;}
  function applyForcedMovement(source,target,distance,{name="強制位移",lift=0,damage=0,damageType="PHYSICAL",resistAxes=null,type="KNOCKBACK",defeatCredit=null}={}){
   // The center controls direction only. An instant skill can separately own
   // its damage/landing without assigning credit to later ambient hazards.
   const s=state();if(damage>0&&target?.alive)ctx.damageUnitFlat(target,damage,name,defeatCredit);if(!target?.alive)return{applied:false,defeated:true,steps:[],falls:[],fallDamage:0};
   const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{})},onCollision:defeatCredit
-    ?(collision,impact)=>resolveCollisionRuntime(collision,{...impact,source:defeatCredit.unit})
+    ?(collision,impact)=>resolveCollisionRuntime(collision,{...impact,source:defeatCredit.unit??null,defeatCredit})
     :resolveCollisionRuntime});
-  if(result.applied){if(result.airborne){const d=result.displacement;ctx.pushLog(`${target.character.name} 被${name}捲起至 Z${result.travelZ}，位移 ${result.steps.length} 格${d?`｜重量 ${d.weightClass}｜力 ${d.baseLift}→有效升空 ${d.lift}`:""}。`,"BATTLE");}else ctx.pushLog(`${target.character.name} 被${name}${movementType==="PULL"?"拉向中心":"推離"} ${result.steps.length} 格。`,"BATTLE");if(result.landing)ctx.pushLog(`${target.character.name} 落地 Z${result.landing.fromZ}→H${result.landing.toZ}${result.fallDamage?`｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}`:"｜無墜落傷害"}。`,result.fallDamage?"BATTLE":"DETAIL");if(target.alive)enterTile(target);}
+  if(result.applied){if(result.airborne){const d=result.displacement;ctx.pushLog(`${target.character.name} 被${name}捲起至 Z${result.travelZ}，位移 ${result.steps.length} 格${d?`｜重量 ${d.weightClass}｜力 ${d.baseLift}→有效升空 ${d.lift}`:""}。`,"BATTLE");}else ctx.pushLog(`${target.character.name} 被${name}${movementType==="PULL"?"拉向中心":"推離"} ${result.steps.length} 格。`,"BATTLE");if(result.landing)ctx.pushLog(`${target.character.name} 落地 Z${result.landing.fromZ}→H${result.landing.toZ}${result.fallDamage?`｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}`:"｜無墜落傷害"}。`,result.fallDamage?"BATTLE":"DETAIL");if(target.alive)enterTile(target,{defeatCredit});}
   if(result.reason==="DISPLACEMENT_IMMUNE")ctx.pushLog(`${target.character.name} 穩住身形，未被${name}移動。`,"BATTLE",{units:[target]});
-  if(result.defeated)ctx.handleDefeated(target,defeatCredit?.unit??source,defeatCredit?.cause??{type:"ENVIRONMENT_FORCE",name,damageType});return result;
+  if(result.defeated)ctx.handleDefeated(target,defeatCredit?.unit??source,bossCause(defeatCredit?.cause??{type:"ENVIRONMENT_FORCE",name,damageType},defeatCredit));return result;
  }
  function applyCurrentToUnit(unit,{reason="水流"}={}){
   if(globalThis.VerticalMobilityEngine?.ignoresCurrent?.(unit))return false;
   const s=state();if(!unit?.alive||unit._currentResolving||!globalThis.ClimateEngine)return false;const tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(!profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.WATER_VOLUME||"WATER_VOLUME",{type:"CURRENT"}))return false;const current=ClimateEngine.currentForce(tile,s.environmentState);if(!current)return false;
   unit._currentResolving=true;try{const source={x:unit.x-current.flowX,y:unit.y-current.flowY};ctx.pushLog(`${unit.character.name} 遭${reason}沖刷｜流速 ${current.speed.toFixed(2)}｜位移力 ${current.distance}。`,"BATTLE",{units:[unit]});applyForcedMovement(source,unit,current.distance,{name:"暴漲溪流",damage:Math.max(0,Math.round((current.speed-1)*8)),damageType:"WATER"});return true;}finally{delete unit._currentResolving;}
  }
- function enterTile(unit){const s=state();if(!unit?.alive)return;
+ function enterTile(unit,{defeatCredit=null}={}){const s=state();if(!unit?.alive)return;
   const vortex=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y).find(effect=>
     effect.type===EnvironmentEngine.EFFECT.WHIRLPOOL&&
     (effect.onlyEnemies!==true||effect.sourceTeam!==unit.team));
-  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));const tile=TacticalEngine.tile(s.map,unit.x,unit.y),trap=globalThis.EnvironmentEngine?.effectAt?.(s.environmentState,unit.x,unit.y)?.find?.(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);if(trap&&profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap)){const triggered=EnvironmentEngine.triggerTrap?.(s.environmentState,unit.x,unit.y,unit);if(triggered){ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱");if(!unit.alive)return;}}applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER"});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
+  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));const tile=TacticalEngine.tile(s.map,unit.x,unit.y),trap=globalThis.EnvironmentEngine?.effectAt?.(s.environmentState,unit.x,unit.y)?.find?.(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);if(trap&&profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap)){const triggered=EnvironmentEngine.triggerTrap?.(s.environmentState,unit.x,unit.y,unit);if(triggered){ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱",oldCredit(triggered.trap));if(!unit.alive)return;}}applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER",defeatCredit});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
  function publishAlchemyHarvest(unit,x,y,kind){
    const s=state(),name={HERB:'草本',WOOD:'木質',MINERAL:'礦質',CRYSTAL_SAND:'河床晶砂'},
      sourceName={OBJECT:'環境物件',BEDROCK:'天然岩盤',CLIFF_FACE:'崖壁',RIVERBED:'河床',RIVERBANK:'河岸沉積'};
@@ -418,7 +439,7 @@ function create(ctx){
     if(unit.x!==tile.x||unit.y!==tile.y)return{completed:false,reason:"CURRENT"};
     publishAlchemyHarvest(unit,tile.x,tile.y,kind);
     const interaction=EnvironmentEngine.pathInteraction({state:s.environmentState,x:tile.x,y:tile.y,kind}),forced=interaction.effects?.find(e=>e.type==="FORCED_MOVE");
-    if(forced&&effectContacts(unit,tile,forced.effect)){const element=String(forced.element||forced.effect?.element||"AIR").toUpperCase(),name=forced.effect?.type===EnvironmentEngine.EFFECT.FIRE_TORNADO||element==="FIRE"?"火龍捲":element==="WATER"?"水龍捲":"龍捲風";if(Number(forced.debrisDamage||0)>0)ctx.pushLog(`${unit.character.name} 同時遭龍捲風內的樹幹撞擊｜額外 ${Number(forced.debrisDamage||0)} 傷害。`,"BATTLE",{units:[unit]});applyForcedMovement({x:tile.x,y:tile.y},unit,forced.distance,{name,lift:Number(forced.lift??forced.effect?.lift??0),damage:Number(forced.damage??forced.effect?.damage??0),damageType:forced.effect?.damageType||"PHYSICAL",resistAxes:forced.resistAxes||forced.effect?.resistAxes});if(unit.character?.displacement?.anchored!==true||!unit.alive)return{completed:false,reason:"ENVIRONMENT_FORCE"};}
+    if(forced&&effectContacts(unit,tile,forced.effect)){const element=String(forced.element||forced.effect?.element||"AIR").toUpperCase(),name=forced.effect?.type===EnvironmentEngine.EFFECT.FIRE_TORNADO||element==="FIRE"?"火龍捲":element==="WATER"?"水龍捲":"龍捲風";if(Number(forced.debrisDamage||0)>0)ctx.pushLog(`${unit.character.name} 同時遭龍捲風內的樹幹撞擊｜額外 ${Number(forced.debrisDamage||0)} 傷害。`,"BATTLE",{units:[unit]});applyForcedMovement({x:tile.x,y:tile.y},unit,forced.distance,{name,lift:Number(forced.lift??forced.effect?.lift??0),damage:Number(forced.damage??forced.effect?.damage??0),damageType:forced.effect?.damageType||"PHYSICAL",resistAxes:forced.resistAxes||forced.effect?.resistAxes,defeatCredit:oldCredit(forced.effect)});if(unit.character?.displacement?.anchored!==true||!unit.alive)return{completed:false,reason:"ENVIRONMENT_FORCE"};}
     const friction=Number(globalThis.EnvironmentResolver?.surfaceFriction?.(s.environmentState,tile)??1);
     const momentum=Math.max(0,1-friction);
     if(kind==="UNIT"&&momentum>=.5&&(incoming.dx||incoming.dy)&&!globalThis.VerticalMobilityEngine?.isAirborne?.(unit)&&!globalThis.VerticalMobilityEngine?.isBurrowed?.(unit)){
@@ -431,7 +452,7 @@ function create(ctx){
   }
   return{completed:true};
  }
- function resolveMassFlow(event){
+ function resolveMassFlow(event,defeatCredit=null){
   const s=state(),path=event.path||[],cells=event.cells||path,initial=(s.units||[]).filter(u=>u?.alive&&cells.some(p=>p.x===u.x&&p.y===u.y));let count=0;
   // Preserve authoritative path before movement/damage animations enter the same event queue.
   const presentation=path.length>=2?globalThis.UnitAnimationEngine?.emitPresentation?.("MASS_FLOW",{...event,path:path.map(p=>({...p})),cells:cells.map(p=>({...p})),contacts:[]}):null;
@@ -449,11 +470,11 @@ function create(ctx){
       const dx=Math.sign(to.x-from.x),dy=Math.sign(to.y-from.y);
       if(!dx&&!dy)break;
       const result=applyForcedMovement({x:unit.x-dx,y:unit.y-dy},unit,1,
-        {name,damage:struck?0:Number(event.damage||0),damageType:"PHYSICAL",resistAxes:{horizontal:false,vertical:true}});
+        {name,damage:struck?0:Number(event.damage||0),damageType:"PHYSICAL",resistAxes:{horizontal:false,vertical:true},defeatCredit});
       struck=true;
       if(!result?.steps?.length||unit.x!==to.x||unit.y!==to.y)break;
     }
-    if(!struck)ctx.damageUnitFlat(unit,Math.max(0,Number(event.damage||0)),name);
+    if(!struck)ctx.damageUnitFlat(unit,Math.max(0,Number(event.damage||0)),name,defeatCredit);
     count++;
   }
   return count;
@@ -517,7 +538,7 @@ function create(ctx){
   }
   return count;
  }
- function resolveTsunamiWave(event){
+ function resolveTsunamiWave(event,defeatCredit=null){
   const s=state(),fronts=event.fronts||[];
   if(!fronts.length)return 0;
   // The water renderer consumes the same documented ROGUE_WAVE presentation
@@ -552,7 +573,8 @@ function create(ctx){
         const resistance=globalThis.DisplacementEngine?.resistance?.(unit);
         const push=Number(event.pushDistance||1)+Math.max(0,Number(resistance?.value||0));
         applyForcedMovement(sourcePoint,unit,push,{
-          name:"海嘯",damage:0,damageType:"WATER",resistAxes:{horizontal:true,vertical:true}
+          name:"海嘯",damage:0,damageType:"WATER",resistAxes:{horizontal:true,vertical:true},
+          defeatCredit
         });
       }
       affected++;
@@ -617,9 +639,21 @@ function create(ctx){
      globalThis.UnitRuntimeEngine?.advanceHumidity?.(unit,tile,s.environmentState);
    }
  }
- function resolveEnvironmentEvents(events,{reason="環境連鎖"}={}){
+ function resolveEnvironmentEvents(events,{reason="環境連鎖",defeatCredit=null,effectCredits=null}={}){
   const list=events||[],s=state();if(!list.length)return 0;let affected=0;
-  const hasElectric=list.some(event=>event.type==="ELECTRIC_CONDUCTION"),hydrologyChanged=list.some(event=>["ELEVATION_CHANGED","WATER_FLOW","WATER_ACCUMULATED","WATER_REDUCED","BASIN_FILLED","BASIN_DRAINED","HYDROLOGY_REBALANCED","FLOOD_AREA_RESOLVED","WATER_EVAPORATION","WATER_DRAINED_OFF_MAP","SNOWMELT_WATER","ICE_MELT","ICE_THINNED","WATER_FROZEN","CLIMATE_WATER_CHANGED","FREEZE_PULSE","ICE_THAW","WATER_TORNADO_FORMED","TORNADO_WATER_ENTRAINED","TORNADO_WATER_DEPOSITED"].includes(event.type));
+  const creditFor=event=>effectCredits?.get(event)??defeatCredit;
+  for(const event of list){
+    const credit=creditFor(event);
+    if(event.type==="ELECTRIC_CONDUCTION")
+      for(const tile of event.tiles||[])stampEffect(s,tile.x,tile.y,EnvironmentEngine.EFFECT.ELECTRIFIED,credit);
+    if(event.type==="TORNADO_CREATED"||event.type==="FIRE_TORNADO_CREATED")
+      for(const type of [EnvironmentEngine.EFFECT.TORNADO,EnvironmentEngine.EFFECT.FIRE_TORNADO])
+        stampEffect(s,event.x,event.y,type,credit);
+    if(event.type==="IGNITE")stampEffect(s,event.x,event.y,EnvironmentEngine.EFFECT.BURNING,credit);
+    if(["WATER_BOILING","WATER_EVAPORATION"].includes(event.type))
+      stampEffect(s,event.x,event.y,EnvironmentEngine.EFFECT.BOILING,credit);
+  }
+  const hasElectric=list.some(event=>event.type==="ELECTRIC_CONDUCTION"),hydrologyChanges=list.filter(event=>["ELEVATION_CHANGED","WATER_FLOW","WATER_ACCUMULATED","WATER_REDUCED","BASIN_FILLED","BASIN_DRAINED","HYDROLOGY_REBALANCED","FLOOD_AREA_RESOLVED","WATER_EVAPORATION","WATER_DRAINED_OFF_MAP","SNOWMELT_WATER","ICE_MELT","ICE_THINNED","WATER_FROZEN","CLIMATE_WATER_CHANGED","FREEZE_PULSE","ICE_THAW","WATER_TORNADO_FORMED","TORNADO_WATER_ENTRAINED","TORNADO_WATER_DEPOSITED"].includes(event.type));
   const boilingTiles=new Set(list.filter(event=>event.type==="WATER_BOILING"||event.type==="WATER_EVAPORATION").map(event=>`${event.x},${event.y}`));
   // Each contact emits one blast event. Overlapping cells in a single
   // contact pulse share one pressure front (maximum exposure per unit).
@@ -631,16 +665,21 @@ function create(ctx){
       const tile=TacticalEngine.tile(s.map,unit.x,unit.y);
       if(!profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.AIR_COLUMN||"AIR_COLUMN",blast))continue;
       const current=steamDamageByUnit.get(unit.id);
-      if(!current||damage>current.damage)steamDamageByUnit.set(unit.id,{unit,damage});
+      if(!current||damage>current.damage)steamDamageByUnit.set(unit.id,{unit,damage,credit:creditFor(blast)});
     }
   }
-  for(const {unit,damage} of steamDamageByUnit.values()){
-    if(unit.alive){ctx.damageUnitFlat(unit,damage,"蒸氣爆發");affected++;}
+  for(const {unit,damage,credit} of steamDamageByUnit.values()){
+    if(unit.alive){ctx.damageUnitFlat(unit,damage,"蒸氣爆發",credit);affected++;}
   }
-  if(hydrologyChanged){
+  if(hydrologyChanges.length){
+    // Redistribution can scan the entire board. Attribute only actual
+    // coordinate-bearing changes from this cast, never a global recheck.
+    const touched=new Set(hydrologyChanges.flatMap(e=>[e,...(Array.isArray(e.tiles)?e.tiles:[])]
+      .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>`${p.x},${p.y}`)));
     const wetEvents=[];
     for(const unit of (s.units||[]).filter(unit=>unit?.alive)){
-      const damage=applyEnvironmentHazardToUnit(unit,{reason:"水位／冰面／地形變化",waterTrigger:"CHANGE",includeElectric:false,includeBoiling:false,includeFire:false,waterReactionEvents:wetEvents});
+      const damage=applyEnvironmentHazardToUnit(unit,{reason:"水位／冰面／地形變化",waterTrigger:"CHANGE",includeElectric:false,includeBoiling:false,includeFire:false,waterReactionEvents:wetEvents,
+        defeatCredit:touched.has(`${unit.x},${unit.y}`)?defeatCredit:null});
       if(damage>0)affected++;
     }
     settleUnitWetEvents(wetEvents,"水位變化引發角色燃燒與水接觸");
@@ -649,11 +688,15 @@ function create(ctx){
   if(boilingTiles.size)for(const unit of (s.units||[]).filter(unit=>unit?.alive&&boilingTiles.has(`${unit.x},${unit.y}`))){const damage=applyEnvironmentHazardToUnit(unit,{reason:"水體受高熱影響",waterTrigger:"CHECK",includeElectric:false,includeBoiling:true,includeFire:false});if(damage>0)affected++;}
   for(const tornado of list.filter(event=>event.type==="TORNADO_ADVANCED"))affected+=resolveTornadoAdvance(tornado);
   for(const wave of list.filter(event=>event.type==="ROGUE_WAVE"))affected+=resolveRogueWave(wave);
-  for(const wave of list.filter(event=>event.type==="TSUNAMI_WAVE"))affected+=resolveTsunamiWave(wave);
+  for(const wave of list.filter(event=>event.type==="TSUNAMI_WAVE"))affected+=resolveTsunamiWave(wave,creditFor(wave));
   for(const vortex of list.filter(event=>event.type==="WHIRLPOOL_PULSE"))affected+=resolveWhirlpool(vortex);
   for(const warning of list.filter(event=>event.type==="MASS_FLOW_WARNING"))globalThis.UnitAnimationEngine?.emitPresentation?.("MASS_FLOW_WARNING",{...warning,path:(warning.path||[]).map(p=>({...p}))});
+  for(const eruption of list.filter(event=>event.type==="VOLCANIC_ERUPTION"))
+    globalThis.UnitAnimationEngine?.emitPresentation?.("VOLCANIC_ERUPTION",{
+      turn:eruption.turn,vents:(eruption.vents||[]).map(({x,y})=>({x,y}))
+    });
   for(const fallout of list.filter(event=>event.type==="VOLCANIC_FALLOUT"))affected+=resolveVolcanicFallout(fallout);
-  for(const flow of list.filter(event=>event.type==="MASS_FLOW"))affected+=resolveMassFlow(flow);for(const avalanche of list.filter(event=>event.type==="AVALANCHE"))affected+=resolveMassFlow({...avalanche,material:"SNOW"});
+  for(const flow of list.filter(event=>event.type==="MASS_FLOW"))affected+=resolveMassFlow(flow,creditFor(flow));for(const avalanche of list.filter(event=>event.type==="AVALANCHE"))affected+=resolveMassFlow({...avalanche,material:"SNOW"},creditFor(avalanche));
   const burialEvents=globalThis.BurialEngine?.applyEnvironmentEvents?.(s.units,s.map,list)||[];for(const burial of burialEvents){logEnvironmentEvent(burial);affected++;}
   for(const unit of (s.units||[]).filter(unit=>unit?.alive&&globalThis.BurialEngine?.state?.(unit)))BurialEngine.syncRenderPose(unit,s.map);
   if(list.some(event=>event.type==="RIVER_SURGE")){for(const unit of (s.units||[]).filter(unit=>unit?.alive)){const tile=TacticalEngine.tile(s.map,unit.x,unit.y);if(tile?.river&&applyCurrentToUnit(unit,{reason:"暴漲溪流"}))affected++;}}return affected;
