@@ -435,7 +435,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     }
     return result;
   }
-  function damageUnitFlat(unit,damage,sourceName){if(!unit?.alive)return;const dealt=EffectEngine.applyDamage(unit,Math.max(0,Number(damage||0)),{kind:"EXTERNAL"}).hpLoss;pushLog(`${sourceName} → ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;handleDefeated(unit,null,{type:"CARD_SPELL",name:sourceName});}}
+  function damageUnitFlat(unit,damage,sourceName,defeatCredit=null){if(!unit?.alive)return;const dealt=EffectEngine.applyDamage(unit,Math.max(0,Number(damage||0)),{kind:"EXTERNAL"}).hpLoss;pushLog(`${sourceName} → ${unit.character.name}｜${dealt} 傷害｜HP ${unit.hp}。`,"BATTLE");if(unit.hp<=0&&unit.alive){unit.alive=false;handleDefeated(unit,defeatCredit?.unit??null,defeatCredit?.cause??{type:"CARD_SPELL",name:sourceName});}}
   function createMap(){return MapDatabase.createMap(stage.mapId);}
   function grantInitialGeneratedCards(){if(!cardState?.zones?.hand||!globalThis.CardPhaseEngine?.grantGeneratedCards)return[];const granted=[];for(const unit of units||[]){if(!unit?.alive||unit.team!==TEAM.PLAYER)continue;const ids=unit.character?.generatedCardsOnDeploy||[];if(ids.length)granted.push(...CardPhaseEngine.grantGeneratedCards(cardState,ids,unit.id));}return granted;}
   function createUnit(id,team,characterId,x,y){return UnitRuntimeEngine.create({id,team,characterId,x,y,map});}

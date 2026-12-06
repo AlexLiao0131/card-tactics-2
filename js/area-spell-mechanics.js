@@ -56,7 +56,7 @@ export const AreaSpellMechanics=Object.freeze({
     }
     return{events,contacts,affectedTiles:affected.length};
   },
-  resolveShockwave({center,innerRadius,shockwave,aoeTiles,unitAt,applyForcedMovement,name,pushLog}){
+  resolveShockwave({center,innerRadius,shockwave,aoeTiles,unitAt,applyForcedMovement,name,pushLog,defeatCredit=null}){
     if(!shockwave)return{contacts:0,outerRadius:innerRadius};
     for(const [key,fn] of Object.entries({aoeTiles,unitAt,applyForcedMovement}))
       if(typeof fn!=='function')throw Error(`CANONICAL_SHOCKWAVE_HOOK_REQUIRED:${key}`);
@@ -77,7 +77,8 @@ export const AreaSpellMechanics=Object.freeze({
       applyForcedMovement(center,unit,Math.max(0,Number(shockwave.distance||0)),{
         name:`${name}衝擊波`,lift:Math.max(0,Number(shockwave.lift||0)),
         damage:Math.max(0,Number(shockwave.damage||0)),
-        damageType:shockwave.damageType||'PHYSICAL',resistAxes:shockwave.resistAxes||null});
+        damageType:shockwave.damageType||'PHYSICAL',resistAxes:shockwave.resistAxes||null,
+        ...(defeatCredit?{defeatCredit}:{})});
     }
     return{contacts:targets.length,outerRadius:radius};
   },

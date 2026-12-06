@@ -71,11 +71,13 @@ export const TacticalEngine=(()=>{
   function targetContactCells(actor,target){return occupiedCells(target)
     .sort((a,b)=>Math.min(...occupiedCells(actor).map(c=>D(c,a)))-
       Math.min(...occupiedCells(actor).map(c=>D(c,b)))||a.y-b.y||a.x-b.x)}
-  function canOccupyFootprint(map,units,unit,x,y,{from=null,ignoreElevation=false}={}){
+  function canOccupyFootprint(map,units,unit,x,y,{from=null,ignoreElevation=false,forcedDrop=false}={}){
     const fromOrigin=from||unit,previous=occupiedCells(unit,fromOrigin);
     return occupiedCells(unit,{x,y}).every((c,i)=>{
       const t=tile(map,c.x,c.y),old=tile(map,previous[i].x,previous[i].y);
-      return !!t&&canOccupyTerrain(unit,t)&&!isBlockedByObject(map,c.x,c.y,unit)&&
+      // A hostile drop is a forced contact, not permission to walk into deep lava.
+      const lavaImpact=forcedDrop&&!!map.volcano&&isDeepVolcanicLava(t)&&TERRAINS[t?.terrain]?.passable===true;
+      return !!t&&(lavaImpact||canOccupyTerrain(unit,t))&&!isBlockedByObject(map,c.x,c.y,unit)&&
         !occupied(units,c.x,c.y,unit.id)&&
         (ignoreElevation||!!old&&canTraverseElevation(old,t,unit));
     });

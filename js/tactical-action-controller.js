@@ -76,7 +76,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       return Number(globalThis.DisplacementEngine?.WEIGHT?.[key]??0);
     }
     function canLiftTarget(carrier,target){
-      if(!carrier?.alive||!target?.alive||!target?.character)return false;
+      if(!carrier?.alive||!target?.alive||!target?.character||target.character.displacement?.anchored===true)return false;
       const capacity=String(carrier.character?.transport?.capacityClass||"LIGHT").toUpperCase();
       return weightRank(globalThis.DisplacementEngine?.weightClass?.(target)||"LIGHT")<weightRank(capacity);
     }
@@ -123,6 +123,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const anchor=candidates[0];
       return{anchor,cost:anchor.cost};
     }
+    function canReleasePassenger(map,units,pending,destination){
+      if(!destination||TERRAINS[destination.terrain]?.passable===false)return false;
+      const release=SkillDatabase.get(pending.pickupSkill.utilityAction.releaseSkillId);
+      return TacticalEngine.canOccupyFootprint(map,units,pending.passenger,destination.x,destination.y,{
+        ignoreElevation:true,forcedDrop:release?.utilityAction?.mode==="DROP"
+      });
+    }
     // One authoritative reachability search from the planned pickup anchor.
     // Evaluate landing-adjacent cells in O(reachable * 4), never pathTo() per
     // candidate landing cell and never scan all 704 XLARGE cells to plan paths.
@@ -149,11 +156,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           TacticalEngine.isBlockedByObject(map,anchor.x,anchor.y,attacker))continue;
         for(const [dx,dy] of CARRY_DIRECTIONS){
           const destination=TacticalEngine.tile(map,anchor.x+dx,anchor.y+dy);
-          if(!destination||TERRAINS[destination.terrain]?.passable===false||
-            !TacticalEngine.canOccupyTerrain(passenger,destination)||
-            TacticalEngine.isBlockedByObject(map,destination.x,destination.y,passenger))continue;
-          if(units.some(unit=>unit.alive&&unit.occupiesTile!==false&&
-            unit.id!==passenger.id&&unit.x===destination.x&&unit.y===destination.y))continue;
+          if(!canReleasePassenger(map,units,pending,destination))continue;
           // A passenger's destination has the same flight domain as the
           // carrier; an extra adjacent drop never extends the movement range.
           const key=transportKey(destination);
@@ -1351,8 +1354,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!moved.completed){restorePendingTransport({silent:true});ctx.pushLog(`${attacker.character.name} 空運途中受環境影響中斷，友軍返回出發位置。`,"SYSTEM",{units:[attacker]});return finishActiveSkill(attacker);}
       }
       const destination=TacticalEngine.tile(map,center.x,center.y);
-      if(!destination||ctx.unitAt(center.x,center.y)||!TacticalEngine.canOccupyTerrain(passenger,destination)||
-        TacticalEngine.isBlockedByObject(map,center.x,center.y,passenger)){
+      if(!canReleasePassenger(map,state().units,pending,destination)){
         restorePendingTransport({silent:true});ctx.pushLog(`${attacker.character.name} 的空運落點失效，友軍返回出發位置。`,"SYSTEM",{units:[attacker]});return finishActiveSkill(attacker);
       }
       ctx.consumeSkill(attacker,skill);
@@ -1367,7 +1369,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const minDrop=Number(pending.pickupSkill.utilityAction?.minDrop??0);
         const fromZ=Math.max(Number(attacker.z||0),landingZ+minDrop,landingZ+FallEngine.FALL_THRESHOLD+1);
         const fall=FallEngine.resolveLanding({map,target:passenger,fromZ,
-          applyDamage:(unit,damage)=>ctx.damageUnitFlat(unit,damage,pending.pickupSkill.name)});
+          applyDamage:(unit,damage)=>ctx.damageUnitFlat(unit,damage,pending.pickupSkill.name,
+            {unit:attacker,cause:pending.pickupSkill})});
         ctx.pushLog(`${attacker.character.name} 將 ${passenger.character.name} 空運摔落至 (${destination.x},${destination.y})｜墜落 ${fall.drop}｜傷害 ${fall.damage}。`,"BATTLE",{units:[attacker,passenger]});
       }else{
         if(globalThis.VerticalMobilityEngine?.syncUnit)VerticalMobilityEngine.syncUnit(passenger,destination);
@@ -1872,7 +1875,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           affected,forces:cardEffect.forces||[],logEnvironmentEvent:ctx.logEnvironmentEvent});
         AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(skill.radius),
           shockwave:cardEffect.shockwave,aoeTiles:ctx.aoeTiles,unitAt:ctx.unitAt,
-          applyForcedMovement:ctx.applyForcedMovement,name:skill.name,pushLog:ctx.pushLog});
+          applyForcedMovement:ctx.applyForcedMovement,name:skill.name,pushLog:ctx.pushLog,
+          defeatCredit:{unit:attacker,cause:skill}});
         ctx.resolveEnvironmentEvents?.(meteorEvents,{reason:`${skill.name} 引發環境連鎖`});
       }
       const environmentEvents=[];

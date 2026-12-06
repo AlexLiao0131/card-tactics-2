@@ -356,12 +356,16 @@ function create(ctx){
    resolveEnvironmentEvents(events,{reason:`${entry.skill.name} 水流接觸`});
  }
  function applyEnvironmentHazardToUnit(unit,{reason="環境",waterTrigger="CHANGE",includeElectric=true,includeBoiling=true,includeFire=true,waterReactionEvents=null}={}){const s=state();if(!unit?.alive)return 0;let total=0;const water=applyWaterInteraction(unit,{trigger:waterTrigger,reason});total+=Number(water?.damage||0);if(!unit.alive||!s.environmentState)return total;resolveWetContact(unit,{reason,events:waterReactionEvents});const effects=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y);if(includeElectric&&unit.alive)total+=applyElectricHazard(unit,effects,reason);if(includeBoiling&&unit.alive)total+=applyBoilingHazard(unit,effects,reason);if(includeFire&&unit.alive)total+=applyFireHazard(unit,effects,reason);return total;}
- function applyForcedMovement(source,target,distance,{name="強制位移",lift=0,damage=0,damageType="PHYSICAL",resistAxes=null,type="KNOCKBACK"}={}){
-  const s=state();if(damage>0&&target?.alive)ctx.damageUnitFlat(target,damage,name);if(!target?.alive)return{applied:false,defeated:true,steps:[],falls:[],fallDamage:0};
-  const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{})},onCollision:resolveCollisionRuntime});
+ function applyForcedMovement(source,target,distance,{name="強制位移",lift=0,damage=0,damageType="PHYSICAL",resistAxes=null,type="KNOCKBACK",defeatCredit=null}={}){
+  // The center controls direction only. An instant skill can separately own
+  // its damage/landing without assigning credit to later ambient hazards.
+  const s=state();if(damage>0&&target?.alive)ctx.damageUnitFlat(target,damage,name,defeatCredit);if(!target?.alive)return{applied:false,defeated:true,steps:[],falls:[],fallDamage:0};
+  const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{})},onCollision:defeatCredit
+    ?(collision,impact)=>resolveCollisionRuntime(collision,{...impact,source:defeatCredit.unit})
+    :resolveCollisionRuntime});
   if(result.applied){if(result.airborne){const d=result.displacement;ctx.pushLog(`${target.character.name} 被${name}捲起至 Z${result.travelZ}，位移 ${result.steps.length} 格${d?`｜重量 ${d.weightClass}｜力 ${d.baseLift}→有效升空 ${d.lift}`:""}。`,"BATTLE");}else ctx.pushLog(`${target.character.name} 被${name}${movementType==="PULL"?"拉向中心":"推離"} ${result.steps.length} 格。`,"BATTLE");if(result.landing)ctx.pushLog(`${target.character.name} 落地 Z${result.landing.fromZ}→H${result.landing.toZ}${result.fallDamage?`｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}`:"｜無墜落傷害"}。`,result.fallDamage?"BATTLE":"DETAIL");if(target.alive)enterTile(target);}
   if(result.reason==="DISPLACEMENT_IMMUNE")ctx.pushLog(`${target.character.name} 穩住身形，未被${name}移動。`,"BATTLE",{units:[target]});
-  if(result.defeated)ctx.handleDefeated(target,source,{type:"ENVIRONMENT_FORCE",name,damageType});return result;
+  if(result.defeated)ctx.handleDefeated(target,defeatCredit?.unit??source,defeatCredit?.cause??{type:"ENVIRONMENT_FORCE",name,damageType});return result;
  }
  function applyCurrentToUnit(unit,{reason="水流"}={}){
   if(globalThis.VerticalMobilityEngine?.ignoresCurrent?.(unit))return false;
