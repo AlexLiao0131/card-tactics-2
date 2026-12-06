@@ -653,7 +653,7 @@ export class EnvironmentRenderer{
         :BABYLON.MeshBuilder.CreateSphere("mass-flow-front",{diameter:1,segments:6},this.scene);
       mesh.isPickable=false;item={mesh,part,busy:false};this.massFlowPool.push(item);
     }
-    item.busy=true;item.contact=null;item.fan=null;item.mesh.material=this.massFlowMaterial(kind,part);
+    item.busy=true;item.contact=null;item.fan=null;item.arc=null;item.impact=null;item.mesh.material=this.massFlowMaterial(kind,part);
     item.mesh.setEnabled(false);return item;
   }
 
@@ -793,11 +793,47 @@ export class EnvironmentRenderer{
     }catch(error){this.releaseMassFlow(effect);this.massFlowEffects=this.massFlowEffects.filter(e=>e!==effect);throw error;}
   }
 
+  createVolcanicFallout(event,state){
+    const indexed=new Map((state?.map?.tiles||[]).map(t=>[`${t.x},${t.y}`,t]));
+    const effect={kind:"ROCK",age:0,duration:1.25,flight:true,pieces:[],patches:[],lines:[]};
+    for(const shot of event.shots||[]){
+      const from=indexed.get(`${shot.fromX},${shot.fromY}`),to=indexed.get(`${shot.x},${shot.y}`);
+      if(!from||!to)continue;
+      const heightAt=p=>this.surfaceResolver.sampleRenderedHeight(p,indexed,0,0)*ELEVATION_HEIGHT;
+      const launch={x:from.x*TILE_SIZE,y:Math.max(heightAt(from),(Number(from.elevation||0)+Number(from.lavaDepth||0))*ELEVATION_HEIGHT),z:from.y*TILE_SIZE};
+      const impact={x:to.x*TILE_SIZE,y:heightAt(to),z:to.y*TILE_SIZE};
+      const main=this.borrowMassFlowMesh("ROCK",1);
+      if(main){main.arc={launch,impact,height:Number(shot.height||0)*ELEVATION_HEIGHT};effect.pieces.push(main);}
+      const dust=this.borrowMassFlowMesh("ROCK",2);
+      if(dust){dust.impact=impact;effect.pieces.push(dust);}
+    }
+    if(!effect.pieces.length)return;
+    if(this.massFlowEffects.length>=4)this.releaseMassFlow(this.massFlowEffects.shift());
+    this.massFlowEffects.push(effect);this.massFlowStats.started++;
+  }
+
+  updateVolcanicFallout(effect,t){
+    for(const piece of effect.pieces){
+      const m=piece.mesh,p=piece.arc?clamp(t/.72,0,1):clamp((t-.72)/.28,0,1);
+      const show=piece.arc?t<.72:t>=.72&&t<1;
+      m.setEnabled(show);if(!show)continue;
+      if(piece.arc){
+        const {launch:a,impact:b,height}=piece.arc;
+        m.position.set(a.x+(b.x-a.x)*p,a.y+(b.y-a.y)*p+height*4*p*(1-p)+.21,b.z+(a.z-b.z)*(1-p));
+        m.rotation.set(p*6,p*5,p*7);m.scaling.setAll(.37*TILE_SIZE);m.visibility=1;
+      }else{
+        const at=piece.impact,size=TILE_SIZE*(.32+p*.63);
+        m.position.set(at.x,at.y+.2+p*.18,at.z);m.rotation.set(0,0,0);m.scaling.set(size,size*.54,size);m.visibility=1-p;
+      }
+    }
+  }
+
   updateMassFlows(dt){
     const keep=[];
     for(const effect of this.massFlowEffects){
       effect.age+=dt;const t=clamp(effect.age/effect.duration,0,1);
-      if(effect.warning){
+      if(effect.flight)this.updateVolcanicFallout(effect,t);
+      else if(effect.warning){
         for(const line of effect.lines)line.visibility=.3+.7*Math.abs(Math.sin(t*Math.PI*3));
       }else{
         const steps=effect.nodes.length-1,front=t*(steps+1);
@@ -857,6 +893,14 @@ export class EnvironmentRenderer{
 
   syncPresentationEvents(events,state,previousState=null){
     for(const event of events||[]){
+      if(event?.type==="VOLCANIC_FALLOUT"){
+        const token=`${state?.map?.id}:${state?.revision}:fallout:${event.sequence??0}`;
+        if(!this.massFlowTokens.has(token)){
+          this.createVolcanicFallout(event,state);this.massFlowTokens.add(token);
+          while(this.massFlowTokens.size>128)this.massFlowTokens.delete(this.massFlowTokens.values().next().value);
+        }
+        continue;
+      }
       if(event?.type==="MASS_FLOW"||event?.type==="MASS_FLOW_WARNING"){
         const token=`${state?.map?.id}:${state?.revision}:${event.sequence??`${event.type}:${event.x},${event.y}`}`;
         if(!this.massFlowTokens.has(token)){

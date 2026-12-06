@@ -187,7 +187,7 @@ export const BattleSetupEngine=(()=>{
 
       const generated=MapGenerator.generateVersus({
         size:battleSetup?.mapSize||stage.battlefield.defaultSize||"MEDIUM",
-        seed:battleSetup?.seed,scenario,
+        seed:battleSetup?.seed,scenario,dryBossTrial:battleSetup?.bossTrial===true,
         theme:battleSetup?.mapTheme??stage.battlefield.theme??null,
         coreRules:stage.coreRules||{},
         // Explicit test-only constraint; normal battles retain natural chance.
@@ -215,7 +215,7 @@ export const BattleSetupEngine=(()=>{
       if(!MapGenerator.supportsLargeScenario(map)||!map.volcano?.summit)
         throw new Error("Boss 測試須使用大型火山地圖");
       const {x,y}=map.volcano.summit;
-      stage.encounters=[...(stage.encounters||[]),{id:dragonGoal||"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}]}}];
+      stage.encounters=[...(stage.encounters||[]),{id:dragonGoal||"summit_boss_trial",monsterId,spawn:{tiles:[{x,y}],...(dragonGoal?{arenaPatrol:true}:{})}}];
     }
 
     const expedition=coop?expeditionSection(map,scenario):null;

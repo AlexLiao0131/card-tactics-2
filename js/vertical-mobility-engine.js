@@ -1,4 +1,4 @@
-import {isDeepVolcanicLava} from "./map-database.js";
+import {canWadeVolcanicLava,isDeepVolcanicLava} from "./map-database.js";
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 export const VerticalMobilityEngine=(()=>{
   const MODE=Object.freeze({
@@ -91,6 +91,7 @@ export const VerticalMobilityEngine=(()=>{
     const caps=capabilities(unit),requested=String(mode||requestedMode(unit,tile)).toUpperCase();
     if(requested===MODE.FLYING&&caps.canFly)return MODE.FLYING;
     if(requested===MODE.BURROWED&&caps.canBurrow)return MODE.BURROWED;
+    if(requested===MODE.GROUND&&isDeepVolcanicLava(tile)&&canWadeVolcanicLava(unit.character))return MODE.GROUND;
     if(requested===MODE.DIVING&&caps.canDive&&waterDepth(tile)>=bodyHeight(unit))return MODE.DIVING;
     if(requested===MODE.WATER_WALK&&traitsOf(unit).has("WATER_WALK")&&waterDepth(tile)>0)return MODE.WATER_WALK;
     return waterStateMode(unit,tile);
@@ -231,9 +232,11 @@ export const VerticalMobilityEngine=(()=>{
     if((normalized===MODE.FLYING&&!caps.canFly)||(normalized===MODE.DIVING&&!caps.canDive)||(normalized===MODE.BURROWED&&!caps.canBurrow))return{ok:false,reason:"MODE_NOT_AVAILABLE"};
     if(normalized===MODE.DIVING&&waterDepth(tile)<=0)return{ok:false,reason:"NO_WATER"};
     if(normalized===MODE.DIVING&&waterDepth(tile)<bodyHeight(unit))return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
-    if(isDeepVolcanicLava(tile)&&(normalized!==MODE.FLYING||
-       describe(unit,tile,{mode:normalized,altitude}).physicalZ<=groundZ(tile)+Number(tile.lavaDepth)))
-      return {ok:false,reason:"DEEP_LAVA"};
+    if(isDeepVolcanicLava(tile)){
+      const wades=normalized===MODE.GROUND&&canWadeVolcanicLava(unit.character)&&globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
+      const clears=normalized===MODE.FLYING&&describe(unit,tile,{mode:normalized,altitude}).physicalZ>groundZ(tile)+Number(tile.lavaDepth);
+      if(!wades&&!clears)return {ok:false,reason:"DEEP_LAVA"};
+    }
     unit.verticalState={
       ...(unit.verticalState||{}),
       requestedMode:normalized,
@@ -289,7 +292,7 @@ export const VerticalMobilityEngine=(()=>{
     if(!tile)return false;
     const caps=capabilities(unit),mode=effectiveMode(unit,tile);
     if(isDeepVolcanicLava(tile)){
-      if(mode!==MODE.FLYING)return false;
+      if(mode!==MODE.FLYING)return mode===MODE.GROUND&&canWadeVolcanicLava(unit.character)&&globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
       return describe(unit,tile).physicalZ>groundZ(tile)+Number(tile.lavaDepth);
     }
     if(mode===MODE.FLYING)return true;

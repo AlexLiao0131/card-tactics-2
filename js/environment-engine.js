@@ -814,6 +814,25 @@ export const EnvironmentEngine=(()=>{
     syncLegacyWeather(state);
   }
 
+  function volcanicFalloutPlan(map,turn){
+    const {outlets,vents,summit,lake,basins}=map.volcano;
+    const rules=VOLCANO.exteriorLava.fallout,border=VOLCANO.geology.causewayInset;
+    if(!outlets?.length||vents.length!==2||!summit)return[];
+    const reflected=t=>({x:map.width-1-t.x,y:map.height-1-t.y});
+    const wet=new Set((lake??basins?.flat()??vents).map(t=>key(t.x,t.y)));
+    const distance=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+    const valid=t=>t?.terrain==="HIGH_GROUND"&&t.y>border&&t.y<map.height-1-border&&
+      t.x>=summit.x-rules.range&&t.x<summit.x+summit.width+rules.range&&
+      !wet.has(key(t.x,t.y))&&!(Number(t.lavaDepth)>0)&&!objectAt(map,t.x,t.y)&&
+      !(t.x>=summit.x&&t.x<summit.x+summit.width&&t.y>=summit.y&&t.y<summit.y+summit.height);
+    const candidates=map.tiles.filter(t=>valid(t)&&distance(t,vents[0])>=2&&distance(t,vents[0])<=rules.range&&
+      distance(t,vents[0])<distance(t,vents[1])&&valid(tileAt(map,reflected(t).x,reflected(t).y)));
+    candidates.sort((a,b)=>seededFraction(map.seed,turn,a.y*map.width+a.x)-seededFraction(map.seed,turn,b.y*map.width+b.x));
+    return candidates.slice(0,rules.perVent).flatMap(t=>[t,reflected(t)].map((p,i)=>({
+      x:p.x,y:p.y,fromX:vents[i].x,fromY:vents[i].y,height:distance(p,vents[i])
+    })));
+  }
+
   function advanceVolcano(map,state,turn,events){
     const volcano=map.volcano;if(!volcano)return;
     const due=volcano.nextEruption,erupt=turn===due,warning=turn===due-1;
@@ -825,7 +844,7 @@ export const EnvironmentEngine=(()=>{
     state.climate.volcanicAtmosphere={ash,phase:erupt||flow?"ERUPTING":warning?"WARNING":
       ash>base.backgroundAsh?"AFTERMATH":"ACTIVE"};
     syncLegacyWeather(state);
-    const mouths=new Set(exterior?(volcano.basins?.flat()??volcano.vents).map(v=>`${v.x},${v.y}`):[]);
+    const mouths=new Set(exterior?(volcano.lake??volcano.basins?.flat()??volcano.vents).map(v=>`${v.x},${v.y}`):[]);
     const canEnter=t=>t?.volcanic===true&&!mouths.has(`${t.x},${t.y}`);
     const mass=globalThis.MassFlowEngine,flowFor=t=>mass.trace(map,t,"ROCK",VOLCANO.rockRelease,{canEnter});
     const wind=windAt(state),wet=precipitationAt(state).type!==PRECIPITATION.NONE;
@@ -853,6 +872,19 @@ export const EnvironmentEngine=(()=>{
           source:"VOLCANIC_ASH"});
       }
     }
+    if(exterior&&warning){
+      const shots=volcanicFalloutPlan(map,due);
+      if(shots.length){
+        volcano.fallout={turn:due,shots};
+        events.push({type:"VOLCANIC_FALLOUT_WARNING",turn:due,count:shots.length});
+      }
+    }
+    if(exterior&&erupt){
+      const fallout=volcano.fallout;
+      if(fallout?.turn===turn&&fallout.shots.length)events.push({type:"VOLCANIC_FALLOUT",
+        shots:fallout.shots.map(p=>({...p})),damage:Math.round(mass.rockfallDamage(VOLCANO.rockRelease)),contactProfile:"AIR_COLUMN"});
+      delete volcano.fallout;
+    }
     if(warning)events.push({type:"VOLCANIC_ERUPTION_WARNING",turn,eruptionTurn:due,vents:volcano.vents.map(v=>({...v}))});
     if(erupt){
       volcano.nextEruption+=VOLCANO.period;
@@ -860,7 +892,8 @@ export const EnvironmentEngine=(()=>{
     }
     const lead=due===VOLCANO.firstEruption?VOLCANO.firstEruption:VOLCANO.period-(exterior?.eruptionTurns??0);
     const cycle=exterior?{flow,fill:exterior.restingFill+(1-exterior.restingFill)*
-      Math.max(0,Math.min(1,1-(due-turn)/lead)),coolingTurns:Math.max(1,due-turn)}:null;
+      Math.max(0,Math.min(1,1-(due-turn)/lead)),coolingTurns:Math.max(1,due-turn),
+      charging:!flow&&due-turn<lead,receding:!flow&&due-turn===lead,erupting:erupt}:null;
     mass.advanceMolten(map,VOLCANO,{events,inflow:erupt||flow?VOLCANO.pulseVolume:0,wet,cycle});
   }
   function advanceEnvironmentTurn(map,state){

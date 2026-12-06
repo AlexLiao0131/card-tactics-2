@@ -1,6 +1,7 @@
 import {MassFlowEngine} from "./mass-flow-engine.js";
 import {VOLCANO,isDeepVolcanicLava} from "./map-database.js";
 import {TerrainMaterial} from "./terrain-database.js";
+import {CharacterDatabase} from "./character-database.js";
 const BED_MATERIALS=TerrainMaterial.bedMaterials;
 export const MapGenerator=(()=>{
   "use strict";
@@ -1463,7 +1464,7 @@ export const MapGenerator=(()=>{
   function normalizeRoomScenario(value){
     return value?.mode==="PVE_COOP"?normalizeCoopMatch(value):normalizeVolcanoMatch(value);
   }
-  function generateVolcano({seed=randomSeed(),coreRules={},size=VOLCANO.size}={}){
+  function generateVolcano({seed=randomSeed(),coreRules={},size=VOLCANO.size,dryBossTrial=false}={}){
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0;
     const map={id:`generated_volcano_${resolvedSeed}`,name:VOLCANO.label,width:cfg.width,height:cfg.height,seed:resolvedSeed,size:cfg.id,generated:true,tiles:[],objects:[]};
     const shape=VOLCANO.geology,span=VOLCANO.summitSpan;
@@ -1507,9 +1508,8 @@ export const MapGenerator=(()=>{
       rock(x,y,elevation,options);
       const pair=opposite(x,y);rock(pair.x,pair.y,elevation,options);
     }
-    // One wide summit depression with a dry central dragon shelf. The two
-    // opposing halves of its lake stay separated by that shelf and its two
-    // access saddles: the original tactical routes are not submerged.
+    // A single drowned caldera with two low breaches. The public encounter's
+    // central floor is lava; the explicit dry Treant test retains its dry pad.
     const basinBed=craterFloor-shape.terraceStep-1,lakeLip=craterFloor-1;
     const basin=[],rim=new Map();
     for(let y=top-3;y<top;y++){
@@ -1543,7 +1543,16 @@ export const MapGenerator=(()=>{
       if(y<=border+shape.channelBankWidth)mirroredRock(lip.x+outward*2,y,z-1,{hot:true});
     }
     map.volcano.outlets=[lip,opposite(lip.x,lip.y)];
-    map.volcano.basins=[basin,basin.map(({x,y})=>opposite(x,y))];
+    const reflected=basin.map(({x,y})=>opposite(x,y));
+    if(dryBossTrial)map.volcano.basins=[basin,reflected];
+    else{
+      const center=[];
+      for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++){
+        rock(x,y,basinBed,{hot:true,depth:(lakeLip-basinBed)*VOLCANO.exteriorLava.restingFill});
+        center.push({x,y});
+      }
+      map.volcano.lake=[...basin,...center,...reflected];
+    }
     // Karst-like erosion silhouette in volcanic rock, not a separate
     // limestone physics system. Deep slots and separated spires are real
     // ground heights. Keep this formation off both main approaches.
@@ -1556,6 +1565,7 @@ export const MapGenerator=(()=>{
         mirroredRock(slotX,slotY,-shape.gullyDepth);
     }
     const protectedKeys=new Set(),baseInfo=carveBaseZones(map,protectedKeys);
+    map.volcano.raidBounds={left:baseInfo.depth,right:map.width-1-baseInfo.depth};
     for(const k of protectedKeys){const [x,y]=k.split(",").map(Number);mirroredRock(x,y,0);}
     const lanes=[border,cfg.height-1-border];
     const perimeter=lanes.map(y=>Array.from({length:cfg.width-2},(_,i)=>({x:i+1,y})));
@@ -1565,14 +1575,16 @@ export const MapGenerator=(()=>{
     for(let y=border;y<=cfg.height-1-border;y++){
       rock(1,y,0);rock(cfg.width-2,y,0);
     }
-    // Equal-height fighting shelves on both flanks let both teams reach and
-    // engage the same recessed 4×4 Boss footprint without uphill line-of-sight bias.
+    // Dry outer shelves reach the 4×4 footprint's edges, not through
+    // the caldera. The cliff rises above the liquid but remains melee-reachable.
+    const bank=craterFloor+(dryBossTrial?0:.5);
     for(let y=top;y<=bottom;y++){
-      mirroredRock(left-1,y,craterFloor);
-      mirroredRock(left-2,y,craterFloor-1);
+      mirroredRock(left-1,y,bank);
+      mirroredRock(left-2,y,bank-1);
     }
     for(let x=1;x<left;x++)
-      mirroredRock(x,baseInfo.mid-1,Math.max(0,craterFloor+1-(left-x)));
+      mirroredRock(x,baseInfo.mid-1,Math.max(0,bank+1-(left-x)));
+    const shores=[{x:left-1,y:baseInfo.mid-1},opposite(left-1,baseInfo.mid-1)];
     function seedCharredWood(excluded){
       const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
         ...excluded.map(t=>key(t.x,t.y))]);
@@ -1599,8 +1611,60 @@ export const MapGenerator=(()=>{
         captureTiles:tiles.map(({x,y})=>({x,y})),area};
     });
     const deadwood=seedCharredWood(capturePoints.flatMap(point=>point.area));
-    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules,deadwood);
-    const summit=zoneTiles(map,left,top,span,span);
+    // Pioneer scrub grows in pockets of old rock, not along the molten
+    // channel or as a row on the approach. Match harvest access between
+    // bases, not the coordinates or silhouette of their vegetation.
+    const scrubOccupied=new Set([...deadwood,...capturePoints.flatMap(point=>point.area)]
+      .map(p=>key(p.x,p.y)));
+    const scrubReach=CharacterDatabase.get("ophi").resourceRules.forestSoul.collectionRadius;
+    const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+    function scrubPockets(owner,after=[]){
+      const home=owner==="PLAYER",side=x=>home?x:cfg.width-1-x;
+      const core=home?baseInfo.playerCore:baseInfo.enemyCore;
+      const anchor=home?{x:baseInfo.depth,y:baseInfo.mid-1}:opposite(baseInfo.depth,baseInfo.mid-1);
+      const staging={x:side(baseInfo.depth-1),y:anchor.y};
+      const deploy=baseArea(map,owner,baseInfo),reflect=new Set(after.map(p=>{
+        const q=opposite(p.x,p.y);return key(q.x,q.y);
+      }));
+      const scrubRandom=createRandom(`${resolvedSeed}:VOLCANIC_SCRUB:${owner}`);
+      const candidates=map.tiles.filter(t=>dist(anchor,t)<=scrubReach&&
+        (home?t.x>=baseInfo.depth:t.x<cfg.width-baseInfo.depth)&&
+        t.basalt&&!t.volcanic&&!t.lavaDepth&&!scrubOccupied.has(key(t.x,t.y))&&
+        (t.volcanicFacies==="ASH"||t.volcanicFacies==="BASALT")&&hasPath(map,deadwood,core,t))
+        .map(t=>{
+          const lee=DIRS.map(([dx,dy])=>tileAt(map,t.x+dx,t.y+dy))
+            .filter(n=>n?.basalt&&!n.volcanic&&n.elevation>t.elevation).length;
+          return {t,rank:lee*2+Number(t.y!==anchor.y)+scrubRandom()};
+        });
+      let best=null;
+      for(let a=0;a<candidates.length;a++)for(let b=a+1;b<candidates.length;b++)for(let c=b+1;c<candidates.length;c++){
+        const group=[candidates[a],candidates[b],candidates[c]],points=group.map(p=>p.t);
+        // The same two plants are in reach of each base's front staging tile;
+        // the whole cluster needs one step onto the outer approach. Reject
+        // three-in-a-row and reject placing the opposing cluster by reflection.
+        if(points.filter(t=>dist(staging,t)<=scrubReach).length!==2||
+          deploy.some(p=>points.every(t=>dist(p,t)<=scrubReach))||
+          points.every(t=>t.x===points[0].x)||points.every(t=>t.y===points[0].y)||
+          points.every(t=>reflect.has(key(t.x,t.y))))continue;
+        const rank=group.reduce((sum,p)=>sum+p.rank,0);
+        if(!best||rank>best.rank)best={points,rank};
+      }
+      if(best)return best.points;
+      // The protected base shoulder and existing stairway are guaranteed dry
+      // even if this seed's apron is too steep for a wild pocket. These two
+      // bent groups preserve the same staging distances without cutting land.
+      const fallback=[1,-1].map(dy=>[
+        {x:staging.x,y:staging.y+dy*(scrubReach-1)},
+        {x:side(baseInfo.depth+scrubReach-1),y:anchor.y},
+        {x:side(baseInfo.depth+scrubReach),y:anchor.y}
+      ]);
+      return fallback.find(group=>!group.every(t=>reflect.has(key(t.x,t.y))))??fallback[0];
+    }
+    const westScrub=scrubPockets("PLAYER"),eastScrub=scrubPockets("ENEMY",westScrub);
+    const shrubs=[...westScrub,...eastScrub].map(({x,y})=>({id:`ash_shrub_${x}_${y}`,type:"BUSH",
+      name:"火山岩縫灌木",visualStyle:"VOLCANIC_SCRUB",x,y,blocksMovement:false}));
+    const {cores,deploymentPoints}=finalizeObjectives(map,baseInfo,capturePoints,coreRules,[...deadwood,...shrubs]);
+    const summit=dryBossTrial?zoneTiles(map,left,top,span,span):shores;
     if(perimeter.some(route=>route.some(p=>tileAt(map,p.x,p.y).volcanic))||
       cores.some(start=>!deploymentPoints.filter(p=>p.capturable).every(p=>p.captureTiles.some(end=>hasPath(map,map.objects,start,end))))||
       cores.some(start=>!summit.every(end=>hasPath(map,map.objects,start,end))))
@@ -1715,11 +1779,11 @@ export const MapGenerator=(()=>{
         theme:VOLCANO.id,leg,section,validation:"PASS",...stats(map)}};
   }
 
-  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null,scenario=null}={}){
+  function generateVersus({size="MEDIUM",seed=randomSeed(),coreRules={},springMode="RANDOM",theme=null,scenario=null,dryBossTrial=false}={}){
     const volcanicMatch=normalizeRoomScenario(scenario);
     if(volcanicMatch?.mode==="PVE_COOP")return expeditionBattlefield({size:volcanicMatch.mapSize,seed});
     if(volcanicMatch)return generateVolcano({seed,coreRules,size:volcanicMatch.mapSize});
-    if(theme===VOLCANO.id)return generateVolcano({seed,coreRules});
+    if(theme===VOLCANO.id)return generateVolcano({seed,coreRules,dryBossTrial});
     if(theme!=null)throw new Error(`Unknown battlefield theme: ${theme}`);
     const cfg=preset(size),resolvedSeed=Number(seed)>>>0,rand=createRandom(resolvedSeed),map={id:`generated_versus_${cfg.id.toLowerCase()}_${resolvedSeed}`,name:`Generated ${cfg.label}`,width:cfg.width,height:cfg.height,tiles:[],objects:[],generated:true,seed:resolvedSeed,size:cfg.id};
     for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)map.tiles.push({x,y,terrain:"PLAIN",elevation:0,waterDepth:0,waterSurfaceZ:null});

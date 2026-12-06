@@ -1907,6 +1907,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           :[];
         environmentEvents.push(...events);events.forEach(ctx.logEnvironmentEvent);
       });
+      if(environmentState&&skill.volcanicMeltEnergy>0){
+        const melted=globalThis.MassFlowEngine?.meltRock?.(map,affected,{energy:skill.volcanicMeltEnergy})||[];
+        environmentEvents.push(...melted);melted.forEach(ctx.logEnvironmentEvent);
+        const molten=melted.filter(event=>event.type==="VOLCANIC_ROCK_MELTED");
+        if(molten.length)ctx.pushLog(`${skill.name} 熔化 ${molten.length} 格岩面，岩漿將沿地勢流動。`,"BATTLE",{cells:molten});
+      }
       if(skill.hydrologyFlood&&globalThis.HydrologyEngine?.floodArea){
         const clusterKeys=EnvironmentEngine.largeFireKeys(environmentState);
         const floodEvents=HydrologyEngine.floodArea(map,affected,{surfaceRise:Number(skill.hydrologyFlood.surfaceRise||1),source:skill.id,

@@ -4,7 +4,8 @@ export const VOLCANO=Object.freeze({
   id:"VOLCANO",label:"火山熔岩",size:"LARGE",summitSpan:4,
   openingEnvironment:Object.freeze({weather:"VOLCANIC",climatePool:null}),naturalEcology:false,
   firstEruption:3,period:6,
-  exteriorLava:Object.freeze({eruptionTurns:3,restingFill:.25}),
+  exteriorLava:Object.freeze({eruptionTurns:3,restingFill:.25,
+    fallout:Object.freeze({perVent:2,range:4})}),
   geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
     basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),
@@ -32,6 +33,9 @@ export const VOLCANIC_FACIES=Object.freeze({
   ASH:Object.freeze({top:[.43,.39,.34],cliff:[.43,.35,.29]}),
   GLASS:Object.freeze({top:[.20,.18,.24],cliff:[.23,.21,.29]})
 });
+// Fire tolerance and locomotion are separate: a fire ward doesn't let troops
+// stand on molten ground. Only a profile with explicit lava wading can.
+export const canWadeVolcanicLava=character=>character?.verticalMobility?.canWadeLava===true;
 export const isDeepVolcanicLava=tile=>Number(tile?.lavaDepth||0)>=VOLCANO.geology.blockingDepth;
 export const MAPS={
   prototype_field:{id:"prototype_field",name:"Prototype Field",width:8,height:6,terrain:[{x:2,y:1,terrain:"FOREST"},{x:2,y:2,terrain:"FOREST"},{x:5,y:3,terrain:"FOREST"},{x:3,y:0,terrain:"HIGH_GROUND",elevation:1},{x:4,y:0,terrain:"HIGH_GROUND",elevation:1},{x:3,y:1,terrain:"HIGH_GROUND",elevation:2},{x:4,y:1,terrain:"HIGH_GROUND",elevation:2},{x:3,y:3,terrain:"WATER"},{x:3,y:4,terrain:"WATER"},{x:4,y:4,terrain:"WATER"},{x:4,y:2,terrain:"WALL"},{x:5,y:2,terrain:"WALL"}],objects:[{id:"test_rock_1",x:4,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"},{id:"test_rock_2",x:5,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"}]},

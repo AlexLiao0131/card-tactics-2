@@ -2334,9 +2334,22 @@ export const HydrologyEngine=(()=>{
     redistribute(map,{source,events});events.push({type:"FLOOD_AREA_RESOLVED",source,targetSurface,injectedVolume,tiles:(map?.tiles||[]).map(tile=>({x:tile.x,y:tile.y,elevation:elevation(tile),waterDepth:waterDepth(tile),waterSurfaceZ:waterSurfaceZ(tile),soilMoisture:soilMoisture(tile)}))});return events;
   }
 
+  // Several changes from the same impact are one terrain operation. Use the
+  // same elevation event and one water redistribution, not one per melted tile.
+  function deformTerrainBatch(map,edits,{source="TERRAIN_DEFORMATION"}={}){
+    const events=[];
+    for(const {x,y,deltaElevation=0,setElevation=null} of edits||[]){
+      const tile=tileAt(map,x,y);if(!tile)continue;
+      const before=elevation(tile),after=setElevation==null?before+Number(deltaElevation||0):Number(setElevation);
+      if(!Number.isFinite(after)||after===before)continue;
+      const beforeDepth=waterDepth(tile);tile.elevation=after;tile.waterDepth=beforeDepth;
+      events.push({type:"ELEVATION_CHANGED",x,y,from:before,to:after,waterDepth:beforeDepth,source});
+    }
+    if(events.length)redistribute(map,{source,events});
+    return events;
+  }
   function deformTerrain(map,x,y,{deltaElevation=0,setElevation=null,source="TERRAIN_DEFORMATION"}={}){
-    const tile=tileAt(map,x,y);if(!tile)return[];const before=elevation(tile),after=setElevation==null?before+Number(deltaElevation||0):Number(setElevation);if(!Number.isFinite(after)||after===before)return[];
-    const beforeDepth=waterDepth(tile);tile.elevation=after;tile.waterDepth=beforeDepth;const events=[{type:"ELEVATION_CHANGED",x,y,from:before,to:after,waterDepth:beforeDepth,source}];redistribute(map,{source,events});return events;
+    return deformTerrainBatch(map,[{x,y,deltaElevation,setElevation}],{source});
   }
 
   function applyRain(map,{heavy=false,amount=null,source=null,intercept=null}={}){
@@ -2372,7 +2385,7 @@ export const HydrologyEngine=(()=>{
     initializeMap,normalizeRiverNetwork,isPhysicalOutlet,outletSpillAudit,refreshRiverChannelCapacity,refreshOutletHydraulics,outletProfile,outletDrainBudgets,reconcileRiverDischarge,releaseStoredRiverWater,riverFlowBudget,activeSourceTiles,updateSourceYields,advanceSources,settleInitialSources,sourceRecessionActive,deactivateSource,advanceSourceRecession,edgeFlowState,reconcilePersistentEdgeDischarge,clearEdgeFlows,tileAt,elevation,waterDepth,waterSurfaceZ,isWater,connectedWaterBody,sourceFedWaterKeys,captureSourceBaselines,fillCapacity,
     hasSoil,soilCapacity,soilMoisture,infiltrationRate,surfaceWaterVolume,soilWaterVolume,totalWater,waterInventory,frozenDepth,liquidDepth,
     beginEnvironmentTurn,endEnvironmentTurn,abortEnvironmentTurn,
-    sedimentMass,suspendSediment,settleSediment,setGroundMaterial,setWaterDepth,addWater,removeWater,redistribute,evaporateUnfedWater,floodArea,deformTerrain,applyRain,drySoil
+    sedimentMass,suspendSediment,settleSediment,setGroundMaterial,setWaterDepth,addWater,removeWater,redistribute,evaporateUnfedWater,floodArea,deformTerrain,deformTerrainBatch,applyRain,drySoil
   });
 })();
 globalThis.HydrologyEngine=HydrologyEngine;

@@ -179,26 +179,31 @@ export class MapObjectRenderer{
   }
 
   createBush(object){
-    const root=this.root(object),positions=[],indices=[],weights=[];
+    const root=this.root(object),positions=[],indices=[],weights=[],scrub=object.visualStyle==="VOLCANIC_SCRUB";
     // Broad pointed leaves around woody shoots distinguish shrubs from grass.
     // One leaf mesh and one merged stem mesh replace the three rounded blobs.
     let seed=Math.floor(hash01(object.id)*4294967295);
     const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
     const stems=[];
-    for(let shoot=0;shoot<7;shoot++){
-      const angle=shoot*2.399+random()*.4,radius=shoot===0?0:.12+random()*.2;
-      const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius,height=.55+random()*.30;
+    for(let shoot=0;shoot<(scrub?5:7);shoot++){
+      const angle=shoot*2.399+random()*(scrub?.9:.4);
+      const radius=shoot===0?0:scrub?.09+random()*.28:.12+random()*.2;
+      const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+      const height=scrub?.25+random()*.20:.55+random()*.30;
       const stem=BABYLON.MeshBuilder.CreateCylinder(`bush-stem-${object.id}-${shoot}`,{height,diameterTop:.018,diameterBottom:.035,tessellation:5},this.scene);
-      stem.position.set(x,height*.5,z);stems.push(stem);
+      stem.position.set(x,height*.5,z);
+      if(scrub){stem.rotation.x=Math.sin(angle)*.30;stem.rotation.z=-Math.cos(angle)*.30;}
+      stems.push(stem);
       for(let leaf=0;leaf<5;leaf++){
         const a=angle+leaf*2.4,dx=Math.cos(a),dz=Math.sin(a),sideX=-dz,sideZ=dx;
-        const y=height*(.28+leaf*.13),length=.22+random()*.13,width=.06+random()*.045;
+        const y=height*(.28+leaf*.13),length=scrub?.14+random()*.13:.22+random()*.13;
+        const width=scrub?.044+random()*.025:.06+random()*.045,rise=scrub?.55:1;
         const start=positions.length/3;
         positions.push(x,y,z,
-          x+dx*length*.5+sideX*width,y+.07,z+dz*length*.5+sideZ*width,
-          x+dx*length*.5,y+.105,z+dz*length*.5,
-          x+dx*length*.5-sideX*width,y+.07,z+dz*length*.5-sideZ*width,
-          x+dx*length,y+.17,z+dz*length);
+          x+dx*length*.5+sideX*width,y+.07*rise,z+dz*length*.5+sideZ*width,
+          x+dx*length*.5,y+.105*rise,z+dz*length*.5,
+          x+dx*length*.5-sideX*width,y+.07*rise,z+dz*length*.5-sideZ*width,
+          x+dx*length,y+.17*rise,z+dz*length);
         weights.push(0,.5,.5,.5,1);
         const faces=[0,1,2,0,2,3,1,4,2,2,4,3];
         for(let i=0;i<faces.length;i+=3){
@@ -215,7 +220,7 @@ export class MapObjectRenderer{
     for(let i=0;i<normals.length;i+=3)if(normals[i+1]<0){normals[i]*=-1;normals[i+1]*=-1;normals[i+2]*=-1;}
     const leaves=this.mesh(root,new BABYLON.Mesh(`bush-leaves-${object.id}`,this.scene),this.materials.bush);
     const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals});data.applyToMesh(leaves,true);
-    leaves.metadata={leafSway:{rest:new Float32Array(positions),positions:new Float32Array(positions),weights,phase:random()*Math.PI*2},visualMaterialRole:"bush-leaf"};
+    leaves.metadata={leafSway:{rest:new Float32Array(positions),positions:new Float32Array(positions),weights,phase:random()*Math.PI*2},visualMaterialRole:scrub?"volcanic-scrub-leaf":"bush-leaf"};
     const bounds=leaves.getBoundingInfo().boundingBox;
     leaves.setBoundingInfo(new BABYLON.BoundingInfo(bounds.minimum.subtract(new BABYLON.Vector3(.24,0,.24)),bounds.maximum.add(new BABYLON.Vector3(.24,0,.24))));
     const stemMesh=BABYLON.Mesh.MergeMeshes(stems,true,true);
@@ -636,6 +641,12 @@ export class MapObjectRenderer{
       const variation=.45+.55*noise,tip=clamp(point.y/.95,0,1);
       color=mixColor(color,[.07,.28,.10],.10+.13*(1-variation));
       color=mixColor(color,[.20,.47,.19],.06+.14*tip*variation);
+    }else if(role==="volcanic-scrub-leaf"){
+      // Ash-grey waxy mature leaves, with some copper growth at shoot ends.
+      // Same vertex-color path, mesh batch and scrolling shadow pass as bushes.
+      const tip=clamp(point.y/.52,0,1),newGrowth=hash01(`${objectId}:shoot:${Math.floor(vertexIndex/25)}`);
+      color=mixColor([.16,.24,.14],[.42,.43,.29],.40*noise+.28*up);
+      if(newGrowth>.73)color=mixColor(color,[.45,.24,.12],tip*.58);
     }else if(role==="boulder"){
       const strata=.5+.5*Math.sin(point.y*8.5+point.x*4.0-point.z*3.0+seed*7.0);
       const face=clamp(Math.abs(worldNormal.y)*.65+noise*.35,0,1);
@@ -739,7 +750,7 @@ export class MapObjectRenderer{
   }
 
   // Geometry only: movement, weather and durability do not rebuild the body.
-  signature(object){const type=canonicalType(object);return type==="EXPEDITION_PORTAL"?`${type}:${object.portalReady===true}`:type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.lootChest?`${type}:CHEST:${object.opened===true}`:object.charred?`${type}:CHARRED`:type;}
+  signature(object){const type=canonicalType(object);return type==="EXPEDITION_PORTAL"?`${type}:${object.portalReady===true}`:type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.lootChest?`${type}:CHEST:${object.opened===true}`:object.charred?`${type}:CHARRED`:type==="BUSH"&&object.visualStyle==="VOLCANIC_SCRUB"?`${type}:VOLCANIC_SCRUB`:type;}
 
   placementSignature(object,tile){
     // World transform needs the actual published ground, a float-on-water

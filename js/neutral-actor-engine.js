@@ -3,6 +3,7 @@
  * TacticalEngine and UnitRuntimeEngine; no second combat resolution.
  */
 import {UnitTraitEngine} from './unit-trait-engine.js';
+import {VOLCANO} from './map-database.js';
 import {BossEncounter,MonsterDatabase} from './monster-database.js';
 const isUncontrolled=UnitTraitEngine.isUncontrolled;
 // A registered encounter monster can act autonomously on team N; uncontrolled
@@ -231,11 +232,58 @@ function flightCycleSlot(unit,round){
   const elapsed=round-s.firstTurn+1-c.first;
   return elapsed>=0&&elapsed%c.every<c.duration?elapsed%c.every:-1;
 }
-function syncBossFlight({map,units,unit,round}){
+function arenaPatrolSide(map,unit,round){
+  const s=unit.boss,c=s.profile.flightCycle;
+  const sortie=Math.max(0,Math.floor((round-s.firstTurn+1-c.first)/c.every));
+  return (sortie+(Number(map.seed)>>>0))%2===0?-1:1;
+}
+function rankedPatrolAnchors(map,units,unit,score){
+  return [...TacticalEngine.reachable(map,units,unit)].map(([key,spent])=>{
+    const [x,y]=key.split(",").map(Number),point={x,y};
+    return {...point,spent,rank:score(point)};
+  }).filter(p=>Number.isFinite(p.rank)).sort((a,b)=>b.rank-a.rank||a.spent-b.spent||a.y-b.y||a.x-b.x);
+}
+function arenaPatrolPath({map,units,unit,round,environmentState}){
+  const side=arenaPatrolSide(map,unit,round),f=TacticalEngine.footprintOf(unit);
+  const opponents=visibleThreats({map,units,unit,environmentState})
+    .filter(t=>!VerticalMobilityEngine.isAirborne(t)&&side*(t.x+.5-map.width/2)>0);
+  const midY=map.volcano?.summit?map.volcano.summit.y+(f.height-1)/2:map.height/2;
+  const anchors=rankedPatrolAnchors(map,units,unit,point=>{
+    const progress=side*(point.x-unit.x);
+    if(progress<=0)return -Infinity;
+    const center={x:point.x+(f.width-1)/2,y:point.y+(f.height-1)/2};
+    const lateral=opponents.length?Math.min(...opponents.map(t=>Math.abs(center.y-t.y))):Math.abs(center.y-midY);
+    return progress*map.height-lateral;
+  });
+  const best=anchors[0];
+  return best?TacticalEngine.pathTo(map,units,unit,best.x,best.y):[];
+}
+function prepareArenaLanding({map,units,unit,traverse}){
+  const s=unit.boss,grounded={...unit,verticalMode:"GROUND",
+    verticalState:{...unit.verticalState,requestedMode:"GROUND",mode:"GROUND"}};
+  const home=s.launchAnchor??map.volcano?.summit;
+  const safe=point=>{
+    const cells=TacticalEngine.occupiedCells(grounded,point);
+    const heights=cells.map(p=>TacticalEngine.tile(map,p.x,p.y)?.elevation);
+    return heights.every(Number.isFinite)&&Math.max(...heights)-Math.min(...heights)<=1&&
+      TacticalEngine.canOccupyFootprint(map,units,grounded,point.x,point.y,{ignoreElevation:true});
+  };
+  const distance=point=>home?Math.abs(home.x-point.x)+Math.abs(home.y-point.y):0;
+  if(safe(unit)&&(!home||distance(unit)===0))return true;
+  if(traverse){
+    const next=rankedPatrolAnchors(map,units,unit,p=>safe(p)?-distance(p):-Infinity)[0];
+    if(next&&(!safe(unit)||distance(next)<distance(unit))){
+      traverse(TacticalEngine.pathTo(map,units,unit,next.x,next.y));
+    }
+  }
+  return unit.alive&&safe(unit);
+}
+function syncBossFlight({map,units,unit,round,traverse}){
   if(!unit?.boss)return null;
   const s=unit.boss,phase=BossEncounter.phase(unit),v=globalThis.VerticalMobilityEngine,t=globalThis.TacticalEngine;
   if(!v?.capabilities(unit)?.canFly)return null;
-  const origin=t.tile(map,unit.x,unit.y),current=v.describe(unit,origin).mode;
+  let origin=t.tile(map,unit.x,unit.y);
+  const current=v.describe(unit,origin).mode;
   const cycle=s.profile.flightCycle,slot=flightCycleSlot(unit,round);
   const flight=cycle?(slot>=0?cycle:null):phase.flight;
   const wantsFlight=!!flight&&!s.parts.some(part=>part.id===flight.disabledBy&&part.hp<=0);
@@ -243,6 +291,11 @@ function syncBossFlight({map,units,unit,round}){
   if(!origin||current===desired)return null;
   // A landing must be legal for all occupied tiles, not just the anchor.
   if(desired==="GROUND"){
+    if(s.arenaPatrol){
+      if(!prepareArenaLanding({map,units,unit,traverse}))return null;
+      s.repositionRound=round;
+      origin=t.tile(map,unit.x,unit.y);
+    }
     const grounded={...unit,verticalMode:"GROUND",
       verticalState:{...unit.verticalState,requestedMode:"GROUND",mode:"GROUND"}};
     if(!t.canOccupyFootprint(map,units,grounded,unit.x,unit.y,{ignoreElevation:true}))return null;
@@ -251,6 +304,7 @@ function syncBossFlight({map,units,unit,round}){
   const result=v.setMode(unit,origin,desired,flight?.altitude?{altitude:flight.altitude}:{});
   if(!result.ok||result.state.mode===current)return null;
   if(cycle&&desired==="FLYING"&&s.warning?.skillId!==cycle.skillId)s.warning=null;
+  if(s.arenaPatrol&&desired==="FLYING")s.launchAnchor={x:unit.x,y:unit.y};
   const point=z=>({x:unit.x,y:unit.y,z});
   globalThis.UnitAnimationEngine?.emitMove?.({...unit,z:result.state.renderZ},
     {from:point(prior.renderZ),path:[point(result.state.renderZ)],kind:desired==="GROUND"&&s.profile.heavySteps?"BOSS_LAND":"BOSS_TAKEOFF",duration:560});
@@ -378,8 +432,22 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
     const skill=runtime.skillForUnit(unit,base);
     const candidates=(map.tiles||[]).filter(tile=>tile.terrain!=="WALL"&&bossAreaAim(map,unit,tile,skill,environmentState));
     const ground=visibleThreats({map,units,unit,environmentState}).filter(t=>!VerticalMobilityEngine.isAirborne(t));
-    const near=candidates.filter(tile=>ground.some(t=>TacticalEngine.distanceBetween(t,tile)<=skill.radius));
-    const pool=near.length?near:candidates;
+    let pool;
+    if(s.arenaPatrol&&map.volcano?.summit){
+      const side=arenaPatrolSide(map,unit,round),rim=map.volcano.summit;
+      // Strike the current flank rather than farming damage from whichever
+      // team attacked first. Both teams still take damage if in the footprint.
+      const bounds=map.volcano.raidBounds??{left:0,right:map.width-1};
+      const arena=candidates.filter(t=>t.x>=bounds.left+skill.radius&&t.x<=bounds.right-skill.radius&&
+        (side<0?t.x<rim.x:t.x>=rim.x+rim.width)&&
+        !Number(t.lavaDepth||0));
+      const pressure=arena.map(tile=>({tile,count:ground.filter(t=>TacticalEngine.distanceBetween(t,tile)<=skill.radius).length}));
+      const most=Math.max(0,...pressure.map(p=>p.count));
+      pool=pressure.filter(p=>p.count===most).map(p=>p.tile);
+    }else{
+      const near=candidates.filter(tile=>ground.some(t=>TacticalEngine.distanceBetween(t,tile)<=skill.radius));
+      pool=near.length?near:candidates;
+    }
     if(!pool.length)return {type:"WAITING"};
     const center=pool[Math.floor(clamp(random?.()??0,0,.999999)*pool.length)];
     const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
@@ -407,7 +475,9 @@ function planBossAction({map,units,unit,round,runtime,random,environmentState}){
         return {type:"MISSED",warning};
       const p=BossEncounter.phase(unit);
       if(warning.skillId===p?.opener)s.phaseOpener=p.id;
-      return {type:"AREA",skill,center:tile,warning};
+      const resolved=s.arenaPatrol&&warning.skillId===cycle?.skillId?{...skill,environmentForces:["FIRE"],
+        volcanicMeltEnergy:VOLCANO.rockRelease*VOLCANO.transferNumerator/VOLCANO.transferDenominator}:skill;
+      return {type:"AREA",skill:resolved,center:tile,warning};
     }
     if(target?.alive&&target.team!=="N"&&skill&&!BossEncounter.skillDisabled(unit,base.id)&&
        territoryContains(unit,target)&&locallyVisible(map,unit,target,environmentState)&&TacticalEngine.actorCanTrackTarget(map,units,unit,target,environmentState)&&
@@ -444,6 +514,11 @@ function bossOpeningStep({map,units,unit,round,random,environmentState,runtime})
   if(!b?.profile?.heavySteps||b.profile.terrainTactics||b.warning||b.repositionRound===round)return[];
   if(globalThis.VerticalMobilityEngine?.isAirborne?.(unit)){
     if(!b.profile.flightCycle||flightCycleSlot(unit,round)!==0)return[];
+    if(b.arenaPatrol){
+      const path=arenaPatrolPath({map,units,unit,round,environmentState});
+      if(path.length)b.repositionRound=round;
+      return path;
+    }
     const ground={...unit,verticalMode:"GROUND",verticalState:{...unit.verticalState,mode:"GROUND",requestedMode:"GROUND"}};
     const orbit=[[1,0],[0,1],[-1,0],[0,-1]].flatMap(([dx,dy])=>{
       const x=unit.x+dx,y=unit.y+dy;
