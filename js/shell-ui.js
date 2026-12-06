@@ -67,7 +67,9 @@ export class ShellUI{
     const rail=$("endTurn")?.parentElement;
     if(rail){
       const chat=document.createElement("button");chat.type="button";chat.id="pvpBattleChat";chat.hidden=true;
-      chat.textContent="聊天";chat.setAttribute("aria-label","房間聊天");
+      const label=document.createElement("span");label.textContent="聊天";
+      const badge=document.createElement("span");badge.className="chat-unread-badge";badge.textContent="新";badge.hidden=true;badge.setAttribute("aria-hidden","true");
+      chat.append(label,badge);chat.setAttribute("aria-label","房間聊天");
       chat.setAttribute("aria-haspopup","dialog");chat.setAttribute("aria-controls","pvpRoomChat");
       chat.setAttribute("aria-expanded","false");
       // Keep one dynamically mounted entry if HTML and JS update at different times.

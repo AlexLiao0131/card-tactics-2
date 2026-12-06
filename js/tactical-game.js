@@ -1374,6 +1374,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         addActionButton(folder.label,()=>{mode=folder.id==="forms"?"form-menu":"blood-memory-menu";render();});
     renderBattleSkillFlow({skills:allSkills.filter(skill=>!skill.formChangeMenu),mode,memoryIds,add:flowAdd,
       optionFor:skill=>({range:TacticalEngine.range(skill),resourceLabel:resourceLabel(selected,skill),
+        hasLegalTarget:skill.targeting?.treeProximity&&canUseSkill(selected,skill)
+          ?actionController.targetableEntities(selected,skill).length>0:undefined,
         disabled:!canUseSkill(selected,skill),choose:()=>{
           selectedSkill=attackWithEnchantmentTargets(selected,skill);selectedSkillVariant=null;pendingAreaAim=null;
           const step=battleSkillStep({variants:skillVariants(skill).length>0,

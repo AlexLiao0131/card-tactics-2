@@ -41,8 +41,10 @@ export const CompanionDatabase=(()=>{
   function bindUnit(unit,units=[]){
     if(!unit?.alive)return null;
     const companion=companionForUnit(unit);if(!companion)return null;
+    const boundId=unit.summonerId||unit.ownerUnitId;
     const owner=(units||[]).find(candidate=>
-      candidate?.alive&&candidate.team===unit.team&&candidate.character?.id===companion.ownerCharacterId
+      candidate?.alive&&candidate.team===unit.team&&candidate.character?.id===companion.ownerCharacterId&&
+      (!boundId||candidate.id===boundId)
     )||null;
     unit.unitRole="COMPANION";
     unit.companionId=companion.id;
@@ -55,7 +57,7 @@ export const CompanionDatabase=(()=>{
     if(tile&&globalThis.VerticalMobilityEngine?.syncUnit)VerticalMobilityEngine.syncUnit(unit,tile);
     if(!owner){return null;}
     owner.companionRuntime??={};
-    const firstBinding=owner.companionRuntime[companion.id]!==unit;
+    const firstBinding=unit.ownerUnitId!==owner.id;
     owner.companionRuntime[companion.id]=unit;
     unit.ownerUnitId=owner.id;
     if(firstBinding&&companion.readyOnDeploy===true){unit.moved=false;unit.acted=false;unit.waited=false;}

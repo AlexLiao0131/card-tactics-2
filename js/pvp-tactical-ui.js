@@ -44,7 +44,7 @@ const supportedSkillsForSection=(unit,section)=>skillChoices(unit)
 
 export class PvpTacticalUI {
   constructor({root,canvas,seat,sendCommand,isConnected=()=>true,createBridge,ensureBabylon,
-    onRendered=()=>{},onInspect=()=>{},onSelection=()=>{},onRenderFailure=()=>{},
+    onRendered=()=>{},onInspect=()=>{},onSelection=()=>{},onRenderFailure=()=>{},onOpenGeneratedCards=()=>{},
     renderOfficialEngagement=null}={}){
     if(!root||root.id!=='skillBar'||!canvas||(!Number.isInteger(seat)||seat<0||seat>3)||
        typeof sendCommand!=='function'||typeof createBridge!=='function'||typeof ensureBabylon!=='function')
@@ -53,7 +53,7 @@ export class PvpTacticalUI {
     this.canvas=canvas;this.seat=seat;this.sendCommand=sendCommand;
     this.isConnected=isConnected;this.createBridge=createBridge;this.ensureBabylon=ensureBabylon;
     this.onRendered=onRendered;this.onInspect=onInspect;this.onSelection=onSelection;
-    this.onRenderFailure=onRenderFailure;
+    this.onRenderFailure=onRenderFailure;this.onOpenGeneratedCards=onOpenGeneratedCards;
     this.renderOfficialEngagement=typeof renderOfficialEngagement==='function'?renderOfficialEngagement:null;
     this.match=null;this.bridge=null;this.closed=false;this.presented=false;
     this.selectedUnitId=null;this.mode='SELECT';this.menu='command';this.target=null;this.areaAim=null;
@@ -74,6 +74,7 @@ export class PvpTacticalUI {
   owns(unit){return !!unit&&(this.isCoop()?unit.controlled===true:unit.team===UNIT_TEAM[this.teamIndex()]);}
   myTurn(){return this.match?.view?.activeSeat===this.seat;}
   isCardPhase(){return this.match?.view?.phase===CARD_PHASE[this.teamIndex()];}
+  canDeployCards(){return this.isCardPhase()||(this.isCoop()&&this.isTacticalPhase());}
   isTacticalPhase(){return this.match?.view?.phase===TACTICAL_PHASE[this.teamIndex()];}
   selectedUnit(){return this.match?.view?.units?.find(unit=>unit.id===this.selectedUnitId)||null;}
   setPresented(value){
@@ -133,7 +134,7 @@ export class PvpTacticalUI {
     if(clearSelection)this.selectedUnitId=null;
   }
   chooseCard(cardId){
-    if(!this.isCardPhase()||!this.myTurn()||!this.isConnected())return false;
+    if(!this.canDeployCards()||!this.myTurn()||!this.isConnected())return false;
     const available=this.match.view.own?.hand||[];
     if(!available.some(card=>card.id===cardId))return false;
     const playable=this.match.view.own?.playableCardIds;
@@ -141,6 +142,7 @@ export class PvpTacticalUI {
     this.pendingCardCommit=null;
     const card=CardDatabase.get(cardId);
     if(CardDatabase.isCharacter(card)){
+      if(this.isCoop())this.selectedUnitId=null;
       this.mode='DEPLOY';this.target={cardId};this.update();
       if(!this.refreshNativePresentation()&&this.presented&&
          (!this.bridge?.renderer||!this.serverSnapshot||!this.samePublicBattlefield(this.serverSnapshot)))
@@ -295,7 +297,7 @@ export class PvpTacticalUI {
         });
       }
     }
-    const deploying=this.isCardPhase()&&this.myTurn()&&
+    const deploying=this.canDeployCards()&&this.myTurn()&&
       this.mode==='DEPLOY'&&!!this.target?.cardId;
     const deployable=new Set(deploying
       ?(this.deploymentTiles()||[]).map(t=>`${t.x},${t.y}`):[]);
@@ -646,7 +648,11 @@ export class PvpTacticalUI {
       const base=knownSkill(id);
       if(!base)return;
       if(!skills.has(id))skills.set(id,{...base,...projected,category:base.category});
+      if(base.targeting?.treeProximity)skills.set(id,{...skills.get(id),targeting:base.targeting});
+      const aim=projected?.usable!==false&&base.targeting?.treeProximity&&choice.type==="CAST_EFFECT_SKILL"
+        ?unit.aimOptions?.find(entry=>entry.type===choice.type&&entry.skillId===id):null;
       if(!options.has(id))options.set(id,{range:projected?.range,resourceLabel:projected?.resourceLabel,
+        hasLegalTarget:aim?!!aim.actionableTiles?.length:undefined,
         disabled:projected?.usable===false,choose:()=>this.runProjectedSkill(unit,id,choice)});
     };
     const variant=(id,entry,choice)=>{
@@ -860,6 +866,7 @@ export class PvpTacticalUI {
       return;
     }
     if(!this.isTacticalPhase()||!canAct)return;
+    if(this.isCoop()&&this.mode==='DEPLOY')return;
     const memory=v.bloodMemoryChoice;
     if(memory){
       this.menuUI.heading('血液記憶');
@@ -868,6 +875,9 @@ export class PvpTacticalUI {
       this.add('略過',()=>this.request({type:'CHOOSE_BLOOD_MEMORY',unitId:memory.unitId,skillId:null}));
       return;
     }
+    if(this.isCoop()&&this.mode==='SELECT'&&!v.enchantmentFollowup&&v.own?.hand?.length&&
+       ['command','closed'].includes(this.menu))
+      this.add('召喚卡',()=>this.onOpenGeneratedCards());
     const unit=this.selectedUnit();
     const followup=v.enchantmentFollowup;
     if(followup&&followup.unitId!==unit?.id){
@@ -948,7 +958,7 @@ export class PvpTacticalUI {
     if(aimOnly&&!draggable)return false;
     if(choice?.skillId&&(mapAim?.fixedArea||TacticalEngine.isFixedAreaSkill(chosenSkill(choice))))return false;
     let action=null;
-    if(this.isCardPhase()&&type==='DEPLOY'&&choice?.cardId){
+    if(this.canDeployCards()&&type==='DEPLOY'&&choice?.cardId){
       // Reject unlit cells locally. The server will independently recompute
       // the exact same DeploymentEngine.canDeploy before spending crystals.
       const legal=this.deploymentTiles();

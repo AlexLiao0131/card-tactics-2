@@ -228,6 +228,9 @@ export class PvpLobbyController {
     if(battleButton){
       battleButton.hidden=!this.session||!this.battleVisible;
       battleButton.dataset.chatUnread=String(this.chatUnread);
+      const badge=battleButton.querySelector?.('.chat-unread-badge');
+      if(badge)badge.hidden=!this.chatUnread;
+      else battleButton.textContent=this.chatUnread?'聊天・新':'聊天';
       battleButton.setAttribute('aria-label',this.chatUnread?'房間聊天，有新訊息':'房間聊天');
     }
     if(lobbyButton)lobbyButton.textContent=this.chatUnread?'房間聊天・有新訊息':'房間聊天';
@@ -614,12 +617,19 @@ export class PvpLobbyController {
     if(view?.coop){
       if(this.battleVisible){
         document.body.dataset.pvpPhase='TACTICAL_PHASE';
-        // An expedition has no card phase. Never fall through to the local
-        // battle's unrelated opening hand when the online card zone is empty.
+        // The deployment hand is optional; closing it does not end the tactical seat.
+        const turnKey=view.activeSeat===this.session.seat&&view.phase==='PLAYER_TACTICAL_PHASE'&&
+          view.own?.hand?.length?`${this.session.code}:${view.round}`:null;
+        if(this.coopGeneratedHand!==turnKey)this.coopGeneratedHand=null;
+        const open=!!turnKey&&this.coopGeneratedHand===turnKey;
         const inactive=()=>false;
-        this.cardUI.setRemoteCards({phase:'TACTICAL_PHASE',matchId:this.session.code,seat:this.session.seat,
-          hand:[],deckCount:0,opponentHandCount:0,hideHand:true,canAct:false,
-          onDecision:inactive,onPlayCard:inactive,onEndCard:inactive,onCancel:inactive});
+        this.cardUI.setRemoteCards({phase:open?'CARD_PHASE':'TACTICAL_PHASE',matchId:this.session.code,seat:this.session.seat,
+          coopDeploy:true,hand:open?view.own.hand:[],deckCount:0,opponentHandCount:0,hideHand:!open,
+          canAct:open&&this.isConnected()&&!this.commandInFlight,crystals:open?view.own.crystals:null,
+          playableCardIds:view.deployableTiles?.length?view.own?.playableCardIds:[],
+          onDecision:inactive,onPlayCard:id=>this.tacticalUI?.chooseCard(id)||false,
+          onEndCard:()=>{this.coopGeneratedHand=null;this.tacticalUI?.cancelCardTarget();this.syncNativeCards();return false;},
+          onCancel:()=>this.tacticalUI?.cancelCardTarget()});
       }else this.cardUI.clearRemoteCards();
       return;
     }
@@ -782,6 +792,11 @@ export class PvpLobbyController {
         this.battleUI?.renderEngagementModel?.(model,onAction),
       root:$('skillBar'),canvas:$('battleCanvas'),seat,
       onInspect:id=>this.battleUI?.openStatus(id),
+      onOpenGeneratedCards:()=>{
+        const v=this.match?.view;
+        if(!v?.coop||!v?.own?.hand?.length||v.activeSeat!==seat||v.phase!=='PLAYER_TACTICAL_PHASE')return;
+        this.coopGeneratedHand=`${this.session.code}:${v.round}`;this.syncNativeCards();
+      },
       onSelection:(unit,options)=>this.unitControlUI?.renderOnline(unit,options),
       sendCommand:action=>this.sendCommand(action),
       isConnected:()=>this.isConnected(),

@@ -167,9 +167,9 @@ export class CardHandUI{
    * copied. Remote callbacks issue WebSocket commands to the authority.
    */
   setRemoteCards({phase,matchId,seat,hand,deckCount,opponentHandCount,
-    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel,hideHand=false}={}){
+    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel,hideHand=false,coopDeploy=false}={}){
     if(!['OPENING_HAND','CARD_PHASE','TACTICAL_PHASE'].includes(phase)||
-       typeof matchId!=="string"||!matchId||!(hideHand?[0,1,2,3]:[0,1]).includes(seat)||
+       typeof matchId!=="string"||!matchId||!(hideHand||coopDeploy?[0,1,2,3]:[0,1]).includes(seat)||
        !Array.isArray(hand)||hand.some(card=>typeof card?.id!=="string"||!globalThis.CardDatabase?.get(card.id))||
        !Number.isSafeInteger(deckCount)||deckCount<0||
        !Number.isSafeInteger(opponentHandCount)||opponentHandCount<0||
@@ -184,7 +184,7 @@ export class CardHandUI{
       this.previewId=null;this.detailsOpen=false;
     }
     this.remoteCards={phase,handIds,handKey,deckCount,opponentHandCount,
-      hideHand:hideHand===true,crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
+      hideHand:hideHand===true,coopDeploy:coopDeploy===true,crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
       pendingCardId:previous?.handKey===handKey&&previous.phase===phase&&canAct?previous.pendingCardId:null};
     this.render();
   }
@@ -390,7 +390,7 @@ export class CardHandUI{
     this.host.classList.toggle("hero-preview-open",isHeroCard(preview));
     this.host.classList.toggle("hero-info-open",this.detailsOpen&&isHeroCard(preview));
     const enemyMotion=phase==="ENEMY_TURN"?(view?.kind==="DRAW"?"enemy-draw":view?.kind==="CARD_SELECT"?"enemy-select":"enemy-thinking"):"";
-    const enemyHtml=remote?`<div class="opponent-hand">${Array.from({length:remote.opponentHandCount},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-(remote.opponentHandCount-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">對手手牌 ${remote.opponentHandCount} 張｜${remote.canAct?"輪到你操作":"等待對手"}</div>`
+    const enemyHtml=remote?.coopDeploy?"":remote?`<div class="opponent-hand">${Array.from({length:remote.opponentHandCount},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-(remote.opponentHandCount-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">對手手牌 ${remote.opponentHandCount} 張｜${remote.canAct?"輪到你操作":"等待對手"}</div>`
       :enemy?`<div class="opponent-hand ${enemyMotion}">${Array.from({length:enemy.zones?.hand?.length||0},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-((enemy.zones?.hand?.length||1)-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">敵方　💎 ${enemy.crystals||0}/${enemy.crystalCapacity||0}　牌庫 ${enemy.zones?.deck?.length||0}</div>${phase==="ENEMY_TURN"?`<div class="opponent-message">${esc(view?.message||"敵方思考中…")}</div>`:""}`:"";
     const hand=cards.map((c,i)=>{const rawArt=cardArt(c),art=globalThis.VisualDatabase?.artworkUrl?.(rawArt,"card")||rawArt,off=i-(cards.length-1)/2,selected=this.mulligan.has(i),disabled=remote?(remote.phase==='TACTICAL_PHASE'||!remote.canAct||!!pending||(opening?c.mulliganEligible===false:
       !(remote.playableCardIds?remote.playableCardIds.has(c.id):globalThis.CardPhaseEngine.canPlay(state,c)))):
@@ -399,12 +399,12 @@ export class CardHandUI{
     const previewHtml=!opening&&!targeting&&preview?`<div class="card-preview ${heroPreview?"hero-preview":""}">${heroPreview?heroCardFace(preview,{variant:"preview"}):`<div class="preview-card-face">${art?`<span class="preview-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="preview-cost">${preview.cost}</span><strong>${esc(preview.name)}</strong><small>${esc(preview.type)}</small><p>${esc(describe(preview))}</p></div>`}<div class="preview-actions"><button id="confirmCardUse" ${remote&&!remote.canAct?"disabled":""}>使用</button>${heroPreview?`<button id="openHeroCardInfo" type="button">詳細資訊</button>`:""}<button id="cancelCardPreview">取消</button></div></div>`:"";
     const mulliganHtml=opening?`<div class="mulligan-guide"><strong>起手換牌</strong><span>選擇不要的牌；整場僅一次。</span></div><div class="mulligan-actions"><button id="confirmMulligan" ${this.mulligan.size&&(!remote||remote.canAct)?"":"disabled"}>換掉 ${this.mulligan.size} 張</button><button id="keepOpeningHand" ${remote&&!remote.canAct?"disabled":""}>全部保留</button></div>`:"";
     const targetingHtml=targeting?`<div class="card-targeting-bar"><button id="cancelCardTarget">← 取消</button><strong>${esc(pending.name)}</strong><span>${pending.type==="CHARACTER"?"請選擇出生區中的部署格":"請在戰場選擇目標"}</span></div>`:"";
-    const actionsHtml=!opening&&!targeting&&phase==="CARD_PHASE"?`<div class="card-phase-actions"><button id="endCardPhase" ${remote&&!remote.canAct?"disabled":""}>結束卡牌階段</button></div>`:"";
+    const actionsHtml=!opening&&!targeting&&phase==="CARD_PHASE"?`<div class="card-phase-actions"><button id="endCardPhase" ${remote&&!remote.canAct?"disabled":""}>${remote?.coopDeploy?"返回戰場":"結束卡牌階段"}</button></div>`:"";
     this.ensureRegions();
     // Render by independent regions. Unchanged hand/preview image elements keep their identity.
     this.syncRegion("enemy",enemyHtml);
     this.syncRegion("status",remote
-      ?`<div class="battle-resource">${remote.phase==='OPENING_HAND'?"雙人 PVP｜起手牌":`💎 ${remote.crystals??"?"}`}</div><div class="battle-deck-count">牌庫 ${remote.deckCount} 張</div>`
+      ?`<div class="battle-resource">${remote.phase==='OPENING_HAND'?"雙人 PVP｜起手牌":`💎 ${remote.crystals??"?"}`}</div>${remote.coopDeploy?"":`<div class="battle-deck-count">牌庫 ${remote.deckCount} 張</div>`}`
       :`<div class="battle-resource">💎 ${state.crystals}/${state.crystalCapacity||state.startingCrystals||4}</div><div class="battle-deck-count">牌庫 ${state.zones.deck.length}</div>`);
     this.syncHand(`<div class="fan-hand">${hand||`<div class="deck-empty">目前沒有手牌</div>`}</div>`);
     this.syncRegion("mulligan",mulliganHtml);

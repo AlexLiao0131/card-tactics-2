@@ -4,7 +4,7 @@ export const MONSTERS={
   habitat:["HIGH_GROUND"],traits:["BOULDER_CARRIER"],footprint:{width:2,height:2},
   boss:{heavySteps:true,publicTelegraphs:true,rotateParts:true,
     extraSeatHealth:1,extraSeatPartHealth:.5,
-    terrainTactics:{quake:"lava_giant_quake",firstWarning:2,every:4,throwRock:"lava_giant_rock",stoneSmash:"lava_giant_rock_smash",throwActor:"lava_giant_toss",smash:"lava_giant_smash"},
+    terrainTactics:{quake:"lava_giant_quake",firstWarning:2,every:4,recoveryRounds:1,throwRock:"lava_giant_rock",stoneSmash:"lava_giant_rock_smash",throwActor:"lava_giant_toss",smash:"lava_giant_smash"},
     parts:[{id:"grip",name:"抓握岩臂",hp:150,cells:[{x:1,y:1}],disableSkills:["lava_giant_toss"]},
       {id:"shoulder",name:"擲岩肩甲",hp:175,cells:[{x:0,y:0}],disableSkills:["lava_giant_rock","lava_giant_rock_smash"]}],
     phases:[{id:"STONE_WARD",name:"岩窟守護",atOrBelow:1,actions:1},

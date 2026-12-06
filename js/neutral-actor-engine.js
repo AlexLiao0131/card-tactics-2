@@ -205,12 +205,18 @@ function terrainBossPlan({map,units,unit,round,runtime,random,environmentState})
   const phase=BossEncounter.phase(unit);
   const phaseQuake=phase?.opener===p.quake&&state.phaseOpener!==phase.id;
   const scheduledQuake=n>=p.firstWarning&&(n-p.firstWarning)%p.every===0;
-  if((phaseQuake||scheduledQuake)&&state.lastQuakeWarning!==round){
+  // A warning resolves on the next round. Let ordinary terrain tactics have
+  // the authored recovery slot before another warning can preempt them.
+  const firstFreeWarning=(state.lastQuakeWarning??-Infinity)+2+(p.recoveryRounds??0);
+  if(scheduledQuake&&round<firstFreeWarning)state.deferredQuakeRound=firstFreeWarning;
+  const deferredQuake=Number.isSafeInteger(state.deferredQuakeRound)&&round>=state.deferredQuakeRound;
+  if(round>=firstFreeWarning&&(phaseQuake||scheduledQuake||deferredQuake)){
     const skill=runtime.skillForUnit(unit,globalThis.SkillDatabase.get(p.quake));
     const center=TacticalEngine.tile(map,unit.x,unit.y);
     if(skill&&runtime.canUseSkill(unit,skill)&&bossAreaAim(map,unit,center,skill,environmentState)){
       const cells=TacticalEngine.areaImpactTiles(map,unit,center,skill).map(({x,y})=>({x,y}));
       state.lastQuakeWarning=round;
+      delete state.deferredQuakeRound;
       state.warning={x:center.x,y:center.y,cells,skillId:p.quake,resolveRound:round+1};
       return {type:"WARNING",warning:state.warning};
     }

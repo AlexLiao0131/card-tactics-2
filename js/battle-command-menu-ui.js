@@ -87,7 +87,11 @@ export function renderBattleSkillFlow({skills,mode,memoryIds,optionFor,add,onBac
     const option=optionFor(skill);
     const label=option?.label||battleSkillButtonLabel(skill,option?.range??skill.range,
       option?.resourceLabel??skill.resourceLabel);
-    add(label,option?.choose||(()=>{}),{skill,disabled:!option?.choose||option.disabled===true});
+    // The host supplies only current legal targets, never hidden plant data.
+    const missingTreeTarget=option?.hasLegalTarget===false&&
+      skill.targeting?.requiresObservationNetwork==="PLANT"&&skill.targeting?.treeProximity;
+    add(missingTreeTarget?`${label}｜無可選目標（須活樹與森語）`:label,
+      option?.choose||(()=>{}),{skill,disabled:!option?.choose||option.disabled===true||!!missingTreeTarget});
   }
   for(const row of extraRows)add(row.label,row.choose,{skill:row.skill,disabled:row.disabled});
   add('返回',onBack);

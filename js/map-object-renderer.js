@@ -454,22 +454,59 @@ export class MapObjectRenderer{
   }
 
   createExpeditionPortal(object){
-    const root=this.root(object);
-    const rim=this.mesh(root,BABYLON.MeshBuilder.CreateTorus(`expedition-portal-${object.id}`,
-      {diameter:1.18,thickness:.16,tessellation:16},this.scene),this.materials.rock);
-    rim.rotation.x=Math.PI/2;rim.position.y=.73;
-    if(object.portalReady){
-      if(!this.expeditionPortalMaterial){
-        const mat=this.mat("expedition-open-portal",new BABYLON.Color3(.14,.7,.87));
-        mat.emissiveColor=new BABYLON.Color3(.09,.60,.77);
-        mat.backFaceCulling=false;mat.alpha=.72;
-        this.expeditionPortalMaterial=mat;
+    const root=this.root(object),open=object.portalReady===true;
+    // A one-cell gateway, not a tiny terrain prop. Keep the footprint legible
+    // from high pitch and the upright rune readable when orbiting the camera.
+    // No geometry is pickable; the original unit action still owns entry.
+    const glow=(name,color,emission,alpha=1)=>{
+      const material=this.mat(name,new BABYLON.Color3(...color));
+      material.emissiveColor=new BABYLON.Color3(...emission);
+      material.backFaceCulling=false;material.alpha=alpha;
+      return material;
+    };
+    this.expeditionPortalMaterials??={
+      foundation:glow("expedition-portal-foundation",[.13,.16,.21],[.035,.045,.07]),
+      locked:glow("expedition-portal-amber",[.70,.38,.13],[.89,.48,.12]),
+      open:glow("expedition-portal-cyan",[.15,.67,.78],[.12,.82,.97]),
+      field:glow("expedition-portal-water",[.03,.30,.51],[.035,.36,.55],.82)
+    };
+    const materials=this.expeditionPortalMaterials,signal=open?materials.open:materials.locked;
+    const face=new BABYLON.TransformNode(`expedition-facing-${object.id}`,this.scene);
+    face.parent=root;face.position.y=TILE_SIZE*.66;
+    face.billboardMode=BABYLON.TransformNode.BILLBOARDMODE_Y;
+    const part=(parent,name,shape,options,material)=>{
+      const mesh=this.mesh(parent,BABYLON.MeshBuilder[shape](`expedition-${name}-${object.id}`,options,this.scene),material);
+      mesh.receiveShadows=false;mesh.metadata={castShadow:false};return mesh;
+    };
+    const base=part(root,"foundation","CreateCylinder",
+      {diameter:TILE_SIZE*.90,height:TILE_SIZE*.095,tessellation:12},materials.foundation);
+    base.position.y=TILE_SIZE*.045;
+    const floor=part(root,"locator","CreateTorus",
+      {diameter:TILE_SIZE*.74,thickness:TILE_SIZE*.038,tessellation:20},signal);
+    floor.position.y=TILE_SIZE*.10;
+    const rim=part(face,"rim","CreateTorus",
+      {diameter:TILE_SIZE*.84,thickness:TILE_SIZE*.095,tessellation:24},signal);
+    rim.rotation.x=Math.PI/2;
+    // A small raised route beacon can peek above nearby walls in the normal
+    // scene; it follows the same visibility and depth checks as the gate.
+    const beacon=part(face,"beacon","CreateBox",
+      {width:TILE_SIZE*.245,height:TILE_SIZE*.245,depth:TILE_SIZE*.065},signal);
+    beacon.position.y=TILE_SIZE*1.24;beacon.rotation.z=Math.PI/4;
+    const guide=part(face,"beacon-stem","CreateBox",
+      {width:TILE_SIZE*.026,height:TILE_SIZE*.28,depth:TILE_SIZE*.026},signal);
+    guide.position.y=TILE_SIZE*.98;
+    if(open){
+      part(face,"gateway","CreateDisc",{radius:TILE_SIZE*.375,tessellation:24},materials.field);
+    }else{
+      // A physical seal with an empty aperture distinguishes locked from open
+      // without depending on hue or requiring a small label on a phone.
+      for(const direction of [-1,1]){
+        const seal=part(face,`seal-${direction}`,"CreateBox",
+          {width:TILE_SIZE*.57,height:TILE_SIZE*.067,depth:TILE_SIZE*.059},signal);
+        seal.rotation.z=direction*Math.PI/4;
       }
-      const field=this.mesh(root,BABYLON.MeshBuilder.CreateDisc(`expedition-gateway-${object.id}`,
-        {radius:.48,tessellation:16},this.scene),this.expeditionPortalMaterial);
-      field.position.y=.73;
     }
-    root.rotation.y=Math.PI/6;return root;
+    return root;
   }
 
   createObject(object){
@@ -517,7 +554,7 @@ export class MapObjectRenderer{
     const type=canonicalType(object),node=this.root(object),model=type==="HOLY_WING_BARRIER"
       ?this.createHolyWingWall(object):type==="RUBBLE"?this.createRubble(object):this.createObject(object);
     model.parent=node;node.metadata.charred=object.charred===true;
-    if(type==="HOLY_WING_BARRIER")return{node,model,signature:this.signature(object),detail:null,swayMeshes:[],
+    if(type==="HOLY_WING_BARRIER"||type==="EXPEDITION_PORTAL")return{node,model,signature:this.signature(object),detail:null,swayMeshes:[],
       placementSignature:null,tintSignature:null,detailSignature:null,visibility:null,groundGeometry:null};
     // One shared StandardMaterial remains the only draw material. Per-prop material
     // character is encoded into deterministic vertex colours, so Stage 12I does
@@ -684,7 +721,7 @@ export class MapObjectRenderer{
 
   place(entry,object,tile,profile){
     const type=canonicalType(object);
-    if(type==='HOLY_WING_BARRIER'){
+    if(type==='HOLY_WING_BARRIER'||type==='EXPEDITION_PORTAL'){
       entry.node.position.set(object.x*TILE_SIZE,profile.height,object.y*TILE_SIZE);
       entry.model.position.set(0,0,0);entry.model.rotation.set(0,0,0);
       entry.model.scaling.setAll(1);return;
@@ -926,7 +963,7 @@ export class MapObjectRenderer{
     const dirtyBatches=new Map();
     const markBatch=(key,flags)=>dirtyBatches.set(key,(dirtyBatches.get(key)||0)|flags);
     for(const object of objects){
-      const key=`OBJECT:${object.id}`,signature=this.signature(object);alive.add(key);
+      const key=`OBJECT:${object.id}`,signature=this.signature(object),type=canonicalType(object);alive.add(key);
       let entry=this.nodes.get(key);
       if(!entry||entry.signature!==signature){
         this.disposeEntry(entry);entry=this.createEntry(object);this.nodes.set(key,entry);
@@ -955,8 +992,8 @@ export class MapObjectRenderer{
           entry.groundGeometry={height:profile.height,dx:profile.dx,dz:profile.dz};
           updates.placed++;
         }
-        if(tintChanged&&canonicalType(object)!=='HOLY_WING_BARRIER'){this.tintModel(entry,profile);updates.tinted++;}
-        if(detailChanged){
+        if(tintChanged&&type!=='HOLY_WING_BARRIER'&&type!=='EXPEDITION_PORTAL'){this.tintModel(entry,profile);updates.tinted++;}
+        if(detailChanged&&type!=='EXPEDITION_PORTAL'){
           const floating=signature!=="SPRING"&&object.floatOnWater===true&&
             Number(tile?.waterDepth||0)>0&&tile?.waterSurfaceZ!=null;
           const previousDetailMesh=entry.detail;
@@ -968,7 +1005,7 @@ export class MapObjectRenderer{
         entry.tintSignature=tint;
         entry.detailSignature=detail;
       }
-      const visibility=tile?.fogged?.24:1;
+      const visibility=type==="EXPEDITION_PORTAL"&&(!tile||tile.fogged)?0:(tile?.fogged?.24:1);
       // Newly created/replaced contact meshes must inherit existing LOS opacity.
       // An in-place colour/position update does not require rewalking all meshes.
       if(entry.visibility!==visibility||detailMeshReplaced){
