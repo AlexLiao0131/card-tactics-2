@@ -699,7 +699,7 @@ function create(ctx){
   else if(event.type==="ICE_THAW")ctx.pushLog(`解凍｜${event.changedTiles||0} 格冰面變薄。`,"DETAIL",{public:true});
   else if(event.type==="VOLCANIC_ERUPTION_WARNING")ctx.pushLog(`⚠️ 火山活動升高｜下次環境更新將噴發，小心中央山坡。`,"SYSTEM",{public:true});
   else if(event.type==="VOLCANIC_ERUPTION")ctx.pushLog(`🌋 火山噴發｜${event.vents.length} 個噴發口釋出熔岩與火山灰。`,"SYSTEM",{public:true});
-  else if(event.type==="VOLCANIC_LAVA_BALANCE")ctx.pushLog(`熔岩｜流動 ${event.transferred.toFixed(3)}｜凝固 ${event.cells} 格／${event.solidified.toFixed(3)}｜剩餘 ${event.after.toFixed(3)}｜差額 ${event.residual.toFixed(3)}`,"DETAIL",{public:true});
+  else if(event.type==="VOLCANIC_LAVA_BALANCE")ctx.pushLog(`熔岩｜流動 ${event.transferred.toFixed(3)}｜凝固 ${event.cells} 格／${event.solidified.toFixed(3)}｜剩餘 ${event.after.toFixed(3)}${event.returned>0?`｜回落 ${event.returned.toFixed(3)}`:""}｜差額 ${event.residual.toFixed(3)}`,"DETAIL",{public:true});
   else if(event.type==="MASS_FLOW_WARNING"){const label=event.material==="SNOW"?"雪崩":event.material==="SOIL"?"土石流":"山崩";ctx.pushLog(`⚠️ (${event.x},${event.y}) 坡面出現${label}失穩徵兆｜若條件持續，下一個環境回合可能崩落。`,"SYSTEM",{cells:[{x:event.x,y:event.y}]});}
   else if(event.type==="SEDIMENT_SETTLED")ctx.pushLog(`(${event.x},${event.y}) 泥沙沉積｜河床抬升 ${Number(event.amount||0).toFixed(4)}。`,"DETAIL",{cells:[{x:event.x,y:event.y}]});
   else if(event.type==="WATER_TURBIDITY_CHANGED")ctx.pushLog(`(${event.x},${event.y}) 水體受到${event.material==="SOIL"?"泥砂":"碎石"}混入，水色變混濁。`,"DETAIL",{cells:[{x:event.x,y:event.y}]});

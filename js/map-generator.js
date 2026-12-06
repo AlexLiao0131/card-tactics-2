@@ -1469,6 +1469,7 @@ export const MapGenerator=(()=>{
     const shape=VOLCANO.geology,span=VOLCANO.summitSpan;
     const left=(cfg.width-span)/2,top=(cfg.height-span)/2,right=left+span-1,bottom=top+span-1;
     const border=shape.causewayInset,summitHeight=top-border-1;
+    const craterFloor=summitHeight-shape.terraceStep;
     const opposite=(x,y)=>({x:cfg.width-1-x,y:cfg.height-1-y});
     const rng=createRandom(`${resolvedSeed}:VOLCANIC_GEOLOGY`);
     const offset=rng()<.5?0:span-1,westVent=offset===0,north={x:left+offset,y:top-1};
@@ -1488,7 +1489,7 @@ export const MapGenerator=(()=>{
       const spur=polarX<=ridgeEdge&&polarX>ridgeEdge-shape.ridgeWidth&&polarY>=border+1&&polarY<=top+1;
       const ridge=spur?Math.max(0,summitHeight-1-Math.floor((polarY-border-1)/shape.ridgeWidth)):0;
       const shelf=clamp(apron[polarY][polarX],-1,shape.terraceStep);
-      const elevation=summit?summitHeight:cone===0&&ridge===0?shelf:
+      const elevation=summit?craterFloor:cone===0&&ridge===0?shelf:
         Math.min(summitHeight-1,Math.max(ridge,stepped+(ridged?1:0)));
       map.tiles.push({x,y,terrain:"HIGH_GROUND",elevation,waterDepth:0,waterSurfaceZ:null,
         basalt:true,volcanicFacies:summit?"GLASS":spur||ridged&&cone>0?"SCORIA":elevation>0?"BASALT":"ASH",...(cone>0&&elevation>0&&!summit?{volcanic:true}:{})});
@@ -1505,20 +1506,27 @@ export const MapGenerator=(()=>{
       rock(x,y,elevation,options);
       const pair=opposite(x,y);rock(pair.x,pair.y,elevation,options);
     }
-    // Each vent has an already-active downhill channel that spreads into a
-    // lower lava lake. It is the actual molten inventory, not colored ground.
+    // Carve dry channels into the canonical heightfield. A low, contained
+    // molten surface on each side of the boss pad is the eruption countdown.
     const inward=westVent?1:-1;
-    for(let y=border+1;y<=north.y;y++){
+    for(let y=border+1;y<north.y;y++){
       const basin=y<=border+shape.channelBankWidth;
       const courseX=north.x+inward*(y<=border+shape.channelBankWidth+1?1:0);
       const bed=y-border-1-Math.max(0,shape.basinCut-(y-border-1));
-      if(courseX!==north.x)mirroredRock(north.x,y,bed,{hot:true,depth:shape.openingChannelDepth});
-      mirroredRock(courseX,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
-      mirroredRock(courseX+inward,y,bed,{hot:true,depth:basin?shape.openingBasinDepth:shape.openingChannelDepth});
-      if(basin){
-        mirroredRock(courseX-inward*2,y,bed,{hot:true,depth:shape.openingBasinDepth});
-        mirroredRock(courseX+inward*2,y,bed,{hot:true,depth:shape.openingChannelDepth});
-      }
+      for(const x of [north.x,courseX,courseX+inward,...(basin?[courseX-inward*2,courseX+inward*2]:[])])
+        mirroredRock(x,y,bed,{hot:true});
+    }
+    const lip={x:north.x,y:top-2};
+    mirroredRock(lip.x,lip.y,craterFloor,{hot:true});
+    mirroredRock(north.x,north.y,craterFloor-shape.terraceStep,
+      {hot:true,depth:shape.terraceStep*VOLCANO.exteriorLava.restingFill});
+    map.volcano.outlets=[lip,opposite(lip.x,lip.y)];
+    for(let i=shape.channelBankWidth;i<span;i++){
+      const x=north.x+inward*i;
+      mirroredRock(x,top-1,craterFloor-1);
+      mirroredRock(x,top-2,summitHeight-(i===span-1?1:0));
+      for(const point of [{x,y:top-2},opposite(x,top-2)])
+        tileAt(map,point.x,point.y).volcanicFacies="SCORIA";
     }
     // Karst-like erosion silhouette in volcanic rock, not a separate
     // limestone physics system. Deep slots and separated spires are real
@@ -1542,13 +1550,13 @@ export const MapGenerator=(()=>{
       rock(1,y,0);rock(cfg.width-2,y,0);
     }
     // Equal-height fighting shelves on both flanks let both teams reach and
-    // engage the same 4×4 Boss footprint without uphill line-of-sight bias.
+    // engage the same recessed 4×4 Boss footprint without uphill line-of-sight bias.
     for(let y=top;y<=bottom;y++){
-      mirroredRock(left-1,y,summitHeight-1);
-      mirroredRock(left-2,y,summitHeight-2);
+      mirroredRock(left-1,y,craterFloor);
+      mirroredRock(left-2,y,craterFloor-1);
     }
     for(let x=1;x<left;x++)
-      mirroredRock(x,baseInfo.mid-1,Math.max(0,summitHeight-(left-x)));
+      mirroredRock(x,baseInfo.mid-1,Math.max(0,craterFloor+1-(left-x)));
     function seedCharredWood(excluded){
       const fixed=new Set([...protectedKeys,...perimeter.flat().map(p=>key(p.x,p.y)),
         ...excluded.map(t=>key(t.x,t.y))]);
@@ -1581,7 +1589,6 @@ export const MapGenerator=(()=>{
       cores.some(start=>!deploymentPoints.filter(p=>p.capturable).every(p=>p.captureTiles.some(end=>hasPath(map,map.objects,start,end))))||
       cores.some(start=>!summit.every(end=>hasPath(map,map.objects,start,end))))
       throw new Error("Volcano battlefield validation failed");
-    MassFlowEngine.initializeMoltenOutflows(map,VOLCANO);
     return {map,cores,deploymentPoints,meta:{generated:true,seed:resolvedSeed,size:cfg.id,label:VOLCANO.label,
       width:map.width,height:map.height,theme:VOLCANO.id,routes:lanes.length,validation:"PASS",...stats(map)}};
   }

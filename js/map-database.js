@@ -4,6 +4,7 @@ export const VOLCANO=Object.freeze({
   id:"VOLCANO",label:"火山熔岩",size:"LARGE",summitSpan:4,
   openingEnvironment:Object.freeze({weather:"VOLCANIC",climatePool:null}),naturalEcology:false,
   firstEruption:3,period:6,
+  exteriorLava:Object.freeze({eruptionTurns:3,restingFill:.25}),
   geology:Object.freeze({causewayInset:2,terraceStep:2,channelBankWidth:2,ridgeWidth:3,ridgeInset:3,
     openingChannelDepth:.82,openingBasinDepth:1.28,blockingDepth:.45,
     basinCut:2,basementDepth:4,spireCells:3,gullyDepth:2,groveSize:4}),

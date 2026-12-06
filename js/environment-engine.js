@@ -817,17 +817,21 @@ export const EnvironmentEngine=(()=>{
   function advanceVolcano(map,state,turn,events){
     const volcano=map.volcano;if(!volcano)return;
     const due=volcano.nextEruption,erupt=turn===due,warning=turn===due-1;
+    const exterior=volcano.outlets?.length?VOLCANO.exteriorLava:null;
+    const flow=!!exterior&&(erupt||turn>due-VOLCANO.period&&turn<due-VOLCANO.period+exterior.eruptionTurns);
     const base=VOLCANO.atmosphere,prior=Number(state.climate.volcanicAtmosphere?.ash||base.backgroundAsh);
     const ash=erupt?base.eruptionAsh:warning?base.warningAsh:
       Math.max(base.backgroundAsh,Math.round(prior*VOLCANO.ashDecay*1000)/1000);
-    state.climate.volcanicAtmosphere={ash,phase:erupt?"ERUPTING":warning?"WARNING":
+    state.climate.volcanicAtmosphere={ash,phase:erupt||flow?"ERUPTING":warning?"WARNING":
       ash>base.backgroundAsh?"AFTERMATH":"ACTIVE"};
     syncLegacyWeather(state);
-    const canEnter=t=>t?.volcanic===true;
+    const mouths=new Set(exterior?volcano.vents.map(v=>`${v.x},${v.y}`):[]);
+    const canEnter=t=>t?.volcanic===true&&!mouths.has(`${t.x},${t.y}`);
     const mass=globalThis.MassFlowEngine,flowFor=t=>mass.trace(map,t,"ROCK",VOLCANO.rockRelease,{canEnter});
     const wind=windAt(state),wet=precipitationAt(state).type!==PRECIPITATION.NONE;
-    for(const vent of volcano.vents){
-      const tile=tileAt(map,vent.x,vent.y);if(!tile)continue;
+    for(const [i,vent] of volcano.vents.entries()){
+      const start=exterior?volcano.outlets[i]:vent;
+      const tile=tileAt(map,start.x,start.y);if(!tile)continue;
       if(warning){
         const flow=flowFor(tile);
         if(flow?.path.length>1)events.push(mass.event(flow,{type:"MASS_FLOW_WARNING",source:"VOLCANIC_ERUPTION"}));
@@ -854,7 +858,10 @@ export const EnvironmentEngine=(()=>{
       volcano.nextEruption+=VOLCANO.period;
       events.push({type:"VOLCANIC_ERUPTION",turn,nextEruption:volcano.nextEruption,vents:volcano.vents.map(v=>({...v}))});
     }
-    mass.advanceMolten(map,VOLCANO,{events,inflow:erupt?VOLCANO.pulseVolume:0,wet});
+    const lead=due===VOLCANO.firstEruption?VOLCANO.firstEruption:VOLCANO.period-(exterior?.eruptionTurns??0);
+    const cycle=exterior?{flow,fill:exterior.restingFill+(1-exterior.restingFill)*
+      Math.max(0,Math.min(1,1-(due-turn)/lead)),coolingTurns:Math.max(1,due-turn)}:null;
+    mass.advanceMolten(map,VOLCANO,{events,inflow:erupt||flow?VOLCANO.pulseVolume:0,wet,cycle});
   }
   function advanceEnvironmentTurn(map,state){
     if(!map||!state)return[];const events=[];ensureClimate(state);

@@ -522,6 +522,9 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     // Must precede command resistance / consumable Grace so warded ignition
     // cannot burn a charge of another ally's protection.
     if(isBurnStatus(effect)&&activeFirePotion(target))return{applied:false,reason:'FIRE_WARD'};
+    const passiveWard=(globalThis.SkillDatabase?.passiveList?.(target.character?.passives)||[])
+      .find(p=>p.statusWards?.some(id=>matchesNamedStatus(effect,id)));
+    if(passiveWard)return{applied:false,reason:'PASSIVE_STATUS_WARD',blockedBy:passiveWard.id};
     const statusWard=negativeStatusWard(target,effect);
     if(statusWard)return{applied:false,reason:'ALCHEMY_STATUS_WARD',blockedBy:statusWard.id};
     // One roll per incoming effect, never once per damage component or tick.

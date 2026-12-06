@@ -268,6 +268,7 @@ export const SKILLS={
   velsa_existence_breakdown:{id:"velsa_existence_breakdown",description:"以強力暗屬性魔法攻擊敵人。",name:"存在崩解",category:"MAGIC",weapon:"staff",power:1.75,manaCost:55,resourceCosts:{sanity:20},range:{min:2,max:5},attackType:"MAGIC",element:"DARK",speed:-20,target:"ENEMY",support:false,highDimensional:true,affixes:["HIGH_DIMENSION","SANITY_SCALING","EXISTENCE_BREAKDOWN"]}
 };
 export const PASSIVES={
+  RED_DRAGON_FIRE_SCALES:{id:"RED_DRAGON_FIRE_SCALES",name:"熔火龍鱗",category:"PASSIVE",description:"免疫火屬性傷害、燃燒與熔岩。物理傷害、流血與中毒仍有效。",damageTakenRules:[{elements:["FIRE"],multiplier:0}],statusWards:["BURN"]},
   ANCIENT_BARK:{id:"ANCIENT_BARK",name:"古樹之軀",category:"PASSIVE",description:"火與雷傷害提高50%，自然傷害減半；穿刺、射擊、鈍擊減傷30%、40%、20%。雷擊有機率引燃樹身，潮濕降低起火機率。",damageTakenRules:[{elements:["FIRE","THUNDER"],multiplier:1.5},{elements:["NATURE"],multiplier:.5},{attackTypes:["PIERCE"],multiplier:.7},{attackTypes:["SHOT"],multiplier:.6},{attackTypes:["STRIKE"],multiplier:.8}],elementIgnition:{FIRE:1,THUNDER:.5,duration:3,amount:12,wetMultiplier:.25},physicalDefenseBonusRatio:.15},
   ANCIENT_ROOTS:{id:"ANCIENT_ROOTS",name:"大地滋養",category:"PASSIVE",description:"在森林中每回合恢復5%最大生命；燃燒時停止恢復。免疫擊退。",terrainRegeneration:{terrains:["FOREST"],maxHpRatio:.05,blockedStatus:"BURN"},immunities:["KNOCKBACK"]},
   DEMON_CURSE_HUNTER:{"id":"DEMON_CURSE_HUNTER","name":"詛咒獵殺","category":"PASSIVE","description":"對帶有詛咒的敵人發動近戰武器攻擊時，直接物理傷害提高25%。","targetDamageRules":[{"skillCategory":"ATTACK","attackClass":"MELEE","requiresEffectTag":"CURSE","multiplier":1.25}]},
