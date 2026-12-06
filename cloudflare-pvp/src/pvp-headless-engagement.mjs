@@ -41,7 +41,7 @@ export function isScenarioAutonomousTarget(game,unit){
 // Transport ownership is separate from the P/E tactical-team index.
 export function cooperativeActorSeat(game,unit){
   if(unit?.team!=='P'||!unit.alive)return -1;
-  const id=unit.ownerUnitId||unit.id;
+  const id=unit.ownerUnitId||unit.summonerId||unit.id;
   return game.stageState?.coopParty?.unitIds.indexOf(id)??-1;
 }
 export const isCooperativeNeutralReaction=p=>p?.kind==='COOP_NEUTRAL';

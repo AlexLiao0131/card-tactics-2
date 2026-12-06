@@ -54,13 +54,13 @@ export function projectLegalDeploymentTiles(game,seat){
     .map(tile=>({x:tile.x,y:tile.y}));
 }
 
-export function deployCanonicalCard(game, action, seat) {
+export function deployCanonicalCard(game, action, seat, {cooperativeCardState=null}={}) {
   if(seat!==0 && seat!==1) throw new PvpCommandError('BAD_SEAT');
   if(!game?.battlefield?.map || !Array.isArray(game.units) ||
      !Array.isArray(game.cards) || !Number.isSafeInteger(game.nextUnitSerial)) {
     throw new PvpCommandError('BATTLEFIELD_NOT_READY');
   }
-  if(game.phase!==CARD_PHASE[seat] || game.activeSeat!==seat)
+  if((cooperativeCardState ? seat!==0||!game.stageState?.coopParty||game.phase!=='PLAYER_TACTICAL_PHASE' : game.phase!==CARD_PHASE[seat]) || game.activeSeat!==seat)
     throw new PvpCommandError('NOT_YOUR_TURN');
   if(!action || inputKeys(action)!=='cardId|type|x|y' || action.type!=='DEPLOY_CARD' ||
      typeof action.cardId!=='string' || !Number.isSafeInteger(action.x) ||
@@ -69,7 +69,7 @@ export function deployCanonicalCard(game, action, seat) {
   if(!CardDatabase.isCharacter(card))throw new PvpCommandError('INVALID_DEPLOY_CARD');
   const deckEngine=createDeckEngine({cardDatabase:CardDatabase});
   const cardPhase=createCardPhaseEngine({deckEngine,cardDatabase:CardDatabase});
-  const cardState=game.cards[seat];
+  const cardState=cooperativeCardState??game.cards[seat];
   if(!cardPhase.canPlay(cardState,card))throw new PvpCommandError('CARD_NOT_PLAYABLE');
   const legal=DeploymentEngine.canDeploy({
     stage:{deploymentPoints:game.battlefield.deploymentPoints},
@@ -97,7 +97,7 @@ export function deployCanonicalCard(game, action, seat) {
   if(!cardPhase.commit(cardState,card,created))throw new PvpCommandError('CARD_COMMIT_FAILED');
   // The original single-player ItemRuntimeEngine owns inventory capacity,
   // item payload creation, equipment effects and consumption.
-  const queue=game.preparedItems?.[seat]?.[card.id];
+  const queue=cooperativeCardState?null:game.preparedItems?.[seat]?.[card.id];
   if(queue?.length){
     const selected=queue.shift();
     const loaded=ItemRuntimeEngine.initializeUnitInventory(created,selected.items,

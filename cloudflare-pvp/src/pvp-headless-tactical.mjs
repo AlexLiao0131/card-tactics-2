@@ -601,7 +601,8 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     }
     if(action?.type==='DEPLOY_CARD'){
       // Only official card/deployment engine may commit the character and crystal cost.
-      const result=deployCanonicalCard(game,action,seat);
+      const cooperativeCardState=game.stageState?.coopParty?.generatedCardSeats?.[game.stageState.coopParty.activeSeat];
+      const result=deployCanonicalCard(game,action,seat,{cooperativeCardState});
       engine.unitRuntime.reconcileCompanions(game.units);
       // Single-player CardPhaseController.deployAt applies environmental entry
       // hazards immediately after deployment. Do not omit this on the server.
@@ -933,7 +934,7 @@ export function settleCanonicalPhases(game,{onTransition=()=>{},coopAutoSeat=nul
           cooperativeSeat.activeSeat===coopAutoSeat&&game.round===startingRound){
         const id=cooperativeSeat.unitIds[coopAutoSeat];
         const actors=engine.unitRuntime.turnActors(game.units,'P')
-          .filter(unit=>unit.id===id||unit.ownerUnitId===id);
+          .filter(unit=>unit.id===id||unit.ownerUnitId===id||unit.summonerId===id);
         if(actors.some(unit=>unit.id===id)&&actors.every(unit=>unit.acted))
           return 'END_TACTICAL_PHASE';
       }

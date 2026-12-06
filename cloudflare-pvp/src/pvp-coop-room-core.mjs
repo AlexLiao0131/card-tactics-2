@@ -1,3 +1,7 @@
+import {CardDatabase} from "../../js/card-database.js";
+import {CardPhaseEngine} from "../../js/card-phase-engine.js";
+import {LoadoutDatabase} from "../../js/loadout-database.js";
+import {projectLegalDeploymentTiles} from "./pvp-headless-deployment.mjs";
 import {VOLCANIC_EXPEDITION} from "../../js/stage-database.js";
 import {canonicalDirectEffectSkillOptions} from "./pvp-headless-effect-skills.mjs";
 import {REWARD_RULES} from "../../js/reward-database.js";
@@ -20,6 +24,37 @@ import {canonicalTargetPlan,createCanonicalTargetPlanner} from './pvp-headless-t
 const fail=code=>{throw new PvpCommandError(code)};
 const partyOf=state=>state.stageState?.coopParty;
 const teamView=0;
+function generatedCardsForActor(actor){
+  return LoadoutDatabase.generatedCardsForCard(CardDatabase.get(actor?.cardId)).filter(id=>{
+    const card=CardDatabase.get(id);
+    return CardDatabase.isCharacter(card)&&card.acquisition==='GENERATED'&&card.availability==='BATTLE_ONLY';
+  });
+}
+function initializeGeneratedCards(state){
+  const party=partyOf(state);
+  party.generatedCardSeats??=party.unitIds.map(id=>{
+    const cardState=CardPhaseEngine.create({deck:[]});
+    const owner=state.units.find(unit=>unit.id===id&&unit.alive);
+    CardPhaseEngine.grantGeneratedCards(cardState,generatedCardsForActor(owner),owner?.id);
+    return cardState;
+  });
+  return party.generatedCardSeats;
+}
+function beginGeneratedCardRound(state){
+  const party=partyOf(state);
+  const cards=initializeGeneratedCards(state);
+  if(party.generatedCardRound===state.round)return;
+  party.generatedCardRound=state.round;
+  for(const hand of cards)CardPhaseEngine.beginRound(hand);
+}
+function playableGeneratedCards(state,seat){
+  const hand=partyOf(state)?.generatedCardSeats?.[seat];
+  const owner=state.units.find(unit=>unit.id===partyOf(state)?.unitIds[seat]&&unit.alive&&unit.team==='P');
+  if(!hand||!owner)return [];
+  const authored=generatedCardsForActor(owner);
+  return hand.zones.hand.filter(id=>authored.includes(id)&&hand.generatedCardOwners?.[id]?.[0]===owner.id&&
+    CardPhaseEngine.canPlay(hand,CardDatabase.get(id)));
+}
 const trailKey=({x,y})=>`${x},${y}`;
 function appendFormationTrail(state,{unitId,mapId,path}){
   if(mapId!==state.battlefield.map.id||path.length<2)return;
@@ -41,7 +76,7 @@ function appendFormationTrail(state,{unitId,mapId,path}){
 const aiSeat=(state,seat)=>MapGenerator.isCoopAiSeat(state.scenario,seat);
 function owns(state,seat,unit){
   const id=partyOf(state)?.unitIds[seat];
-  return !!id&&!!unit?.alive&&unit.team==='P'&&(unit.id===id||unit.ownerUnitId===id);
+  return !!id&&!!unit?.alive&&unit.team==='P'&&(unit.id===id||unit.ownerUnitId===id||unit.summonerId===id);
 }
 function firstLiving(state,seat=-1){
   return partyOf(state).unitIds.findIndex((id,i)=>i>seat&&state.units.some(u=>u.id===id&&u.alive));
@@ -57,12 +92,14 @@ export function initializeCooperativeBattle({scenario,serverSeed,partyCards}){
     fail('CANONICAL_WORLD_REQUIRED');
   const {map,cores,stage,stageState,environmentState,units,cardState,enemyCardState}=setup;
   stageState.coopParty.activeSeat=0;
-  return {stageId:PVP_STAGE_ID,phase:'BATTLEFIELD_READY',round:1,scenario:setting,
+  const state={stageId:PVP_STAGE_ID,phase:'BATTLEFIELD_READY',round:1,scenario:setting,
     stageState,units:units.map(({_runtimeMap,...unit})=>unit),environmentState,
     activeSeat:null,randomState:serverSeed>>>0,serverMapSeed:serverSeed>>>0,
     cards:[cardState,enemyCardState],preparedItems:[{},{}],battleGroundItems:[],
     nextUnitSerial:0,battlefield:{schema:PVP_BATTLEFIELD_SCHEMA,stageId:PVP_STAGE_ID,map,cores,
       deploymentPoints:stage.deploymentPoints,meta:stage.generatedBattlefield}};
+  initializeGeneratedCards(state);
+  return state;
 }
 
 // Allow only commands whose acting unit identity has been audited. In
@@ -94,10 +131,16 @@ export const cooperativeTacticalCore=Object.freeze({
         if(!serverOwned||Object.keys(action).length!==1)fail('COOP_ACTION_UNAVAILABLE');
       }else if(action.type!=='REACT_ATTACK')fail('COOP_DECISION_PENDING');
     }else if(!start&&action.type!=='END_TACTICAL_PHASE'){
-      if(!bridgeActions.has(action.type))fail('COOP_ACTION_UNAVAILABLE');
-      const actorId=action.type==='DECLARE_ATTACK'?action.attackerId:action.unitId;
-      if(!owns(state,seat,state.units.find(u=>u.id===actorId)))fail('COOP_WRONG_ACTOR');
+      if(action.type==='DEPLOY_CARD'){
+        beginGeneratedCardRound(state);
+        if(!playableGeneratedCards(state,seat).includes(action.cardId))fail('COOP_GENERATED_CARD_UNAVAILABLE');
+      }else{
+        if(!bridgeActions.has(action.type))fail('COOP_ACTION_UNAVAILABLE');
+        const actorId=action.type==='DECLARE_ATTACK'?action.attackerId:action.unitId;
+        if(!owns(state,seat,state.units.find(u=>u.id===actorId)))fail('COOP_WRONG_ACTOR');
+      }
     }
+    if(!start)beginGeneratedCardRound(state);
     const actingSeat=partyOf(state).activeSeat;
     const coopAutoSeat=!start&&action.type!=='END_TACTICAL_PHASE'&&!aiSeat(state,actingSeat)
       ?actingSeat:null;
@@ -128,6 +171,7 @@ export const cooperativeTacticalCore=Object.freeze({
         state.expeditionClearReward??={...REWARD_RULES.volcanicExpedition,clearedRound:state.round};
     }
     if(next?.accepted===true&&!state.matchResult){
+      beginGeneratedCardRound(state);
       const party=partyOf(state),sameRound=state.round===party.lastRound;
       if(!sameRound){
         party.lastRound=state.round;
@@ -149,16 +193,22 @@ export const cooperativeTacticalCore=Object.freeze({
     const view=tacticalDebugProjection(state,teamView,{canControl,reactionVisible:canReact,
       allowsCommand:type=>bridgeActions.has(type),bloodActionsActive:isActive&&!canReact});
     const ownChoice=choice=>isActive&&choice&&canControl(state.units.find(u=>u.id===choice.unitId))?choice:null;
+    const cardState=partyOf(state)?.generatedCardSeats?.[seat];
+    const owner=state.units.find(unit=>unit.id===partyOf(state)?.unitIds[seat]&&unit.alive&&unit.team==='P');
+    const hand=aiSeat(state,seat)||!owner?[]:(cardState?.zones.hand||[]).map(id=>({id}));
+    const playableCardIds=!aiSeat(state,seat)&&isActive&&!canReact&&state.phase==='PLAYER_TACTICAL_PHASE'&&
+      !state.pendingBloodMemoryChoice&&!state.pendingEnchantmentFollowup?playableGeneratedCards(state,seat):[];
+    const deployableTiles=playableCardIds.length?projectLegalDeploymentTiles(state,teamView):[];
     return {...view,stageId:state.stageId,seat,activeSeat:active,coop:true,expedition:{leg:state.stageState.expedition?.leg,section:state.stageState.expedition?.section,
         title:state.stageState.expedition?.title},coopAiActive:aiSeat(state,active),canSurrender:false,
-      own:{hand:[],playableCardIds:[],deckCount:0,discardCount:0,graveyardCount:0,crystals:0},
-      opponent:{handCount:0,deckCount:0},expeditionClearReward:aiSeat(state,seat)?null:state.expeditionClearReward??null,deployableTiles:[],reactionOptions:canReact?view.reactionOptions:null,
+      own:{hand,playableCardIds,deckCount:0,discardCount:0,graveyardCount:0,crystals:hand.length?cardState.crystals:0},
+      opponent:{handCount:0,deckCount:0},expeditionClearReward:aiSeat(state,seat)?null:state.expeditionClearReward??null,deployableTiles,reactionOptions:canReact?view.reactionOptions:null,
       pendingAttack:canReact?{...view.pendingAttack,defendingSeat:seat,deadlineAt:state.pendingAttack.deadlineAt??null}:null,bloodMemoryChoice:ownChoice(view.bloodMemoryChoice),
       pendingMoveUnitId:isActive?view.pendingMoveUnitId:null,
       enchantmentFollowup:ownChoice(view.enchantmentFollowup),
       battlefield:{map:{id:state.battlefield.map.id,width:state.battlefield.map.width,height:state.battlefield.map.height},
         meta:state.battlefield.meta,cores:state.battlefield.cores,deploymentPoints:state.battlefield.deploymentPoints},
-      units:view.units.map(u=>({...u,controlled:canControl(u),...(isActive?{}:{reachableTiles:[]})}))};
+      units:view.units.map(u=>({...u,controlled:canControl(state.units.find(unit=>unit.id===u.id)),...(isActive?{}:{reachableTiles:[]})}))};
   }
 });
 
@@ -169,8 +219,20 @@ const COOP_AI_SUPPORT_RADIUS=3;
 // Choose commands, never roll dice or execute movement/attacks here.
 function teammateCommand(state,seat,order){
   const party=partyOf(state);
-  const unit=state.units.find(other=>owns(state,seat,other)&&other.id===party.unitIds[seat]);
-  if(!unit||unit.acted||unit.waited)return {type:'END_TACTICAL_PHASE'};
+  const main=state.units.find(other=>owns(state,seat,other)&&other.id===party.unitIds[seat]);
+  const deploy=()=>{
+    if(!main)return null;
+    const [cardId]=playableGeneratedCards(state,seat);
+    const tile=cardId&&projectLegalDeploymentTiles(state,teamView).find(({x,y})=>{
+      const t=TacticalEngine.tile(state.battlefield.map,x,y);
+      return t&&!(Number(t.lavaDepth)>0)&&!globalThis.EnvironmentEngine.isBurning(state.environmentState,x,y);
+    });
+    if(tile)return {type:'DEPLOY_CARD',cardId,...tile};
+    return null;
+  };
+  const unit=[main,...state.units.filter(other=>other!==main&&owns(state,seat,other))]
+    .find(other=>other&&!other.acted&&!other.waited);
+  if(!unit)return deploy()??{type:'END_TACTICAL_PHASE'};
   return withCanonicalEngines(state,engine=>{
     const map=state.battlefield.map,units=state.units,environmentState=state.environmentState;
     const world={map,units,environmentState};
@@ -332,7 +394,11 @@ function teammateCommand(state,seat,order){
       }
       if(approach)return approach;
     }
-    return moveToward(goalHumans)??{type:'END_TACTICAL_PHASE'};
+    const move=moveToward(goalHumans);
+    if(move)return move;
+    if(state.units.some(other=>other!==unit&&owns(state,seat,other)&&!other.acted&&!other.waited))
+      return {type:'WAIT_UNIT',unitId:unit.id};
+    return deploy()??{type:'END_TACTICAL_PHASE'};
   });
 }
 
@@ -343,7 +409,12 @@ function teammateCommand(state,seat,order){
 export function advanceCooperativeAiTurns(session,{order}={}){
   const steps=[];
   if(!partyOf(session.state))return steps;
-  const budget=(session.seatCount-MapGenerator.coopHumanSeats(session.state.scenario))*3;
+  const budget=partyOf(session.state).unitIds.reduce((size,id,seat)=>{
+    if(!aiSeat(session.state,seat))return size;
+    const owned=session.state.units.filter(unit=>owns(session.state,seat,unit)).length;
+    const cards=partyOf(session.state).generatedCardSeats?.[seat]?.zones.hand.length??0;
+    return size+Math.max(1,owned+cards)*3+cards;
+  },0);
   if(budget<=0)return steps;
   let next=session;
   for(let count=0;count<budget;count++){
