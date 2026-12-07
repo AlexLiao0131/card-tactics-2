@@ -236,3 +236,16 @@
 @media(max-width:700px){
   .unit-hud-resource[data-resource="duality"] .unit-hud-track{height:15px}
 }
+
+
+/* Existing battle HUD selection fallback when the molten surface hides a pawn. */
+.unit-hud-crater-select{
+  position:absolute; top:0; left:0; pointer-events:auto; touch-action:manipulation;
+  width:44px; height:44px; padding:0; border:0; background:transparent; color:#effaff;
+  font:700 16px system-ui; isolation:isolate;
+}
+.unit-hud-crater-select::before{
+  content:""; position:absolute; inset:7px; border-radius:50%; z-index:-1;
+  background:#152a41; border:2px solid #8ed7ff; box-shadow:0 2px 8px #000b;
+}
+.unit-hud-crater-select[aria-pressed="true"]::before{border-color:#ffe5a1}
