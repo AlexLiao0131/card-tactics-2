@@ -118,3 +118,18 @@ test('online click through the existing selection path uses the explicit friendl
  ui.mode='DECLARE_ATTACK';
  assert.equal(ui.tilePicked({seat:0,x:6,y:5,friendlyUnitId:'trapped'}),false);
 });
+
+test('the original engagement focus still centers on the actors at their real elevations',async()=>{
+ const {BattleCamera}=await import('../../js/battle-camera.js');
+ const previous=globalThis.BABYLON;
+ function vec(x,y,z){return {x,y,z,clone:()=>vec(x,y,z)};}
+ globalThis.BABYLON={Vector2:vec,Vector3:vec};
+ try{
+  const cam=Object.create(BattleCamera.prototype);
+  Object.assign(cam,{canvas:{getBoundingClientRect:()=>({width:390,height:844})},zoom:1,
+    baseTarget:vec(0,0,0),panPixels:vec(0,0,0)});
+  assert.equal(cam.focusEngagement([{x:1,y:3,renderZ:2},{x:5,y:3,renderZ:4}],'focus'),true);
+  const {x,y,z}=cam.focusMotion.toTarget;
+  assert.deepEqual([x,+y.toFixed(5),z],[6,2.4,6]);
+ }finally{globalThis.BABYLON=previous;}
+});
