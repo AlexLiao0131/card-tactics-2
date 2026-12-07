@@ -17,12 +17,6 @@ function mapInfo(state){
   };
 }
 
-function averagePoint(points=[]){
-  if(!points.length)return null;
-  const total=points.reduce((sum,p)=>({x:sum.x+Number(p.x||0),y:sum.y+Number(p.y||0)}),{x:0,y:0});
-  return{x:total.x/points.length,y:total.y/points.length};
-}
-
 // Both modes use rendered elevation, without guessing height from game state.
 export function focusRenderedEngagement(renderer,points,key){
   const rendered=renderer?.lastState?.units||[];
@@ -32,46 +26,15 @@ export function focusRenderedEngagement(renderer,points,key){
   }),key)===true;
 }
 
-export function battleSideAnchors(state){
-  const cores=state?.cores||[];
-  // Owners are canonical coordinates, not the local player's seat.
-  const viewer=state?.presentation?.viewerOwner==="ENEMY"?"ENEMY":"PLAYER";
-  const opponent=viewer==="PLAYER"?"ENEMY":"PLAYER";
-  const playerCore=cores.find(core=>core.owner===viewer);
-  const enemyCore=cores.find(core=>core.owner===opponent);
-  if(playerCore&&enemyCore)return{
-    player:{x:Number(playerCore.x||0),y:Number(playerCore.y||0)},
-    enemy:{x:Number(enemyCore.x||0),y:Number(enemyCore.y||0)}
-  };
+// The original Classic opening faces the PLAYER base from the near-right
+// corner (quarter-turn 2). All maps use the same authored camera direction;
+// the opposite seat looks from the opposite corner. Never score locations,
+// Core geometry, or captured deployment areas to choose the opening angle.
+const CLASSIC_HOME_QUARTER_TURNS=Object.freeze({PLAYER:2,ENEMY:0});
 
-  // Only the permanent bases are home anchors. Capturing a midfield point
-  // must not rotate the camera when the player resets their view.
-  const bases=(state?.presentation?.deploymentPoints||[]).filter(point=>point.capturable===false);
-  const player=averagePoint(bases.filter(point=>point.owner===viewer).flatMap(point=>point.area||[]));
-  const enemy=averagePoint(bases.filter(point=>point.owner===opponent).flatMap(point=>point.area||[]));
-  if(player&&enemy)return{player,enemy};
-  return null;
-}
-
-function horizontalScreenAxis(alpha,rightHanded){
-  const sign=rightHanded?1:-1;
-  return{x:sign*Math.sin(alpha),y:-sign*Math.cos(alpha)};
-}
-
-export function homeQuarterTurnForState(state,rightHanded=false){
-  const anchors=battleSideAnchors(state);
-  if(!anchors)return 2;
-
-  const dx=(anchors.player.x-anchors.enemy.x)*TILE_SIZE;
-  const dz=(anchors.player.y-anchors.enemy.y)*TILE_SIZE;
-  let best=0,bestScore=Infinity;
-  for(let q=0;q<4;q++){
-    const alpha=BASE_ALPHA+q*Math.PI/2;
-    const right=horizontalScreenAxis(alpha,rightHanded);
-    const screenDelta=dx*right.x+dz*right.y;
-    if(screenDelta<bestScore){bestScore=screenDelta;best=q;}
-  }
-  return best;
+export function homeQuarterTurnForState(state){
+  const viewer=state?.presentation?.viewerOwner;
+  return viewer==="ENEMY"?CLASSIC_HOME_QUARTER_TURNS.ENEMY:CLASSIC_HOME_QUARTER_TURNS.PLAYER;
 }
 
 function safeCameraRadius(info){
@@ -164,14 +127,12 @@ export class BattleCamera{
         0,
         ((info.height-1)*TILE_SIZE)/2
       );
-      this.homeQuarterTurns=homeQuarterTurnForState(state,this.scene.useRightHandedSystem);
+      this.homeQuarterTurns=homeQuarterTurnForState(state);
       this.restoreHomeView(false);
       return;
     }
 
     this.info=info;
-    const nextHome=homeQuarterTurnForState(state,this.scene.useRightHandedSystem);
-    if(!Number.isNaN(nextHome))this.homeQuarterTurns=nextHome;
     this.apply();
   }
 
