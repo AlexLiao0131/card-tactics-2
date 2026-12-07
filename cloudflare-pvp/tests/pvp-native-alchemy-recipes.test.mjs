@@ -153,3 +153,37 @@ test('PvP skill UI uses the shared variant menu and preserves the selected recip
  assert.deepEqual(commands,[{type:'CAST_MAP_SKILL',unitId:'chemist',
    skillId:skill.id,x:enemy.x,y:enemy.y,variantId:'HIGH_FIRE'}]);
 });
+
+test('the real volcano lets a visible lava cell receive a blast but not the caster',()=>{
+ let game=createOpeningGame({decks:[deck,deck],serverSeed:42,scenario:{mode:'PVPVE',mapSize:'LARGE'}});
+ for(const seat of [0,1])game=openingGameCore.reduce(game,{type:'KEEP_OPENING_HAND'},{seat}).state;
+ const map=game.battlefield.map;
+ const caster=withCanonicalEngines(game,e=>e.unitRuntime.create({
+   id:'chemist',characterId:'alchemist',team:'P',x:0,y:0,map
+ }));
+ game.units.push(caster);
+ beginCanonicalPlayerCardPhase(game);
+ execute(game,{type:'END_CARD_PHASE'});
+ const skill=SkillDatabase.resolveVariant('alchemy_explosion','NORMAL');
+ ResourceEngine.changeMaterial(caster,skill.materialCost);
+ const aimContext=TacticalActionController.create({actionState:()=>({
+   map,units:game.units,environmentState:game.environmentState
+ })});
+ const lake=new Set(map.volcano.lake.map(({x,y})=>x+','+y));
+ let target;
+ for(const t of map.tiles){
+  if(t.lavaDepth||!TacticalEngine.canOccupyFootprint(map,game.units,caster,t.x,t.y,{ignoreElevation:true}))continue;
+  if(!map.volcano.lake.some(p=>Math.abs(p.x-t.x)+Math.abs(p.y-t.y)<=skill.range.max))continue;
+  Object.assign(caster,{x:t.x,y:t.y});
+  VerticalMobilityEngine.syncUnit(caster,t);
+  target=aimContext.mapTargetTiles(caster,skill).find(p=>
+    lake.has(p.x+','+p.y)&&!TacticalEngine.canOccupyTerrain(caster,p));
+  if(target)break;
+ }
+ assert.ok(target,'a real visible crater tile is legal at throw range');
+ const aim=owned(game).aimOptions.find(a=>a.skillId===skill.id&&a.variantId===skill.variantId);
+ assert.ok(aim?.actionableTiles.some(t=>t.x===target.x&&t.y===target.y));
+ assert.equal(execute(game,{type:'CAST_MAP_SKILL',unitId:caster.id,skillId:skill.id,
+   variantId:skill.variantId,x:target.x,y:target.y}).accepted,true);
+ assert.equal(ResourceEngine.hasMaterial(caster,skill.materialCost),false);
+});
