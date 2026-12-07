@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
-import {battleSideAnchors,homeQuarterTurnForState} from '../../js/battle-camera.js';
+import {homeQuarterTurnForState} from '../../js/battle-camera.js';
 import {GridPicker} from '../../js/grid-picker.js';
 import {VOLCANO} from '../../js/map-database.js';
 
@@ -13,24 +13,21 @@ function match(scenario){
  return game;
 }
 
-test('standard PvP and Core-less PvPvE face the local base left at opening for both seats',()=>{
+test('Classic PvP and Core-less PvPvE share the original near-right opening for each seat',()=>{
  for(const scenario of [null,{mode:'PVPVE',mapSize:'LARGE'}]){
   const game=match(scenario);
   const a=projectCanonicalRendererSnapshot(game,0),b=projectCanonicalRendererSnapshot(game,1);
-  assert.equal(a.presentation.viewerOwner,'PLAYER');assert.equal(b.presentation.viewerOwner,'ENEMY');
-  assert.deepEqual(battleSideAnchors(a).player,battleSideAnchors(b).enemy);
-  assert.deepEqual(battleSideAnchors(a).enemy,battleSideAnchors(b).player);
-  for(const snapshot of [a,b]){
-   const {player,enemy}=battleSideAnchors(snapshot);
-   const q=homeQuarterTurnForState(snapshot),alpha=-Math.PI/4+q*Math.PI/2;
-   // Babylon default left-handed LookAt: horizontal axis = up × (target - eye).
-   assert.ok(-(player.x-enemy.x)*Math.sin(alpha)+(player.y-enemy.y)*Math.cos(alpha)<0);
-   const opening=homeQuarterTurnForState(snapshot);
-   for(const point of snapshot.presentation.deploymentPoints)
-    if(point.capturable)point.owner=snapshot.presentation.viewerOwner;
-   assert.equal(homeQuarterTurnForState(snapshot),opening);
-  }
+  assert.equal(a.presentation.viewerOwner,'PLAYER');
+  assert.equal(b.presentation.viewerOwner,'ENEMY');
+  assert.equal(homeQuarterTurnForState(a),2,'the original Classic opening camera');
+  assert.equal(homeQuarterTurnForState(b),0,'the opposite seat is exactly half a turn away');
+  // Core removal, procedural relief and captured outposts must not enter
+  // the camera-facing calculation. Restore-home uses the same stored view.
+  a.cores=[];a.presentation.deploymentPoints.reverse();
+  for(const point of a.presentation.deploymentPoints)if(point.capturable)point.owner='PLAYER';
+  assert.equal(homeQuarterTurnForState(a),2);
  }
+ assert.equal(homeQuarterTurnForState({map:{width:8,height:6}}),2,'scripted campaign keeps its default');
 });
 
 test('shared picking prefers the touched molten triangle without overriding closer units',()=>{
