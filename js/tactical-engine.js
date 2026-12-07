@@ -505,6 +505,10 @@ export const TacticalEngine=(()=>{
   // Render an anonymous outline only if the existing physical ray would
   // see a target with the local gas removed. Roofs, terrain, distance,
   // darkness, invisibility and underwater concealment still gate disclosure.
+  function isWingedPublicBoss(unit){
+    return unit?.team==="N"&&unit.boss?.profile?.publicInFlight===true&&
+      unit.character?.verticalMobility?.canFly===true;
+  }
   function opticalSilhouetteContacts(world,team,{environmentState=world?.environmentState,alreadyVisible=()=>false}={}){
     const map=world?.map;if(!map||!hasLocalOpticalOccluders(environmentState))return [];
     const query=createSightQuery(map,environmentState),clear={...query,blocked:()=>false};
@@ -518,6 +522,15 @@ export const TacticalEngine=(()=>{
       return observers.some(observer=>targetContactCells(observer,target).some(cell=>{
         const contact={...target,...cell,effects:effects.filter(e=>e.id!=="SMOKE_COVER")};
         if(!opticalRayBlocked(environmentState,observer,contact))return false;
+        if(isWingedPublicBoss(target)){
+          // A large public boss is not a ground-level point. The visual-only
+          // ray may see the upper part of its body through smoke over a lip;
+          // it cannot see through terrain, roof cover, or beyond sight range.
+          const ground=tile(map,cell.x,cell.y);
+          const span=globalThis.VerticalMobilityEngine?.verticalSpan?.(contact,ground);
+          if(Number.isFinite(span?.top))
+            return canSeeContact(map,observer,contact,environmentState,null,clear,span.top);
+        }
         return canSeeContact(map,observer,contact,environmentState,null,clear);
       }));
     });
@@ -525,7 +538,8 @@ export const TacticalEngine=(()=>{
   function opticalOutlineDescriptor(unit,z=unit?.renderZ??unit?.z??0){
     if(!Number.isSafeInteger(unit?.x)||!Number.isSafeInteger(unit?.y))return null;
     const {width,height}=footprintOf(unit);
-    return {x:unit.x,y:unit.y,z:Number.isFinite(z)?z:0,width,height};
+    return {x:unit.x,y:unit.y,z:Number.isFinite(z)?z:0,width,height,
+      ...(isWingedPublicBoss(unit)?{contour:"WINGED_BOSS",bodyHeight:Math.max(.25,Number(unit.character?.collision?.height??2))}:{})};
   }
   function observationRules(observer){return SkillDatabase.passiveList(observer?.character?.passives||[]).flatMap(passive=>passive?.observationNetworks||[])}
   function observationModifier(observer,tag){
@@ -705,7 +719,7 @@ export const TacticalEngine=(()=>{
     return targetContactCells(observer,target).some(cell=>
       canSeeContact(m,observer,{...target,...cell},environmentState,trace,query));
   }
-  function canSeeContact(m,observer,target,environmentState=null,trace=null,query=null){
+  function canSeeContact(m,observer,target,environmentState=null,trace=null,query=null,opticalTargetZ=null){
     if(!m||!observer||!target)return reject(trace,"INVALID_VISION_CONTEXT");
     if(!passageContact(m,observer,target))return reject(trace,"ROOF_COVER");
     if(!underwaterTargetVisibleTo(observer,target))return reject(trace,"DIVER_HIDDEN");
@@ -722,7 +736,7 @@ export const TacticalEngine=(()=>{
     const personalLimit=query?query.profile(observer).personal:effectiveVisionRange(observer,environmentState),environmentLimit=environmentVisionLimit(environmentState,target,observer,query,m),limit=Math.min(personalLimit,environmentLimit);if(Number.isFinite(limit)&&distance>limit)return reject(trace,"VISION_DISTANCE",trace?{distance,personalLimit,environmentLimit}:undefined);
     const blocked=query?query.blocked:(x,y)=>visionBlocked(environmentState,x,y);
     if(blocked(observer.x,observer.y)||blocked(target.x,target.y))return reject(trace,"OPTICAL_ENDPOINT_BLOCKED",trace?{sourceOptical:globalThis.EnvironmentEngine?.visionModifier?.(environmentState,observer.x,observer.y),targetOptical:globalThis.EnvironmentEngine?.visionModifier?.(environmentState,target.x,target.y)}:undefined);
-    const start=elevation(tile(m,observer.x,observer.y))+1,end=elevation(tile(m,target.x,target.y))+1;
+    const start=elevation(tile(m,observer.x,observer.y))+1,end=opticalTargetZ??(elevation(tile(m,target.x,target.y))+1);
     return lineCells(observer,target).every(p=>{
       const ground=tile(m,p.x,p.y);
       const clear=ground&&ground.terrain!=="WALL"&&elevation(ground)<start+(end-start)*p.t&&!blocked(p.x,p.y);

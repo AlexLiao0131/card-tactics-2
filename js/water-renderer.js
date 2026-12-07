@@ -3361,8 +3361,8 @@ export class WaterRenderer{
     const signature=JSON.stringify([r.renderedSurfaceGeometryRevision,r.renderedCliffGeometryRevision,key]);
     if(signature===this.moltenSignature)return;
     const {polygons,falls,runoff}=r.moltenSurfaceGeometry(tiles);
-    const positions=[],indices=[],normals=[],colors=[],current=[];
-    const append=(piece,isFall)=>{
+    const positions=[],indices=[],normals=[],colors=[],current=[],faceCells=[];
+    const append=(piece,isFall,stored=false)=>{
       const {points,tile,flow}=piece,start=positions.length/3;
       const fog=tile.fogged?.54:1;
       for(const p of points){
@@ -3371,9 +3371,13 @@ export class WaterRenderer{
         colors.push((.54+.45*heat)*fog,(.063+.22*heat)*fog,(.02+.027*heat)*fog,1);
         current.push(flow.x,flow.z,isFall?1:0);
       }
-      for(let i=1;i<points.length-1;i++)indices.push(start,start+i,start+i+1);
+      const cell=stored?{x:tile.x,y:tile.y}:null;
+      for(let i=1;i<points.length-1;i++){
+        indices.push(start,start+i,start+i+1);
+        faceCells.push(cell);
+      }
     };
-    for(const polygon of polygons)append(polygon,false);
+    for(const polygon of polygons)append(polygon,false,true);
     for(const fall of falls)append(fall,true);
     for(const flow of runoff)append(flow,false);
     if(!positions.length){
@@ -3387,7 +3391,7 @@ export class WaterRenderer{
     mesh.setVerticesData("lavaCurrent",current,true,3);
     mesh.material=this.moltenMaterial??=this.makeMoltenMaterial();
     mesh.useVertexColors=true;mesh.isPickable=false;
-    mesh.metadata={kind:"molten-rock",wetPolygons:polygons.length,cascadeSegments:falls.length,runoffPolygons:runoff.length,wetTiles:key.length};
+    mesh.metadata={kind:"molten-rock",wetPolygons:polygons.length,cascadeSegments:falls.length,runoffPolygons:runoff.length,wetTiles:key.length,faceCells};
     this.moltenMesh=mesh;this.moltenSignature=signature;
   }
 

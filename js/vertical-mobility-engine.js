@@ -263,7 +263,15 @@ export const VerticalMobilityEngine=(()=>{
     // auxiliary hero skills. Keep the same height controls at every altitude.
     if(current.mode!==MODE.FLYING){
       if(steps<0)return{ok:false,reason:"ALREADY_GROUNDED"};
-      return setMode(unit,tile,MODE.FLYING,{altitude:Math.max(range.min,range.step)});
+      let altitude=Math.max(range.min,range.step);
+      if(isDeepVolcanicLava(tile)){
+        const lavaTop=groundZ(tile)+Number(tile.lavaDepth);
+        // Take the first flight step that clears the measured lava surface.
+        // Otherwise a grounded flyer can never press + a second time to get out.
+        while(altitude<range.max&&describe(unit,tile,{mode:MODE.FLYING,altitude}).physicalZ<=lavaTop)
+          altitude=Math.min(range.max,altitude+range.step);
+      }
+      return setMode(unit,tile,MODE.FLYING,{altitude});
     }
     if(steps<0&&current.flightAltitude<=range.min+1e-9)
       return setMode(unit,tile,MODE.GROUND);

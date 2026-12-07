@@ -815,8 +815,15 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       globalThis.CardTacticsRenderer?.queueAreaAim?.({mapId:map.id,revision:renderRevision,center:tile,cells});
     }return true;
   }
-  function clickBattleTile(x,y){
+  function clickBattleTile(x,y,{friendlyUnitId=null}={}){
     const tile=TacticalEngine.tile(map,Number(x),Number(y));if(!tile)return false;
+    if(friendlyUnitId){
+      if(phase!==PHASE.PLAYER||matchResult||!["idle","command","inspect"].includes(mode))return false;
+      const ally=units.find(u=>u.id===friendlyUnitId&&u.team===TEAM.PLAYER&&u.alive&&
+        u.participatesInTurn!==false&&u.x===tile.x&&u.y===tile.y);
+      if(!ally)return false;
+      handleTileClick(tile,ally,null,new Map(),[]);return true;
+    }
     const unit=unitAt(tile.x,tile.y),core=coreAt(tile.x,tile.y),reachable=selected&&phase===PHASE.PLAYER&&!selected.acted&&!selected.moved&&mode==="command"?TacticalEngine.reachable(map,units,selected):new Map();
     const single=selected&&phase===PHASE.PLAYER&&!selected.acted&&mode==="attack"&&selectedSkill&&targetType(selectedSkill)==="SINGLE";
     const diag=globalThis.CardTacticsDiagnostics;

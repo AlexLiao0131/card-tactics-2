@@ -928,7 +928,7 @@ export class PvpLobbyController {
     $('turnStatus').textContent=`Round ${snapshot.round}｜${chapter?`${chapter}｜`:''}${phaseLabel}`;
   }
   tilePicked(x,y,options){
-    if(this.battleVisible)return this.tacticalUI?.tilePicked({seat:this.session?.seat,x,y,aimOnly:options?.aimOnly===true});
+    if(this.battleVisible)return this.tacticalUI?.tilePicked({seat:this.session?.seat,x,y,aimOnly:options?.aimOnly===true,friendlyUnitId:options?.friendlyUnitId});
   }
   matchOutcomeLabel(){
     const outcome=this.match?.view?.matchOutcome;

@@ -45,7 +45,7 @@ export class PvpBattleRenderBridge {
 
     if(!this.renderer){
       const renderer=this.createRenderer(this.canvas,snapshot,{
-        onTilePicked:(x,y)=>this.onTilePicked({matchId,seat:this.seat,x,y})
+        onTilePicked:(x,y,options)=>this.onTilePicked({matchId,seat:this.seat,x,y,...options})
       });
       if(!renderer||typeof renderer.sync!=='function')
         throw Error('OFFICIAL_BABYLON_RENDERER_REQUIRED');

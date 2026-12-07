@@ -1,4 +1,4 @@
-import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
+import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // The canonical row batch tracks which of its vertex buffers actually changed.
@@ -1070,26 +1070,54 @@ export class MapObjectRenderer{
     for(const point of outlines){
       const {x,y,z,width,height}=point;
       if(![x,y,z,width,height].every(Number.isFinite))continue;
-      const key=tileKey(x,y);desired.add(key);
+      const winged=point.contour==="WINGED_BOSS";
+      const key=winged?`${tileKey(x,y)}:winged`:tileKey(x,y);desired.add(key);
       let mesh=this.opticalSilhouetteNodes.get(key);
       if(!mesh){
         this.opticalSilhouetteMaterial??=this.mat("optical-contact-grey",new BABYLON.Color3(.47,.48,.49));
-        const mat=this.opticalSilhouetteMaterial;mat.disableLighting=true;mat.alpha=.58;
+        const mat=this.opticalSilhouetteMaterial;mat.disableLighting=true;mat.backFaceCulling=false;mat.alpha=.58;
         mat.emissiveColor=new BABYLON.Color3(.42,.43,.44);
         mesh=new BABYLON.TransformNode(`optical-silhouette-${key}`,this.scene);
         mesh.metadata={kind:"optical-silhouette"};
-        const shape=(label,diameter,sx,sy,sz,h)=>{
-          const part=BABYLON.MeshBuilder.CreateSphere(`optical-${key}-${label}`,{diameter,segments:5},this.scene);
-          part.parent=mesh;part.material=mat;part.scaling.set(sx,sy,sz);part.position.y=h;
+        const partMesh=(part)=>{
+          part.parent=mesh;part.material=mat;
+          // Blend after the gas layers, but leave the opaque terrain depth test
+          // on. This is an unselectable outline, never an x-ray through cliffs.
+          part.alphaIndex=SURFACE_RENDER_ORDER.SOURCE_GLOW;
           part.isPickable=false;part.receiveShadows=false;part.metadata={castShadow:false};
+          return part;
         };
-        shape("body",.95,.82,1.22,.47,.77);
-        shape("head",.42,1,1,.88,1.40);
+        const shape=(label,diameter,sx,sy,sz,h,px=0,pz=0)=>{
+          const part=partMesh(BABYLON.MeshBuilder.CreateSphere(`optical-${key}-${label}`,{diameter,segments:6},this.scene));
+          part.scaling.set(sx,sy,sz);part.position.set(px,h,pz);
+        };
+        if(winged){
+          // Deliberately no model/ID/pose. The public encounter only carries
+          // a generic broad wing/body/tail contour, not live combat data.
+          shape("body",1,.85,.58,1.45,.53);
+          shape("neck",1,.46,.86,.52,.9,0,.6);
+          shape("head",1,.63,.42,.68,1.18,0,.84);
+          shape("tail",1,.29,.31,1.25,.39,.1,-.86);
+          for(const side of [-1,1]){
+            const wing=partMesh(new BABYLON.Mesh(`optical-${key}-wing-${side}`,this.scene));
+            const sign=side;
+            const positions=[0,.58,.23,sign*.67,1.35,.12,sign*1.43,1.22,-.62,
+              sign*.97,.84,-.4,sign*.42,.79,-.68,sign*.17,.53,-.47];
+            const indices=[0,1,3,1,2,3,0,3,4,0,4,5];
+            const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+            const data=new BABYLON.VertexData();
+            Object.assign(data,{positions,indices,normals});data.applyToMesh(wing);
+          }
+        }else{
+          shape("body",.95,.82,1.22,.47,.77);
+          shape("head",.42,1,1,.88,1.40);
+        }
         this.opticalSilhouetteNodes.set(key,mesh);
       }
-      // Footprint conveys only a broad contour; there is no model or actor ID.
       const scale=Math.max(width,height);
-      mesh.scaling.set(Math.max(1,width)*.88,scale>1?1.35:1,Math.max(1,height)*.82);
+      mesh.scaling.set(Math.max(1,width)*(winged?.62:.88),
+        winged?Math.max(.25,Number(point.bodyHeight)||.25)*ELEVATION_HEIGHT/1.35:scale>1?1.35:1,
+        Math.max(1,height)*.82);
       mesh.position.set((x+(width-1)/2)*TILE_SIZE,z*ELEVATION_HEIGHT,(y+(height-1)/2)*TILE_SIZE);
     }
     for(const [key,node] of this.opticalSilhouetteNodes)if(!desired.has(key)){

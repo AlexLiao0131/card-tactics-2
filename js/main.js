@@ -72,6 +72,7 @@ try{
         onTilePicked:(x,y,options)=>{
           if(pvp?.isBattleActive())return pvp.tilePicked(x,y,options);
           if(options?.aimOnly)return runtime.aimBattleTile(x,y);
+          if(options?.friendlyUnitId)return runtime.clickBattleTile(x,y,options);
           // Test-only input consumer. When absent/inactive, the original
           // tactical click remains the single owner of battlefield actions.
           if(document.body.classList.contains('battletest-page')&&globalThis.CardTacticsBattleTest?.onTilePicked?.(x,y)===true)return true;

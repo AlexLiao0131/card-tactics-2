@@ -204,7 +204,11 @@ export class BabylonRenderer{
     this.scene.onDisposeObservable.addOnce(releaseHealthPreference);
     this.vfxManager=new VfxManager(this.scene,{units:this.units});
     this.unitHud=new UnitHudOverlay(this.scene,this.engine,canvas,this.camera.camera,this.vfxManager);
-    this.picker=new GridPicker(this.scene,canvas);
+    this.unitHud.bindCraterSelection(onTilePicked);
+    this.picker=new GridPicker(this.scene,canvas,{
+      getMoltenMesh:()=>this.water?.moltenMesh,
+      getTerrainMeshes:()=>[this.terrain.meshes.get("surface"),this.terrain.meshes.get("cliffs")].filter(Boolean)
+    });
     this.input=new BattleInputController(canvas,{camera:this.camera,picker:this.picker,onTilePicked:(x,y,options)=>{if(!options?.aimOnly)this.units.pickGroundHealthTarget(x,y,this.lastState);return onTilePicked?.(x,y,options);},getAreaAim:()=>{const state=this.lastState;if(state?.presentation?.areaAimActive!==true)return null;const pending=this.pendingAreaAim;if(pending?.state===state)return {center:pending.center,contains:(x,y)=>pending.cells.some(t=>t.x===x&&t.y===y)||(pending.center.x===x&&pending.center.y===y)};return {center:state.presentation.aimCenter,contains:(x,y)=>{const t=state.map.tiles.find(t=>t.x===x&&t.y===y);return !!(t?.aimPreview||t?.aimCenter);}};}});
     this.scene.onDisposeObservable.addOnce(()=>this.input.dispose());
 

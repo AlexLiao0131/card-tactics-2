@@ -1576,7 +1576,7 @@ export class EnvironmentRenderer{
     const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
     const meshData=new BABYLON.VertexData();
     Object.assign(meshData,{positions,indices,uvs,normals,colors});meshData.applyToMesh(mesh);
-    mesh.hasVertexAlpha=true;
+    mesh.hasVertexAlpha=true;mesh.alphaIndex=SURFACE_RENDER_ORDER.OPTICAL_HAZE;
     mesh.metadata={castShadow:false,kind:"dense-smoke-footprint",coveredTiles:records.length,effectType:type};
     return mesh;
   }

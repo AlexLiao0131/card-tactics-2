@@ -6,8 +6,9 @@ const surfaceOf=tile=>tile.waterSurfaceZ==null
   :Math.max(Number(tile.elevation||0),Number(tile.waterSurfaceZ));
 
 export class GridPicker{
-  constructor(scene,canvas){
-    this.scene=scene;this.canvas=canvas;this.hitMeshes=new Map();this.unitHits=new Map();
+  constructor(scene,canvas,{getMoltenMesh=()=>null,getTerrainMeshes=()=>null}={}){
+    this.scene=scene;this.canvas=canvas;
+    this.getMoltenMesh=getMoltenMesh;this.getTerrainMeshes=getTerrainMeshes;this.hitMeshes=new Map();this.unitHits=new Map();
   }
 
   pickCurrent(x=this.scene.pointerX,y=this.scene.pointerY){
@@ -24,7 +25,28 @@ export class GridPicker{
       const covered=this.scene.pick(x,y,mesh=>mesh?.metadata?.friendlyCoveredPawn===true);
       if(covered?.hit)pick=covered;
     }
-    const meta=pick?.pickedMesh?.metadata;
+    let meta=pick?.pickedMesh?.metadata;
+    const molten=this.getMoltenMesh();
+    if(molten&&meta?.friendlyCoveredPawn!==true){
+      const liquid=this.scene.pick(x,y,mesh=>mesh===molten);
+      const cell=liquid?.hit?molten.metadata?.faceCells?.[liquid.faceId]:null;
+      if(cell){
+        let occludes=pick?.hit&&pick.distance<=liquid.distance;
+        if(occludes&&meta?.kind==="tile-hit"){
+          const terrain=this.getTerrainMeshes();
+          if(terrain?.length){
+            // Tile proxies are full flat boxes. A raised rim proxy can cover
+            // a gap in the *real* slope; only real foreground terrain wins.
+            const solid=this.scene.pick(x,y,mesh=>terrain.includes(mesh));
+            occludes=solid?.hit&&solid.distance<=liquid.distance;
+          }
+        }
+        if(!occludes){
+          pick=liquid;
+          meta={kind:"tile-hit",x:cell.x,y:cell.y};
+        }
+      }
+    }
     if(globalThis.CardTacticsDiagnostics?.isEnabled?.()){
       this.lastDiagnosticPick={at:Date.now(),revision:this.diagnosticRevision,hit:!!pick?.hit,kind:meta?.kind??null,unitId:meta?.unitId??null,x:meta?.x??null,y:meta?.y??null,pointerX:x,pointerY:y};
       // Queries can also be inspection/hold; explicitly identify the event as a ray query.

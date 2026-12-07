@@ -200,6 +200,7 @@ export class UnitHudOverlay{
     this.canvas=canvas;
     this.camera=camera;
     this.units=[];
+    this.craterMarkers=new Map();
     this.nodes=new Map();
     this.hudUnitId=null;
     this.floats=[];
@@ -209,7 +210,7 @@ export class UnitHudOverlay{
     const battleScreen=document.getElementById("battleScreen");
     if(!battleScreen)throw new Error("UnitHudOverlay requires #battleScreen.");
     this.root=createElement("div","unit-hud-layer");
-    this.root.setAttribute("aria-hidden","true");
+    // Floating text is passive; the deep-crater marker is a real button.
     battleScreen.appendChild(this.root);
 
     // BattleUI owns the sole character-detail panel. UnitHudOverlay owns the
@@ -560,6 +561,7 @@ export class UnitHudOverlay{
     this.floatMapId=state?.map?.id??null;
     this.environmentState=state?.presentation?.environment||globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
     this.units=[...(state?.units||[])];
+    this.syncCraterMarkers(state?.presentation?.friendlyCraterSelection===true);
     const alive=new Set();
     for(const unit of this.units){
       alive.add(unit.id);
@@ -579,9 +581,37 @@ export class UnitHudOverlay{
     this.applyVisibility();this.updateFrame();
   }
 
+  bindCraterSelection(onCraterUnitPicked){this.onCraterUnitPicked=onCraterUnitPicked;}
+
+  syncCraterMarkers(enabled){
+    const live=new Set();
+    if(enabled&&this.onCraterUnitPicked)for(const unit of this.units){
+      if(unit.friendlyToViewer!==true||unit.alive===false||!Number.isFinite(unit.craterPickZ))continue;
+      live.add(unit.id);
+      let entry=this.craterMarkers.get(unit.id);
+      if(!entry){
+        const node=createElement("button","unit-hud-crater-select");
+        node.type="button";node.hidden=true;
+        entry={node,unit};
+        node.onclick=()=>{
+          const current=entry.unit;
+          this.onCraterUnitPicked(current.x,current.y,{friendlyUnitId:current.id});
+        };
+        this.root.appendChild(node);this.craterMarkers.set(unit.id,entry);
+      }
+      entry.unit=unit;
+      entry.node.textContent=String(unit.name||"我").slice(0,1);
+      entry.node.setAttribute("aria-label",`選擇火山坑底的${unit.name||"我方角色"}`);
+      entry.node.setAttribute("aria-pressed",String(unit.selected===true));
+    }
+    for(const [id,entry] of this.craterMarkers)if(!live.has(id)){
+      entry.node.remove();this.craterMarkers.delete(id);
+    }
+  }
+
   updateFrame(){
     if(!this.root.isConnected||!this.camera)return;
-    if(!this.floats.length)return;
+    if(!this.floats.length&&!this.craterMarkers.size)return;
     const renderWidth=Math.max(1,this.engine.getRenderWidth());
     const renderHeight=Math.max(1,this.engine.getRenderHeight());
     const viewport=this.camera.viewport.toGlobal(renderWidth,renderHeight);
@@ -592,6 +622,17 @@ export class UnitHudOverlay{
     const scaleY=canvasRect.height/renderHeight;
     const offsetX=canvasRect.left-rootRect.left;
     const offsetY=canvasRect.top-rootRect.top;
+    for(const {node,unit} of this.craterMarkers.values()){
+      const point=BABYLON.Vector3.Project(new BABYLON.Vector3(
+        unit.x*TILE_SIZE,unit.craterPickZ*ELEVATION_HEIGHT,unit.y*TILE_SIZE),
+        BABYLON.Matrix.Identity(),transform,viewport);
+      const x=offsetX+point.x*scaleX,y=offsetY+point.y*scaleY;
+      node.hidden=point.z<0||point.z>1||x<0||x>rootRect.width||y<0||y>rootRect.height;
+      if(!node.hidden){
+        const css=`translate3d(${Math.round(x)}px,${Math.round(y)}px,0) translate(-50%,-100%)`;
+        if(node.style.transform!==css)node.style.transform=css;
+      }
+    }
     const now=performance.now(),retained=[];
     const visual=this.visualManager;
     for(const item of this.floats){
@@ -669,6 +710,6 @@ export class UnitHudOverlay{
     this.disposed=true;
     for(const item of this.floats)item.node.remove();
     this.releaseInspectorHud();
-    this.visualManager=null;this.root.remove();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
+    this.visualManager=null;this.root.remove();this.craterMarkers.clear();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
   }
 }

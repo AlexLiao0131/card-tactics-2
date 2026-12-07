@@ -34,26 +34,31 @@ export function focusRenderedEngagement(renderer,points,key){
 
 export function battleSideAnchors(state){
   const cores=state?.cores||[];
-  const playerCore=cores.find(core=>core.owner==="PLAYER");
-  const enemyCore=cores.find(core=>core.owner==="ENEMY");
+  // Owners are canonical coordinates, not the local player's seat.
+  const viewer=state?.presentation?.viewerOwner==="ENEMY"?"ENEMY":"PLAYER";
+  const opponent=viewer==="PLAYER"?"ENEMY":"PLAYER";
+  const playerCore=cores.find(core=>core.owner===viewer);
+  const enemyCore=cores.find(core=>core.owner===opponent);
   if(playerCore&&enemyCore)return{
     player:{x:Number(playerCore.x||0),y:Number(playerCore.y||0)},
     enemy:{x:Number(enemyCore.x||0),y:Number(enemyCore.y||0)}
   };
 
-  const points=state?.presentation?.deploymentPoints||[];
-  const playerArea=points.filter(point=>point.owner==="PLAYER").flatMap(point=>point.area||[]);
-  const enemyArea=points.filter(point=>point.owner==="ENEMY").flatMap(point=>point.area||[]);
-  const player=averagePoint(playerArea),enemy=averagePoint(enemyArea);
+  // Only the permanent bases are home anchors. Capturing a midfield point
+  // must not rotate the camera when the player resets their view.
+  const bases=(state?.presentation?.deploymentPoints||[]).filter(point=>point.capturable===false);
+  const player=averagePoint(bases.filter(point=>point.owner===viewer).flatMap(point=>point.area||[]));
+  const enemy=averagePoint(bases.filter(point=>point.owner===opponent).flatMap(point=>point.area||[]));
   if(player&&enemy)return{player,enemy};
   return null;
 }
 
-function horizontalScreenAxis(alpha){
-  return{x:Math.sin(alpha),y:-Math.cos(alpha)};
+function horizontalScreenAxis(alpha,rightHanded){
+  const sign=rightHanded?1:-1;
+  return{x:sign*Math.sin(alpha),y:-sign*Math.cos(alpha)};
 }
 
-export function homeQuarterTurnForState(state){
+export function homeQuarterTurnForState(state,rightHanded=false){
   const anchors=battleSideAnchors(state);
   if(!anchors)return 2;
 
@@ -62,7 +67,7 @@ export function homeQuarterTurnForState(state){
   let best=0,bestScore=Infinity;
   for(let q=0;q<4;q++){
     const alpha=BASE_ALPHA+q*Math.PI/2;
-    const right=horizontalScreenAxis(alpha);
+    const right=horizontalScreenAxis(alpha,rightHanded);
     const screenDelta=dx*right.x+dz*right.y;
     if(screenDelta<bestScore){bestScore=screenDelta;best=q;}
   }
@@ -147,7 +152,7 @@ export class BattleCamera{
 
   sync(state){
     const info=mapInfo(state);
-    const key=`${info.id}|${info.width}x${info.height}`;
+    const key=`${info.id}|${info.width}x${info.height}|${state?.presentation?.viewerOwner||"PLAYER"}`;
 
     if(key!==this.mapKey){
       this.eruptionShake=null;
@@ -159,13 +164,13 @@ export class BattleCamera{
         0,
         ((info.height-1)*TILE_SIZE)/2
       );
-      this.homeQuarterTurns=homeQuarterTurnForState(state);
+      this.homeQuarterTurns=homeQuarterTurnForState(state,this.scene.useRightHandedSystem);
       this.restoreHomeView(false);
       return;
     }
 
     this.info=info;
-    const nextHome=homeQuarterTurnForState(state);
+    const nextHome=homeQuarterTurnForState(state,this.scene.useRightHandedSystem);
     if(!Number.isNaN(nextHome))this.homeQuarterTurns=nextHome;
     this.apply();
   }

@@ -322,7 +322,7 @@ export class PvpTacticalUI {
         deployable:deployable.has(key)};
     });
     const hidden=new Set(aim?.opticallyHiddenUnitIds||[]),environment=source.presentation?.environment;
-    const presentation={...source.presentation,areaAimActive,aimCenter:areaAimActive?this.areaAim:null};
+    const presentation={...source.presentation,friendlyCraterSelection:this.mode==="SELECT"&&this.isTacticalPhase()&&this.myTurn(),areaAimActive,aimCenter:areaAimActive?this.areaAim:null};
     if(hidden.size){
       const outlines=(source.units||[]).filter(u=>hidden.has(u.id))
         .map(u=>TacticalEngine.opticalOutlineDescriptor(u)).filter(Boolean);
@@ -331,8 +331,9 @@ export class PvpTacticalUI {
     if(hidden.size&&environment?.lightSources)presentation.environment={...environment,
       lightSources:environment.lightSources.filter(light=>!hidden.has(light.unitId)&&
         !(light.source==="UNIT_TILE_LIGHT"&&hidden.has(light.sourceId)))};
+    const ownedIds=this.isCoop()?new Set((this.match.view.units||[]).filter(u=>this.owns(u)).map(u=>u.id)):null;
     const view={...source,presentation,map:{...source.map,tiles},units:source.units.filter(u=>!hidden.has(u.id)).map(u=>({
-      ...u,selected:!!(unit&&u.id===unit.id)
+      ...u,...(u.craterPickZ!=null&&ownedIds&&!ownedIds.has(u.id)?{craterPickZ:undefined}:{}),selected:!!(unit&&u.id===unit.id)
     }))};
     // No terrain/water redraw for a local selection. Reuse the exact native
     // overlay/HUD/anchor consumers and their existing geometry/DOM nodes.
@@ -951,11 +952,16 @@ export class PvpTacticalUI {
     if(this.menu==='enchant-weapon'){this.renderEnchantmentWeapons(actor);return;}
     this.renderCommand(actor);
   }
-  tilePicked({seat,x,y,aimOnly=false}={}){
+  tilePicked({seat,x,y,aimOnly=false,friendlyUnitId=null}={}){
     const v=this.match?.view;
     if(seat!==this.seat||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
        !this.myTurn()||!this.isConnected())return false;
     const type=this.mode,choice=this.target;
+    if(friendlyUnitId){
+      if(type!=="SELECT"||!this.isTacticalPhase())return false;
+      const ally=v.units?.find(u=>u.id===friendlyUnitId&&u.x===x&&u.y===y);
+      return this.owns(ally)?this.selectUnit(ally.id):false;
+    }
     const mapAim=this.selectedUnit()?.aimOptions?.find(a=>a.type===type&&a.skillId===choice?.skillId&&
       (a.variantId??null)===(choice?.variantId??null));
     const hidden=new Set(mapAim?.opticallyHiddenUnitIds||[]);
