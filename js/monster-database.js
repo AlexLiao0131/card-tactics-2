@@ -268,10 +268,15 @@ export const EncounterEngine=(()=>{
  function footprintSpawnLegal({map,units,monster,spawn,x,y}){
    if(!landmarkMatches(map,monster,spawn,x,y))return false;
    const cells=spawnFootprint(monster,x,y);
-   const wades=canWadeVolcanicLava(globalThis.CharacterDatabase?.get(monster.characterId));
+   const character=globalThis.CharacterDatabase?.get(monster.characterId);
+   const wades=canWadeVolcanicLava(character);
+   const vertical=globalThis.VerticalMobilityEngine;
+   const probe=character?{character}:null;
+   const pureSwimmer=probe&&vertical?.capabilities?.(probe)?.aquaticOnly;
    return cells.every(cell=>{
      const tile=globalThis.HydrologyEngine?.tileAt?.(map,cell.x,cell.y)||map?.tiles?.find(t=>t.x===cell.x&&t.y===cell.y);
      if(!tile||!habitatMatches(tile,monster,spawn)||(isDeepVolcanicLava(tile)&&!wades)||(spawn?.dry&&Number(tile.lavaDepth||0)>0)||objectBlocks(map,tile))return false;
+     if(pureSwimmer&&!vertical.canSwimAt(probe,tile))return false;
      if(globalThis.TacticalEngine?.occupantAt)return !TacticalEngine.occupantAt(units,cell.x,cell.y);
      return !(units||[]).some(unit=>unit.alive&&unit.occupiesTile!==false&&unit.x===cell.x&&unit.y===cell.y);
    });

@@ -60,9 +60,30 @@ export const VerticalMobilityEngine=(()=>{
     });
   }
 
+  // Pure swimmers need a column deep enough for their existing body height.
+  // WaterDepth includes ice; snowmelt, sheet runoff and solid ice do not
+  // substitute for liquid depth. This is independent of the terrain label.
+  function canSwimAt(unit,tile){
+    if(!tile||isDeepVolcanicLava(tile)||globalThis.TERRAINS?.[tile.terrain]?.passable===false)return false;
+    const liquid=globalThis.HydrologyEngine?.liquidDepth?.(tile)??
+      Math.max(0,waterDepth(tile)-Math.max(0,Number(tile.iceThickness||0)));
+    return liquid>=bodyHeight(unit);
+  }
+
+  function hasAquaticFooting(unit,tile,map=unit?._runtimeMap){
+    if(!canSwimAt(unit,tile))return false;
+    const tactical=globalThis.TacticalEngine;
+    if(!map||!tactical?.occupiedCells||!tactical?.tile)return true;
+    return tactical.occupiedCells(unit,tile).every(cell=>canSwimAt(unit,tactical.tile(map,cell.x,cell.y)));
+  }
+
   function defaultMode(unit,tile){
     const traits=traitsOf(unit),profile=profileOf(unit),caps=capabilities(unit);
     const requested=String(profile.defaultMode||"").toUpperCase();
+    if(caps.aquaticOnly){
+      if(!hasAquaticFooting(unit,tile))return MODE.GROUND;
+      return requested===MODE.DIVING&&caps.canDive?MODE.DIVING:MODE.SWIMMING;
+    }
     if(requested===MODE.DIVING&&caps.canDive&&waterDepth(tile)>=bodyHeight(unit))return MODE.DIVING;
     if(VALID_MODES.has(requested)&&requested!==MODE.DIVING&&caps.modes.includes(requested))return requested;
     if(traits.has("FLYING")&&caps.canFly)return MODE.FLYING;
@@ -85,13 +106,17 @@ export const VerticalMobilityEngine=(()=>{
     return depth<wadingLimit(unit)?MODE.WADING:MODE.SWIMMING;
   }
 
-  function effectiveMode(unit,tile,{mode=null}={}){
+  function effectiveMode(unit,tile,{mode=null,aquaticStranded=null}={}){
     if(ColinShieldMobilityEngine.modeAt(unit,tile)==="BOAT"||
       unit?.shieldRidingOn&&unit.shieldRideSurfaceMode==="BOAT")return MODE.SHIELD_BOAT;
     const caps=capabilities(unit),requested=String(mode||requestedMode(unit,tile)).toUpperCase();
     if(requested===MODE.FLYING&&caps.canFly)return MODE.FLYING;
     if(requested===MODE.BURROWED&&caps.canBurrow)return MODE.BURROWED;
     if(requested===MODE.GROUND&&isDeepVolcanicLava(tile)&&canWadeVolcanicLava(unit.character))return MODE.GROUND;
+    if(caps.aquaticOnly){
+      if(aquaticStranded??!hasAquaticFooting(unit,tile))return MODE.GROUND;
+      return requested===MODE.DIVING&&caps.canDive?MODE.DIVING:MODE.SWIMMING;
+    }
     if(requested===MODE.DIVING&&caps.canDive&&waterDepth(tile)>=bodyHeight(unit))return MODE.DIVING;
     if(requested===MODE.WATER_WALK&&traitsOf(unit).has("WATER_WALK")&&waterDepth(tile)>0)return MODE.WATER_WALK;
     return waterStateMode(unit,tile);
@@ -140,7 +165,11 @@ export const VerticalMobilityEngine=(()=>{
 
   function describe(unit,tile,{mode=null,altitude=null,depth=null}={}){
     const profile=profileOf(unit),ground=groundZ(tile),waterDepthValue=waterDepth(tile),waterSurface=waterSurfaceZ(tile),surface=surfaceZ(tile);
-    const effective=effectiveMode(unit,tile,{mode});
+    const caps=capabilities(unit);
+    const requested=String(mode||requestedMode(unit,tile)).toUpperCase();
+    const aquaticStranded=caps.aquaticOnly&&!(requested===MODE.FLYING&&caps.canFly)&&
+      !(requested===MODE.BURROWED&&caps.canBurrow)&&!hasAquaticFooting(unit,tile);
+    const effective=effectiveMode(unit,tile,{mode,aquaticStranded});
     const requestedAltitude=rememberedFlightAltitude(unit,altitude);
     const flight=flightAltitudeRange(unit)||{min:0,max:Math.max(0,Number(requestedAltitude||0)),step:1};
     const flightAltitude=clamp(requestedAltitude,flight.min,flight.max);
@@ -162,6 +191,7 @@ export const VerticalMobilityEngine=(()=>{
     const immersionDepth=waterSurface==null?0:Math.max(0,waterSurface-physicalZ);
     return Object.freeze({
       mode:effective,
+      aquaticStranded,
       requestedMode:requestedMode(unit,tile),
       groundZ:ground,
       surfaceZ:surface,
@@ -202,6 +232,7 @@ export const VerticalMobilityEngine=(()=>{
     unit.verticalState={
       requestedMode:options.mode||previous.requestedMode||next.requestedMode,
       mode:next.mode,
+      aquaticStranded:next.aquaticStranded,
       layer:next.layer,
       altitude:next.altitude,
       depth:next.depth,
@@ -232,6 +263,8 @@ export const VerticalMobilityEngine=(()=>{
     if((normalized===MODE.FLYING&&!caps.canFly)||(normalized===MODE.DIVING&&!caps.canDive)||(normalized===MODE.BURROWED&&!caps.canBurrow))return{ok:false,reason:"MODE_NOT_AVAILABLE"};
     if(normalized===MODE.DIVING&&waterDepth(tile)<=0)return{ok:false,reason:"NO_WATER"};
     if(normalized===MODE.DIVING&&waterDepth(tile)<bodyHeight(unit))return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
+    if(caps.aquaticOnly&&[MODE.SWIMMING,MODE.DIVING].includes(normalized)&&!hasAquaticFooting(unit,tile))
+      return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
     if(isDeepVolcanicLava(tile)){
       const wades=normalized===MODE.GROUND&&canWadeVolcanicLava(unit.character)&&globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
       const clears=normalized===MODE.FLYING&&describe(unit,tile,{mode:normalized,altitude}).physicalZ>groundZ(tile)+Number(tile.lavaDepth);
@@ -298,7 +331,8 @@ export const VerticalMobilityEngine=(()=>{
 
   function canOccupyTerrain(unit,tile){
     if(!tile)return false;
-    const caps=capabilities(unit),mode=effectiveMode(unit,tile);
+    const caps=capabilities(unit);
+    const mode=effectiveMode(unit,tile,{aquaticStranded:caps.aquaticOnly&&!canSwimAt(unit,tile)});
     if(isDeepVolcanicLava(tile)){
       if(mode!==MODE.FLYING)return mode===MODE.GROUND&&canWadeVolcanicLava(unit.character)&&globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
       return describe(unit,tile).physicalZ>groundZ(tile)+Number(tile.lavaDepth);
@@ -308,7 +342,7 @@ export const VerticalMobilityEngine=(()=>{
       const blocked=new Set(profileOf(unit).burrowBlockedTerrains||["WATER","WALL"]);
       return !blocked.has(tile.terrain);
     }
-    if(caps.aquaticOnly)return waterDepth(tile)>0;
+    if(caps.aquaticOnly)return canSwimAt(unit,tile);
     return globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
   }
 
@@ -343,7 +377,7 @@ export const VerticalMobilityEngine=(()=>{
     flightAltitudeRange,setFlightAltitude,adjustFlightAltitude,
     isAirborne,isBurrowed,isSubmerged,ignoresWaterInteraction,ignoresCurrent,contactsWater,contactsGround,
     ignoresFall,ignoresElevation,movementIgnoresTerrainCost,canOccupyTerrain,objectBlocks,traversalZ,eyeZ,
-    groundZ,waterDepth,waterSurfaceZ,surfaceZ,bodyHeight,wadingLimit
+    groundZ,waterDepth,waterSurfaceZ,surfaceZ,bodyHeight,wadingLimit,canSwimAt,hasAquaticFooting
   });
 })();
 globalThis.VerticalMobilityEngine=VerticalMobilityEngine;

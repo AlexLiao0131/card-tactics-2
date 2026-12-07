@@ -202,6 +202,7 @@ function chooseAquaticStance({map,units,unit,environmentState=null}={}){
   if(!vertical?.describe||!vertical?.setMode||!tactical?.tile)return null;
   const origin=tactical.tile(map,unit.x,unit.y);
   if(!origin)return null;
+  if(vertical.hasAquaticFooting&&!vertical.hasAquaticFooting(unit,origin,map))return null;
   const activeSkill=(unit.character?.skills||[]).map(id=>globalThis.SkillDatabase?.get?.(id))
     .find(skill=>skill?.target==='ENEMY'&&skill?.weapon&&
       skill?.range&&Number.isFinite(Number(skill.range.max)));

@@ -1,8 +1,8 @@
 import {AudioManager} from "./audio-manager.js";
-import { BattleCamera } from "./battle-camera.js";
+import { BattleCamera } from "./battle-camera.js?rev=20261207-classic-opening-v2";
 import { TerrainRenderer } from "./terrain-renderer.js";
 import { WaterRenderer } from "./water-renderer.js";
-import { UnitRenderer } from "./unit-renderer.js?rev=20261203-ground-ring";
+import { UnitRenderer } from "./unit-renderer.js?rev=20261207-aquatic-footing";
 import { VfxManager } from "./vfx-manager.js?rev=20261204-composite-formation-1";
 
 

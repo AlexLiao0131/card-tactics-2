@@ -401,7 +401,12 @@ class AquaticMonsterRig{
   }
   syncEntry(fx,unit){
     fx.verticalMode=String(unit.verticalMode||unit.verticalState?.mode||'SWIMMING').toUpperCase();
-    fx.targetDive=fx.verticalMode==='DIVING'?1:0;
+    fx.aquaticStranded=unit.aquaticStranded===true;
+    fx.targetDive=fx.verticalMode==='DIVING'&&!fx.aquaticStranded?1:0;
+    for(const arm of fx.arms){
+      arm.ring.setEnabled(!fx.aquaticStranded);
+      arm.spray.setEnabled(!fx.aquaticStranded);
+    }
     if(unit.alive===false){fx.pendingGrabs=[];this.release(fx);}
   }
   pose(fx,now,state,progress){
@@ -413,21 +418,22 @@ class AquaticMonsterRig{
       const delta=Math.atan2(Math.sin(fx.targetYaw-fx.root.rotation.y),Math.cos(fx.targetYaw-fx.root.rotation.y));
       fx.root.rotation.y+=delta*Math.min(1,elapsed/180);
       const submerged=fx.diveBlend;
-      const motion=Math.sin(now*.0011)*.045-recoil*.11;
+      const stranded=fx.aquaticStranded===true;
+      const motion=stranded?0:Math.sin(now*.0011)*.045-recoil*.11;
       // At the surface the crown breaches the waterline and the full face is
       // visible. DIVING moves the entire head beneath the same waterline.
-      fx.headRig.position.y=(-.035-1.53*submerged)*TILE_SIZE+motion;
+      fx.headRig.position.y=stranded?fx.head.scaling.y*.5-fx.head.position.y:(-.035-1.53*submerged)*TILE_SIZE+motion;
       fx.head.rotation.z=Math.sin(now*.00053)*.018;
-      fx.base.position.y=(-.77-.25*submerged)*TILE_SIZE+motion*.35;
+      fx.base.position.y=stranded?fx.base.scaling.y*.5:(-.77-.25*submerged)*TILE_SIZE+motion*.35;
       for(const arm of fx.arms){
         const phase=now*.00155+fx.phase[arm.n],active=attack&&arm.n===Math.floor(fx.arms.length/2);
         // The tips may remain visible when diving, while their roots retract.
-        arm.joint.position.y=(-.24-.68*submerged)*TILE_SIZE;
-        arm.joint.rotation.z=Math.sin(phase)*.14+(active?-.70*Math.sin(attack*Math.PI):0);
-        arm.joint.rotation.x=Math.cos(phase*.8)*.11;
+        arm.joint.position.y=stranded?0:(-.24-.68*submerged)*TILE_SIZE;
+        arm.joint.rotation.z=(stranded?0:Math.sin(phase)*.14)+(active?-.70*Math.sin(attack*Math.PI):0);
+        arm.joint.rotation.x=stranded?0:Math.cos(phase*.8)*.11;
         for(let i=0;i<arm.pivots.length;i++){
           const p=arm.pivots[i];
-          p.rotation.z=Math.sin(phase-i*.46)*(.12+i*.048)+
+          p.rotation.z=(stranded?0:Math.sin(phase-i*.46)*(.12+i*.048))+
             (active?.36*Math.sin((1-attack)*Math.PI*2):0);
           p.rotation.x=Math.cos(phase*.81+i*.62)*.12;
         }
@@ -3141,7 +3147,8 @@ export class UnitRenderer{
     if(entry.kind==='AQUATIC_MONSTER'){
       const unit=entry.lastUnit||point,f=unit.footprint||{width:2,height:2};
       return new BABYLON.Vector3((Number(point.x)+(f.width-1)/2)*TILE_SIZE,
-        this.aquaticMonsterRig.surfaceY(unit,point),(Number(point.y)+(f.height-1)/2)*TILE_SIZE);
+        unit.aquaticStranded===true?Number(point.renderZ??point.z??unit.renderZ??unit.z??0)*ELEVATION_HEIGHT:
+          this.aquaticMonsterRig.surfaceY(unit,point),(Number(point.y)+(f.height-1)/2)*TILE_SIZE);
     }
     const footprint=entry.lastUnit?.footprint||point?.footprint||{};
     const x=(Number(point?.x||0)+(Math.max(1,Number(footprint.width)||1)-1)/2)*TILE_SIZE,z=(Number(point?.y||0)+(Math.max(1,Number(footprint.height)||1)-1)/2)*TILE_SIZE;

@@ -17,6 +17,12 @@ function mapInfo(state){
   };
 }
 
+// Shared point averaging for the existing engagement-focus animation.
+function averagePoint(points){
+  const total=points.reduce((sum,p)=>({x:sum.x+Number(p.x),y:sum.y+Number(p.y)}),{x:0,y:0});
+  return{x:total.x/points.length,y:total.y/points.length};
+}
+
 // Both modes use rendered elevation, without guessing height from game state.
 export function focusRenderedEngagement(renderer,points,key){
   const rendered=renderer?.lastState?.units||[];
