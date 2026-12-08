@@ -1,0 +1,44 @@
+TAP version 13
+# Subtest: all indexed animations are retained, including duplicate names by pack, large rigs, T-pose and uncategorized
+ok 1 - all indexed animations are retained, including duplicate names by pack, large rigs, T-pose and uncategorized
+  ---
+  duration_ms: 2.332358
+  type: 'test'
+  ...
+# Subtest: verify GLB raw git SHA and reject altered bytes
+ok 2 - verify GLB raw git SHA and reject altered bytes
+  ---
+  duration_ms: 4.529487
+  type: 'test'
+  ...
+# Subtest: real KayKit sampled slice retargets to actual Livia bind subset: finite frames, unit rotations, fixed bone lengths, repeatability
+ok 3 - real KayKit sampled slice retargets to actual Livia bind subset: finite frames, unit rotations, fixed bone lengths, repeatability
+  ---
+  duration_ms: 25.296456
+  type: 'test'
+  ...
+# Subtest: UAL bone-name mapping and seek/loop-independent sampling, synthetic channels on real bind subset
+ok 4 - UAL bone-name mapping and seek/loop-independent sampling, synthetic channels on real bind subset
+  ---
+  duration_ms: 2.230589
+  type: 'test'
+  ...
+# Subtest: two-hand contact solver reports measured error, does not claim unreachable contacts
+ok 5 - two-hand contact solver reports measured error, does not claim unreachable contacts
+  ---
+  duration_ms: 4.982781
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96.03469
+
+Syntax checks: all three modules PASS.
+V27 index original SHA confirmed after removing single added script line.
+Browser / actual source per-clip retarget visual test: NOT RUN.

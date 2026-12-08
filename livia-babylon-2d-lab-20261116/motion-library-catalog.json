@@ -1,0 +1,2401 @@
+{
+  "schema": 1,
+  "baseMain": "32284d49f592d5cad1dea9a08bb557e5edb0cc22",
+  "sourcePages": [
+    "https://kaylousberg.itch.io/kaykit-character-animations",
+    "https://quaternius.itch.io/universal-animation-library",
+    "https://quaternius.itch.io/universal-animation-library-2"
+  ],
+  "categories": {
+    "melee": "近戰",
+    "ranged": "遠程／弓箭",
+    "magic": "魔法",
+    "defense": "防禦",
+    "move": "移動",
+    "reaction": "受擊／死亡",
+    "tools": "工具／採集",
+    "social": "生活／互動",
+    "special": "特殊／怪物",
+    "idle": "待機／校正",
+    "other": "其他／未分類"
+  },
+  "packs": [
+    {
+      "id": "kaykit-medium-combatmelee",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "CombatMelee",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb",
+      "filename": "Rig_Medium_CombatMelee.glb",
+      "gitBlobSha1": "0ab63f221ca5d5c7c485a245199fb6107f1f3764",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatMelee.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-combatmelee:Melee_1H_Attack_Chop",
+          "name": "Melee_1H_Attack_Chop",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_1H_Attack_Jump_Chop",
+          "name": "Melee_1H_Attack_Jump_Chop",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_1H_Attack_Slice_Diagonal",
+          "name": "Melee_1H_Attack_Slice_Diagonal",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_1H_Attack_Slice_Horizontal",
+          "name": "Melee_1H_Attack_Slice_Horizontal",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_1H_Attack_Stab",
+          "name": "Melee_1H_Attack_Stab",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Attack_Chop",
+          "name": "Melee_2H_Attack_Chop",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Attack_Slice",
+          "name": "Melee_2H_Attack_Slice",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Attack_Spin",
+          "name": "Melee_2H_Attack_Spin",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Attack_Spinning",
+          "name": "Melee_2H_Attack_Spinning",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Attack_Stab",
+          "name": "Melee_2H_Attack_Stab",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_2H_Idle",
+          "name": "Melee_2H_Idle",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Block",
+          "name": "Melee_Block",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Block_Attack",
+          "name": "Melee_Block_Attack",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Block_Hit",
+          "name": "Melee_Block_Hit",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Blocking",
+          "name": "Melee_Blocking",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Dualwield_Attack_Chop",
+          "name": "Melee_Dualwield_Attack_Chop",
+          "category": "melee",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Dualwield_Attack_Slice",
+          "name": "Melee_Dualwield_Attack_Slice",
+          "category": "melee",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Dualwield_Attack_Stab",
+          "name": "Melee_Dualwield_Attack_Stab",
+          "category": "melee",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Unarmed_Attack_Kick",
+          "name": "Melee_Unarmed_Attack_Kick",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Unarmed_Attack_Punch_A",
+          "name": "Melee_Unarmed_Attack_Punch_A",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:Melee_Unarmed_Idle",
+          "name": "Melee_Unarmed_Idle",
+          "category": "melee",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatmelee:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-combatranged",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "CombatRanged",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+      "filename": "Rig_Medium_CombatRanged.glb",
+      "gitBlobSha1": "df56bad0071108e4d735771483233aa4fc85456c",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_CombatRanged.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-combatranged:Ranged_1H_Aiming",
+          "name": "Ranged_1H_Aiming",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_1H_Reload",
+          "name": "Ranged_1H_Reload",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_1H_Shoot",
+          "name": "Ranged_1H_Shoot",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_1H_Shooting",
+          "name": "Ranged_1H_Shooting",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_2H_Aiming",
+          "name": "Ranged_2H_Aiming",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_2H_Reload",
+          "name": "Ranged_2H_Reload",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_2H_Shoot",
+          "name": "Ranged_2H_Shoot",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_2H_Shooting",
+          "name": "Ranged_2H_Shooting",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Aiming_Idle",
+          "name": "Ranged_Bow_Aiming_Idle",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Draw",
+          "name": "Ranged_Bow_Draw",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Draw_Up",
+          "name": "Ranged_Bow_Draw_Up",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Idle",
+          "name": "Ranged_Bow_Idle",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Release",
+          "name": "Ranged_Bow_Release",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Bow_Release_Up",
+          "name": "Ranged_Bow_Release_Up",
+          "category": "ranged",
+          "weapon": "bow",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Magic_Raise",
+          "name": "Ranged_Magic_Raise",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Magic_Shoot",
+          "name": "Ranged_Magic_Shoot",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Magic_Spellcasting",
+          "name": "Ranged_Magic_Spellcasting",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Magic_Spellcasting_Long",
+          "name": "Ranged_Magic_Spellcasting_Long",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:Ranged_Magic_Summon",
+          "name": "Ranged_Magic_Summon",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-combatranged:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-general",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "General",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_General.glb",
+      "filename": "Rig_Medium_General.glb",
+      "gitBlobSha1": "5d16cb6815fc8371705147188813f851c10ba26a",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_General.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_General.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-general:Death_A",
+          "name": "Death_A",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Death_A_Pose",
+          "name": "Death_A_Pose",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Death_B",
+          "name": "Death_B",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Death_B_Pose",
+          "name": "Death_B_Pose",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Hit_A",
+          "name": "Hit_A",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Hit_B",
+          "name": "Hit_B",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Idle_A",
+          "name": "Idle_A",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Idle_B",
+          "name": "Idle_B",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Interact",
+          "name": "Interact",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:PickUp",
+          "name": "PickUp",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Spawn_Air",
+          "name": "Spawn_Air",
+          "category": "other",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Spawn_Ground",
+          "name": "Spawn_Ground",
+          "category": "other",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Throw",
+          "name": "Throw",
+          "category": "other",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-general:Use_Item",
+          "name": "Use_Item",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-movementadvanced",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "MovementAdvanced",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementAdvanced.glb",
+      "filename": "Rig_Medium_MovementAdvanced.glb",
+      "gitBlobSha1": "f3ea309627f3ad76b92b85877ebc46f945cd4f1d",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementAdvanced.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementAdvanced.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-movementadvanced:Crawling",
+          "name": "Crawling",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Crouching",
+          "name": "Crouching",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Dodge_Backward",
+          "name": "Dodge_Backward",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Dodge_Forward",
+          "name": "Dodge_Forward",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Dodge_Left",
+          "name": "Dodge_Left",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Dodge_Right",
+          "name": "Dodge_Right",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Running_HoldingBow",
+          "name": "Running_HoldingBow",
+          "category": "move",
+          "weapon": "bow",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Running_HoldingRifle",
+          "name": "Running_HoldingRifle",
+          "category": "move",
+          "weapon": "unsupported-prop",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Running_Strafe_Left",
+          "name": "Running_Strafe_Left",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Running_Strafe_Right",
+          "name": "Running_Strafe_Right",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Sneaking",
+          "name": "Sneaking",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementadvanced:Walking_Backwards",
+          "name": "Walking_Backwards",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-movementbasic",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "MovementBasic",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
+      "filename": "Rig_Medium_MovementBasic.glb",
+      "gitBlobSha1": "98e965e886ec539e80f8984a77a29b0c1c02e5e5",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_MovementBasic.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-movementbasic:Jump_Full_Long",
+          "name": "Jump_Full_Long",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Jump_Full_Short",
+          "name": "Jump_Full_Short",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Jump_Idle",
+          "name": "Jump_Idle",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Jump_Land",
+          "name": "Jump_Land",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Jump_Start",
+          "name": "Jump_Start",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Running_A",
+          "name": "Running_A",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Running_B",
+          "name": "Running_B",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Walking_A",
+          "name": "Walking_A",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Walking_B",
+          "name": "Walking_B",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-movementbasic:Walking_C",
+          "name": "Walking_C",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-simulation",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "Simulation",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb",
+      "filename": "Rig_Medium_Simulation.glb",
+      "gitBlobSha1": "c64056cda5d2fca14ecb3b61d02d9dde56d1b401",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Simulation.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-simulation:Cheering",
+          "name": "Cheering",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Lie_Down",
+          "name": "Lie_Down",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Lie_Idle",
+          "name": "Lie_Idle",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Lie_StandUp",
+          "name": "Lie_StandUp",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Push_Ups",
+          "name": "Push_Ups",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Chair_Down",
+          "name": "Sit_Chair_Down",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Chair_Idle",
+          "name": "Sit_Chair_Idle",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Chair_StandUp",
+          "name": "Sit_Chair_StandUp",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Floor_Down",
+          "name": "Sit_Floor_Down",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Floor_Idle",
+          "name": "Sit_Floor_Idle",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Floor_StandUp",
+          "name": "Sit_Floor_StandUp",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Sit_Ups",
+          "name": "Sit_Ups",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-simulation:Waving",
+          "name": "Waving",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-special",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "Special",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Special.glb",
+      "filename": "Rig_Medium_Special.glb",
+      "gitBlobSha1": "4c2277dee56909c52800430f0a0daa419fe58654",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Special.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Special.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-special:EXPERIMENTAL_Medium_Transform",
+          "name": "EXPERIMENTAL_Medium_Transform",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Awaken_Floor",
+          "name": "Skeletons_Awaken_Floor",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Awaken_Floor_Long",
+          "name": "Skeletons_Awaken_Floor_Long",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Awaken_Standing",
+          "name": "Skeletons_Awaken_Standing",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Death",
+          "name": "Skeletons_Death",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Death_Pose",
+          "name": "Skeletons_Death_Pose",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Death_Resurrect",
+          "name": "Skeletons_Death_Resurrect",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Idle",
+          "name": "Skeletons_Idle",
+          "category": "special",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Inactive_Floor_Pose",
+          "name": "Skeletons_Inactive_Floor_Pose",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Inactive_Standing_Pose",
+          "name": "Skeletons_Inactive_Standing_Pose",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Spawn_Ground",
+          "name": "Skeletons_Spawn_Ground",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Taunt",
+          "name": "Skeletons_Taunt",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Taunt_Longer",
+          "name": "Skeletons_Taunt_Longer",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:Skeletons_Walking",
+          "name": "Skeletons_Walking",
+          "category": "special",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-special:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-medium-tools",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Medium",
+      "group": "Tools",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
+      "filename": "Rig_Medium_Tools.glb",
+      "gitBlobSha1": "bc9db031f6608ce4b5e2b1c07f3cfae0c9b152a3",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Medium/Rig_Medium_Tools.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-medium-tools:Chop",
+          "name": "Chop",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Chopping",
+          "name": "Chopping",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Dig",
+          "name": "Dig",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Digging",
+          "name": "Digging",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Bite",
+          "name": "Fishing_Bite",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Cast",
+          "name": "Fishing_Cast",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Catch",
+          "name": "Fishing_Catch",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Idle",
+          "name": "Fishing_Idle",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Reeling",
+          "name": "Fishing_Reeling",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Struggling",
+          "name": "Fishing_Struggling",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Fishing_Tug",
+          "name": "Fishing_Tug",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Hammer",
+          "name": "Hammer",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Hammering",
+          "name": "Hammering",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Holding_A",
+          "name": "Holding_A",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Holding_B",
+          "name": "Holding_B",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Holding_C",
+          "name": "Holding_C",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Lockpick",
+          "name": "Lockpick",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Lockpicking",
+          "name": "Lockpicking",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Pickaxe",
+          "name": "Pickaxe",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Pickaxing",
+          "name": "Pickaxing",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Saw",
+          "name": "Saw",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Sawing",
+          "name": "Sawing",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Work_A",
+          "name": "Work_A",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Work_B",
+          "name": "Work_B",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Work_C",
+          "name": "Work_C",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Working_A",
+          "name": "Working_A",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Working_B",
+          "name": "Working_B",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-medium-tools:Working_C",
+          "name": "Working_C",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-combatmelee",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "CombatMelee",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_CombatMelee.glb",
+      "filename": "Rig_Large_CombatMelee.glb",
+      "gitBlobSha1": "f19c23a9da0030bb2ca5ee48fdc33817b5139214",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_CombatMelee.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_CombatMelee.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-combatmelee:Melee_1H_Slash",
+          "name": "Melee_1H_Slash",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_1H_Stab",
+          "name": "Melee_1H_Stab",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_2H_Attack",
+          "name": "Melee_2H_Attack",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_2H_Idle",
+          "name": "Melee_2H_Idle",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_2H_Slam",
+          "name": "Melee_2H_Slam",
+          "category": "melee",
+          "weapon": "sword2h",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Block",
+          "name": "Melee_Block",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Block_Attack",
+          "name": "Melee_Block_Attack",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Block_Hit",
+          "name": "Melee_Block_Hit",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Blocking",
+          "name": "Melee_Blocking",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Dualwield_Slash",
+          "name": "Melee_Dualwield_Slash",
+          "category": "melee",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Dualwield_SlashCombo",
+          "name": "Melee_Dualwield_SlashCombo",
+          "category": "melee",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Unarmed_Idle",
+          "name": "Melee_Unarmed_Idle",
+          "category": "melee",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Unarmed_Kick",
+          "name": "Melee_Unarmed_Kick",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Unarmed_Punch",
+          "name": "Melee_Unarmed_Punch",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:Melee_Unarmed_Smash",
+          "name": "Melee_Unarmed_Smash",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-combatmelee:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-general",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "General",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_General.glb",
+      "filename": "Rig_Large_General.glb",
+      "gitBlobSha1": "6a4b23c8289e1bf3b82ad62c5ecb31b78630bcfd",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_General.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_General.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-general:Death_A",
+          "name": "Death_A",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-general:Death_A_Pose",
+          "name": "Death_A_Pose",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-general:Hit_A",
+          "name": "Hit_A",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-general:Idle_A",
+          "name": "Idle_A",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-general:Idle_B",
+          "name": "Idle_B",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-general:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-movementadvanced",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "MovementAdvanced",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementAdvanced.glb",
+      "filename": "Rig_Large_MovementAdvanced.glb",
+      "gitBlobSha1": "b7e01649483b9080769d0e95dfbea2e16f32c704",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementAdvanced.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementAdvanced.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-movementadvanced:Dodge_Backwards",
+          "name": "Dodge_Backwards",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementadvanced:Dodge_Forward",
+          "name": "Dodge_Forward",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementadvanced:Dodge_Left",
+          "name": "Dodge_Left",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementadvanced:Dodge_Right",
+          "name": "Dodge_Right",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementadvanced:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-movementbasic",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "MovementBasic",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementBasic.glb",
+      "filename": "Rig_Large_MovementBasic.glb",
+      "gitBlobSha1": "f1f9df3f11523c6c92e8c6bb52b9f906686204a3",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementBasic.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_MovementBasic.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-movementbasic:Running_A",
+          "name": "Running_A",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementbasic:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-movementbasic:Walking_A",
+          "name": "Walking_A",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-simulation",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "Simulation",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Simulation.glb",
+      "filename": "Rig_Large_Simulation.glb",
+      "gitBlobSha1": "ed6dc6f100b45e30a8ac9f2bde72fe5dac7595cc",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Simulation.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Simulation.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-simulation:Flexing",
+          "name": "Flexing",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-simulation:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "kaykit-large-special",
+      "source": "KayKit Character Animations 1.1",
+      "rig": "KayKit Large",
+      "group": "Special",
+      "license": "CC0-1.0",
+      "repository": "GeorgeQLe/assets-kaykit-3d-characters",
+      "commit": "af08a62d3669370ec4636ae6314b38cdcd5dd759",
+      "path": "assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Special.glb",
+      "filename": "Rig_Large_Special.glb",
+      "gitBlobSha1": "10f7465f487a5d63d36e9ecb80e7bb4910960799",
+      "urls": [
+        "https://raw.githubusercontent.com/GeorgeQLe/assets-kaykit-3d-characters/af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Special.glb",
+        "https://cdn.jsdelivr.net/gh/GeorgeQLe/assets-kaykit-3d-characters@af08a62d3669370ec4636ae6314b38cdcd5dd759/assets/kaykit/character-animations-1.1/Animations/gltf/Rig_Large/Rig_Large_Special.glb"
+      ],
+      "clips": [
+        {
+          "id": "kaykit-large-special:EXPERIMENTAL_Large_Transform",
+          "name": "EXPERIMENTAL_Large_Transform",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "kaykit-large-special:T-Pose",
+          "name": "T-Pose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "ual1",
+      "source": "Quaternius Universal Animation Library 1",
+      "rig": "UAL humanoid",
+      "group": "Universal",
+      "license": "CC0-1.0",
+      "repository": "richardanaya/metaverse-avatar",
+      "commit": "84fd636910bf713099010efbab7f3c84550f4bcb",
+      "path": "anims/UAL1_Standard.glb",
+      "filename": "UAL1_Standard.glb",
+      "gitBlobSha1": "410b30c617cc3097f7d82e36d4c28ef130f66388",
+      "urls": [
+        "https://raw.githubusercontent.com/richardanaya/metaverse-avatar/84fd636910bf713099010efbab7f3c84550f4bcb/anims/UAL1_Standard.glb",
+        "https://cdn.jsdelivr.net/gh/richardanaya/metaverse-avatar@84fd636910bf713099010efbab7f3c84550f4bcb/anims/UAL1_Standard.glb"
+      ],
+      "clips": [
+        {
+          "id": "ual1:A_TPose",
+          "name": "A_TPose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Crouch_Fwd_Loop",
+          "name": "Crouch_Fwd_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Crouch_Idle_Loop",
+          "name": "Crouch_Idle_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Dance_Loop",
+          "name": "Dance_Loop",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Death01",
+          "name": "Death01",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Driving_Loop",
+          "name": "Driving_Loop",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Fixing_Kneeling",
+          "name": "Fixing_Kneeling",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Hit_Chest",
+          "name": "Hit_Chest",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Hit_Head",
+          "name": "Hit_Head",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Idle_Loop",
+          "name": "Idle_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Idle_Talking_Loop",
+          "name": "Idle_Talking_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Idle_Torch_Loop",
+          "name": "Idle_Torch_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Interact",
+          "name": "Interact",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Jog_Fwd_Loop",
+          "name": "Jog_Fwd_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Jump_Land",
+          "name": "Jump_Land",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Jump_Loop",
+          "name": "Jump_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Jump_Start",
+          "name": "Jump_Start",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:PickUp_Table",
+          "name": "PickUp_Table",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Aim_Down",
+          "name": "Pistol_Aim_Down",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Aim_Neutral",
+          "name": "Pistol_Aim_Neutral",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Aim_Up",
+          "name": "Pistol_Aim_Up",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Idle_Loop",
+          "name": "Pistol_Idle_Loop",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Reload",
+          "name": "Pistol_Reload",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Pistol_Shoot",
+          "name": "Pistol_Shoot",
+          "category": "ranged",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Punch_Cross",
+          "name": "Punch_Cross",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Punch_Jab",
+          "name": "Punch_Jab",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Push_Loop",
+          "name": "Push_Loop",
+          "category": "other",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Roll",
+          "name": "Roll",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Roll_RM",
+          "name": "Roll_RM",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sitting_Enter",
+          "name": "Sitting_Enter",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sitting_Exit",
+          "name": "Sitting_Exit",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sitting_Idle_Loop",
+          "name": "Sitting_Idle_Loop",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sitting_Talking_Loop",
+          "name": "Sitting_Talking_Loop",
+          "category": "social",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Spell_Simple_Enter",
+          "name": "Spell_Simple_Enter",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Spell_Simple_Exit",
+          "name": "Spell_Simple_Exit",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Spell_Simple_Idle_Loop",
+          "name": "Spell_Simple_Idle_Loop",
+          "category": "magic",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Spell_Simple_Shoot",
+          "name": "Spell_Simple_Shoot",
+          "category": "magic",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sprint_Loop",
+          "name": "Sprint_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Swim_Fwd_Loop",
+          "name": "Swim_Fwd_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Swim_Idle_Loop",
+          "name": "Swim_Idle_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sword_Attack",
+          "name": "Sword_Attack",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sword_Attack_RM",
+          "name": "Sword_Attack_RM",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Sword_Idle",
+          "name": "Sword_Idle",
+          "category": "idle",
+          "weapon": "sword",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Walk_Formal_Loop",
+          "name": "Walk_Formal_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual1:Walk_Loop",
+          "name": "Walk_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    },
+    {
+      "id": "ual2",
+      "source": "Quaternius Universal Animation Library 2",
+      "rig": "UAL humanoid",
+      "group": "Universal",
+      "license": "CC0-1.0",
+      "repository": "richardanaya/metaverse-avatar",
+      "commit": "84fd636910bf713099010efbab7f3c84550f4bcb",
+      "path": "anims/UAL2_Standard.glb",
+      "filename": "UAL2_Standard.glb",
+      "gitBlobSha1": "dc684c2a664927964307e8eb7b27b0000ebf6a18",
+      "urls": [
+        "https://raw.githubusercontent.com/richardanaya/metaverse-avatar/84fd636910bf713099010efbab7f3c84550f4bcb/anims/UAL2_Standard.glb",
+        "https://cdn.jsdelivr.net/gh/richardanaya/metaverse-avatar@84fd636910bf713099010efbab7f3c84550f4bcb/anims/UAL2_Standard.glb"
+      ],
+      "clips": [
+        {
+          "id": "ual2:A_TPose",
+          "name": "A_TPose",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Chest_Open",
+          "name": "Chest_Open",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:ClimbUp_1m_RM",
+          "name": "ClimbUp_1m_RM",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Consume",
+          "name": "Consume",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Farm_Harvest",
+          "name": "Farm_Harvest",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Farm_PlantSeed",
+          "name": "Farm_PlantSeed",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Farm_Watering",
+          "name": "Farm_Watering",
+          "category": "tools",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Hit_Knockback",
+          "name": "Hit_Knockback",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Hit_Knockback_RM",
+          "name": "Hit_Knockback_RM",
+          "category": "reaction",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_FoldArms_Loop",
+          "name": "Idle_FoldArms_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_Lantern_Loop",
+          "name": "Idle_Lantern_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_No_Loop",
+          "name": "Idle_No_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_Rail_Call",
+          "name": "Idle_Rail_Call",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_Rail_Loop",
+          "name": "Idle_Rail_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_Shield_Break",
+          "name": "Idle_Shield_Break",
+          "category": "idle",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_Shield_Loop",
+          "name": "Idle_Shield_Loop",
+          "category": "idle",
+          "weapon": "unsupported-prop",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Idle_TalkingPhone_Loop",
+          "name": "Idle_TalkingPhone_Loop",
+          "category": "idle",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:LayToIdle",
+          "name": "LayToIdle",
+          "category": "idle",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Melee_Hook",
+          "name": "Melee_Hook",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Melee_Hook_Rec",
+          "name": "Melee_Hook_Rec",
+          "category": "melee",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:NinjaJump_Idle_Loop",
+          "name": "NinjaJump_Idle_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:NinjaJump_Land",
+          "name": "NinjaJump_Land",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:NinjaJump_Start",
+          "name": "NinjaJump_Start",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:OverhandThrow",
+          "name": "OverhandThrow",
+          "category": "other",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Shield_Dash_RM",
+          "name": "Shield_Dash_RM",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Shield_OneShot",
+          "name": "Shield_OneShot",
+          "category": "defense",
+          "weapon": "unsupported-prop",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Slide_Exit",
+          "name": "Slide_Exit",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Slide_Loop",
+          "name": "Slide_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Slide_Start",
+          "name": "Slide_Start",
+          "category": "move",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Block",
+          "name": "Sword_Block",
+          "category": "defense",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Dash_RM",
+          "name": "Sword_Dash_RM",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_A",
+          "name": "Sword_Regular_A",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_A_Rec",
+          "name": "Sword_Regular_A_Rec",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_B",
+          "name": "Sword_Regular_B",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_B_Rec",
+          "name": "Sword_Regular_B_Rec",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_C",
+          "name": "Sword_Regular_C",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Sword_Regular_Combo",
+          "name": "Sword_Regular_Combo",
+          "category": "melee",
+          "weapon": "sword",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:TreeChopping_Loop",
+          "name": "TreeChopping_Loop",
+          "category": "tools",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Walk_Carry_Loop",
+          "name": "Walk_Carry_Loop",
+          "category": "move",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Yes",
+          "name": "Yes",
+          "category": "social",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Zombie_Idle_Loop",
+          "name": "Zombie_Idle_Loop",
+          "category": "special",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Zombie_Scratch",
+          "name": "Zombie_Scratch",
+          "category": "special",
+          "weapon": "none",
+          "loop": false,
+          "status": "source-indexed; retarget-preview-unverified"
+        },
+        {
+          "id": "ual2:Zombie_Walk_Fwd_Loop",
+          "name": "Zombie_Walk_Fwd_Loop",
+          "category": "special",
+          "weapon": "none",
+          "loop": true,
+          "status": "source-indexed; retarget-preview-unverified"
+        }
+      ]
+    }
+  ],
+  "notes": "Every GLB animation name inspected via GitHub blob; calibration poses and duplicates across rigs preserved; paid tiers excluded. GLBs fetched on demand from pinned source, not bundled. Classification and looping are UI suggestions, not validated game mappings."
+}

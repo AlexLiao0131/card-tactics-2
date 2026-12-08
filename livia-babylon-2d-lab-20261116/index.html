@@ -45,5 +45,6 @@ const reference=params.get('model')!=='native'&&(params.get('model')==='referenc
 if(!legacy&&reference){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{globalThis.LiviaGLTFLoaderError=e.message;document.getElementById('turnStatus').textContent=e.message;});}
 import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261208-v27-sword-grip').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
+<script type="module" src="./motion-library-ui.mjs?v=20261208-v28"></script>
 </body>
 </html>
