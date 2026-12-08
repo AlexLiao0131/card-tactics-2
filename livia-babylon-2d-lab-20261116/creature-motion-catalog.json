@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "status": "reference_candidates_only",
+  "note": "來源清單不是已匯入資產；每個動作為需求 ID，不代表來源檔已有該動畫。驗證授權、雜湊、關節、播放與接觸後才可接入正式預覽。",
+  "species": [
+    {
+      "id": "dragon",
+      "label": "巨型飛龍",
+      "rigFamily": "quadruped-winged",
+      "requiredMotionIds": [
+        "idle",
+        "walk",
+        "takeoff",
+        "flight",
+        "glide",
+        "land",
+        "bite",
+        "tail_sweep",
+        "wing_buffet",
+        "breath",
+        "death"
+      ],
+      "sourceCandidate": "https://quaternius.com/packs/ultimatemonsters.html",
+      "status": "候選模型包；未核對個別龍骨架與動作"
+    },
+    {
+      "id": "treant",
+      "label": "樹人",
+      "rigFamily": "heavy-biped",
+      "requiredMotionIds": [
+        "idle",
+        "walk",
+        "slam",
+        "sweep",
+        "grab",
+        "hit",
+        "death"
+      ],
+      "sourceCandidate": null,
+      "status": "尚無已核對來源"
+    },
+    {
+      "id": "wolf",
+      "label": "狼",
+      "rigFamily": "quadruped-canine",
+      "requiredMotionIds": [
+        "idle",
+        "walk",
+        "run",
+        "bite",
+        "pounce",
+        "hit",
+        "death"
+      ],
+      "sourceCandidate": "https://quaternius.com/packs/animatedanimals.html",
+      "status": "已讀取七個實際動畫檔的來源 blob metadata；尚未重映射或播放驗收",
+      "verifiedSource": {
+        "species": "wolf",
+        "rigFamily": "quadruped",
+        "status": "source_blob_metadata_verified_not_retargeted",
+        "license": "CC0-1.0",
+        "author": "Quaternius",
+        "source": "https://quaternius.com/packs/ultimateanimatedanimals.html",
+        "repository": "marginsystems/the-lost-storm",
+        "commit": "008afecd53a8ca0e267ac9cb7122a48b84dfae26",
+        "model": {
+          "path": "public/models/creatures/wolf.glb",
+          "gitBlobSha1": "d5bfb8fae7ceed297a79b12f607cfe03add837bb",
+          "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/creatures/wolf.glb"
+        },
+        "clips": [
+          {
+            "sourceName": "Idle",
+            "path": "public/models/animations/wolf/Idle.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Idle.glb",
+            "gitBlobSha1": "558b845fc820db2cd67f855ddbe316d6b08c999e"
+          },
+          {
+            "sourceName": "Walk",
+            "path": "public/models/animations/wolf/Walk.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Walk.glb",
+            "gitBlobSha1": "e318cd0080c830a4b40733e906c127e459b42d40"
+          },
+          {
+            "sourceName": "Gallop",
+            "path": "public/models/animations/wolf/Gallop.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Gallop.glb",
+            "gitBlobSha1": "730c79434c708146f793df3cf306886a88d9d316"
+          },
+          {
+            "sourceName": "Death",
+            "path": "public/models/animations/wolf/Death.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Death.glb",
+            "gitBlobSha1": "2b2feb7bac095a743d1017ce79008cbce3cda40b"
+          },
+          {
+            "sourceName": "Idle_HitReact1",
+            "path": "public/models/animations/wolf/Idle_HitReact1.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Idle_HitReact1.glb",
+            "gitBlobSha1": "42def9849633fe5ab7920d580b92ad05529f1065"
+          },
+          {
+            "sourceName": "Idle_HitReact2",
+            "path": "public/models/animations/wolf/Idle_HitReact2.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Idle_HitReact2.glb",
+            "gitBlobSha1": "6a631429ba53d88e14847ffb6ee4fc2fbd8b1cb2"
+          },
+          {
+            "sourceName": "Gallop_Jump",
+            "path": "public/models/animations/wolf/Gallop_Jump.glb",
+            "url": "https://raw.githubusercontent.com/marginsystems/the-lost-storm/008afecd53a8ca0e267ac9cb7122a48b84dfae26/public/models/animations/wolf/Gallop_Jump.glb",
+            "gitBlobSha1": "17d3f6a87b9d9977d7820e2d2964291fdeec1c42"
+          }
+        ],
+        "requiredMotions": [
+          "idle",
+          "walk",
+          "run",
+          "turn",
+          "bite",
+          "pounce",
+          "hurt",
+          "death"
+        ]
+      }
+    },
+    {
+      "id": "dog",
+      "label": "狗",
+      "rigFamily": "quadruped-canine",
+      "requiredMotionIds": [
+        "idle",
+        "walk",
+        "run",
+        "bite",
+        "sit",
+        "hit",
+        "death"
+      ],
+      "sourceCandidate": "https://quaternius.com/packs/animatedanimals.html",
+      "status": "來源候選；未重映射"
+    },
+    {
+      "id": "crow",
+      "label": "烏鴉",
+      "rigFamily": "bird",
+      "requiredMotionIds": [
+        "perch",
+        "hop",
+        "takeoff",
+        "fly",
+        "glide",
+        "land",
+        "peck",
+        "death"
+      ],
+      "sourceCandidate": "https://tevy.dev/models/hooded-crow/v1/lod0.glb",
+      "status": "來源候選；尚未驗證 GLB 雜湊與骨架"
+    },
+    {
+      "id": "eagle",
+      "label": "老鷹",
+      "rigFamily": "bird",
+      "requiredMotionIds": [
+        "perch",
+        "takeoff",
+        "fly",
+        "glide",
+        "dive",
+        "talon",
+        "land",
+        "death"
+      ],
+      "sourceCandidate": "https://gobkit.com/freebies/birds/Eagle.glb",
+      "status": "來源候選；尚未驗證 GLB 雜湊與骨架"
+    },
+    {
+      "id": "seal",
+      "label": "海豹",
+      "rigFamily": "aquatic-pinniped",
+      "requiredMotionIds": [
+        "idle",
+        "crawl",
+        "swim",
+        "dive",
+        "surface",
+        "bite",
+        "death"
+      ],
+      "sourceCandidate": "https://gobkit.com/freebies/animalB/Seal.glb",
+      "status": "來源候選；尚未驗證 GLB 雜湊與骨架"
+    },
+    {
+      "id": "cheetah",
+      "label": "獵豹",
+      "rigFamily": "quadruped-feline",
+      "requiredMotionIds": [
+        "idle",
+        "walk",
+        "trot",
+        "gallop",
+        "pounce",
+        "bite",
+        "death"
+      ],
+      "sourceCandidate": null,
+      "status": "未找到已驗證可用動畫"
+    },
+    {
+      "id": "octopus",
+      "label": "巨型章魚",
+      "rigFamily": "cephalopod",
+      "requiredMotionIds": [
+        "idle",
+        "swim",
+        "dive",
+        "surface",
+        "turn",
+        "reach",
+        "wrap",
+        "release",
+        "hit",
+        "death"
+      ],
+      "sourceCandidate": null,
+      "status": "未找到已驗證可用動畫；觸手接觸需要專屬目標約束"
+    }
+  ]
+}

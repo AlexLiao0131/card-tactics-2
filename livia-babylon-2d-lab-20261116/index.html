@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Card Tactics 2.0｜莉維亞 Babylon V27 骨架動作預覽</title>
+<title>Card Tactics 2.0｜莉維亞 Babylon V29 共用動作預覽</title>
 <link rel="stylesheet" href="../css/app.css" />
 <link rel="stylesheet" href="../css/unit-hud.css" />
 <link rel="stylesheet" href="../css/unit-inspector.css" />
@@ -28,14 +28,19 @@
 </section>
 <button id="motionOpen" type="button" hidden>骨架動作預覽</button>
 <aside id="motionPanel" hidden aria-label="骨架動作預覽">
- <header><strong>V27｜骨架動作預覽</strong><button id="motionHide" type="button">收起</button></header>
+ <header><strong>V29｜共用動作預覽</strong><button id="motionHide" type="button">收起</button></header>
  <label>動作<select id="motionSelect"></select></label>
+ <label><input id="motionLegacy" type="checkbox"/> 比對 V27 原動作（預設關閉）</label>
+ <div class="motionRow"><button id="motionRaw" type="button">展開全部來源動作</button></div>
+ <label id="motionFilterRow" hidden>篩選來源<input id="motionFilter" type="search" placeholder="名稱、骨架、分類" style="width:100%"/></label>
+ <small id="motionSource" role="status" aria-live="polite" style="display:block;overflow-wrap:anywhere;white-space:pre-wrap">V29｜選擇動作檢查來源。</small>
+ <p style="margin:6px 0"><a href="./motion-library.html" target="_blank" rel="noopener" style="color:#8cdaff">V28 原始骨架對照／素材來源</a> · <a href="./creature-motion-catalog.json" target="_blank" rel="noopener" style="color:#8cdaff">非人形候選清冊（尚未匯入）</a></p>
  <label>速度<select id="motionSpeed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
  <div class="motionRow"><button id="motionPlay" type="button">播放</button><button id="motionPause" type="button">暫停</button><button id="motionStop" type="button">還原</button></div>
  <label><input id="motionLoop" type="checkbox"/> 循環播放</label>
  <label><span id="motionTime">0.00 / 0.00 s</span><input id="motionSeek" aria-label="播放進度" type="range" min="0" max="1" step=".001" value="0"/></label>
  <div class="motionRow"><button id="motionPrev" type="button">上一幀</button><button id="motionNext" type="button">下一幀</button><button id="motionFacing" type="button">轉向</button><button id="motionFocus" type="button">聚焦角色</button></div>
- <small>只演示莉維亞的真實骨架；重斬及格擋為現有黑劍替代道具。拖動鏡頭檢查配件。</small>
+ <small>既有動作 ID 優先播放 V29 來源；已驗收的射箭與單手劍不改。重斬及格擋仍使用黑劍替代道具。所有新映射待目視驗收。</small>
 </aside>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
@@ -43,8 +48,7 @@
 const params=new URLSearchParams(location.search);const legacy=params.get('legacy')==='1';
 const reference=params.get('model')!=='native'&&(params.get('model')==='reference'||params.get('motion')!=='v13');
 if(!legacy&&reference){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js';s.onload=resolve;s.onerror=()=>reject(Error('Babylon GLB loader 下載失敗'));document.head.append(s);}).catch(e=>{globalThis.LiviaGLTFLoaderError=e.message;document.getElementById('turnStatus').textContent=e.message;});}
-import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261208-v27-sword-grip').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
+import(legacy?'./hybrid-demo.js?v=livia-alpha-uv-20261116':'./native-demo.js?v=20261208-v29').catch(e=>{document.getElementById('turnStatus').textContent='啟動失敗：'+e.message;console.error(e);});
 </script>
-<script type="module" src="./motion-library-ui.mjs?v=20261208-v28"></script>
 </body>
 </html>
