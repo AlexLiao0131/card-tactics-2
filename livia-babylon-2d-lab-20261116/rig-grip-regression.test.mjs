@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MOTION_PREVIEWS,authoredPose,handBindFrame,measurePreviewBow,bowSocketPoint,measurePreviewSword,swordSocketPoint} from './reference-model.js';
+import {MOTION_PREVIEWS,authoredPose,authoredArmVector,handBindFrame,measurePreviewBow,bowSocketPoint,measurePreviewSword,swordSocketPoint} from './reference-model.js';
 // Actual GLB bind transform + Idle_Loop first-frame retarget subset (7 decimals).
 // woman.glb eeab0d9c5687d33438ff32807d7c5f830bd636e1
 // humanoid.glb df5899e6b28f427b3f08968ba33e68ef7a568f62
@@ -57,3 +57,32 @@ test('measured bow socket: bow grip is in palm, up crosses knuckles, string behi
 test('actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms',()=>{let worst=1;for(const [n,d] of Object.entries(MOTION_PREVIEWS)){if(!d.duration)continue;for(let i=0;i<=120;i++){const p=pose(n,i/120);for(const side of ['l','r']){const hand=tn.get('hand_'+side);assert.deepEqual(p.out[hand].p,bind[hand].p,`${n} ${side}`);const w=wristMetrics(p,side);worst=Math.min(worst,w);assert.ok(w>.75,`${n} ${side} ${i}: wrist dot ${w}`);}for(const w of p.world)assert.ok([...w.p,...w.q].every(Number.isFinite));}}console.log('worst wrist dot',worst);});
 test('full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket',()=>{for(const n of ['Shot','TripleShot']){const count=n==='Shot'?1:3;for(let i=0;i<count;i++){const p=pose(n,(i+.60)/count),l=p.world[tn.get('hand_l')],r=p.world[tn.get('hand_r')],front=rot(l.q,left.forward),up=rot(l.q,left.up),grip=point(l,left.grip),nock=point(l,p.bowNock),pinch=point(r,right.pinch);console.log(n,i,{front,up,draw:dot(sub(grip,nock),front),contact:dist(nock,pinch)});assert.ok(front[2]>.8,'front');assert.ok(up[1]>.8,'up');assert.ok(dot(sub(grip,nock),front)>.035,'nock behind bow');assert.ok(dist(nock,pinch)<1e-6,'draw contact');}}});
 test('actual sword handle positions fit both measured palms and stay on the hilt',()=>{assert.ok(sword.twoHandsFit);assert.ok(Math.abs(sword.length-.17)<1e-6);assert.ok(dist(swordSocketPoint(sword.primary,sword,left),left.grip)<1e-8);const second=swordSocketPoint(sword.secondary,sword,left);assert.ok(dot(sub(left.grip,second),left.up)>0);});
+
+// V26: check the requested target independently of actual hand and string.
+test('authored left/right convention uses real positive-left GLB shoulders, not the mirrored fixture',()=>{
+ const l=tw[tn.get('upperarm_l')].p,r=tw[tn.get('upperarm_r')].p;
+ assert.ok(l[0]>r[0]);assert.deepEqual(authoredArmVector([.3,-.4,.5],l,r),[-.3,-.4,.5]);
+ assert.deepEqual(authoredArmVector([-.3,-.4,.5],l,r),[.3,-.4,.5]);
+ assert.deepEqual(authoredArmVector([.3,-.4,.5],r,l),[.3,-.4,.5]);
+});
+test('reference shot sequence: behind shoulder retrieval, independent cheek anchor, contact through draw, release and natural idle endpoints',()=>{
+ const idle=point(base.world[tn.get('hand_r')],right.pinch);
+ for(const n of ['Shot','TripleShot']){const count=n==='Shot'?1:3;for(let i=0;i<count;i++){
+  const p=f=>pose(n,(i+f)/count),start=p(0),retrieve=p(.17),full=p(.60),release=p(.74),end=p(1);
+  assert.ok(dist(start.gripReport.actual,idle)<1e-6);
+  assert.ok(dist(end.gripReport.actual,idle)<1e-6);
+  assert.ok(retrieve.gripReport.actual[2]<retrieve.world[tn.get('upperarm_r')].p[2], 'reach behind shoulder');
+  assert.ok(retrieve.gripReport.actual[1]>retrieve.world[tn.get('upperarm_r')].p[1], 'lift draw hand');
+  assert.ok(full.gripReport.cheek[0]<full.world[tn.get('Head')].p[0], 'right side of face');
+  assert.ok(dist(full.gripReport.actual,full.gripReport.cheek)<.001,'independent cheek target');
+  for(let j=0;j<=60;j++){const q=p(.34+.29*j/60),g=q.gripReport;assert.ok(g.error<.001,`${n} phase ${g.phase} error ${g.error}`);assert.ok(dist(g.actual,g.drawn)<.001);}
+  assert.equal(release.bowNock,null);assert.ok(release.gripReport.actual[2]<release.gripReport.cheek[2],'release travels behind cheek');
+ }}
+});
+test('at rest the authored arm endpoints use the original imported idle arm rotations',()=>{
+ for(const name of ['Shot','Hurt','Dodge','Thrust','Cast','CastTwo','Heal','Silence','SwordDance']){
+  const p=pose(name,1);for(const side of ['l','r'])for(const bone of ['upperarm','lowerarm','hand']){
+   const i=tn.get(bone+'_'+side);assert.ok(Math.abs(dot(p.out[i].q,base.out[i].q))>1-1e-8,`${name} ${bone}_${side}`);
+  }
+ }
+});

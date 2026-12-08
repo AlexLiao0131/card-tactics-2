@@ -1,0 +1,129 @@
+Main: 113486ef09337a4d3219a8f409151217830fae7a
+Original blobs (5/5 match):
+index.html: 3c7f187b6dd154e74e2fbd2bf1c60a67fef87eff
+native-demo.js: 542b0452332d5adf013ce4d05907fc574ec25b24
+reference-model.js: b38d983471f422049eea2e11d45dcfc1497849b8
+rig-grip-regression.test.mjs: 7d933b24aba894cff88adfb58a48b30f57d44b67
+motion-preview.test.mjs: 7634366201f6dcb894e599fb199ae6240dc9c695
+Candidate blobs:
+index.html: 7a65e860c18ac1b7e1df758bf4491eb249d03545
+native-demo.js: aeaa494ba9f5c5c5a93ab8067f47b49e9bd53c4c
+reference-model.js: 9f6e2c2b54eed89f766f87a8acd650da000f9d46
+rig-grip-regression.test.mjs: 331e4c1cb7e1f14135d33c06270a61901a1c7c86
+motion-preview.test.mjs: 6ec72736cfe0fcbd4fd80d777b9e687e4c2d4d8c
+Node syntax check: PASS
+TAP version 13
+# Subtest: 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+ok 1 - 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+  ---
+  duration_ms: 705.912373
+  type: 'test'
+  ...
+# Subtest: one-shot death stays down; loop and seek are deterministic
+ok 2 - one-shot death stays down; loop and seek are deterministic
+  ---
+  duration_ms: 12.731121
+  type: 'test'
+  ...
+# Subtest: parry and strike are different phases; attacks repeat their authored counts
+ok 3 - parry and strike are different phases; attacks repeat their authored counts
+  ---
+  duration_ms: 30.638346
+  type: 'test'
+  ...
+# Subtest: two-link solver honors measured lengths even when unreachable
+ok 4 - two-link solver honors measured lengths even when unreachable
+  ---
+  duration_ms: 0.340742
+  type: 'test'
+  ...
+# Subtest: only lab displacement, explicit forward/back and fall direction
+ok 5 - only lab displacement, explicit forward/back and fall direction
+  ---
+  duration_ms: 1.704239
+  type: 'test'
+  ...
+# Subtest: existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when present; one-shots hold final key
+ok 6 - existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when present; one-shots hold final key
+  ---
+  duration_ms: 3.173766
+  type: 'test'
+  ...
+# worst wrist dot 0.8191520442889912
+# Shot 0 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 0 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 1 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 2 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# Subtest: measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+ok 7 - measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+  ---
+  duration_ms: 1.043337
+  type: 'test'
+  ...
+# Subtest: actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+ok 8 - actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+  ---
+  duration_ms: 1313.435059
+  type: 'test'
+  ...
+# Subtest: full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+ok 9 - full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+  ---
+  duration_ms: 6.77123
+  type: 'test'
+  ...
+# Subtest: actual sword handle positions fit both measured palms and stay on the hilt
+ok 10 - actual sword handle positions fit both measured palms and stay on the hilt
+  ---
+  duration_ms: 0.35031
+  type: 'test'
+  ...
+# Subtest: authored left/right convention uses real positive-left GLB shoulders, not the mirrored fixture
+ok 11 - authored left/right convention uses real positive-left GLB shoulders, not the mirrored fixture
+  ---
+  duration_ms: 0.183718
+  type: 'test'
+  ...
+# Subtest: reference shot sequence: behind shoulder retrieval, independent cheek anchor, contact through draw, release and natural idle endpoints
+ok 12 - reference shot sequence: behind shoulder retrieval, independent cheek anchor, contact through draw, release and natural idle endpoints
+  ---
+  duration_ms: 245.830021
+  type: 'test'
+  ...
+# Subtest: at rest the authored arm endpoints use the original imported idle arm rotations
+ok 13 - at rest the authored arm endpoints use the original imported idle arm rotations
+  ---
+  duration_ms: 3.159608
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1658.242412
+
+Scope: Node mathematical fixtures, source GLB metadata; no complete Babylon GPU rendering.

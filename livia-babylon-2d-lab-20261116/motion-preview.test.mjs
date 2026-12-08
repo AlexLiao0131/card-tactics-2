@@ -17,3 +17,10 @@ test('one-shot death stays down; loop and seek are deterministic',()=>{assert.de
 test('parry and strike are different phases; attacks repeat their authored counts',()=>{assert.notDeepEqual(rig.sample('Ganfan',.4),rig.sample('Ganfan',1.15));for(const [name,count] of [['ShadowSlash',4],['SwordDance',3],['TripleShot',3]]){const d=rig.clips[name].duration;const a=rig.sample(name,d*.25/count),b=rig.sample(name,d*.75/count);assert.notDeepEqual(a,b);for(let i=1;i<count;i++){const c=rig.sample(name,d*(i+.25)/count);for(let k=0;k<c.out.length;k++)assert.ok(distance(a.out[k].q,c.out[k].q)<1e-7);}}});
 test('two-link solver honors measured lengths even when unreachable',()=>{for(const target of [[0,-1,0],[8,2,3],[0,0,0],[.1,.15,0]]){const p=solvePreviewLimb([0,0,0],target,[0,0,1],.4,.3);assert.ok(Math.abs(Math.hypot(...p.elbow)-.4)<1e-8);assert.ok(Math.abs(distance(p.end,p.elbow)-.3)<1e-8);}});
 test('only lab displacement, explicit forward/back and fall direction',()=>{assert.ok(previewDisplacement('LionFlash',1)[2]>0);assert.ok(previewDisplacement('Knockback',1)[2]<0);assert.ok(previewDisplacement('Fall',0)[1]>previewDisplacement('Fall',1)[1]);for(const n of Object.keys(MOTION_PREVIEWS))for(let k=0;k<=100;k++)assert.ok(previewDisplacement(n,k/100).every(Number.isFinite));});
+
+test('existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when present; one-shots hold final key',()=>{
+ const animations=[...source.j.animations,...['Hit_Chest','Death01','Spell_Simple_Shoot'].map(name=>({...source.j.animations[0],name}))];
+ const r=retarget({...source,j:{...source.j,animations}},target);
+ assert.equal(Object.keys(r.clips).length,29);
+ for(const name of ['Hurt','Death','Cast']){assert.notEqual(r.clips[name].authored,true);assert.deepEqual(r.sample(name,10),r.sample(name,r.clips[name].duration));}
+});
