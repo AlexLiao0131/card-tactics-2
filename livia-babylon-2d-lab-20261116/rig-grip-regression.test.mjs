@@ -86,3 +86,60 @@ test('at rest the authored arm endpoints use the original imported idle arm rota
   }
  }
 });
+
+// V27: approved V26 bow samples are immutable (same Node/V8 runtime).
+// Reference data here is the real GLB bind/Idle transform subset above,
+// not a test that moves the sword to the off-hand to make contact pass.
+test('V26 approved Shot/TripleShot outputs are byte-identical on the measured rig fixture',async()=>{
+ const {createHash}=await import('node:crypto');
+ const expected={Shot:'4c38a6933d603a2ca71fad5427db148c61f22b3a19ffc024089d7c8427bd21cf',TripleShot:'452a85a58283327f00838dcee6532052172ce41a5249878d96cfe4196e3df5f1'};
+ for(const name of Object.keys(expected))assert.equal(createHash('sha256').update(JSON.stringify(Array.from({length:121},(_,i)=>pose(name,i/120)))).digest('hex'),expected[name]);
+});
+test('Thrust keeps its measured sword tip aimed forward through extension and retraction, without moving the free right arm independently',()=>{
+ const start=pose('Thrust',.25),impact=pose('Thrust',.49),retract=pose('Thrust',.82);
+ assert.ok(impact.gripReport.actual[2]-start.gripReport.actual[2]>.15);
+ assert.ok(impact.gripReport.actual[2]-retract.gripReport.actual[2]>.15);
+ for(let i=0;i<=120;i++){
+  const phase=.25+i*(.82-.25)/120,p=pose('Thrust',phase),h=p.world[tn.get('hand_l')];
+  const socket=point(h,swordSocketPoint(sword.primary,sword,left));
+  const ahead=point(h,swordSocketPoint(add(sword.primary,[0,0,.1]),sword,left));
+  assert.ok(dot(unit(sub(ahead,socket)),[0,0,1])>.999999,`tip ${phase}`);
+  assert.ok(p.gripReport.error<.001,`grip ${phase}`);
+  for(const bone of ['upperarm','lowerarm','hand'])assert.ok(Math.abs(dot(p.out[tn.get(bone+'_r')].q,base.out[tn.get(bone+'_r')].q))>1-1e-8);
+ }
+});
+test('two-handed attacks: both palms contact the actual hilt sockets for all 241 samples, including ready/recovery; blade follows its independent target',()=>{
+ let worstGap=0,minWrist=1;
+ for(const name of ['GreatSlash','GroundSmash','LionFlash'])for(let i=0;i<=240;i++){
+  const p=pose(name,i/240),g=p.gripReport,h=p.world[tn.get('hand_l')],r=p.world[tn.get('hand_r')];
+  const primary=point(h,swordSocketPoint(sword.primary,sword,left));
+  const secondary=point(h,swordSocketPoint(sword.secondary,sword,left));
+  const actualSupport=point(r,right.grip),gap=dist(secondary,actualSupport);
+  worstGap=Math.max(worstGap,gap);minWrist=Math.min(minWrist,wristMetrics(p,'l'),wristMetrics(p,'r'));
+  assert.ok(gap<.001,`${name} ${i}: secondary gap ${gap}`);
+  assert.ok(dist(primary,g.desired)<.001,`${name} ${i}: primary target`);
+  assert.ok(dot(unit(sub(primary,secondary)),g.desiredBlade)>.999999);
+  assert.ok(wristMetrics(p,'l')>=Math.cos(35*Math.PI/180)-1e-4);
+  assert.ok(wristMetrics(p,'r')>=Math.cos(35*Math.PI/180)-1e-4);
+ }
+ console.log('V27 measured hilt maximum gap',worstGap,'minimum wrist dot',minWrist);
+ const raised=pose('GreatSlash',.27).gripReport,hit=pose('GreatSlash',.64).gripReport;
+ assert.ok(raised.blade[1]>.8&&hit.blade[1]<-.6&&hit.blade[2]>.6);
+ assert.ok(raised.actual[1]-hit.actual[1]>.2);
+ assert.ok(pose('GroundSmash',.55).gripReport.blade[2]>.9,'downward swing passes forward, not behind body');
+});
+test('fixed anatomical elbow solution avoids single-frame branch flips in the new weapon actions',()=>{
+ let worst=0;
+ for(const name of ['Thrust','GreatSlash','GroundSmash','LionFlash','Parry','Block']){
+  let prev=pose(name,0);
+  for(let i=1;i<=240;i++){
+   const p=pose(name,i/240);
+   for(const side of ['l','r'])for(const joint of ['upperarm','lowerarm','hand']){
+    const k=tn.get(joint+'_'+side),degrees=2*Math.acos(Math.min(1,Math.abs(dot(p.out[k].q,prev.out[k].q))))*180/Math.PI;
+    worst=Math.max(worst,degrees);assert.ok(degrees<30,`${name} ${i} ${joint}_${side}: ${degrees}`);
+   }
+   prev=p;
+  }
+ }
+ console.log('V27 maximum adjacent joint rotation at 240 samples',worst);
+});

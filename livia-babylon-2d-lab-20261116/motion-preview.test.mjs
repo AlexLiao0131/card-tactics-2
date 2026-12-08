@@ -8,8 +8,8 @@ const root=add('pelvis','DEF-hips',-1,[0,.9,0]);let parent=root;
 for(let i=1;i<=3;i++)parent=add('spine_0'+i,'DEF-spine.00'+i,parent,[0,.13,0]);
 const neck=add('neck_01','DEF-neck',parent,[0,.13,0]);add('Head','DEF-head',neck,[0,.11,0]);
 for(const side of ['l','r']){const sign=side==='l'?-1:1,S=side.toUpperCase(),n=(a,b,i,p)=>add(a+'_'+side,'DEF-'+b+'.'+S,i,p);const shoulder=n('clavicle','shoulder',parent,[sign*.1,.07,0]),upper=n('upperarm','upper_arm',shoulder,[sign*.08,0,0]),elbow=n('lowerarm','forearm',upper,[sign*.27,0,0]),hand=n('hand','hand',elbow,[sign*.24,0,0]);for(const [k,f] of ['index','middle','ring','pinky','thumb'].entries()){let i=hand;for(let j=1;j<=3;j++)i=add(f+'_0'+j+'_'+side,'DEF-'+(f==='thumb'?'':'f_')+f+'.0'+j+'.'+S,i,[sign*.03,0,j===1?(k-2)*.018:0]);}const thigh=n('thigh','thigh',root,[sign*.10,-.03,0]),calf=n('calf','shin',thigh,[0,-.41,0]),foot=n('foot','foot',calf,[0,-.40,0]);n('ball','toe',foot,[0,-.025,.12]);}
-const buf=new Float32Array([0,1,0,.9,0,0,.9,0,0,0,0,1,0,0,0,1]).buffer;
-const source={buf,bin:0,j:{nodes:sourceNodes,scenes:[{nodes:[0]}],accessors:[{bufferView:0,type:'SCALAR',componentType:5126,count:2},{bufferView:1,type:'VEC3',componentType:5126,count:2},{bufferView:2,type:'VEC4',componentType:5126,count:2}],bufferViews:[{byteOffset:0},{byteOffset:8},{byteOffset:32}],animations:['Idle_Loop','Jog_Fwd_Loop','Sword_Attack'].map(name=>({name,channels:[{sampler:0,target:{node:0,path:'translation'}},{sampler:1,target:{node:0,path:'rotation'}}],samplers:[{input:0,output:1},{input:0,output:2}]}))}};
+const buf=new Float32Array([0,1,0,.9,0,0,.9,0,0,0,0,1,0,0,0,1,0,0,0,1,0,.38268343,0,.92387953]).buffer;
+const source={buf,bin:0,j:{nodes:sourceNodes,scenes:[{nodes:[0]}],accessors:[{bufferView:0,type:'SCALAR',componentType:5126,count:2},{bufferView:1,type:'VEC3',componentType:5126,count:2},{bufferView:2,type:'VEC4',componentType:5126,count:2},{bufferView:3,type:'VEC4',componentType:5126,count:2}],bufferViews:[{byteOffset:0},{byteOffset:8},{byteOffset:32},{byteOffset:64}],animations:['Idle_Loop','Jog_Fwd_Loop','Sword_Attack'].map(name=>({name,channels:[{sampler:0,target:{node:0,path:'translation'}},{sampler:1,target:{node:0,path:'rotation'}}],samplers:[{input:0,output:1},{input:0,output:name==='Sword_Attack'?3:2}]}))}};
 const target={j:{nodes,scenes:[{nodes:[0]}],skins:[{joints:ids}]}};
 const rig=retarget(source,target);
 test('29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved',()=>{assert.equal(Object.keys(rig.clips).length,29);let frames=0;for(const [name,clip] of Object.entries(rig.clips)){for(let k=0;k<=30;k++){const result=rig.sample(name,clip.duration*k/30);for(const i of ids){const w=result.world[i];assert.ok([...w.p,...w.q].every(Number.isFinite),name);assert.ok(Math.abs(Math.hypot(...w.q)-1)<1e-6,name);for(const j of nodes[i].children)if(j!==0)assert.ok(Math.abs(distance(w.p,result.world[j].p)-Math.hypot(...nodes[j].translation))<1e-6,`${name}:${i}->${j}`);}frames++;}}assert.equal(frames,899);});
@@ -23,4 +23,19 @@ test('existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when p
  const r=retarget({...source,j:{...source.j,animations}},target);
  assert.equal(Object.keys(r.clips).length,29);
  for(const name of ['Hurt','Death','Cast']){assert.notEqual(r.clips[name].authored,true);assert.deepEqual(r.sample(name,10),r.sample(name,r.clips[name].duration));}
+});
+
+test('multi-cut and counterattack use exactly the approved Slash pose during the active window',()=>{
+ const reference=rig.sample('Slash',rig.clips.Slash.duration*.5);
+ for(const [name,count] of [['ShadowSlash',4],['SwordDance',3]])for(let i=0;i<count;i++){
+  const p=rig.sample(name,rig.clips[name].duration*(i+.5)/count);
+  for(let k=0;k<p.out.length;k++){
+   assert.ok(distance(p.out[k].q,reference.out[k].q)<1e-7);
+   assert.ok(distance(p.out[k].p,reference.out[k].p)<1e-7);
+  }
+ }
+ const p=rig.sample('Ganfan',rig.clips.Ganfan.duration*(.53+.47*.5));
+ for(let k=0;k<p.out.length;k++)assert.ok(distance(p.out[k].q,reference.out[k].q)<1e-7);
+ const boundary=rig.sample('Ganfan',rig.clips.Ganfan.duration*.43),next=rig.sample('Ganfan',rig.clips.Ganfan.duration*(.43+1e-8));
+ for(let k=0;k<boundary.out.length;k++)assert.ok(distance(boundary.out[k].q,next.out[k].q)<1e-6);
 });

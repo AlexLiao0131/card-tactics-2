@@ -187,7 +187,7 @@ export function authoredPose(name,t,base,ctx){const {th,tn,tw,bind,bow,sword}=ct
  const armIdle={l:idleWrist('l'),r:idleWrist('r')};
  for(const [side,hand] of [['l',left],['r',right]]){
   const a=index('upperarm_'+side),b=index('lowerarm_'+side),c=index('hand_'+side);if([a,b,c].some(i=>i==null))continue;
-  if(kind==='Shot')continue;
+  if(kind==='Shot'||['GreatSlash','GroundSmash','LionFlash','Thrust','Parry','Block','Ganfan','Strike'].includes(kind))continue;
   const length=armLen(side),sign=side==='r'?rightSign:-rightSign;
   const goal=add(world[a].p,scale(authoredArmVector(hand,leftShoulder,rightShoulder),length));
   const weight=ease(Math.hypot(...sub(hand,[0,-.96,.05]))/.28);
@@ -250,13 +250,71 @@ export function authoredPose(name,t,base,ctx){const {th,tn,tw,bind,bow,sword}=ct
    gripReport={phase,cheek,desired:target,actual,restString,drawn,stringTarget,error:Math.hypot(...sub(actual,target)),contact:phase>=.34&&phase<=.63};
   }
  }
- if(kind==='GreatSlash'||kind==='GroundSmash'||kind==='LionFlash'){
-  const h=index('hand_l'),r=index('hand_r');if(h!=null&&r!=null){
-   const lf=handBindFrame(tn,tw,'l'),rf=handBindFrame(tn,tw,'r'),left=world[h],axis=rot(left.q,lf.up);
-   // The support hand targets the measured lower hilt socket, not the left wrist.
-   const target=sword?socket('l',swordSocketPoint(sword.secondary,sword,lf)):sub(socket('l',lf.grip),scale(axis,lf.width+rf.width));
-   const pole=[Math.sign(tw[index('upperarm_r')].p[0]-tw[index('pelvis')].p[0]),-.6,-.35];
-   for(let k=0;k<3;k++){handAim('r',rot(left.q,lf.forward),axis);limb('r','arm',sub(target,rot(world[r].q,rf.grip)),pole);}handAim('r',rot(left.q,lf.forward),axis);
+ // The accepted Slash mounts the blade at the anatomical left palm, with
+ // +Z of the mesh mapped to hand.up (index-to-pinky frame). Do not swap
+ // that mount or the accepted bow. All other sword poses use the same frame.
+ if(['GreatSlash','GroundSmash','LionFlash','Thrust','Parry','Block','Ganfan','Strike'].includes(kind)){
+  const h=index('hand_l'),r=index('hand_r'),ls=index('upperarm_l'),rs=index('upperarm_r');
+  if([h,r,ls,rs].every(i=>i!=null)){
+   const lf=handBindFrame(tn,tw,'l'),rf=handBindFrame(tn,tw,'r'),L=armLen('l');
+   const two=['GreatSlash','GroundSmash','LionFlash'].includes(kind);
+   const center=scale(add(world[ls].p,world[rs].p),.5),side=[-rightSign,0,0];
+   const idleGrip=add(base.world[h].p,rot(base.world[h].q,lf.grip)),idleAxis=rot(base.world[h].q,lf.up);
+   const relative=(x,y,z)=>add(center,add(scale(side,x*L),[0,y*L,z*L]));
+   // Position is the primary PALM, not the wrist. Blade is independently
+   // aimed in the attack direction. Pull thrust back along the same line.
+   const readyGrip=relative(.10,-.25,.32),readyAxis=[0,.84,.54];
+   const start=[0,two?readyGrip:idleGrip,two?readyAxis:idleAxis],end=[1,two?readyGrip:idleGrip,two?readyAxis:idleAxis];
+   const keysFor={
+    Thrust:[start,[.25,relative(.32,-.38,.22),[0,0,1]],[.49,relative(.27,-.46,.63),[0,0,1]],[.60,relative(.27,-.46,.63),[0,0,1]],[.82,relative(.32,-.38,.22),[0,0,1]],end],
+    GreatSlash:[start,[.27,relative(.13,.45,.23),[0,.86,-.5]],[.43,relative(.08,.41,.43),[0,1,0]],[.64,relative(.06,-.34,.53),[0,-.68,.73]],[.77,relative(.04,-.47,.40),[0,-.87,.49]],end],
+    GroundSmash:[start,[.21,relative(.10,-.30,.27),[0,.80,-.6]],[.46,relative(.10,.47,.24),[0,.82,-.57]],[.55,relative(.08,.05,.45),[0,.15,1]],[.68,relative(.04,-.40,.62),[0,-.90,.44]],[.82,relative(.04,-.45,.40),[0,-.83,.55]],end],
+    LionFlash:[start,[.30,relative(.12,-.28,.32),[-side[0],.70,-.10]],[.50,relative(.03,-.31,.49),[0,.10,1]],[.72,relative(.04,-.30,.36),[side[0],.60,.2]],end],
+    Parry:[start,[.32,relative(.13,-.14,.48),[-side[0],.83,.18]],[.56,relative(.18,-.13,.38),[-side[0],.83,.18]],end],
+    Block:[start,[.28,relative(.12,-.17,.45),[-side[0],.68,.1]],[.60,relative(.12,-.17,.36),[-side[0],.68,.1]],end],
+    Ganfan:[start,[.25,relative(.13,-.14,.48),[-side[0],.83,.18]],[.43,relative(.18,-.13,.38),[-side[0],.83,.18]],[.57,relative(.36,.05,.20),[side[0],.70,-.2]],[.72,relative(-.10,-.12,.51),[-side[0],-.1,.7]],end],
+    Strike:[start,[.24,relative(.38,.08,.19),[side[0],.75,-.25]],[.53,relative(.02,-.25,.48),[0,.10,1]],[.76,relative(-.10,-.25,.36),[-side[0],-.2,.35]],end]
+   };
+   const keys=keysFor[kind];let j=0;while(j<keys.length-2&&phase>keys[j+1][0])j++;
+   const [a,pa,da]=keys[j],[b,pb,db]=keys[j+1],f=ease((phase-a)/(b-a));
+   const blade=rot(slerp(I,align(unit(da),unit(db)),f),unit(da)),grip=lerp3(pa,pb,f);
+   // Two hands must share one rigid hilt; choose a reachable stance for both.
+   // Use measured palm widths/hilt length, not a second independent weapon.
+   const separation=sword?Math.hypot(...sub(sword.primary,sword.secondary)):lf.width+rf.width;
+   const weight=two?1:ease(phase/.12)*ease((1-phase)/.12);
+   function gripArm(sideName,frame,target,axis){
+    const a=index('upperarm_'+sideName),e=index('lowerarm_'+sideName),w=index('hand_'+sideName);
+    const origin=world[a].p,sign=sideName==='l'?-rightSign:rightSign;
+    // The hand knuckle axis is the blade axis. Choose palm-forward from
+    // the reachable forearm plane and keep the elbow on its anatomical side.
+    const l1=Math.hypot(...sub(tw[e].p,tw[a].p)),l2=Math.hypot(...sub(tw[w].p,tw[e].p));
+    const normal=unit(cross(frame.forward,frame.up)),gf=dot(frame.grip,frame.forward),gu=dot(frame.grip,frame.up),gn=dot(frame.grip,normal);
+    const offset=sub(sub(target,origin),scale(axis,gu)),projected=projectPlane(offset,axis),radius=Math.hypot(...projected),m=gf+l2,n=gn,reach=Math.hypot(m,n);
+    let ref=radius>1e-7?unit(projected):unit(projectPlane([sign,-1,.1],axis));
+    if(Math.hypot(...ref)<.5)ref=unit(projectPlane([0,0,1],axis));
+    const cosAngle=(dot(offset,offset)+reach*reach-l1*l1)/(2*Math.max(1e-8,radius*reach));
+    const angle=Math.acos(Math.max(-1,Math.min(1,cosAngle))),bias=Math.atan2(n,m);
+    // Solve the palm roll analytically for the measured upper/lower-arm
+    // lengths, then select the anatomical outward/down elbow solution.
+    // Select a fixed anatomical branch; picking the locally best branch each
+    // frame produces 180-degree elbow snaps even when both sockets coincide.
+    const k=sign>0?-1:1;
+    const forward=rot(axisAngle(axis,(bias+k*angle)*180/Math.PI),ref),q=frameRotation(frame.forward,frame.up,forward,axis);
+    const wrist=sub(target,rot(q,frame.grip)),d=unit(sub(wrist,origin));
+    let pole=scale(projectPlane(forward,d),-1);if(Math.hypot(...pole)<1e-6)pole=[sign,-.8,-.1];
+    limb(sideName,'arm',wrist,pole);setWorld('hand_'+sideName,q);
+    return {target,actual:socket(sideName,frame.grip),wristDot:dot(unit(sub(world[w].p,world[e].p)),rot(world[w].q,frame.forward))};
+   }
+   if(weight>0){
+    const main=gripArm('l',lf,grip,blade);
+    // Use the ACTUAL rigid left-hand socket after reach clamping for the
+    // second hand. The authored primary target remains independently reported.
+    const actualBlade=rot(world[h].q,lf.up),actualSupport=sub(main.actual,scale(actualBlade,separation));
+    if(two)gripArm('r',rf,actualSupport,actualBlade);
+    for(const s of two?['l','r']:['l'])for(const n of ['upperarm','lowerarm','hand']){const i=index(n+'_'+s);out[i].q=slerp(base.out[i].q,out[i].q,weight);}world=fk(out,th);
+    const primary=socket('l',lf.grip),direction=rot(world[h].q,lf.up),secondary=sub(primary,scale(direction,separation));
+    gripReport={kind,phase,weight,desired:grip,actual:primary,blade:direction,desiredBlade:blade,error:Math.hypot(...sub(primary,grip)),wristDot:main.wristDot,twoHands:two,secondary,secondaryActual:two?socket('r',rf.grip):null,secondaryError:two?Math.hypot(...sub(socket('r',rf.grip),secondary)):null,contact:weight>.999999};
+   }
   }
  }
  if(kind==='Stun'||kind==='Fear'||kind==='Silence')rotateWorld('Head',axisAngle([0,0,1],kind==='Stun'?13*Math.sin(t*Math.PI*2):5*Math.sin(t*Math.PI*2)));
@@ -270,7 +328,28 @@ export function retarget(source,target){const sj=source.j,tj=target.j,sh=hierarc
  const imported={Hurt:'Hit_Chest',Death:'Death01',Cast:'Spell_Simple_Shoot'};
  for(const [name,clip] of Object.entries(imported))if(sj.animations.some(a=>a.name===clip))clips[name]=readClip(source,clip);
  const sourceClips={...clips};for(const [name,def] of Object.entries(MOTION_PREVIEWS))if(def.duration&&!sourceClips[name])clips[name]={duration:def.duration,loop:!!def.loop,authored:true};
- let bow=null,sword=null;function sample(name,t){if(sourceClips[name])return sampleSource(name,t);const def=MOTION_PREVIEWS[name];if(!def?.duration)return sampleSource('Idle',t);const f=def.loop?((t%def.duration)+def.duration)%def.duration/def.duration:sat(t/def.duration);return authoredPose(name,f,sampleSource('Idle',0),{th,tn,tw,bind:tl,bow,sword});}
+ let bow=null,sword=null;
+ function blendSample(a,b,f){const out=a.out.map((l,i)=>({p:lerp3(l.p,b.out[i].p,f),q:slerp(l.q,b.out[i].q,f)}));return {out,world:fk(out,th)};}
+ function sample(name,t){
+  if(sourceClips[name])return sampleSource(name,t);
+  const def=MOTION_PREVIEWS[name];if(!def?.duration)return sampleSource('Idle',t);
+  const f=def.loop?((t%def.duration)+def.duration)%def.duration/def.duration:sat(t/def.duration),idle=sampleSource('Idle',0),ctx={th,tn,tw,bind:tl,bow,sword};
+  // Reuse the exact approved, mirrored Sword_Attack source for successive
+  // cuts. Blend only the cycle boundaries, not the contact trajectory.
+  if(name==='ShadowSlash'||name==='SwordDance'){
+   const count=name==='ShadowSlash'?4:3,phase=Math.min(1,f*count-Math.min(count-1,Math.floor(f*count)));
+   const strike=sampleSource('Slash',phase*sourceClips.Slash.duration),w=ease(phase/.12)*ease((1-phase)/.12);
+   return blendSample(idle,strike,w);
+  }
+  if(name==='Ganfan'){
+   if(f<=.43)return authoredPose('Parry',f/.43*.56,idle,ctx);
+   const guard=authoredPose('Parry',.56,idle,ctx);
+   if(f<.53)return blendSample(guard,sampleSource('Slash',0),ease((f-.43)/.10));
+   const phase=(f-.53)/.47,strike=sampleSource('Slash',phase*sourceClips.Slash.duration);
+   return blendSample(strike,idle,ease((phase-.88)/.12));
+  }
+  return authoredPose(name,f,idle,ctx);
+ }
  return {clips,sample,tw,tn,ids,mapped:mapping.size,setBowCalibration:value=>{bow=value;},setSwordCalibration:value=>{sword=value;}};}
 async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await B.SceneLoader.ImportMeshAsync('', '', url,scene,undefined,'.glb');for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.

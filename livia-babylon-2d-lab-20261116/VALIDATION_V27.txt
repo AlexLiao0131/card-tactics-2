@@ -1,0 +1,145 @@
+TAP version 13
+# Subtest: 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+ok 1 - 29 named previews sample real retarget API; all frames finite, rotations unit length, actual limb lengths preserved
+  ---
+  duration_ms: 729.441274
+  type: 'test'
+  ...
+# Subtest: one-shot death stays down; loop and seek are deterministic
+ok 2 - one-shot death stays down; loop and seek are deterministic
+  ---
+  duration_ms: 18.013017
+  type: 'test'
+  ...
+# Subtest: parry and strike are different phases; attacks repeat their authored counts
+ok 3 - parry and strike are different phases; attacks repeat their authored counts
+  ---
+  duration_ms: 13.247813
+  type: 'test'
+  ...
+# Subtest: two-link solver honors measured lengths even when unreachable
+ok 4 - two-link solver honors measured lengths even when unreachable
+  ---
+  duration_ms: 0.24569
+  type: 'test'
+  ...
+# Subtest: only lab displacement, explicit forward/back and fall direction
+ok 5 - only lab displacement, explicit forward/back and fall direction
+  ---
+  duration_ms: 1.119307
+  type: 'test'
+  ...
+# Subtest: existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when present; one-shots hold final key
+ok 6 - existing GLB Hit_Chest, Death01 and Spell_Simple_Shoot are selected when present; one-shots hold final key
+  ---
+  duration_ms: 2.847002
+  type: 'test'
+  ...
+# Subtest: multi-cut and counterattack use exactly the approved Slash pose during the active window
+ok 7 - multi-cut and counterattack use exactly the approved Slash pose during the active window
+  ---
+  duration_ms: 6.088039
+  type: 'test'
+  ...
+# worst wrist dot 0.8191520442889915
+# Shot 0 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 0 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 1 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# TripleShot 2 {
+#   front: [ 0.18199624823610236, 0.07584107950528589, 0.9803700812894366 ],
+#   up: [ -0.013842659929309928, 0.9971199178932658, -0.0745670846058003 ],
+#   draw: 0.6100098561925459,
+#   contact: 3.201681141057158e-16
+# }
+# V27 measured hilt maximum gap 0.00029997473834782163 minimum wrist dot 0.8370633400268024
+# V27 maximum adjacent joint rotation at 240 samples 22.36700417480182
+# Subtest: measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+ok 8 - measured bow socket: bow grip is in palm, up crosses knuckles, string behind grip
+  ---
+  duration_ms: 1.454473
+  type: 'test'
+  ...
+# Subtest: actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+ok 9 - actual rotated GLB arm fixture: all authored poses retain wrist translation, bounded flexion and finite transforms
+  ---
+  duration_ms: 1354.459354
+  type: 'test'
+  ...
+# Subtest: full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+ok 10 - full draw points front and upright in actual skeleton coordinates; string remains behind palm and touches the right draw socket
+  ---
+  duration_ms: 5.84348
+  type: 'test'
+  ...
+# Subtest: actual sword handle positions fit both measured palms and stay on the hilt
+ok 11 - actual sword handle positions fit both measured palms and stay on the hilt
+  ---
+  duration_ms: 0.289617
+  type: 'test'
+  ...
+# Subtest: authored left/right convention uses real positive-left GLB shoulders, not the mirrored fixture
+ok 12 - authored left/right convention uses real positive-left GLB shoulders, not the mirrored fixture
+  ---
+  duration_ms: 0.25199
+  type: 'test'
+  ...
+# Subtest: reference shot sequence: behind shoulder retrieval, independent cheek anchor, contact through draw, release and natural idle endpoints
+ok 13 - reference shot sequence: behind shoulder retrieval, independent cheek anchor, contact through draw, release and natural idle endpoints
+  ---
+  duration_ms: 235.400963
+  type: 'test'
+  ...
+# Subtest: at rest the authored arm endpoints use the original imported idle arm rotations
+ok 14 - at rest the authored arm endpoints use the original imported idle arm rotations
+  ---
+  duration_ms: 2.897568
+  type: 'test'
+  ...
+# Subtest: V26 approved Shot/TripleShot outputs are byte-identical on the measured rig fixture
+ok 15 - V26 approved Shot/TripleShot outputs are byte-identical on the measured rig fixture
+  ---
+  duration_ms: 224.374258
+  type: 'test'
+  ...
+# Subtest: Thrust keeps its measured sword tip aimed forward through extension and retraction, without moving the free right arm independently
+ok 16 - Thrust keeps its measured sword tip aimed forward through extension and retraction, without moving the free right arm independently
+  ---
+  duration_ms: 27.067819
+  type: 'test'
+  ...
+# Subtest: two-handed attacks: both palms contact the actual hilt sockets for all 241 samples, including ready/recovery; blade follows its independent target
+ok 17 - two-handed attacks: both palms contact the actual hilt sockets for all 241 samples, including ready/recovery; blade follows its independent target
+  ---
+  duration_ms: 202.104192
+  type: 'test'
+  ...
+# Subtest: fixed anatomical elbow solution avoids single-frame branch flips in the new weapon actions
+ok 18 - fixed anatomical elbow solution avoids single-frame branch flips in the new weapon actions
+  ---
+  duration_ms: 379.734388
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2543.435347
