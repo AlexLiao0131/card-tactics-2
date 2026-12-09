@@ -40,14 +40,9 @@ export class NatureGrowthVfx extends HeroCombatVfxBase{
       // Entanglement is visualized from its official applied status below.
     }
     const wanted=new Set();
-    // Only nearby source lights are materialized as meshes (one per plant).
-    // The authoritative soul amounts exist across the WHOLE map, including
-    // unseen plants; the UI cannot create offscreen particle draw calls.
-    const ophi=(snapshot?.units||[]).filter(u=>u.characterId==='ophi');
+    // The viewer projection owns resource availability, team and sight.
     for(const plant of snapshot?.map?.objects||[]){
-      if(!['TREE','BUSH'].includes(String(plant.type||'').toUpperCase())||plant.destroyed||
-         !(Number(plant.ophiForestSoul?.amount||0)>0))continue;
-      if(!ophi.some(u=>Math.abs(u.x-plant.x)+Math.abs(u.y-plant.y)<=5))continue;
+      if(plant.forestSoulSource!==true)continue;
       const key=`SOURCE:${plant.id}`;wanted.add(key);
       let marker=this.auras.get(key);
       if(!marker){marker=this.soulSourceAura(key);this.auras.set(key,marker);}

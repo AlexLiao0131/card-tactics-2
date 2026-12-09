@@ -34,7 +34,7 @@ export function activeFieldTiles({map,units=[],fieldState={},environmentState=nu
   }
   for(const f of fieldState.smokeFields||[]){
     if(round>=f.expiresRound)continue;
-    add(f.cells,f.team,{name:'煙霧彈',kind:'control',remaining:f.expiresRound-round,clock:'ROUNDS'});
+    add(f.cells,f.team,{name:'煙霧彈',kind:'control',visual:'SKILL_SMOKE',remaining:f.expiresRound-round,clock:'ROUNDS'});
   }
   for(const unit of units){
     if(!unit.alive||(unit.team!==viewerTeam&&!canSeeUnit(unit)))continue;
@@ -43,7 +43,7 @@ export function activeFieldTiles({map,units=[],fieldState={},environmentState=nu
       add(TacticalEngine.aoeTiles(map,unit,e.radius),unit.team,{name:e.name||e.id,kind:e.type==='HEALING_CHANNEL'?'heal':'buff',remaining:e.remaining,clock:'ROUNDS'});
     }
   }
-  for(const f of map?.spatialDistortions||[]){if(Number(f.expireRound)>round)add(f.cells,f.team,{name:'空間扭曲',kind:'control',remaining:f.expireRound-round,clock:'ROUNDS'});}
+  for(const f of map?.spatialDistortions||[]){if(Number(f.expireRound)>round)add(f.cells,f.team,{name:'空間扭曲',kind:'control',visual:'SPATIAL_DISTORTION',remaining:f.expireRound-round,clock:'ROUNDS'});}
   const hazardNames={BURNING:'燃燒',FIRE_TORNADO:'火龍捲',TORNADO:'龍捲風',WHIRLPOOL:'漩渦',BOILING:'沸騰',ELECTRIFIED:'帶電'};
   for(const tile of map?.tiles||[]){
     const cell=key(tile.x,tile.y);
