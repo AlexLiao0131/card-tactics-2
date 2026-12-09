@@ -50,16 +50,8 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
     };
     const snapshot=globalThis.BattlePresentationController.create(context).battleSnapshot();
     const viewer=seat===0?'P':'E';
-    // Forest-soul availability is a dynamic gameplay fact. Never expose a
-    // hidden opposing Ophi's harvest by revealing resource depletion on a
-    // source plant outside this seat's current battlefield vision.
     const visibleUnitIds=new Set((snapshot.units||[]).map(u=>String(u.id)));
     snapshot.map.objects=(snapshot.map.objects||[]).filter(o=>!o.carriedBy||visibleUnitIds.has(String(o.carriedBy)));
-    for(const object of snapshot.map.objects||[]){
-      if(!object.ophiForestSoul)continue;
-      if(!TacticalEngine.teamCanSee(map,game.units,viewer,
-          {x:object.x,y:object.y},game.environmentState))delete object.ophiForestSoul;
-    }
     // Ground inventory stays authoritative. Show visible drops regardless of
     // payload provenance (e.g. a potion previously obtained from a chest).
     for(const item of game.battleGroundItems||[]){
