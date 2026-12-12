@@ -791,3 +791,13 @@ test('the shared co-op item menu asks for one authorized resource bottle effect'
     assert.deepEqual(f.commands,[{type:'USE_BATTLE_ITEM',unitId:'unit1',payloadId:'one-bottle',effectId:'CLASS'}]);
   }finally{f.restore()}
 });
+
+test('selected multi-cell actor can move onto a legal anchor inside its existing footprint',()=>{
+  const f=fixture();try{
+    globalThis.TacticalEngine??={occupiesCell:(u,x,y)=>u.alive&&x>=u.x&&x<u.x+u.footprint.width&&y>=u.y&&y<u.y+u.footprint.height};
+    const actor={...soldier,characterId:'ancient_treant',footprint:{width:2,height:2}};
+    f.ui.receiveMatch(game(0,'PLAYER_TACTICAL_PHASE',51,[actor]));
+    clickActor(f,actor);f.ui.tilePicked({seat:0,x:3,y:3});
+    assert.deepEqual(f.commands,[{type:'MOVE_UNIT',unitId:actor.id,x:3,y:3}]);
+  }finally{f.restore()}
+});
