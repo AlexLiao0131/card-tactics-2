@@ -15,18 +15,25 @@ function describe(card){
 // No card numbers or combat authority are stored in the PNG or duplicated here.
 export function isHeroCard(card){return card?.type==="CHARACTER"&&card.unitType==="HERO"}
 
+// Player-facing lore never falls back to internal notes or genetic metadata.
+function publicCharacterIntroduction(character){
+  const lore=character?.lore;
+  return [lore?.introduction,lore?.summary,lore?.role,character?.title]
+    .find(value=>typeof value==="string"&&value.trim())?.trim()||"";
+}
+function resolveCardCharacter(card){
+  const character=globalThis.CharacterDatabase?.get?.(card.characterId)||globalThis.CHARACTERS?.[card.characterId]||null;
+  try{return globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId)||character;}
+  catch(_error){return character;}
+}
+
 // All card faces read the official character/loadout/skill databases; no duplicate stats.
 function heroDisplay(card){
-  const character=globalThis.CharacterDatabase?.get?.(card.characterId)||globalThis.CHARACTERS?.[card.characterId]||null;
-  let configured=null;
-  try{configured=globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId)||null}catch(_error){}
-  const c=configured||character;
+  const c=resolveCardCharacter(card);
   const maxMP=c?.resourceRules?.mana===false?0:(c?.attributes?globalThis.UnitRuntimeEngine?.maxManaFromAttributes?.(c.attributes):null);
   const cardVisual=globalThis.VisualDatabase?.card?.(card.id);
   const artwork=visual(cardVisual,["art","card","image","portrait"])||cardArt(card)||`assets/images/cards/heroes/${encodeURIComponent(card.characterId)}.png`;
-  // Description is character lore, never the generated skill summary.
-  const introduction=c?.lore?.introduction||c?.lore?.summary||c?.lore?.notes||"角色簡介尚未設定。";
-  return{artwork,mp:maxMP??"—",introduction,character:c,stats:c?.combat||{}};
+  return{artwork,mp:maxMP??"—",character:c,stats:c?.combat||{}};
 }
 
 // Extra resources use each character's official resourceRules; these values
@@ -62,7 +69,7 @@ function heroDetailedInformation(card,{unit=null}={}){
   const resources=unit?Object.entries(unit.resources||{}).map(([key,resource])=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(key)}" style="--resource-card-color:${resourceAppearance(key).cardColor}"><span>${esc(resourceDisplayLabel(key,resource.label))}</span><strong>${esc(resource.value??0)}/${esc(resource.max??0)}</strong></div>`).join(""):"";
   const liveInfo=unit?`<h4>戰場即時狀態</h4><div class="hero-info-value-list"><div class="hero-info-value"><span>目前 HP</span><strong>${esc(unit.hp)}/${esc(combat.hp??unit.hp)}</strong></div><div class="hero-info-value"><span>目前 MP</span><strong>${esc(unit.mana??0)}/${esc(unit.maxMana??0)}</strong></div>${resources}</div><p class="hero-info-action">${esc(unit.acted?(unit.waited?"已待機":"已完成主動行動"):unit.moved?"已移動／尚可行動":"尚未行動")}｜位置（${esc(unit.x)}, ${esc(unit.y)}）</p>`:"";
   const cost=card.cost==null?"":`<div class="hero-info-value"><span>水晶</span><strong>${esc(card.cost)}</strong></div>`;
-  const introduction=c.lore?.introduction||c.lore?.summary||c.lore?.notes||m.introduction;
+  const introduction=publicCharacterIntroduction(c)||publicCharacterIntroduction(m.character)||"角色簡介尚未設定。";
   return `<div class="hero-info-overlay" data-close-hero-info="backdrop">
     <section class="hero-info-dialog" role="dialog" aria-modal="true" aria-label="${esc(c.name||card.name)} 詳細資訊">
       <header class="hero-info-header"><strong>${esc(c.name||card.name)} · 詳細資訊</strong><button type="button" data-close-hero-info="button" aria-label="關閉詳細資訊">✕</button></header>
@@ -114,7 +121,7 @@ export function heroCardFace(card,{variant="hand"}={}){
 
 globalThis.CardTacticsHeroCard=Object.freeze({
   face:heroCardFace,isHero:isHeroCard,ensureStyles:ensureHeroCardStyles,
-  introduction:card=>heroDisplay(card).introduction,
+  introduction:card=>publicCharacterIntroduction(resolveCardCharacter(card))||"角色簡介尚未設定。",
   detail:heroDetailedInformation,describe
 });
 

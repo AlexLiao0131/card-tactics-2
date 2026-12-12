@@ -108,8 +108,7 @@ export class ShellUI{
   }
   cardIntroduction(card){
     if(card.type==="CHARACTER"){
-      const character=globalThis.CharacterDatabase?.get?.(card.characterId)||globalThis.CHARACTERS?.[card.characterId];
-      return character?.lore?.introduction||character?.lore?.summary||character?.lore?.notes||character?.lore?.role||character?.title||"角色介紹尚未設定。";
+      return globalThis.CardTacticsHeroCard?.introduction?.(card)||"角色簡介尚未設定。";
     }
     if(card.description)return card.description;
     const effect=card.effect||{},parts=[];
