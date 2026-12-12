@@ -49,16 +49,19 @@
   z-index: 1;
   border-radius: 7% 7% 9% 9%;
   display: flex;
-  align-items: flex-end;
+  /* Leave space for the silhouette shadow and center the figure in the opening. */
+  padding: 1cqw 1.5cqw 2.1cqw;
+  align-items: center;
   justify-content: center;
 }
 .hero-card__figure {
   display: block;
   width: 100%; height: 100%;
   object-fit: contain;
-  object-position: center bottom;
+  object-position: center;
   pointer-events: none;
-  filter: drop-shadow(.7cqw 1cqw 1.1cqw rgba(77,55,39,.32));
+  filter: drop-shadow(.38cqw .58cqw .44cqw rgba(62,42,26,.38))
+          drop-shadow(1.3cqw 1.5cqw 1.12cqw rgba(69,46,29,.46));
 }
 .hero-card__missing {
   position: absolute; top: 45%; left: 0; width: 100%;
@@ -74,6 +77,10 @@
   width: 100%; height: 100%;
   z-index: 3;
   pointer-events: none;
+  /* The real frame silhouette casts inward across the parchment aperture. */
+  clip-path: inset(0);
+  filter: drop-shadow(.32cqw .52cqw .66cqw rgba(52,34,19,.52))
+          drop-shadow(.55cqw .78cqw 1.64cqw rgba(54,36,22,.31));
   background: url('../assets/images/cards/heroes/hero-frame.png') 0 0 / 100% 100% no-repeat;
 }
 .hero-card__cost {
@@ -94,7 +101,28 @@
   color: #fff;
   text-shadow: 0 1px 2px #0c1826, 0 2px 5px #02102a, 0 0 6px #122a66;
 }
-.hero-card__cost { left: var(--hero-cost-x); top: var(--hero-cost-y); }
+/* Fit the orb inside the existing brass opening, without moving the cost label. */
+.hero-card__cost {
+  left: var(--hero-cost-x);
+  top: var(--hero-cost-y);
+  isolation: isolate;
+}
+.hero-card__cost::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 30% 23%, rgba(206,244,255,.8), rgba(148,224,255,.25) 20%, transparent 47%),
+    radial-gradient(ellipse at 73% 82%, rgba(63,166,239,.52), transparent 33%),
+    radial-gradient(circle at 38% 32%, #3e8bba 0%, #14507e 43%, #0b2a49 70%, #081a2d 94%);
+  box-shadow:
+    inset 0 0 .5cqw rgba(166,225,255,.58),
+    inset -.22cqw -.32cqw .6cqw rgba(0,10,25,.68),
+    .18cqw .27cqw .48cqw rgba(12,8,5,.66);
+}
 .hero-card__name {
   position: absolute; z-index: 4;
   left: 25%; right: 24%; top: 7.9%; height: 5.7%;
