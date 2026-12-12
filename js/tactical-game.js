@@ -737,7 +737,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     engagementPlayback?.addParticipants?.([entry.actor?.id,entry.target?.id,...(entry.formationParticipantIds||[])]);
     const diag=globalThis.CardTacticsDiagnostics;
     if(diag?.isEnabled?.())try{diag.recordBattleRecord?.({kind:"ENGAGEMENT_RESULT",round,phase,role:entry.role,actorId:entry.actor?.id,targetId:entry.target?.id,skillId:entry.skill?.id,hpAfter:entry.hpAfter,result:{hit:entry.result?.hit,crit:entry.result?.crit,damage:entry.result?.damage,physicalHpDamage:entry.result?.physicalHpDamage,magicHpDamage:entry.result?.magicHpDamage,hitRoll:entry.result?.hitRoll,critRoll:entry.result?.critRoll,evadeRoll:entry.result?.evadeRoll},defense:entry.resolved?.defense?{method:entry.resolved.defense.method?.id,roll:entry.resolved.defense.roll,chance:entry.resolved.defense.chance,success:entry.resolved.defense.success}:null});}catch(_){}
-    const combatLog=(message,type)=>pushLog(message,type,{units:[entry.actor,entry.target]});
+    const combatLog=(message,type,scope)=>pushLog(message,type,{units:[entry.actor,entry.target],...scope});
     if(entry.role==="GANFAN_PARRY"){
       const defense=entry.resolved?.defense;
       combatLog(`${entry.target.character.name}｜雁反招架 ${entry.actor.character.name} 的「${entry.skill.name}」成功｜招架骰 ${Number(defense.roll).toFixed(1)} / ${defense.chance}%｜反擊傷害歸零，立即返斬。`,"BATTLE");
