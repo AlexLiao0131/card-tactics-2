@@ -7,17 +7,12 @@
   --hero-art-left: 15.6%;
   --hero-art-right: 15.6%;
   --hero-art-top: 16.9%;
-  --hero-art-bottom: 29.7%;
+  --hero-art-bottom: 6.25%; /* Ends at y=1440: measured opening ends at y=1437, plus 3px bleed. */
   /* Transparent window begins at source PNG Y=239/1536;
      extend the existing rectangular background under the opaque gold rim. */
   --hero-background-top: 15%;
   --hero-cost-x: 12.85%; /* sampled from PNG blue-orb center */
   --hero-cost-y: 11.16%;
-  --hero-hp-x: 13.50%;   /* sampled from PNG red-orb center */
-  --hero-hp-y: 88.92%;
-  --hero-mp-x: 86.09%;   /* sampled from PNG right blue-orb center */
-  --hero-mp-y: 88.61%;
-  --hero-plaque-center-y: 89.94%; /* sampled from original PNG black-plaque interior center */
   position: relative;
   display: block;
   width: 100%;
@@ -47,7 +42,7 @@
 .hero-card__background {
   top: var(--hero-background-top);
   z-index: 0;
-  background: #162b48 url('../assets/images/cards/heroes/hero-background.png') center / cover no-repeat;
+  background: #f3ead7 url('../assets/images/cards/heroes/hero-background.png?v=20261212-vellum') center / cover no-repeat;
 }
 .hero-card__art {
   top: var(--hero-art-top);
@@ -63,7 +58,7 @@
   object-fit: contain;
   object-position: center bottom;
   pointer-events: none;
-  filter: drop-shadow(0 1cqw 1.2cqw rgba(0,0,0,.68));
+  filter: drop-shadow(.7cqw 1cqw 1.1cqw rgba(77,55,39,.32));
 }
 .hero-card__missing {
   position: absolute; top: 45%; left: 0; width: 100%;
@@ -79,9 +74,9 @@
   width: 100%; height: 100%;
   z-index: 3;
   pointer-events: none;
-  background: url('../assets/images/cards/heroes/hero-frame.png') 0 0 / 100% 100% no-repeat;
+  background: url('../assets/images/cards/heroes/hero-frame.png?v=20261212-vellum') 0 0 / 100% 100% no-repeat;
 }
-.hero-card__cost, .hero-card__hp, .hero-card__mp {
+.hero-card__cost {
   position: absolute;
   z-index: 4;
   display: grid;
@@ -100,10 +95,6 @@
   text-shadow: 0 1px 2px #0c1826, 0 2px 5px #02102a, 0 0 6px #122a66;
 }
 .hero-card__cost { left: var(--hero-cost-x); top: var(--hero-cost-y); }
-.hero-card__hp { left: var(--hero-hp-x); top: var(--hero-hp-y); }
-.hero-card__mp { left: var(--hero-mp-x); top: var(--hero-mp-y); }
-.hero-card__hp, .hero-card__mp { font-size: clamp(8px, 7.5cqw, 24px); }
-.hero-card__hp { text-shadow: 0 1px 2px #360709, 0 2px 5px #300a1a, 0 0 5px #702222; }
 .hero-card__name {
   position: absolute; z-index: 4;
   left: 25%; right: 24%; top: 7.9%; height: 5.7%;
@@ -111,57 +102,11 @@
   color: #4a2f1d; font-size: clamp(7px, 6.8cqw, 24px); font-weight: 900;
   white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
 }
-/* Combat role is a pictogram, not hardcoded MELEE/RANGED text. */
-.hero-card__role {
-  position: absolute; z-index: 4;
-  left: 43%; top: 72%; width: 14%; height: 5.7%;
-  display: grid; place-items: center;
-  color: #745023;
-}
-.hero-card__role svg { display: block; width: min(75%, 32px); height: 75%; }
-.hero-card__details {
-  position: absolute; z-index: 4;
-  top: 77.2%; left: 15.7%; right: 15.7%; height: 8.7%;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
-  text-align: center;
-  color: #533d31; font-weight: 600; line-height: 1.4;
-  font-size: clamp(7px, 4cqw, 13px);
-  overflow: hidden; overflow-wrap: anywhere;
-}
-/* Special-energy information is a separate data-driven row inside the
-   existing ivory description plate, never a fourth baked-in PNG orb. */
-.hero-card__resources { display: none; position: absolute; z-index: 4;
-  left: 17%; right: 17%; top: 83%; height: 2.8%;
-  align-items: center; justify-content: center; gap: 4px;
-  color: #aeb8c4; font-weight: 850;
-  font-size: clamp(7px, 4.6cqw, 14px); white-space: nowrap;
-}
-.hero-card--preview.hero-card--has-resources .hero-card__details { height: 5.2%; }
-.hero-card--preview.hero-card--has-resources .hero-card__resources { display: flex; }
-.hero-card__resource { white-space: nowrap; }
 .hero-info-resource span { color: #aeb8c4; }
 .hero-info-resources { margin: 6px 0 8px; padding: 0 0 0 18px; color: #e1d0ee; }
 .hero-info-resources li { margin-bottom: 6px; }
 .hero-info-resources small { display: block; line-height: 1.5; }
 
-/* Only the full-size previews allow touch scrolling inside the card's own
-   description plate. Hand and collection thumbnails stay noninteractive. */
-.hero-card--preview .hero-card__details {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-.hero-card__rarity {
-  position: absolute; z-index: 4;
-  left: 29%; right: 29%; top: var(--hero-plaque-center-y); height: 4.1%;
-  transform: translateY(-50%);
-  display: flex; align-items: center; justify-content: center;
-  color: #fbe6b3; font-size: clamp(6px, 5.1cqw, 16px); font-weight: 850;
-  letter-spacing: .17em; text-shadow: 0 1px 4px #0b0c1c;
-}
 /* Existing hand buttons remain the sole interactive controls. */
 .fan-card.hero-fan-card {
   padding: 0; line-height: normal;
@@ -201,15 +146,8 @@
 .collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
 @media(max-width:700px){.collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* At thumbnail size keep only legible essentials; expanded preview shows biography. */
-.hero-card--hand .hero-card__details,
-.hero-card--hand .hero-card__role,
-.hero-card--collection .hero-card__details,
-.hero-card--pack .hero-card__details { display: none; }
 @media (max-width: 700px) {
   .card-preview.hero-preview { bottom: 132px; }
-  .hero-card--collection .hero-card__role,
-  .hero-card--pack .hero-card__role { display: none; }
 }
 @media (max-height: 620px) {
   .card-preview.hero-preview {
@@ -375,4 +313,4 @@
 .hero-info-content { touch-action: pan-y; }
 
 /* Resource labels share the palette from resource-profile-database.js. */
-.hero-card__resource,.hero-info-resource span{color:var(--resource-card-color,#aeb8c4)}
+.hero-info-resource span{color:var(--resource-card-color,#aeb8c4)}
