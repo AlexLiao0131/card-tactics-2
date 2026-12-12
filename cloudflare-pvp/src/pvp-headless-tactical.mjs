@@ -1115,9 +1115,13 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
           })():null,
           reachableTiles:game.activeSeat===seat&&game.phase===TACTICAL_PHASE[seat]&&
             !unit.acted&&!unit.moved&&!unit.waited
-              ?[...TacticalEngine.reachable(world.map,game.units,unit).entries()].map(([key,cost])=>{
-                const [x,y]=key.split(',').map(Number);return{x,y,cost};
-              }):[],
+              ?(()=>{
+                const legal=TacticalEngine.reachable(world.map,game.units,unit);
+                const stride=TacticalEngine.strideLandings(world.map,game.units,unit,legal);
+                return [...legal].map(([key,cost])=>{
+                  const [x,y]=key.split(',').map(Number);return{x,y,cost,...(stride.has(key)?{stride:true}:{})};
+                });
+              })():[],
           flightControl:(()=>{
             const range=VerticalMobilityEngine.flightAltitudeRange(unit);
             const tile=TacticalEngine.tile(game.battlefield.map,unit.x,unit.y);
