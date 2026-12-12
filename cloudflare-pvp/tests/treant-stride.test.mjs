@@ -91,5 +91,3 @@ test('Worker placement, private move preview and actual movement command agree',
   assert.equal(move.accepted,true);
   assert.deepEqual([tree.x,tree.y,tree.moved],[4,2,true]);
 });
-
-// Exercised by the isolated PvP preview before the production release.
