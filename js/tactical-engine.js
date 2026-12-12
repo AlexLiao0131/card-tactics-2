@@ -264,10 +264,45 @@ export const TacticalEngine=(()=>{
     if(isAquatic(u)&&isLiveWater(t)||tr.includes("IGNORE_GROUND_TERRAIN")||t.terrain==="FOREST"&&tr.includes("FOREST_WALK")||t.terrain==="WATER"&&tr.includes("WATER_WALK")||isMountainTile(t)&&tr.includes("MOUNTAIN_WALK"))return 1;
     const base=Number(TERRAINS[t.terrain].moveCost||1),snow=Number(t?.snowDepth||0);return base+(snow>=1.5?2:snow>=.5?1:0);
   }
+  function canStride(unit){
+    const {width,height}=footprintOf(unit);
+    return !unit?.boss&&(unit?.character?.id||unit?.characterId)==="ancient_treant"&&width===2&&height===2&&
+      !globalThis.VerticalMobilityEngine?.ignoresElevation?.(unit);
+  }
+  // A two-cell body needs to move three anchor squares to put a full
+  // footprint on the other bank of a one-cell ditch. Only the last two
+  // columns are a landing; the intermediate footprint is not a stop.
+  function strideEdge(map,units,unit,from,dx,dy){
+    const fromCells=occupiedCells(unit,from);
+    const nearBank=fromCells.filter(c=>!fromCells.some(q=>q.x===c.x+dx&&q.y===c.y+dy));
+    const to=tile(map,from.x+dx*3,from.y+dy*3);
+    if(!to||!canOccupyFootprint(map,units,unit,to.x,to.y,{from}))return null;
+    const clear=({x,y})=>{
+      const t=tile(map,x,y);
+      return !!t&&!t.coveredPassage&&TERRAINS[t.terrain]?.passable===true&&
+        !(Number(t.lavaDepth)>0)&&!isBlockedByObject(map,x,y,unit)&&!occupied(units,x,y,unit.id);
+    };
+    // Check the whole swept rectangle, even where traversal won't enter
+    // or trigger ground effects. Never jump over blockers or characters.
+    for(let step=1;step<=3;step++)
+      if(!occupiedCells(unit,{x:from.x+dx*step,y:from.y+dy*step}).every(clear))return null;
+    const ditch=nearBank.some(({x,y})=>{
+      const a=tile(map,x,y),gap=tile(map,x+dx,y+dy),b=tile(map,x+dx*2,y+dy*2);
+      if(!a||!gap||!b)return false;
+      if(!canTraverseElevation(a,b,unit))return false;
+      if(isLiveWater(gap))return !isLiveWater(a)&&!isLiveWater(b);
+      return elevation(gap)<Math.min(elevation(a),elevation(b))&&
+        (!canTraverseElevation(a,gap,unit)||!canTraverseElevation(gap,b,unit));
+    });
+    if(!ditch||!nearBank.every(({x,y})=>canTraverseElevation(tile(map,x,y),tile(map,x+dx*2,y+dy*2),unit)))return null;
+    const landingCost=Math.max(...occupiedCells(unit,to).map(c=>cost(unit,tile(map,c.x,c.y))));
+    return {to,spent:1+landingCost,shieldTransit:null,stride:true};
+  }
   // Both the preview and the actual execution use this exact same set of
   // canonical edges. A shield transit is TWO paid steps with no stop on the
   // occupied intermediary; the actual movement event retains its real waypoint.
-  function movementEdges(map,units,unit,from){
+  function movementEdges(map,units,unit,from,{allowStride=true}={}){
+    if(!from)return [];
     const edges=[];
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=from.x+dx,y=from.y+dy,to=tile(map,x,y);
@@ -280,11 +315,15 @@ export const TacticalEngine=(()=>{
       const spent=cost(unit,middle)+cost(unit,edge.tile);
       edges.push({to:edge.tile,spent,shieldTransit:edge.shieldTransit});
     }
+    if(allowStride&&canStride(unit))for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const edge=strideEdge(map,units,unit,from,dx,dy);
+      if(edge)edges.push(edge);
+    }
     return edges;
   }
   // Same weighted movement graph for a one-turn preview and the setup-only
   // comparison of routes from both PVP deployment areas.
-  function movementDistances(m,us,u,origins,max=Infinity){
+  function movementDistances(m,us,u,origins,max=Infinity,{allowStride=true}={}){
     if(!u?.alive||u.shieldRidingOn||effectMovementRules(u).immobilized===true)return new Map();
     const queue=origins.map(({x,y})=>({x,y,spent:0}));
     const best=new Map(queue.map(({x,y})=>[K(x,y),0]));
@@ -293,7 +332,7 @@ export const TacticalEngine=(()=>{
       const step=queue.shift(),key=K(step.x,step.y);
       if(step.spent!==best.get(key))continue;
       const from=tile(m,step.x,step.y);
-      for(const edge of movementEdges(m,us,u,from)){
+      for(const edge of movementEdges(m,us,u,from,{allowStride})){
         const next=step.spent+edge.spent,k=K(edge.to.x,edge.to.y);
         if(next<=max+1e-9&&(!best.has(k)||next<best.get(k))){
           best.set(k,next);queue.push({x:edge.to.x,y:edge.to.y,spent:next});
@@ -302,11 +341,11 @@ export const TacticalEngine=(()=>{
     }
     return best;
   }
-  function reachable(m,us,u){
+  function reachable(m,us,u,{allowStride=true}={}){
     if(!u?.alive||u.shieldRidingOn||effectMovementRules(u).immobilized===true)return new Map();
     const max=globalThis.BurialEngine?.movementAllowance
       ?BurialEngine.movementAllowance(u,u.character.combat.move):u.character.combat.move;
-    const best=movementDistances(m,us,u,[u],max);
+    const best=movementDistances(m,us,u,[u],max,{allowStride});
     best.delete(K(u.x,u.y));
     // Single authoritative route constraint for charm: normal AI and Gemini
     // cannot choose a Core/capture objective over the actual lure source.
@@ -325,6 +364,13 @@ export const TacticalEngine=(()=>{
     }
     return best;
   }
+  function strideLandings(m,us,u,legal=reachable(m,us,u)){
+    if(!canStride(u)||!legal.size)return new Set();
+    const max=globalThis.BurialEngine?.movementAllowance
+      ?BurialEngine.movementAllowance(u,u.character.combat.move):u.character.combat.move;
+    const walk=movementDistances(m,us,u,[u],max,{allowStride:false});
+    return new Set([...legal.keys()].filter(key=>!walk.has(key)));
+  }
   function pathTo(m,us,u,endX,endY,{budget=u?.character?.combat?.move}={}){
     if(!u?.alive||u.shieldRidingOn||effectMovementRules(u).immobilized===true)return [];
     const start=K(u.x,u.y),goal=K(endX,endY),max=globalThis.BurialEngine?.movementAllowance
@@ -338,7 +384,7 @@ export const TacticalEngine=(()=>{
       for(const edge of movementEdges(m,us,u,tile(m,n.x,n.y))){
         const next=n.spent+edge.spent,k=K(edge.to.x,edge.to.y);
         if(next<=max+1e-9&&(!best.has(k)||next<best.get(k))){
-          best.set(k,next);previous.set(k,{prior:nk,shieldTransit:edge.shieldTransit});
+          best.set(k,next);previous.set(k,{prior:nk,shieldTransit:edge.shieldTransit,stride:edge.stride});
           queue.push({x:edge.to.x,y:edge.to.y,spent:next});
         }
       }
@@ -348,7 +394,7 @@ export const TacticalEngine=(()=>{
     while(k!==start){
       const transition=previous.get(k);if(!transition)return[];
       const [x,y]=k.split(',').map(Number),ground=tile(m,x,y);
-      result.push(transition.shieldTransit?{...ground,shieldTransit:transition.shieldTransit}:ground);
+      result.push(transition.shieldTransit?{...ground,shieldTransit:transition.shieldTransit}:transition.stride?{...ground,stride:true}:ground);
       k=transition.prior;
     }
     result.reverse();
@@ -1037,6 +1083,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,strideLandings,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;

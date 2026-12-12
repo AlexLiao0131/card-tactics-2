@@ -431,7 +431,7 @@ function create(ctx){
     const from={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,priorTile)?.renderZ??Number(unit.z??priorTile?.elevation??0)};
     const support=tile.shieldTransit?.guardianId??null;
     const mode=shield?.modeAt?.(unit,tile,priorTile);
-    const travelKind=support?"SHIELD_STEP":mode==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":unit.boss?.profile?.heavySteps&&vertical?.describe?.(unit,priorTile)?.mode==="GROUND"?"BOSS_HEAVY_STEP":kind;
+    const travelKind=tile.stride?"LEAP":support?"SHIELD_STEP":mode==="SNOW_SLED"?"SHIELD_SNOW_SLED":mode==="ICE_SLED"?"SHIELD_ICE_SLED":mode==="BOAT"?"SHIELD_BOAT":unit.boss?.profile?.heavySteps&&vertical?.describe?.(unit,priorTile)?.mode==="GROUND"?"BOSS_HEAVY_STEP":kind;
     unit.x=tile.x;unit.y=tile.y;unit.z=Number(tile.elevation||0);
     const to={x:unit.x,y:unit.y,z:vertical?.describe?.(unit,tile)?.renderZ??unit.z};
     const waypoints=tile.shieldTransit?.via?[tile.shieldTransit.via,to]:[to];

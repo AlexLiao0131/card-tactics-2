@@ -1,6 +1,6 @@
 import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 const keyOf=tile=>`${tile.x},${tile.y}`;
-const highlightKind=tile=>tile.aimLegal?"aimLegal":tile.inspected?"inspected":tile.attackable?"attackable":tile.deployable?"deployable":tile.targetRange?"targetRange":tile.reachable?"reachable":null;
+const highlightKind=tile=>tile.aimLegal?"aimLegal":tile.inspected?"inspected":tile.attackable?"attackable":tile.deployable?"deployable":tile.targetRange?"targetRange":tile.strideReachable?"strideReachable":tile.reachable?"reachable":null;
 
 export class HighlightRenderer{
   constructor(scene,{terrain,environment}={}){
@@ -18,6 +18,7 @@ export class HighlightRenderer{
       heal:this.mat("active-heal",new BABYLON.Color3(.15,.85,.37),.32),
       buff:this.mat("active-buff",new BABYLON.Color3(.92,.72,.20),.28),
       control:this.mat("active-control",new BABYLON.Color3(.62,.30,.87),.30),
+      strideReachable:this.mat("treant-stride-landing",new BABYLON.Color3(.42,.88,.78),.55),
       reachable:this.mat("reachable",new BABYLON.Color3(.18,.55,1),.35),
       targetRange:this.mat("target-range",new BABYLON.Color3(1,.28,.22),.18),
       attackable:this.mat("attackable",new BABYLON.Color3(1,.25,.22),.48),
