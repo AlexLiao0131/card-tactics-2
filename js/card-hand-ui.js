@@ -21,15 +21,12 @@ function heroDisplay(card){
   let configured=null;
   try{configured=globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId)||null}catch(_error){}
   const c=configured||character;
-  const maxHP=c?.combat?.hp;
   const maxMP=c?.resourceRules?.mana===false?0:(c?.attributes?globalThis.UnitRuntimeEngine?.maxManaFromAttributes?.(c.attributes):null);
   const cardVisual=globalThis.VisualDatabase?.card?.(card.id);
   const artwork=visual(cardVisual,["art","card","image","portrait"])||cardArt(card)||`assets/images/cards/heroes/${encodeURIComponent(card.characterId)}.png`;
-  const role=c?.lore?.role||c?.title||c?.archetype||"英雄單位";
   // Description is character lore, never the generated skill summary.
   const introduction=c?.lore?.introduction||c?.lore?.summary||c?.lore?.notes||"角色簡介尚未設定。";
-  const skills=(c?.skills||[]).map(id=>{try{return globalThis.SkillDatabase?.get?.(id)||{id,name:id}}catch(_error){return{id,name:id}}});
-  return{artwork,hp:maxHP??"—",mp:maxMP??"—",role,introduction,skills,character:c,stats:c?.combat||{},extraResources:heroExtraResources(c)};
+  return{artwork,mp:maxMP??"—",introduction,character:c,stats:c?.combat||{}};
 }
 
 // Extra resources use each character's official resourceRules; these values
@@ -37,21 +34,6 @@ function heroDisplay(card){
 function heroExtraResources(character){
   return Object.entries(character?.resourceRules||{}).filter(([key,rule])=>key!=="mana"&&rule&&typeof rule==="object")
     .map(([key,rule])=>globalThis.SkillDatabase.inspectResource(key,rule));
-}
-
-// Inline SVG icon shares the game's DOM presentation layer; this is not a card image or runtime.
-function heroRoleIcon(archetype){
-  const t=String(archetype||"").toUpperCase();
-  let category=t.includes("HEAL")||t.includes("SAINT")||t.includes("SUPPORT")?"support":t.includes("DEFEND")||t.includes("TANK")?"shield":t.includes("MAGE")||t.includes("MAGIC")?"magic":t.includes("RANG")||t.includes("ARCHER")||t.includes("SCOUT")?"ranged":"melee";
-  const paths={
-    melee:'<path d="M4 19l5-5m6-6 5-5-1-2-2-1-5 5m-2 2 9 9m-5-5-8 8 2 2 8-8"/><path d="m5 3 16 16M4 16l4 4m9-16 3 3"/>',
-    ranged:'<path d="M3 21c10-2 16-8 18-18M4 4c5 0 16 10 16 16M6 18 20 4"/><path d="m15 4 5 0 0 5"/>',
-    shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 6v12M7 12h10"/>',
-    magic:'<path d="m3 21 12-12m-2-6 1 3 3 1-3 1-1 3-1-3-3-1 3-1Zm6 8 1 2 2 1-2 1-1 2-1-2-2-1 2-1ZM5 7l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z"/>',
-    support:'<path d="M12 22V4M4 12h16"/><path d="M12 22c-5-3-8-6-8-10s3-5 8-8c5 3 8 4 8 8s-3 7-8 10Z"/>'
-  };
-  const label={melee:"近戰",ranged:"遠程",shield:"防衛",magic:"魔法",support:"支援"}[category];
-  return{label,svg:`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${paths[category]}</svg>`};
 }
 
 // Both card details and battle hold use the same official inspection contract.
@@ -121,20 +103,12 @@ export function heroCardFace(card,{variant="hand"}={}){
   // Only the active hand and explicitly opened preview are eager. Large
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
-  const icon=heroRoleIcon(model.character?.archetype);
-  const resourceLine=model.extraResources.map(resource=>`<span class="hero-card__resource" data-resource="${esc(resource.id)}" style="--resource-card-color:${resourceAppearance(resource.id).cardColor}" title="${esc(resource.label)} 初始值">${esc(resource.label)} ${esc(resource.initial)}/${esc(resource.max)}</span>`).join("");
-  return `<span class="hero-card hero-card--${esc(variant)}${resourceLine?" hero-card--has-resources":""}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶，HP ${esc(model.hp)}，MP ${esc(model.mp)}">
+  return `<span class="hero-card hero-card--${esc(variant)}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true"></span>
     <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span><img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}"></span>
     <span class="hero-card__frame" aria-hidden="true"></span>
     <span class="hero-card__cost" title="消耗水晶數">${esc(card.cost)}</span>
     <span class="hero-card__name">${name}</span>
-    <span class="hero-card__role" aria-label="${icon.label}" title="${icon.label}">${icon.svg}</span>
-    <span class="hero-card__details">${esc(model.introduction)}</span>
-    <span class="hero-card__resources" aria-label="特殊能量">${resourceLine}</span>
-    <span class="hero-card__hp" title="角色基礎 HP">${esc(model.hp)}</span>
-    <span class="hero-card__mp" title="角色初始最大 MP">${esc(model.mp)}</span>
-    <span class="hero-card__rarity">HERO</span>
   </span>`;
 }
 
