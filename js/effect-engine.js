@@ -557,7 +557,11 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     if(effect.type==="HEALING_CHANNEL"||effect.type==="SONG_CHANNEL"){
       if(!isSupportedChannelRule(effect))return{applied:false,reason:"INVALID_CHANNEL"};
-      return{applied:true,type:effect.type,effect:addEffect(target,{...effect,classification:"POSITIVE"},source)};
+      // Read the singer at cast time, not the ally receiving the pulse.
+      // Persist only scalar data so server save/reconnect can replay later pulses.
+      const attachmentSource=effect.type==="SONG_CHANNEL"&&(effect.allyEffects?.some(rule=>rule.nextAttackInherentMagic)||Number(effect.rhythm?.holySwordPower)>0)
+        ?songAttachmentSource(source||target):null;
+      return{applied:true,type:effect.type,effect:addEffect(target,{...effect,classification:"POSITIVE",...(attachmentSource?{attachmentSource}:{})},source)};
     }
     if(effect.type==="HEAL_OVER_TIME"||effect.type==="DAMAGE_OVER_TIME")return{applied:true,type:effect.type,effect:addEffect(target,effect,source)};
     if(effect.type==="SHIELD"){
@@ -605,15 +609,20 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   // Rhythm is granted only when an authoritative song pulse actually reaches
   // this listener, whether it is the first cast pulse or a later round pulse.
-  function resonateWithSong(target,rule){
+  function songAttachmentSource(singer){
+    const matk=Number(singer?.character?.combat?.matk);
+    if(!singer?.id||!Number.isFinite(matk))return null;
+    return {matkSnapshot:matk,singerId:singer.id,singerName:singer.character?.name||singer.id,singerTeam:singer.team};
+  }
+  function resonateWithSong(target,rule,singer=null,attachmentSource=null){
     if(!target?.alive||!rule||!SkillDatabase.passiveList(target.character?.passives||[])
       .some(p=>p.songResonance===true))return false;
     if(Number(rule.manaRestore)>0)globalThis.UnitRuntimeEngine?.restoreMana?.(target,Number(rule.manaRestore));
     if(Number(rule.evasionBuff)>0)apply({source:target,target,effect:{type:"BUFF",id:"RHYTHM_OCEAN",
       name:"律動・海潮",classification:"POSITIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{evasion:Number(rule.evasionBuff)}}});
-    if(Number(rule.holySwordPower)>0)apply({source:target,target,effect:{type:"BUFF",id:"RHYTHM_HOLY",
+    if(Number(rule.holySwordPower)>0)apply({source:singer||target,target,effect:{type:"BUFF",id:"RHYTHM_HOLY",
       name:"律動・聖歌",classification:"POSITIVE",duration:2,durationClock:"FULL_FUTURE_ROUNDS",
-      nextDanceInherentMagic:{element:"HOLY",power:Number(rule.holySwordPower)}}});
+      nextDanceInherentMagic:{element:"HOLY",power:Number(rule.holySwordPower),scaleDefenseWithPower:rule.scaleHolySwordDefenseWithPower===true,...attachmentSource}}});
     return true;
   }
   // One canonical song pulse for both the initial cast and future round ticks.
@@ -626,12 +635,14 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       const rules=friend?effect.allyEffects||[]:effect.enemyEffects||[];
       let appliedToListener=false;
       for(const rule of rules){
-        const outcome=apply({source:unit,target:listener,effect:rule});
+        const grant=rule.nextAttackInherentMagic&&effect.attachmentSource
+          ?{...rule,nextAttackInherentMagic:{...rule.nextAttackInherentMagic,...effect.attachmentSource}}:rule;
+        const outcome=apply({source:unit,target:listener,effect:grant});
         if(outcome?.applied)appliedToListener=true;
       }
       // RHYTHM fires only for a listener reached by a successfully applied song.
       if(appliedToListener){
-        resonateWithSong(listener,effect.rhythm);
+        resonateWithSong(listener,effect.rhythm,unit,effect.attachmentSource);
         affected.push(listener.id);
       }
     }

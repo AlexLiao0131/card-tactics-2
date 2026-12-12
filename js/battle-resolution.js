@@ -238,6 +238,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   function logStatusResults(entry,pushLog){
     if(typeof pushLog!=='function'||!entry?.target)return;
     const name=entry.target.character?.name||entry.target.id;
+    const support=entry.hymnSupport;
+    if(support?.hpLoss>0)pushLog(`${entry.actor.character?.name||entry.actor.id} 本次已結算 ${entry.result.damage} HP｜其中 ${support.singerName} 的聖歌支援 ${support.hpLoss} HP → ${name}`,'BATTLE',{viewerTeam:support.singerTeam});
     const reasons={FIRE_WARD:'防火藥劑',ALCHEMY_STATUS_WARD:'異常防護',STATUS_RESISTED:'抵抗成功',CONTROL_IMMUNE:'免疫控制',NEGATIVE_EFFECT_GUARD:'負面狀態防護',CHANCE:'機率未觸發'};
     for(const {effect,result} of entry.statusEffects||[]){
       const remaining=result?.effect?.remaining??effect.duration;
@@ -300,11 +302,20 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       weaponDamage:base.damage,enchantmentDamage:extra,enchantmentElement:enchant.element,
       physicalCrit:base.type!=="MAGIC"&&base.crit===true,magicCrit:base.type==="MAGIC"&&base.crit===true||magicalCrit}};
   }
+  function hymnEffects(actor,skill){
+    return skill?.weapon&&skill.attackType&&skill.attackType!=="MAGIC"
+      ?(actor.effects||[]).filter(effect=>effect.nextDanceInherentMagic||effect.nextAttackInherentMagic):[];
+  }
+  function hymnAttachment(actor,skill,effects){
+    if(skill?.inherentMagic||attackWeaponFor(actor,skill)?.inherentMagic)return null;
+    return effects.map(effect=>effect.nextDanceInherentMagic||effect.nextAttackInherentMagic)
+      .sort((x,y)=>Number(y.power||0)-Number(x.power||0))[0]||null;
+  }
   function inherentMagicSource(actor,skill){
     // Authoritative skill-supplied enchantment, e.g. a consumed Holy Hymn rhythm.
     if(skill?.inherentMagic)return skill.inherentMagic;
     const soulPower=globalThis.UnitRuntimeEngine?.forestSoulMagicPower?.(actor,skill)||0;
-    if(soulPower>0)return{element:"NATURE",power:soulPower};
+    if(soulPower>0)return{element:"NATURE",power:soulPower,scaleDefenseWithPower:true};
     return attackWeaponFor(actor,skill)?.inherentMagic||null;
   }
   function inherentMagicDamage(actor,target,skill,critical,inherent=inherentMagicSource(actor,skill)){
@@ -313,14 +324,15 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const type=skill.attackType==="INHERIT"?weapon?.attackType:skill.attackType;
     const sourceClass=BattleEngine.attackClass(weapon,skill,type,{distance:distance(actor,target)});
     return BattleEngine.elementalEnchantmentDamage({
-      matk:Number(actor.character.combat?.matk||0),bonusPower:inherent.powerFromSkill?Number(skill.power||0):inherent.power,
-      element:inherent.element,defender:target.character,critical,attackClass:sourceClass,unresistable:inherent.unresistable===true
+      matk:Number.isFinite(inherent.matkSnapshot)?inherent.matkSnapshot:Number(actor.character.combat?.matk||0),bonusPower:inherent.powerFromSkill?Number(skill.power||0):inherent.power,
+      element:inherent.element,defender:target.character,critical,attackClass:sourceClass,unresistable:inherent.unresistable===true,
+      scaleDefenseWithPower:inherent.scaleDefenseWithPower===true
     });
   }
   // Resolve amount and element from the same canonical source: a skill,
   // Forest Soul resonance, or the weapon. Do not infer the element from gear.
   function previewInherentComponent(actor,target,skill,{critical=false,defenseMultiplier=1,grazeMultiplier=1}={}){
-    const inherent=skill?.skipInherentMagic?null:inherentMagicSource(actor,skill);
+    const inherent=skill?.skipInherentMagic?null:(hymnAttachment(actor,skill,hymnEffects(actor,skill))||inherentMagicSource(actor,skill));
     if(!inherent)return {amount:0,element:null};
     return {amount:Math.round(inherentMagicDamage(actor,target,skill,critical,inherent)*defenseMultiplier*grazeMultiplier),element:inherent.element};
   }
@@ -603,18 +615,12 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       const bloodDamageMultiplier=followup?1:(bloodRuntime?.attackEnhancement?.(a.actor,skill)||1);
       // Holy Hymn affects the next legal weapon attack; RHYTHM improves it for dancers.
       // Consumes the official buff ONCE at committed contact, even on MISS.
-      if(skill.weapon&&skill.attackType&&skill.attackType!=="MAGIC"){
-        const hymn=(a.actor.effects||[]).filter(effect=>
-          effect.nextDanceInherentMagic||effect.nextAttackInherentMagic);
-        if(hymn.length){
-          const offered=hymn.map(effect=>effect.nextDanceInherentMagic||effect.nextAttackInherentMagic)
-            .sort((x,y)=>Number(y.power||0)-Number(x.power||0))[0];
-          const weapon=attackWeaponFor(a.actor,skill);
-          if(offered&&!skill.inherentMagic&&!weapon?.inherentMagic)
-            skill={...skill,inherentMagic:offered};
-          for(const effect of hymn)
-            globalThis.EffectEngine?.removeEffectById?.(a.actor,effect.id);
-        }
+      const hymn=hymnEffects(a.actor,skill);
+      if(hymn.length){
+        const offered=hymnAttachment(a.actor,skill,hymn);
+        if(offered)skill={...skill,inherentMagic:offered};
+        for(const effect of hymn)
+          globalThis.EffectEngine?.removeEffectById?.(a.actor,effect.id);
       }
       const action={...a,skill,target:redirected||a.target,misfire:!!redirected};
       // The current authoritative roster owns formation membership. A prior
@@ -969,8 +975,16 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           ...(globalThis.UnitAnimationEngine?.contactLink?.(contactVisualEvent,hitIndex,hitCount)||{})});
         if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[])EffectEngine.apply({source:action.target,target:action.target,effect});
         const refund=globalThis.UnitRuntimeEngine?.criticalManaRefund?.(action.actor,skill,spent,result.crit)??0;
+        // Keep one authoritative HP/shield transaction. Attribute the actual
+        // surviving magic portion proportionally when a separate enchantment
+        // rides on the same hit; this accounting never deals damage again.
+        const inherent=skill.inherentMagic;
+        const hymnRaw=inherent?.singerId?Number(original.inherentMagicDamage||0):0;
+        const totalMagicRaw=hymnRaw+Number(original.enchantmentDamage||0)+(original.type==="MAGIC"?Number(original.weaponDamage||0):0);
+        const hymnHpLoss=hymnRaw>0&&totalMagicRaw>0?Math.min(magicLoss,Math.round(magicLoss*hymnRaw/totalMagicRaw)):0;
+        const hymnSupport=hymnHpLoss>0?{singerId:inherent.singerId,singerName:inherent.singerName,singerTeam:inherent.singerTeam,hpLoss:hymnHpLoss}:null;
         const {formationCommit:committedFormation,...publishedAction}=action;
-        const e={...publishedAction,astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
+        const e={...publishedAction,...(hymnSupport?{hymnSupport}:{}),astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
           vengeanceMultiplier:sealMultiplier,formationCount,formationRearCount,formationParticipantIds,formationEnchantments};
         e.statusEffects=applyStatuses(e);
         if(result.hit&&result.damage>0&&action.target.hp>0){

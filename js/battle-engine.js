@@ -108,10 +108,15 @@ export const BattleEngine=(()=>{
   // RNG and does not modify HP: the owning attack resolves those once.
   // Damage uses the existing MAGIC armor/element affinity table and damage
   // mitigation; the spell source MATK is captured when enchantment is cast.
-  function elementalEnchantmentDamage({matk,bonusPower,element,defender,critical=false,attackClass:originAttackClass,unresistable=false}={}){
+  function elementalEnchantmentDamage({matk,bonusPower,element,defender,critical=false,attackClass:originAttackClass,unresistable=false,scaleDefenseWithPower=false}={}){
     if(!defender||!Number.isFinite(Number(matk))||!Number.isFinite(Number(bonusPower)))return 0;
     const et=unresistable?0:match(R.elemental,element,defender?.armor?.element),pt=unresistable?0:physicalMatch("MAGIC",defender);
-    const tier=clamp(pt+et,-2,2),raw=Math.max(1,Number(matk)*Number(bonusPower)-(unresistable?0:Number(defender.combat?.mdef||0)*.5));
+    // Opted-in inherent bonuses are a fraction of a normal magic hit:
+    // apply that fraction to the defense deduction too. Spell enchantments
+    // and non-opted-in effects retain the full base deduction.
+    const power=Number(bonusPower), defense=unresistable?0:Number(defender.combat?.mdef||0)*.5;
+    const tier=clamp(pt+et,-2,2);
+    const raw=Math.max(1,Number(matk)*power-defense*(scaleDefenseWithPower===true?power:1));
     const sourceSkill={attackType:"MAGIC",attackClass:originAttackClass,element};
     const passiveTaken=passiveDamageTakenMultiplier(defender,null,sourceSkill,"MAGIC");
     const taken=unresistable?1:Number(defender?.modifiers?.damageTakenMultiplier??1)*passiveTaken.multiplier;
