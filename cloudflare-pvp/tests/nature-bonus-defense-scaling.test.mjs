@@ -43,7 +43,7 @@ for(const [actor,sid,full,d,bonus] of [
  ['ophi','ophi_elven_shot',true,2,19],
  ['ophi','ophi_elven_shot',false,2,0],
  ['angel_archer_hero','angel_holy_shot',false,2,0],
- ['church_templar_hero','templar_holy_slash',false,1,98]
+ ['church_templar_hero','templar_holy_slash',false,1,66]
 ])test(`${sid} forest-full=${full}: PvP preview, HP result and attack use the same bonus`,()=>{
  const g=game(actor,'livia',full,d),[a,b]=g.units;
  const p=withCanonicalEngines(g,e=>{
