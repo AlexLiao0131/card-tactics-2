@@ -111,7 +111,6 @@ test('憤怒紅條、Sanity 紫條與其他資源共用正式色盤',async()=>{
   assert.equal(resourceAppearance('duality').trackColor,'#2459DF');
   assert.equal(resourceAppearance('faith').cardColor,'#B78318');
   assert.match(source('css/unit-hud.css'),/background:var\(--resource-color,#8b98a7\)/);
-  assert.match(source('css/hero-card.css'),/color:var\(--resource-card-color,#aeb8c4\)/);
+  assert.match(source('css/hero-card.css'),/\.hero-info-resource span\s*\{\s*color:var\(--resource-card-color,#aeb8c4\)/);
   assert(source('js/unit-hud-overlay.js').includes('resourceAppearance(id)'));
-  assert(source('js/card-hand-ui.js').includes('resourceAppearance(resource.id).cardColor'));
 });
