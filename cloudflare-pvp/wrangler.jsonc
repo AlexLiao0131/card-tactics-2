@@ -23,5 +23,17 @@
       "type": "durable-object",
       "storage": "sqlite"
     }
+  },
+  // Local class binding gives each Preview its own room namespace.
+  "previews": {
+    "vars": {
+      "APP_ORIGIN": "https://alexliao0131.github.io",
+      "PVP_INTERNAL_TACTICAL_TEST": "true"
+    },
+    "durable_objects": {
+      "bindings": [
+        { "name": "ROOMS", "class_name": "PvpRoom" }
+      ]
+    }
   }
 }
