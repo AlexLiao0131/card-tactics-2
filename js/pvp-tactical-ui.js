@@ -271,6 +271,7 @@ export class PvpTacticalUI {
     const unit=this.isTacticalPhase()&&this.myTurn()?this.selectedUnit():null;
     const reachable=new Set(unit&&!unit.moved&&!unit.acted&&!unit.waited
       ?(unit.reachableTiles||[]).map(t=>`${t.x},${t.y}`):[]);
+    const stride=new Set((unit?.reachableTiles||[]).filter(t=>t.stride===true).map(t=>`${t.x},${t.y}`));
     const aim=unit&&this.mode!=='SELECT'&&this.target?.skillId
       ?this.activeSkillAim(unit,this.mode,this.target.skillId):null;
     // Both sets are certified by the same Worker that accepts the command.
@@ -314,7 +315,7 @@ export class PvpTacticalUI {
     }
     const tiles=source.map.tiles.map(tile=>{
       const key=`${tile.x},${tile.y}`;
-      return {...tile,reachable:reachable.has(key),
+      return {...tile,reachable:reachable.has(key),strideReachable:reachable.has(key)&&stride.has(key),
         targetRange:range.has(key),attackable:attackable.has(key),aimPreview:previewKeys.has(key),aimCenter:areaAimActive&&this.areaAim?.x===tile.x&&this.areaAim?.y===tile.y,aimLegal:areaAimActive&&attackable.has(key),
         deploymentAreaOwner:areaOwner.get(key)??tile.deploymentAreaOwner??null,
         // The canonical server owns legality. Not every colored home area is
@@ -1086,13 +1087,13 @@ export class PvpTacticalUI {
       return sent;
     }
     if(type!=='SELECT')return false;
-    if(this.owns(unit))return this.selectUnit(unit.id);
-    // Same as the original command mode: an empty reachable tile proposes
-    // movement without forcing a separate Move submenu. Server checks range.
+    // A certified destination anchor can overlap this actor’s current body.
+    // Prefer the move, but never use a different occupant as a landing tile.
     const actor=this.selectedUnit();
-    if(this.isTacticalPhase()&&actor&&!actor.acted&&!actor.moved&&!unit&&
+    if(this.isTacticalPhase()&&actor&&!actor.acted&&!actor.moved&&(!unit||unit.id===actor.id)&&
        actor.reachableTiles?.some(tile=>tile.x===x&&tile.y===y))
       return this.request({type:'MOVE_UNIT',unitId:actor.id,x,y});
+    if(this.owns(unit))return this.selectUnit(unit.id);
     // Same native command-panel collapse as the local game: tapping an empty
     // non-actionable tile dismisses the menu, not the actor or its movement
     // range. Re-selecting that actor opens the original command menu again.
