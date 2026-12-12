@@ -1,4 +1,4 @@
-import {attackWeaponFor} from './equipment-database.js';
+import {attackWeaponFor,inherentMagicPowerFor} from './equipment-database.js';
 import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 (()=>{
   "use strict";
@@ -426,7 +426,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       // MDEF, parry or shield). Do not route it through a fake unit battle.
       const bonus=enchantment?Math.max(1,Math.round(enchantment.matkSnapshot*enchantment.bonusPower-Number(target.core.defense||30))):0;
       const inherent=skill.skipInherentMagic?null:attackWeaponFor(unit,skill)?.inherentMagic;
-      const inherentBonus=inherent?Math.max(1,Math.round(Number(unit.character.combat.matk||0)*Number(inherent.powerFromSkill?skill.power:inherent.power||0)-(inherent.unresistable?0:Number(target.core.defense||30)))):0;
+      const inherentBonus=inherent?Math.max(1,Math.round(Number(unit.character.combat.matk||0)*inherentMagicPowerFor(inherent,skill)-(inherent.unresistable?0:Number(target.core.defense||30)))):0;
       return raw+bonus+inherentBonus;
     }
     function previewCoreAttack(unit,target,skill){

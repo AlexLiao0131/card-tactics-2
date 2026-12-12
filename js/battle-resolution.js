@@ -1,4 +1,4 @@
-import {attackWeaponFor} from './equipment-database.js';
+import {attackWeaponFor,inherentMagicPowerFor} from './equipment-database.js';
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 import {WeaponMaterialEngine} from "./weapon-material-engine.js";
 import {chooseAutonomousBattleReaction} from "./battle-reaction-decision-engine.js";
@@ -324,7 +324,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const type=skill.attackType==="INHERIT"?weapon?.attackType:skill.attackType;
     const sourceClass=BattleEngine.attackClass(weapon,skill,type,{distance:distance(actor,target)});
     return BattleEngine.elementalEnchantmentDamage({
-      matk:Number.isFinite(inherent.matkSnapshot)?inherent.matkSnapshot:Number(actor.character.combat?.matk||0),bonusPower:inherent.powerFromSkill?Number(skill.power||0):inherent.power,
+      matk:Number.isFinite(inherent.matkSnapshot)?inherent.matkSnapshot:Number(actor.character.combat?.matk||0),bonusPower:inherentMagicPowerFor(inherent,skill),
       element:inherent.element,defender:target.character,critical,attackClass:sourceClass,unresistable:inherent.unresistable===true,
       scaleDefenseWithPower:inherent.scaleDefenseWithPower===true
     });

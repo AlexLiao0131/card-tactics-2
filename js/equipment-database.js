@@ -207,6 +207,13 @@ export function attackWeaponFor(actor,skill){
     return skill._bloodMemoryWeapon;
   return character?.weapons?.[skill?.weapon]||null;
 }
+// A skill can tune a weapon rider independently from its physical hit.
+export function inherentMagicPowerFor(inherent,skill){
+  return inherent?.powerFromSkill
+    ? Number(skill?.inherentMagicPower??skill?.power??0)
+    : Number(inherent?.power??0);
+}
+
 export const EquipmentDatabase=(()=>{
   // The equipped weapon and its physical delivery are authoritative: no hard-coded sword/bow list.
   function canEnchantWeapon(weapon,rules={}){
