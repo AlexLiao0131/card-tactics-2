@@ -8,6 +8,13 @@
   <link rel="stylesheet" href="./css/unit-hud.css?v=20261205-crystal-pendant" />
   <link rel="stylesheet" href="./css/unit-inspector.css" />
   <link rel="stylesheet" href="./css/item-ui.css" />
+  <link rel="stylesheet" href="./css/campaign-tutorial.css" />
+  <link rel="stylesheet" href="./css/campaign-overworld.css" />
+  <style>
+   #campaignScreen .stage-card span {display:block;line-height:1.55}
+  #campaignScreen .stage-card {max-width:36rem;margin-inline:auto;text-align:left}
+  #campaignScreen .stage-card strong {font-size:1.35rem;display:block;margin-bottom:.35rem}
+  </style>
 </head>
 <body>
   <section id="bootScreen" class="game-screen boot-screen active">
@@ -33,7 +40,59 @@
   </section>
 
   <section id="campaignScreen" class="game-screen shell-screen">
-    <div class="shell-panel"><header><div><h2>戰役</h2><p>戰役使用關卡固定地圖，不使用對戰地圖尺寸設定。</p></div><button data-back="menuScreen">返回</button></header><button id="campaignPrototype" class="stage-card" type="button"><strong>Prototype Battle</strong><span>固定關卡地圖｜戰役測試關卡</span></button></div>
+    <div class="shell-panel"><header><div><h2>戰役</h2><p>國王失蹤，皇宮已經封門。</p></div><button data-back="menuScreen">返回</button></header><button id="campaignPalaceEscape" class="stage-card" type="button"><strong>第一章　鐘響之前</strong><span>在內殿列陣，穿過中庭，護送瑟坦抵達側門。</span></button><button id="campaignResume" class="stage-card" type="button" hidden><strong>繼續戰役</strong><span>回到上一個世界地圖節點。</span></button><button id="campaignPrototype" class="stage-card" type="button"><strong>Prototype Battle</strong><span>固定關卡地圖｜戰役測試關卡</span></button></div>
+  </section>
+
+  <section id="campaignWorldScreen" class="game-screen" aria-labelledby="campaignWorldTitle">
+    <main class="world-atlas">
+      <header class="world-heading"><p>帝國紀行</p><h2 id="campaignWorldTitle" tabindex="-1">王都與西渠</h2></header>
+      <div class="world-map">
+        <svg viewBox="0 0 560 500" role="img" aria-label="從王都側門沿西渠向南抵達磚窯">
+          <defs>
+            <pattern id="worldPaper" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 1h1m3 3h1" stroke="#6c4d31" opacity=".24"/></pattern>
+            <g id="worldPeak"><path d="M0 30 22 0 44 30M22 0l-4 17 12-5 14 18M9 30l8-10m8 6 5 4" fill="#9c9069" fill-opacity=".28" stroke="currentColor" stroke-width="1.4"/></g>
+            <g id="worldTree"><path d="m0-12-7 10h3l-6 8h20l-6-8h3zM0 6v6" fill="#7b825e" fill-opacity=".46" stroke="currentColor" stroke-width="1.2"/></g>
+          </defs>
+          <rect width="560" height="500" fill="#d8c39a"/>
+          <rect width="560" height="500" fill="url(#worldPaper)"/>
+          <rect x="12" y="12" width="536" height="476" rx="2" fill="none" stroke="#71553c" stroke-width="1.4"/>
+          <rect x="18" y="18" width="524" height="464" rx="2" fill="none" stroke="#71553c" opacity=".45"/>
+          <g fill="none" stroke="#8b7354" opacity=".35">
+            <path d="M35 337q57-36 112 11t89 45m-201-36q54-35 112 12t69 38m-167-16q53-22 105 19M383 82q89 22 137 77m-122-94q73 11 117 62m-80 97q49 15 83 56m-83-32q50 15 75 52M395 401q77-13 121 44"/>
+          </g>
+          <path d="M392-22C329 46 277 70 277 117s31 74-6 113-127 37-149 91 23 94-5 138-50 54-50 54" fill="none" stroke="#637d78" stroke-width="40" opacity=".55"/>
+          <path d="M392-22C329 46 277 70 277 117s31 74-6 113-127 37-149 91 23 94-5 138-50 54-50 54" fill="none" stroke="#a5afa0" stroke-width="31" opacity=".57"/>
+          <g color="#61563f" opacity=".8">
+            <use href="#worldPeak" x="55" y="77"/><use href="#worldPeak" x="87" y="51"/><use href="#worldPeak" x="117" y="74"/>
+            <use href="#worldPeak" x="430" y="122"/><use href="#worldPeak" x="463" y="99"/><use href="#worldPeak" x="481" y="128"/>
+            <use href="#worldPeak" x="397" y="411"/><use href="#worldPeak" x="429" y="402"/><use href="#worldPeak" x="460" y="422"/>
+          </g>
+          <g color="#55654f" opacity=".8">
+            <use href="#worldTree" x="99" y="218"/><use href="#worldTree" x="126" y="208"/><use href="#worldTree" x="126" y="241"/><use href="#worldTree" x="152" y="224"/><use href="#worldTree" x="81" y="244"/>
+            <use href="#worldTree" x="383" y="289"/><use href="#worldTree" x="407" y="280"/><use href="#worldTree" x="421" y="305"/><use href="#worldTree" x="447" y="290"/><use href="#worldTree" x="437" y="324"/>
+          </g>
+          <g transform="translate(351 96)" fill="#864939" stroke="#55382d" stroke-width="2"><path d="M-34 24h68V-3H21v13H11V-19H1v9h-4v-9h-10v29h-10V-3h-11z"/><path d="M-5 24V10q5-9 10 0v14" fill="#d8c39a"/></g>
+          <g transform="translate(196 368)" fill="#875741" stroke="#55382d" stroke-width="2"><path d="M-30 15h59l-6-12-8-6v-18H5v14l-7-6-17 6z"/><path d="M-14 15V7q5-9 11 0v8" fill="#d8c39a"/></g>
+          <g transform="translate(483 62)" fill="#674a36" stroke="#674a36"><path d="M0-22 5-5 22 0 5 5 0 22-5 5-22 0-5-5Z" fill="none"/><path d="M0-22 5-5 0 0Z"/><text x="0" y="-28" text-anchor="middle" stroke="none" font-size="14">北</text></g>
+          <path id="westCanalRoute" d="M351 146 C336 200 368 232 319 265 S263 280 242 323 S211 364 196 404" fill="none" stroke="#7d4937" stroke-width="5" stroke-dasharray="1 12" stroke-linecap="round"/>
+          <circle cx="351" cy="146" r="9" fill="#b7a17b" stroke="#603f30" stroke-width="2"/>
+          <circle cx="196" cy="404" r="9" fill="#b7a17b" stroke="#603f30" stroke-width="2"/>
+          <g fill="#493024" text-anchor="middle" font-family="serif" font-size="19" font-weight="700">
+            <text x="351" y="174">王都側門</text><text x="196" y="436">西渠磚窯</text>
+            <text x="133" y="283" font-size="15" letter-spacing="4" opacity=".75">西渠</text>
+          </g>
+          <circle id="campaignMapToken" cx="351" cy="146" r="7" fill="#ffd98d" stroke="#613021" stroke-width="3"/>
+          <circle id="campaignMapTraveler" cx="0" cy="0" r="7" fill="#ffd98d" stroke="#613021" stroke-width="3" visibility="hidden">
+            <animateMotion id="campaignMapMove" begin="indefinite" dur="1.3s" fill="freeze"><mpath href="#westCanalRoute"/></animateMotion>
+          </circle>
+        </svg>
+      </div>
+      <footer class="world-story">
+        <p data-world-status class="world-status"></p><h3 data-world-chapter></h3>
+        <p data-world-story aria-live="polite"></p>
+        <div class="world-buttons"><button type="button" data-world-travel>沿西渠前進</button><button type="button" data-world-back>戰役選單</button></div>
+      </footer>
+    </main>
   </section>
 
   <section id="versusScreen" class="game-screen shell-screen">
@@ -124,6 +183,13 @@
 
   <section id="battleScreen" class="game-screen battle-screen">
     <canvas id="battleCanvas" touch-action="none"></canvas>
+    <aside id="campaignHint" aria-label="戰役引導" hidden><strong></strong><p></p><button type="button" data-campaign-look>看部署區</button><button type="button" data-campaign-skip hidden>暫不部署</button></aside>
+    <dialog id="campaignDialogue" aria-label="劇情對話">
+      <div class="campaign-dialogue-content"><span class="campaign-portrait"><img width="84" height="96" data-campaign-left alt=""></span>
+        <div class="campaign-dialogue-copy" aria-live="polite"><small data-campaign-node></small><strong></strong><p></p></div>
+        <span class="campaign-portrait"><img width="84" height="96" data-campaign-right alt=""></span></div>
+      <button type="button" autofocus>繼續</button>
+    </dialog>
     <div id="battleViewControls" class="battle-view-controls"><button id="battleBack" type="button">← 主選單</button><button id="rotateLeft" type="button" title="逆時針旋轉">↺</button><button id="projectionToggle" type="button">正視圖</button><button id="rotateRight" type="button" title="順時針旋轉">↻</button><button id="resetView" type="button" title="重置視角">⌂</button></div>
     <button id="resetMap" class="reset-battle" type="button">重置戰場</button><div id="turnStatus" class="turn-status">準備戰鬥...</div>
     <div id="versusCoreHud" class="versus-core-hud" aria-hidden="false"><div class="versus-core-row"><div class="versus-core-side player"><div><strong>我方 CORE</strong><span id="playerCoreHp">—</span></div><div class="core-track"><i id="playerCoreBar"></i></div></div><div class="versus-core-side enemy"><div><strong>敵方 CORE</strong><span id="enemyCoreHp">—</span></div><div class="core-track"><i id="enemyCoreBar"></i></div></div></div><div id="captureSummary" class="capture-summary"></div></div>
