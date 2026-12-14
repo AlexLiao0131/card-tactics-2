@@ -1,3 +1,5 @@
+import {bindCampaignOverworld} from "./campaign-overworld.js";
+import {bindCampaignTutorial} from "./campaign-tutorial-ui.js";
 import {focusRenderedEngagement} from './battle-camera.js';
 import {AudioManager} from "./audio-manager.js";
 const BOOT_REVISION=Date.now().toString(36);
@@ -97,8 +99,10 @@ try{
     unitControlUI.bind(runtime);
     localBattleUiBound=true;
   }
+  const campaignUI=bindCampaignTutorial(runtime);
   const cardUI=new CardHandUI();cardUI.bind(runtime);
   const shell=new ShellUI(runtime,null);
+  const overworld=bindCampaignOverworld({shell,screen:document.getElementById("campaignWorldScreen")});
   const unitControlUI=new UnitControlUI();
 
   loadingStep="battle-test-console.js";
@@ -167,6 +171,7 @@ try{
       renderer.sync(snap,events);
       renderer.unitHud?.presentEvents?.(events);
       syncEngagementFocus();
+      campaignUI.sync(renderer);
 
       // One published immutable-in-practice view is shared by all official UIs.
       // No UI listener rebuilds the 704-tile battlefield snapshot on a second
@@ -251,6 +256,14 @@ try{
     ?pvp.tacticalUI?.nextUnit():runtime.selectNextAvailableUnit?.();
   shell.attachPvp(pvp);
   pvp.bind();
+  const resumeCampaign=document.getElementById("campaignResume");
+  if(resumeCampaign){
+    const refresh=()=>{resumeCampaign.hidden=!overworld.hasProgress();};
+    resumeCampaign.onclick=()=>overworld.restore();
+    document.getElementById("menuCampaign")?.addEventListener("click",refresh);
+    window.addEventListener("cardtactics:campaign-cleared",refresh);
+    refresh();
+  }
   // Before the first battle, there is no scene and nothing to publish.
   // Next updates are consumed by Babylon just before its scene render.
 }catch(error){

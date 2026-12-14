@@ -25,7 +25,106 @@ export const VOLCANIC_EXPEDITION=Object.freeze({
 // Exterior competitive volcano only. This value is persisted in the
 // StageEngine state and projected to the existing HUD, never client-selected.
 export const VOLCANIC_CONTEST="DRAGON_OR_EXHAUSTION";
+const palaceEscape=[{x:13,y:6},{x:13,y:7}];
+const palaceHeroes=["campaign_seda","campaign_deran"];
+const palaceHeroCondition=(type,characterId)=>({type,team:"PLAYER",characterId,...(type==="REACH_AREA"?{areaId:"palace_escape"}:{})});
+const palaceFormationCells=[3,4,5].map(y=>({x:2,y}));
+const palaceBodyguardCells=[3,4,5].map(y=>({x:1,y}));
+const palaceCourtCells=[{x:5,y:3},{x:6,y:3},{x:6,y:4},{x:6,y:5},{x:7,y:4},{x:7,y:5}];
+const palaceGateCells=[{x:10,y:3},{x:10,y:4},{x:11,y:3},{x:11,y:4},{x:12,y:3},{x:12,y:4},{x:12,y:5}];
+const palaceGateAmbush={
+  characterId:"imperial_archer",skillId:"imperial_bow_shot",
+  enemyCells:[{x:12,y:2},{x:12,y:1},{x:11,y:2},{x:11,y:1},{x:10,y:3},{x:12,y:5}],
+  shot:"點剛部署的弓手，選「攻擊」→「帝國弓射」，再點側門的敵方弓手。這回合能原地射一箭。"
+};
+const palaceTutorial=[
+  {id:"inner",title:"內殿・列陣",entryX:0,actors:palaceHeroes,landmark:palaceFormationCells,
+   travel:"下回合讓三名槍兵各走一條直線，從門廊並排通過。再把瑟坦或德蘭帶進中庭，按「待機」確認移動。",
+   beats:[
+    {point:"palace_formation",story:"palace_opening",facing:"E",cards:Array(3).fill("imperial_spearman_card"),
+     pick:"選一張帝國槍兵，按「使用」。同高、同向並排三人，正面攻擊與物防各 +50%（剩 {count} 張）。",
+     place:"點亮格部署。三名槍兵肩並肩、面朝中庭，正面攻擊與物防各 +50%。"},
+    {point:"palace_start",story:"palace_bodyguard",cards:palaceHeroes.map(id=>id+"_card"),facing:"E",
+     pick:"瑟坦和德蘭加入手牌。依次選牌並按「使用」（剩 {count} 張）。",
+     place:"點槍陣後方亮起的空格，部署這名角色。"}
+   ]},
+  {id:"court",title:"中庭・接應",entryX:6,actors:palaceHeroes,landmark:[{x:6,y:3}],
+   travel:"往側門方向推進。把瑟坦或德蘭帶到東側迴廊，點角色按「待機」，或按「結束回合」確認移動。",
+   beats:[{point:"palace_court",story:"palace_court",cards:["imperial_swordsman_card"],optional:true,
+           pick:"帝國劍兵加入手牌。選牌並按「使用」，或先保留。",
+           place:"點中庭亮起的空格部署劍兵，讓他在槍陣旁掩護側翼。"}]},
+  {id:"gate",title:"側門・伏擊",entryX:11,actors:palaceHeroes,landmark:palaceEscape,
+   travel:"讓瑟坦走到任一金色側門格，確認移動。德蘭和隊伍留在她身後掩護。",
+   beats:[{point:"palace_gate_rally",story:"palace_gate",cards:["imperial_archer_card"],optional:true,rangedArrival:palaceGateAmbush,
+           pick:"帝國弓手加入手牌。選牌後按「使用」，部署就能原地射擊；也可以先保留。",
+           place:"每個亮格都能射到敵方弓手。選一個部署，金色側門格留給瑟坦。"}]}
+];
+const canalGate=[{x:13,y:7},{x:13,y:8}];
+const canalStart=[3,4,5,6,7].flatMap(y=>[1,2].map(x=>({x,y})));
+const canalMeet=[{x:4,y:4},{x:5,y:4},{x:4,y:5},{x:5,y:5},{x:5,y:3},{x:6,y:3},{x:5,y:6},{x:6,y:6},{x:5,y:7},{x:6,y:7}];
+const canalRescue={
+ characterId:"campaign_captive",captiveHeroId:"campaign_seda",count:3,window:6,areaId:"canal_sluice",
+ spawnCells:[{x:8,y:4},{x:8,y:5},{x:8,y:6},{x:9,y:4},{x:9,y:5},{x:9,y:6},{x:7,y:4},{x:7,y:5},{x:7,y:6},{x:8,y:7}]
+};
+const canalTutorial=[
+ {id:"canal_approach",title:"磚窯・救人",actors:["livia"],entryX:0,landmark:[{x:5,y:6}],travel:"讓莉維亞沿磚牆走到前面的標記附近。按「待機」確認移動，打開牢門。",
+  beats:[{point:"canal_start",story:"canal_open",cards:["livia_card"],facing:"E",pick:"瑟坦被押在磚窯。選擇莉維亞的牌，按「使用」。",place:"在亮格部署莉維亞；沿磚牆走，先別驚動守衛。"}]},
+ {id:"canal_rescue",title:"水閘・撤人",actors:["livia","ophi"],entryX:5,landmark:canalGate,travel:"操控三名俘虜走到金色水閘格並確認移動。通過的人會離場、讓出格子；不用清敵。",
+  beats:[{point:"canal_meet",story:"canal_rescue",cards:["ophi_card"],escort:true,facing:"E",pick:"奧菲趕來接應。部署後，帶瑟坦和另外兩名俘虜去水閘。",place:"選亮格部署。往南走可以繞過磚牆，讓俘虜走在有掩護的一側。"}]}
+];
 export const STAGES={
+  campaign_palace_escape:{
+    id:"campaign_palace_escape",mode:"CAMPAIGN",name:"第一章　鐘響之前",
+    mapId:"campaign_palace",intelMode:"FULL_VISIBILITY",environment:{timeOfDay:"NIGHT",moonPhase:"FULL"},
+    presentationLights:[
+      {id:"inner",x:2,y:3,radius:4},{id:"court",x:7,y:3,radius:4},{id:"side_gate",x:12,y:6,radius:4}
+    ],
+    fixedDeck:true,naturalEcology:false,playerSpawns:[],
+    enemySpawns:[
+      {characterId:"imperial_swordsman",x:7,y:3}
+    ],
+    enemyDeck:[],
+    tutorial:palaceTutorial,
+    battleDeck:[],
+    reserveAfterTutorial:["imperial_heavy_guard_card","imperial_swordsman_card","imperial_archer_card"],
+    cardRules:{startingCrystals:21,maxCrystals:21,crystalGrowth:1,handSize:5},
+    enemyCardRules:{startingCrystals:15,maxCrystals:15},
+    deploymentPoints:[
+      {id:"palace_formation",name:"內殿・槍陣",owner:"NEUTRAL",capturable:false,area:palaceFormationCells},
+      {id:"palace_start",name:"內殿・後排",owner:"NEUTRAL",capturable:false,area:palaceBodyguardCells},
+      {id:"palace_court",name:"中庭・接應",owner:"NEUTRAL",capturable:false,area:palaceCourtCells},
+      {id:"palace_gate_rally",name:"側門・掩護",owner:"NEUTRAL",capturable:false,area:palaceGateCells},
+      ...palaceEscape.map((tile,i)=>({id:`palace_escape_${i+1}`,name:"側門・撤離",owner:"NEUTRAL",capturable:false,marker:"ESCAPE",captureTiles:[tile],area:[]}))
+    ],
+    objectiveAreas:{palace_escape:palaceEscape},
+    finale:{heroId:"campaign_seda",arrivalArea:"palace_escape",bossId:"campaign_gate_commander",threshold:0.60,
+      spawnCells:[{x:12,y:6},{x:12,y:7},{x:12,y:5},{x:11,y:6},{x:11,y:7},{x:11,y:5},{x:12,y:4},{x:11,y:4}],
+      intro:"palace_finale_intro",retreat:"palace_finale_retreat"},
+    victory:null,
+    defeat:{mode:"ANY",conditions:[...palaceHeroes.map(id=>palaceHeroCondition("DEFEAT_TARGET",id)),{type:"PLAYER_WIPED"}]},
+    briefing:"跟著德蘭列陣，護送瑟坦抵達側門。戰鬥途中若瑟坦或德蘭陣亡，就無法撤離。",
+    scriptId:"campaign_palace_escape"
+  },
+  campaign_west_canal:{
+    id:"campaign_west_canal",mode:"CAMPAIGN",name:"第二章　西渠沒有名冊",mapId:"campaign_west_canal",
+    intelMode:"FULL_VISIBILITY",environment:{timeOfDay:"NIGHT",moonPhase:"FULL"},
+    presentationLights:[{id:"brick_kiln",x:8,y:4,radius:4},{id:"sluice_lamp",x:13,y:7,radius:4}],
+    fixedDeck:true,naturalEcology:false,playerSpawns:[],
+    enemySpawns:[{characterId:"imperial_archer",x:10,y:2},{characterId:"imperial_swordsman",x:11,y:6},{characterId:"imperial_heavy_guard",x:11,y:4}],
+    enemyDeck:[],battleDeck:[],tutorial:canalTutorial,escort:canalRescue,
+    reserveAfterTutorial:[],
+    cardRules:{startingCrystals:21,maxCrystals:21,handSize:5},
+    deploymentPoints:[
+      {id:"canal_start",name:"西渠・入口",owner:"NEUTRAL",capturable:false,area:canalStart},
+      {id:"canal_meet",name:"西渠・會合處",owner:"NEUTRAL",capturable:false,area:canalMeet},
+      ...canalGate.map((tile,i)=>({id:"canal_gate_"+i,name:"水閘・撤離",owner:"NEUTRAL",capturable:false,marker:"ESCAPE",captureTiles:[tile],area:[]}))
+    ],
+    objectiveAreas:{canal_sluice:canalGate},victory:{type:"ESCORT_COMPLETE"},
+    defeat:{mode:"ANY",conditions:[palaceHeroCondition("DEFEAT_TARGET","campaign_seda"),{type:"ESCORT_FAILED"},{type:"PLAYER_WIPED"}]},
+    briefing:"莉維亞一行從磚窯救出瑟坦與另外兩名俘虜。三人必須在水閘落下前撤離，不能落下任何一人。",
+    scriptId:"campaign_west_canal"
+  },
+
   prototype_battle:{
     id:"prototype_battle",name:"Prototype Battle",intelMode:"FULL_VISIBILITY",mapId:"prototype_field",environment:{timeOfDay:"NIGHT"},
     playerSpawns:[],enemySpawns:[],

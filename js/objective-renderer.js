@@ -1,5 +1,6 @@
 import { TILE_SIZE,ELEVATION_HEIGHT } from "./coordinate-system.js";
 const ownerKey=owner=>owner==="PLAYER"?"PLAYER":owner==="ENEMY"?"ENEMY":"NEUTRAL";
+const showPoint=point=>point.captureTiles?.[0]&&(point.capturable!==false||point.marker==="ESCAPE");
 const tileKey=(x,y)=>`${x},${y}`;
 const surfaceZ=tile=>tile?.waterSurfaceZ==null?Number(tile?.elevation||0):Math.max(Number(tile?.elevation||0),Number(tile.waterSurfaceZ));
 const CORE_WIDTH=1.22;
@@ -255,7 +256,7 @@ export class ObjectiveRenderer{
       surfaceZ(byKey.get(tileKey(core.x,core.y))),
       this.waterY(byKey.get(tileKey(core.x,core.y)))
     ].join(":"));
-    const points=(state?.presentation?.deploymentPoints||[]).filter(point=>point.capturable!==false&&point.captureTiles?.[0]).map(point=>{
+    const points=(state?.presentation?.deploymentPoints||[]).filter(showPoint).map(point=>{
       const tile=point.captureTiles[0];
       return["P",point.id,ownerKey(point.owner),tile.x,tile.y,
         surfaceZ(byKey.get(tileKey(tile.x,tile.y))),this.waterY(byKey.get(tileKey(tile.x,tile.y)))].join(":");
@@ -292,7 +293,7 @@ export class ObjectiveRenderer{
 
     const pointAlive=new Set();
     for(const point of state?.presentation?.deploymentPoints||[]){
-      if(point.capturable===false)continue;
+      if(!showPoint(point))continue;
       const capture=point.captureTiles?.[0];if(!capture)continue;
       const tile=byKey.get(tileKey(capture.x,capture.y));if(!tile)continue;
       pointAlive.add(point.id);
@@ -312,7 +313,7 @@ export class ObjectiveRenderer{
     const byKey=new Map(tiles.map(tile=>[tileKey(tile.x,tile.y),tile]));
     const terrain=this.terrainData();
     const points=(state?.presentation?.deploymentPoints||[])
-      .filter(point=>point.capturable!==false&&point.captureTiles?.[0]);
+      .filter(showPoint);
     const inventory=points.map(point=>{
       const tileRef=point.captureTiles[0],tile=byKey.get(tileKey(tileRef.x,tileRef.y));
       const cx=tileRef.x*TILE_SIZE,cz=tileRef.y*TILE_SIZE;

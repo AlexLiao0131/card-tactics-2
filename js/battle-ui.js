@@ -56,7 +56,7 @@ export function presentBattleOverview({snapshot,cores=snapshot?.cores||[],stage=
       `模式：${stage?.mode==="VERSUS"?"對戰":"戰役／關卡"}`,
       stage?.name?`關卡：${stage.name}`:"",
       points.length?`據點：${points.map(point=>`${point.name}（${point.owner===mine?"我方":point.owner===theirs?"敵方":"中立"}）`).join("、")}`:"",
-      hasContest?"勝利條件：擊殺紅龍，或讓敵方沒有存活戰力及可出戰的角色牌。中場據點仍可部署。":
+      stage?.mode==="CAMPAIGN"&&stage.briefing?stage.briefing:hasContest?"勝利條件：擊殺紅龍，或讓敵方沒有存活戰力及可出戰的角色牌。中場據點仍可部署。":
         stage?.ruleset==="CORE_CAPTURE"?"勝利條件：摧毀敵方 Core；中立據點可作為出生點。":""
     ].filter(Boolean).join("\n");
 

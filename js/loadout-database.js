@@ -1,4 +1,8 @@
 export const LOADOUTS={
+  campaign_gate_commander_default:{id:"campaign_gate_commander_default",characterId:"campaign_gate_commander",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
+  campaign_captive_default:{id:"campaign_captive_default",characterId:"campaign_captive",armorId:"no_armor",weaponIds:{},skillIds:[]},
+  campaign_seda_default:{id:"campaign_seda_default",characterId:"campaign_seda",armorId:"chainmail",weaponIds:{sword:"imperial_sword"},skillIds:["slash"]},
+  campaign_deran_default:{id:"campaign_deran_default",characterId:"campaign_deran",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
   demon_imp_default:{"id":"demon_imp_default","characterId":"demon_imp","armorId":"no_armor","weaponIds":{"staff":"demon_ember_staff"},"skillIds":["demon_ember_bolt","demon_imp_hex"]},
   demon_warrior_default:{"id":"demon_warrior_default","characterId":"demon_warrior","armorId":"demon_warrior_armor","weaponIds":{"axe":"demon_war_axe"},"skillIds":["demon_axe_strike"]},
   demon_hellhound_default:{"id":"demon_hellhound_default","characterId":"demon_hellhound","armorId":"demon_hound_hide","weaponIds":{"bite":"demon_hound_fangs"},"skillIds":["demon_hound_bite"]},

@@ -1,6 +1,6 @@
 (()=>{
 "use strict";
-const T={ENEMY_WIPED:"ENEMY_WIPED",PLAYER_WIPED:"PLAYER_WIPED",DEFEAT_TARGET:"DEFEAT_TARGET",PROTECT_TARGET:"PROTECT_TARGET",REACH_AREA:"REACH_AREA",SURVIVE_ROUNDS:"SURVIVE_ROUNDS",DESTROY_CORE:"DESTROY_CORE",CAPTURE_POINTS:"CAPTURE_POINTS"};
+const T={ESCORT_COMPLETE:"ESCORT_COMPLETE",ESCORT_FAILED:"ESCORT_FAILED",ENEMY_WIPED:"ENEMY_WIPED",PLAYER_WIPED:"PLAYER_WIPED",DEFEAT_TARGET:"DEFEAT_TARGET",PROTECT_TARGET:"PROTECT_TARGET",REACH_AREA:"REACH_AREA",SURVIVE_ROUNDS:"SURVIVE_ROUNDS",DESTROY_CORE:"DESTROY_CORE",CAPTURE_POINTS:"CAPTURE_POINTS"};
 const aliases={DEFEAT_ALL_ENEMIES:{type:T.ENEMY_WIPED},DEFEAT_ALL_PLAYERS:{type:T.PLAYER_WIPED},DESTROY_ENEMY_CORE:{type:T.DESTROY_CORE,owner:"ENEMY"},PLAYER_CORE_DESTROYED:{type:T.DESTROY_CORE,owner:"PLAYER"}};
 function norm(n){if(!n)return null;if(typeof n==="string")n={type:n};return aliases[n.type]?{...aliases[n.type],...n,type:aliases[n.type].type}:n}
 const team=t=>t==="PLAYER"?"P":"E";
@@ -22,6 +22,12 @@ function evaluate(raw,c){
  const n=norm(raw);if(!n)return false;
  if(n.mode==="ALL"||n.mode==="ANY"||Array.isArray(n.conditions)){const a=(n.conditions||[]).map(x=>evaluate(x,c));return n.mode==="ANY"?a.some(Boolean):a.length>0&&a.every(Boolean)}
  switch(n.type){
+  case T.ESCORT_COMPLETE:return Boolean(c.escort&&c.escort.rescued.size>=c.escort.required);
+  case T.ESCORT_FAILED:{
+    const e=c.escort;if(!e||e.rescued.size>=e.required)return false;
+    const available=(c.units||[]).filter(u=>u.alive&&e.ids.has(u.id)&&!e.rescued.has(u.id)).length;
+    return c.round>e.deadline||available+e.rescued.size<e.required;
+  }
   case T.ENEMY_WIPED:return wiped(c,"ENEMY");
   case T.PLAYER_WIPED:return wiped(c,"PLAYER");
   case T.DEFEAT_TARGET:{const a=targets(n,c);return a.length>0&&a.every(u=>!u.alive)}

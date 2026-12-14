@@ -300,12 +300,12 @@ export const BattleSetupEngine=(()=>{
         .map(s=>s.characterId)
     );
 
-    const requestedDeck=coop?[]:
+    const requestedDeck=coop?[]:stage.fixedDeck?(stage.battleDeck||[]):
       Array.isArray(battleSetup?.deck)&&battleSetup.deck.length
         ?battleSetup.deck
         :stage.battleDeck||[];
 
-    if(!coop&&Array.isArray(battleSetup?.deck)){
+    if(!coop&&!stage.fixedDeck&&Array.isArray(battleSetup?.deck)){
       const validation=DeckEngine.validate(battleSetup.deck);
       if(!validation.valid)throw new Error(`出擊牌組不合法：${validation.errors.join(" ")}`);
     }
@@ -326,12 +326,14 @@ export const BattleSetupEngine=(()=>{
       handSize:Number(stage.cardRules?.handSize||5)
     });
 
+    if(stage.fixedDeck)CardPhaseEngine.keepOpeningHand(cardState);
+
     // Same validated deck authority used by the player. AI is never allowed to
     // mutate the deck after BattleSetupEngine has created its own card zones.
     const autoOpponent=!coop&&stage.mode==="VERSUS"&&stage.ruleset==="CORE_CAPTURE"&&!Array.isArray(battleSetup?.enemyDeck);
-    const requestedEnemyDeck=coop?[]:Array.isArray(battleSetup?.enemyDeck)?battleSetup.enemyDeck:autoOpponent?
+    const requestedEnemyDeck=coop?[]:stage.fixedDeck?(stage.enemyDeck||[]):Array.isArray(battleSetup?.enemyDeck)?battleSetup.enemyDeck:autoOpponent?
       DeckEngine.buildOpponentDeck({random,startingCrystals:Number(stage.enemyCardRules?.startingCrystals??stage.cardRules?.startingCrystals??4)}):(stage.enemyDeck||[]);
-    if(!coop&&(Array.isArray(battleSetup?.enemyDeck)||autoOpponent)){
+    if(!coop&&!stage.fixedDeck&&(Array.isArray(battleSetup?.enemyDeck)||autoOpponent)){
       const validation=DeckEngine.validate(requestedEnemyDeck);
       if(!validation.valid)throw new Error(`敵方整備牌組不合法：${validation.errors.join(" ")}`);
     }
@@ -343,7 +345,7 @@ export const BattleSetupEngine=(()=>{
       handSize:Number(stage.enemyCardRules?.handSize||stage.cardRules?.handSize||5)
     });
 
-    DeckEngine.shuffle(cardState.zones,random);
+    if(!stage.fixedDeck)DeckEngine.shuffle(cardState.zones,random);
     DeckEngine.shuffle(enemyCardState.zones,random);
     DeckEngine.draw(
       enemyCardState.zones,

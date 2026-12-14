@@ -202,7 +202,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       :null;
     const shield=resolveIncomingDamage(target,cloak?cloak.damage:amount,{kind,source});
     if(cloak?.blocked)shield.absorbed+=cloak.blocked;
-    target.hp=Math.max(0,hpBefore-shield.damage);
+    target.hp=Math.max(Math.min(hpBefore,Number(target.campaignHpFloor)||0),hpBefore-shield.damage);
     const hpLoss=hpBefore-target.hp;
     // Humidity responds to real HP loss from magic, after all shields and immunity.
     if(hpLoss>0&&damageType==="MAGIC"&&kind!=="INTERNAL")
