@@ -15,7 +15,7 @@ function create(ctx){
    const s=ctx.state(),areas={};
    for(const point of DeploymentEngine.points(s.stage))areas[point.id]=point.area||point.captureTiles||[];
    for(const[id,area]of Object.entries(s.stage.objectiveAreas||{}))areas[id]=area;
-   return{round:s.round,units:s.units,cores:s.cores,cardState:s.cardState,enemyCardState:s.enemyCardState,areas,deploymentPoints:DeploymentEngine.points(s.stage),isCharacterCard:id=>CardDatabase.isCharacter(CardDatabase.get(id)),hasPendingReinforcement};
+   return{escort:s.stageState?.escort,round:s.round,units:s.units,cores:s.cores,cardState:s.cardState,enemyCardState:s.enemyCardState,areas,deploymentPoints:DeploymentEngine.points(s.stage),isCharacterCard:id=>CardDatabase.isCharacter(CardDatabase.get(id)),hasPendingReinforcement};
  }
  function finishMatch(result,reason=null){
    if(ctx.state().matchResult)return true;
@@ -34,7 +34,11 @@ function create(ctx){
    }
    const volcanic=s.stageState?.competitiveObjective===VOLCANIC_CONTEST;
    if(!volcanic){
-     const result=ObjectiveEngine.evaluateMatch(activeObjectives(),objectiveContext());
+     const world=objectiveContext(),rules=activeObjectives();
+     const pending=ctx.pendingMoveUnitId?.();
+     // A provisional move can still be canceled. Only campaign victory
+     // waits for it to commit; defeat continues to use the full rule set.
+     const result=ObjectiveEngine.evaluateMatch(s.stage?.mode==="CAMPAIGN"&&pending?{...rules,victory:null}:rules,world);
      if(result.ended)return finishMatch(result.result);
    }
    const goal=s.stageState?.bossVictoryEncounter;

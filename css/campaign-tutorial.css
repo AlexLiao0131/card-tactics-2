@@ -1,0 +1,24 @@
+#campaignDialogue{
+ position:fixed; inset:auto max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ width:min(760px,calc(100% - 20px)); max-width:none; margin:0 auto; box-sizing:border-box;
+ background:linear-gradient(155deg,#25212b,#12131d 72%); color:#fff6e4; padding:14px;
+ border:1px solid #a78b63; border-radius:12px; box-shadow:0 10px 38px #000a;
+}
+#campaignDialogue::backdrop{background:linear-gradient(transparent 30%,#0a08163d 70%,#0a0816a8)}
+.campaign-dialogue-content{display:grid;grid-template-columns:clamp(43px,11vw,84px) minmax(0,1fr) clamp(43px,11vw,84px);gap:12px;align-items:center}
+.campaign-portrait{width:100%;aspect-ratio:84/96;display:block;overflow:hidden;background:#2e2834;border-radius:6px;border:1px solid #7c6d57;opacity:.52;box-sizing:border-box}
+.campaign-portrait[hidden]{visibility:hidden;display:block}
+.campaign-portrait img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.campaign-portrait img.full-art-crop{transform:scale(2.4);transform-origin:50% 13%}
+.campaign-portrait.speaking{opacity:1;border-color:#f2c983;box-shadow:0 0 0 1px #f2c98350}
+.campaign-dialogue-copy small{display:block;color:#c3b18e;font-size:.75rem;margin-bottom:4px}
+.campaign-dialogue-copy strong{color:#ffe0a7;font-size:1rem}
+.campaign-dialogue-copy p{margin:.28rem 0 0; line-height:1.5; font-size:clamp(.91rem,3.9vw,1.08rem)}
+#campaignDialogue button{display:block;min-height:42px;padding:6px 18px;margin:8px 0 0 auto;border-color:#bda077;color:#fff5e1}
+#campaignHint{position:absolute;z-index:77;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(356px,calc(100% - 28px));padding:7px 9px;background:#111722ed;border:1px solid #8c7451;border-radius:8px;color:#fff5e1;pointer-events:none;box-sizing:border-box}
+#campaignHint strong{color:#f8d897;font-size:.83rem}
+#campaignHint p{font-size:.81rem;line-height:1.4;margin:3px 0}
+#campaignHint button{pointer-events:auto;min-height:33px;font-size:.75rem;padding:3px 9px;margin:3px 5px 0 0}
+#campaignHint[hidden],#campaignHint button[hidden]{display:none!important}
+#battleScreen.campaign-deployment-guide #endCardPhase{display:none}
+#battleScreen:has(#campaignHint:not([hidden])) #turnStatus{top:133px}

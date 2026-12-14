@@ -256,7 +256,7 @@ export class BattleCamera{
   // The canonical camera target is the actual world point, not a guess from
   // Vector3.Project + targetScreenOffset. Target + ortho framing are advanced
   // by the existing Babylon render loop, so a view sync cannot discard focus.
-  focusEngagement(points,focusId=null){
+  focusEngagement(points,focusId=null,{minZoom=1.85,maxZoom=ZOOM_MAX,screenLift=.16}={}){
     const valid=(points||[]).filter(p=>p?.x!=null&&p?.y!=null&&
       Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)));
     const rect=this.canvas.getBoundingClientRect();
@@ -281,8 +281,8 @@ export class BattleCamera{
       fromPan:this.panPixels.clone(),
       // Engagement menu occupies the central/lower viewport. Show the encounter
       // just above it, without altering its world position or map geometry.
-      toPan:new BABYLON.Vector2(0,-rect.height*.16),
-      fromZoom:this.zoom,toZoom:Math.max(this.zoom,1.85)
+      toPan:new BABYLON.Vector2(0,-rect.height*screenLift),
+      fromZoom:this.zoom,toZoom:clamp(this.zoom,minZoom,maxZoom)
     };
     globalThis.CardTacticsDiagnostics?.push?.("CAMERA_FOCUS_START",{
       focusId,world:{x:destination.x,y:destination.y,z:destination.z},

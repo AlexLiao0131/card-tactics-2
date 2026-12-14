@@ -1,5 +1,6 @@
 export const VISUALS={
   characters:{
+    campaign_captive_default:{portrait:"assets/images/campaign-captive.svg",battle:{kind:"FIGURE",baseFacing:"E",height:1.61,figure:{style:"WAYFARER",braid:false,sideSword:false,bow:false,quiver:false,cape:false,colors:{skin:"#b38e72",hair:"#4a3932",hairDark:"#30231d",shirt:"#a99570",pants:"#544d45",leather:"#7a6653",boots:"#513e2e",accent:"#c4a475"}},animations:{IDLE:{duration:1200,loop:true,procedural:"BREATHE"},WALK:{duration:285,loop:true,procedural:"STEP"},HURT:{duration:260,procedural:"RECOIL"},DEATH:{duration:780,procedural:"FALL"}}}},
     ancient_red_dragon_default:{battle:{kind:"FIGURE",baseFacing:"E",height:4.10,figure:{style:"WINGED_QUADRUPED",wingedQuadruped:true,creatureActions:{red_dragon_breath:"BREATH",red_dragon_aerial_breath:"BREATH",red_dragon_roar:"ROAR",red_dragon_tail:"TAIL",red_dragon_wing:"WINGS",red_dragon_claw:"CLAW"},wingMotion:{flightFlap:.32,flightSpread:.12,groundFold:.22,groundFlap:.028},colors:{skin:"#8d191e",scale:"#bb3b27",leatherDark:"#34171d",cape:"#952e26",capeDark:"#54232b",horn:"#392829",pearl:"#e7ba85",eyes:"#ffa624",arcane:"#ff6a0e",arcaneEmissive:"#ff520b"}},animations:{IDLE:{duration:1800,loop:true,procedural:"BREATHE"},WALK:{duration:500,loop:true,procedural:"STEP",figureMotion:{legSwing:.23,armSwing:.25,rootSway:0,bodyBob:.019,bodySway:0,torsoBob:0}},ATTACK:{duration:980,procedural:"LUNGE"},CAST:{duration:1020,procedural:"LUNGE"},HURT:{duration:350,procedural:"RECOIL"},DEATH:{duration:1450,procedural:"FALL"}}}},
     lava_stone_giant_default:{battle:{kind:"FIGURE",baseFacing:"E",height:3.9,figure:{stoneBody:true,sturdyBuild:true,colors:{skin:"#3c3032",leather:"#4e3b37",leatherDark:"#281e21",armor:"#5c4947",steelDark:"#31282c",eyes:"#ffc073",arcane:"#ef6023",arcaneEmissive:"#ff6a24"}},animations:{IDLE:{duration:2000,loop:true,procedural:"BREATHE"},WALK:{duration:600,loop:true,procedural:"STEP",figureMotion:{legSwing:.33,armSwing:.24,bodyBob:.03,rootSway:.012}},ATTACK:{duration:780,procedural:"LUNGE"},HURT:{duration:320,procedural:"RECOIL"},DEATH:{duration:1150,procedural:"FALL"}}}},
     ancient_treant_default:{battle:{kind:"FIGURE",baseFacing:"E",height:4.0,figure:{style:"TREANT",treeBark:true,cape:false,bow:false,quiver:false,sideSword:false,braid:false,colors:{skin:"#69503a",hair:"#52643a",hairDark:"#344529",leather:"#77573b",leatherDark:"#392b20",accent:"#91a652",eyes:"#d4e989",arcane:"#b7e974",arcaneEmissive:"#a3de58",gem:"#acd85f"}},animations:{IDLE:{duration:1600,loop:true,procedural:"BREATHE"},WALK:{duration:390,loop:true,procedural:"STEP",figureMotion:{legSwing:.24,armSwing:.18,bodyBob:.035,rootSway:.018,torsoBob:0,bodySway:0}},ATTACK:{duration:750,procedural:"LUNGE"},HURT:{duration:300,procedural:"RECOIL"},DEATH:{duration:1200,procedural:"FALL"}}}},
@@ -939,6 +940,28 @@ export const VISUALS={
 // The source tree (and local/branch deployments) remains PNG-compatible.
 const CARD_ART_BUILD=/*__CT2_CARD_ART_MANIFEST__*/null;
 
+// Use existing battle rig with this officer's own silhouette and palette.
+{
+  const base=VISUALS.characters.imperial_swordsman_default.battle;
+  VISUALS.characters.campaign_gate_commander_default={
+    portrait:"assets/images/campaign-commander.svg",
+    battle:{...base,height:1.92,figure:{...base.figure,heavyArmor:true,
+      colors:{...base.figure.colors,cape:"#40242c",capeDark:"#251820",armor:"#4a505a",metal:"#777173",gold:"#bc9257",tabard:"#6c2838"}}}
+  };
+}
+// The private campaign packages the canonical art for these two heroes.
+const campaignArt="assets/images/campaign-";
+const heroArt="assets/images/cards/heroes/";
+for(const [id,rig,asset] of [
+  ["campaign_seda_default","safiya_default","seda.svg"],
+  ["campaign_deran_default","imperial_swordsman_default","deran.svg"]
+]){
+  VISUALS.characters[id]={battle:VISUALS.characters[rig].battle,card:campaignArt+asset,portrait:campaignArt+asset};
+}
+const campaignSpeakers=Object.freeze({
+  "瑟坦":"campaign_seda","德蘭":"campaign_deran","槍兵隊長":"imperial_spearman",
+  "莉維亞":"livia","奧菲":"ophi","禁衛長":"campaign_gate_commander","帝國弓手":"imperial_archer","帝國劍兵":"imperial_swordsman"
+});
 export const VisualDatabase=(()=>{
   const artworkEntries=CARD_ART_BUILD?.entries||{};
   const optimizedOriginals=new Map();
@@ -989,6 +1012,18 @@ export const VisualDatabase=(()=>{
   }
 
   function character(id){return get("characters",id);}
+  function characterArtDefinition(characterId){
+    const id=globalThis.CHARACTERS?.[characterId]?.visualId;
+    return id?character(id):null;
+  }
+  function characterCardArt(characterId){const art=characterArtDefinition(characterId);return art?.card||art?.portrait||null;}
+  function campaignSpeakerArt(speaker){
+    const portrait={"槍兵隊長":"spearman.svg","帝國弓手":"archer.svg","帝國劍兵":"swordsman.svg"}[speaker];
+    if(portrait)return {src:campaignArt+portrait,crop:false};
+    const id=campaignSpeakers[speaker], art=characterArtDefinition(id);
+    const hero=id==="livia"||id==="ophi";
+    return hero?{src:heroArt+id+".png",crop:true}:art?.portrait?{src:art.portrait,crop:false}:null;
+  }
   function characterBattle(id){return character(id)?.battle||null;}
   // The existing HUD registry selects the source identity. The derived image
   // manifest only supplies a smaller representation; CSS crop is unchanged.
@@ -1013,7 +1048,7 @@ export const VisualDatabase=(()=>{
 
   return{
     group,get,asset,presentation,register,
-    character,characterBattle,characterHudPortrait,artworkUrl,originalArtworkFor,card,terrainMaterial,object,effect,animation
+    character,characterBattle,characterHudPortrait,characterCardArt,campaignSpeakerArt,artworkUrl,originalArtworkFor,card,terrainMaterial,object,effect,animation
   };
 })();
 

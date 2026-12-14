@@ -19,17 +19,31 @@ function make(id='avreshi',options={}){
  return unit;
 }
 const simple=['hp','atk','matk','def','mdef'];
+const campaignIds=['campaign_captive','campaign_deran','campaign_gate_commander','campaign_seda'];
+const campaignSet=new Set(campaignIds);
+const baselineIds=Object.keys(CHARACTERS).filter(id=>!campaignSet.has(id));
 check('55 character entries including sea, demon, treant, dragon and stone giant units + 37 independent baselines exactly preserved',()=>{
- assert.equal(Object.keys(CHARACTERS).length,55);assert.equal(Object.keys(historic).length,37);
+ assert.equal(baselineIds.length,55);assert.equal(Object.keys(historic).length,37);
  for(const [id,stats] of Object.entries(historic)){for(const [key,n] of Object.entries(stats))assert.equal(CHARACTERS[id].combat[key],n,`${id}.${key}`);}
  assert.equal(CHARACTERS.imperial_spearman_test,CHARACTERS.imperial_spearman);
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);
  assert.equal(CHARACTERS.imperial_mage_test,CHARACTERS.imperial_mage);
 });
+check('the four campaign actors use the same six-attribute derivation',()=>{
+ assert.deepEqual(Object.keys(CHARACTERS).filter(id=>id.startsWith('campaign_')).sort(),campaignIds);
+ for(const id of campaignIds){
+  const c=CHARACTERS[id];
+  assert.deepEqual(BattleEngine.deriveCombatFromAttributes(c.combat,c.attributes,c.attributes,c),c.combat,id);
+  for(const key of simple)assert.ok(Number.isInteger(c.combat[key])&&c.combat[key]>0,id+'.'+key);
+ }
+});
 check('no manually authored HP/ATK/MATK/DEF/MDEF source values remain',()=>{
  const source=fs.readFileSync(path.join(root,'js/character-database.js'),'utf8');
  assert.equal((source.match(/combat:\{hp:/g)||[]).length,0);
- assert.equal((source.match(/statAdjustments:\{/g)||[]).length,38);
+ const campaignLines=source.split('\n').filter(line=>/^\s*campaign_\w+:/.test(line));
+ const baselineSource=source.split('\n').filter(line=>!/^\s*campaign_\w+:/.test(line)).join('\n');
+ assert.equal((baselineSource.match(/statAdjustments:\{/g)||[]).length,38);
+ assert.equal((campaignLines.join('\n').match(/statAdjustments:\{/g)||[]).length,1);
  const dragon=CHARACTERS.ancient_red_dragon;
  const original=BattleEngine.deriveCombatFromAttributes(dragon.combat,dragon.attributes,dragon.attributes,
    {...dragon,statAdjustments:{},statMultipliers:{}});

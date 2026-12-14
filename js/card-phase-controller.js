@@ -54,12 +54,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   }
   function canResolve(card){
     const s=state();
-    return !resolvingPresentation&&s.phase===PHASE.CARD&&canResolveInWorld(s,card,{team:TEAM.PLAYER});
+    return !resolvingPresentation&&s.phase===PHASE.CARD&&ctx.allowCard?.(card)!==false&&canResolveInWorld(s,card,{team:TEAM.PLAYER});
   }
   function hasPlayableCard(){return (state().cardState?.zones?.hand||[]).some(id=>canResolve(CardDatabase.get(id)));}
   function maybeAutoEnd(){
     const s=state();
-    if(ctx.deferPhaseCompletion===true||resolvingPresentation||s.phase!==PHASE.CARD||ctx.getPendingCard()||s.matchResult)return false;
+    if(ctx.canEndPhase?.()===false||ctx.deferPhaseCompletion===true||resolvingPresentation||s.phase!==PHASE.CARD||ctx.getPendingCard()||s.matchResult)return false;
     if(!shouldAutoEnd(s,{team:TEAM.PLAYER}))return false;
     ctx.pushLog(`Round ${s.round}｜目前已無可使用卡牌，自動結束卡牌階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
     return end({automatic:true});
@@ -73,7 +73,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     if(cardState.lastExpiredTurnCards?.length)ctx.pushLog(`TURN 卡到期｜${cardState.lastExpiredTurnCards.length} 張離開本回合卡區。`,"DETAIL");if(drawn.length)ctx.pushLog(`抽牌 ${drawn.length} 張。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.setPendingCard(null);
     if(!maybeAutoEnd()){ctx.render();ctx.emitState();}
   }
-  function end({automatic=false}={}){const s=state();if(resolvingPresentation||s.phase!==PHASE.CARD)return false;ctx.setPendingCard(null);CardPhaseEngine.end(s.cardState);ctx.setPhase(PHASE.PLAYER);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜${automatic?"自動進入":"進入"}戰棋階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});if(ctx.maybeAutoEndPlayerTurn?.())return true;ctx.render();ctx.emitState();return true;}
+  function end({automatic=false}={}){const s=state();if(ctx.canEndPhase?.()===false||resolvingPresentation||s.phase!==PHASE.CARD)return false;ctx.setPendingCard(null);CardPhaseEngine.end(s.cardState);ctx.setPhase(PHASE.PLAYER);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜${automatic?"自動進入":"進入"}戰棋階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});if(ctx.maybeAutoEndPlayerTurn?.())return true;ctx.render();ctx.emitState();return true;}
   function select(cardId){
     const s=state();if(resolvingPresentation||s.phase!==PHASE.CARD)return cardFailure(CardDatabase.get(cardId),"NOT_CARD_PHASE");const card=CardDatabase.get(cardId);if(!canResolve(card))return cardFailure(card,"CARD_NOT_PLAYABLE_RESOURCE_OR_TARGET");
     if(CardDatabase.isCharacter(card)){ctx.setPendingCard(card);ctx.pushLog(`選擇 ${card.name}，請在亮起的我方部署區手動選擇出生格。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
@@ -256,7 +256,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     globalThis.ItemRuntimeEngine?.initializeUnitInventory?.(unit,itemIds,{owned:true,source:"PREPARATION"});
     s.units.push(unit);ctx.onUnitCreated?.(unit);UnitRuntimeEngine.reconcileCompanions(s.units);
     ctx.pushLog(`${card.name} 部署至 (${tile.x},${tile.y})｜本回合待命｜消耗 ${card.cost} 水晶${itemIds.length?`｜攜帶道具 ${itemIds.length} 件`:""}。`,"SYSTEM",{units:[unit]});
-    ctx.applyEnvironmentHazardToUnit(unit,{reason:"部署進入環境",waterTrigger:"ENTER"});globalThis.EncounterRewardEngine?.resolveDominion?.(unit,s.units,{playerCardState:()=>s.cardState,pushLog:ctx.pushLog});ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+    ctx.applyEnvironmentHazardToUnit(unit,{reason:"部署進入環境",waterTrigger:"ENTER"});globalThis.EncounterRewardEngine?.resolveDominion?.(unit,s.units,{playerCardState:()=>s.cardState,pushLog:ctx.pushLog});ctx.setPendingCard(null);ctx.checkMatchEnd();if(ctx.afterDeployment?.(unit))return true;if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
   }
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};

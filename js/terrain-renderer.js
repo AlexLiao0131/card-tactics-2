@@ -247,7 +247,57 @@ export class TerrainRenderer{
     return{signature,selected,byKey,dependencyTiles:inputs.length};
   }
 
+  // Interior finishes are presentation-only; keep the underlying grid,
+  // published triangles, material rules and water geometry unchanged.
+  syncPalaceFinish(state){
+    const palace=state?.map?.id==="campaign_palace";
+    if(palace&&!this.palaceFloorMaterial){
+      const B=BABYLON, scene=this.scene;
+      const floor=this.palaceFloorMaterial=new B.StandardMaterial("palace-stone-underlay",scene);
+      floor.diffuseColor=B.Color3.FromHexString("#85818a");
+      floor.emissiveColor=B.Color3.FromHexString("#292632");
+      floor.specularColor=B.Color3.FromHexString("#121116");
+      floor.maxSimultaneousLights=8;
+      const WallMaterial=B.CustomMaterial||B.StandardMaterial;
+      const wall=this.palaceFoundationMaterial=new WallMaterial("palace-ashlar-foundation",scene);
+      wall.diffuseColor=B.Color3.FromHexString("#90878a");
+      wall.emissiveColor=B.Color3.FromHexString("#232128");
+      wall.specularColor=B.Color3.FromHexString("#0f0e13");
+      wall.maxSimultaneousLights=8;wall.backFaceCulling=false;wall.twoSidedLighting=true;
+      // Lay three stone courses per authored elevation step, alternating
+      // the vertical joints; use world coordinates so the courses line up.
+      const course=ELEVATION_HEIGHT/3, block=TILE_SIZE/2;
+      wall.Fragment_Custom_Diffuse?.(`
+        float row=vPositionW.y/${course.toFixed(6)};
+        float along=abs(normalW.x)>abs(normalW.z)?vPositionW.z:vPositionW.x;
+        float col=along/${block.toFixed(6)}+0.5*mod(floor(row),2.0);
+        vec2 cell=fract(vec2(col,row));
+        vec2 edge=min(cell,1.0-cell);
+        float stone=smoothstep(0.009,0.021,edge.x)*smoothstep(0.018,0.048,edge.y);
+        float tint=0.94+0.065*sin(dot(floor(vec2(col,row)),vec2(17.13,3.71)));
+        baseColor.rgb*=mix(0.44,tint,stone);
+      `);
+    }
+    for(const [name,interior,exterior] of [
+      ["surface",this.palaceFloorMaterial,this.surfaceMaterial],
+      ["cliffs",this.palaceFoundationMaterial,this.cliffMaterial]
+    ]){
+      const mesh=this.meshes.get(name);
+      if(!mesh)continue;
+      const material=palace?interior:exterior;
+      if(mesh.material!==material)mesh.material=material;
+      if(mesh.useVertexColors===palace)mesh.useVertexColors=!palace;
+    }
+  }
+
   syncGrass(state,tiles){
+    if(state?.map?.id==="campaign_palace"){
+      this.grassMesh?.setEnabled(false);
+      this.grassSignature="";this.grassInputKey=null;this.grassBlades=[];
+      this.grassInvalidation.selectedClumps=0;
+      this.grassInvalidation.dependencyTiles=0;
+      return;
+    }
     this.grassWind=state?.presentation?.environment?.wind||{x:0,y:0,strength:0};
     this.grassInvalidation.checks++;
     const broadKey=this.grassBroadInputKey(tiles);
@@ -1131,6 +1181,7 @@ export class TerrainRenderer{
     const signature=[...colorInputs.values()].sort().join("|");
     const geometry=this.geometrySignature(tiles);
     if(signature===this.signatureValue&&geometry===this.surfaceGeometrySignature){
+      this.syncPalaceFinish(state);
       this.syncGrass(state,tiles);
       return;
     }
@@ -1165,6 +1216,7 @@ export class TerrainRenderer{
     if(!rebuildSurface||!rebuildCliffs)this.updateCounts.colorUpdates++;
     this.signatureValue=signature;
     this.colorTileSignatures=colorInputs;
+    this.syncPalaceFinish(state);
     // Grass roots sample TerrainRenderer's exact published triangles, so this
     // must follow surface/cliff publication, not precede it.
     this.syncGrass(state,tiles);
@@ -1177,7 +1229,7 @@ export class TerrainRenderer{
       updates:{...this.updateCounts},
       landformWork:{...this.landformWork},
       materialInvalidation:{...this.colorInvalidationAudit},
-      surfaceMaterial:"MixMaterial",
+      surfaceMaterial:surface?.material===this.palaceFloorMaterial?"PalaceStone":"MixMaterial",
       cliffMaterial:"CustomMaterial(StandardLighting+TriPlanar)",
       detailTextureSize:128,
       grassBlades:this.grassBlades.length,

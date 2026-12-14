@@ -16,6 +16,8 @@ export const CARDS={
   leon_card:{id:"leon_card",name:"第一劍士・雷昂",type:"CHARACTER",characterId:"leon",loadoutId:"leon_default",faction:"IMPERIAL",unitType:"HERO",cost:6},
   kahn_card:{id:"kahn_card",name:"卡恩",type:"CHARACTER",characterId:"kahn",loadoutId:"kahn_default",faction:"HUNTER",unitType:"HERO",cost:6},
   cassandra_card:{id:"cassandra_card",name:"卡珊多拉",type:"CHARACTER",characterId:"cassandra",loadoutId:"cassandra_default",faction:"HUNTER",unitType:"HERO",cost:6},
+  campaign_seda_card:{id:"campaign_seda_card",name:"瑟坦",type:"CHARACTER",characterId:"campaign_seda",loadoutId:"campaign_seda_default",faction:"IMPERIAL",unitType:"HERO",cost:6,availability:"BATTLE_ONLY",acquisition:"SCRIPTED",campaignOnly:true},
+  campaign_deran_card:{id:"campaign_deran_card",name:"德蘭",type:"CHARACTER",characterId:"campaign_deran",loadoutId:"campaign_deran_default",faction:"IMPERIAL",unitType:"HERO",cost:6,availability:"BATTLE_ONLY",acquisition:"SCRIPTED",campaignOnly:true},
   imperial_swordsman_card:{id:"imperial_swordsman_card",name:"帝國劍兵",type:"CHARACTER",characterId:"imperial_swordsman",loadoutId:"imperial_swordsman_default",faction:"IMPERIAL",unitType:"UNIT",cost:3},
   imperial_spearman_card:{id:"imperial_spearman_card",name:"帝國槍兵",type:"CHARACTER",characterId:"imperial_spearman",loadoutId:"imperial_spearman_default",faction:"IMPERIAL",unitType:"UNIT",cost:3},
   imperial_archer_card:{id:"imperial_archer_card",name:"帝國弓手",type:"CHARACTER",characterId:"imperial_archer",loadoutId:"imperial_archer_default",faction:"IMPERIAL",unitType:"UNIT",cost:3},
@@ -94,7 +96,7 @@ export const CardDatabase=(()=>{
   // authentication token. No separate server-side card version list to maintain.
   function catalogVersion(){
     const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
-    let hash=2166136261;const text=JSON.stringify(canonical(CARDS));
+    let hash=2166136261;const text=JSON.stringify(canonical(Object.fromEntries(Object.entries(CARDS).filter(([,card])=>!card.campaignOnly))));
     for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619)>>>0;
     return `cards-v1-${hash.toString(16).padStart(8,'0')}`;
   }

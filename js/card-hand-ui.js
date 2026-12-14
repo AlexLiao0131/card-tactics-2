@@ -1,7 +1,7 @@
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function visual(obj,keys){if(!obj)return null;for(const key of keys){let cur=obj;for(const p of key.split(".")){cur=cur?.[p];if(cur==null)break}if(typeof cur==="string"&&cur)return cur}return null}
-function cardArt(card){return visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])}
+function cardArt(card){return visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])||globalThis.VisualDatabase?.characterCardArt?.(card?.characterId)||null}
 function describe(card){
   if(!card)return"";
   if(card.type==="CHARACTER"){const c=globalThis.CHARACTERS?.[card.characterId],s=c?.combat||{};return`部署 ${c?.name||card.name}。HP ${s.hp??"-"}｜ATK ${s.atk??"-"}｜DEF ${s.def??"-"}｜MOVE ${s.move??"-"}。`}
@@ -110,9 +110,9 @@ export function heroCardFace(card,{variant="hand"}={}){
   // Only the active hand and explicitly opened preview are eager. Large
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
-  return `<span class="hero-card hero-card--${esc(variant)}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
+  return `<span class="hero-card hero-card--${esc(variant)}${card.campaignOnly?" hero-card--missing-art":""}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true"></span>
-    <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span><img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}"></span>
+    <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span>${card.campaignOnly?"":`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`}</span>
     <span class="hero-card__frame" aria-hidden="true"></span>
     <span class="hero-card__cost" title="消耗水晶數">${esc(card.cost)}</span>
     <span class="hero-card__name">${name}</span>
@@ -371,7 +371,7 @@ export class CardHandUI{
     this.host.classList.toggle("hero-preview-open",isHeroCard(preview));
     this.host.classList.toggle("hero-info-open",this.detailsOpen&&isHeroCard(preview));
     const enemyMotion=phase==="ENEMY_TURN"?(view?.kind==="DRAW"?"enemy-draw":view?.kind==="CARD_SELECT"?"enemy-select":"enemy-thinking"):"";
-    const enemyHtml=remote?.coopDeploy?"":remote?`<div class="opponent-hand">${Array.from({length:remote.opponentHandCount},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-(remote.opponentHandCount-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">對手手牌 ${remote.opponentHandCount} 張｜${remote.canAct?"輪到你操作":"等待對手"}</div>`
+    const enemyHtml=remote?.coopDeploy||(!remote&&r.getStage?.()?.mode==="CAMPAIGN")?"":remote?`<div class="opponent-hand">${Array.from({length:remote.opponentHandCount},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-(remote.opponentHandCount-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">對手手牌 ${remote.opponentHandCount} 張｜${remote.canAct?"輪到你操作":"等待對手"}</div>`
       :enemy?`<div class="opponent-hand ${enemyMotion}">${Array.from({length:enemy.zones?.hand?.length||0},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-((enemy.zones?.hand?.length||1)-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">敵方　💎 ${enemy.crystals||0}/${enemy.crystalCapacity||0}　牌庫 ${enemy.zones?.deck?.length||0}</div>${phase==="ENEMY_TURN"?`<div class="opponent-message">${esc(view?.message||"敵方思考中…")}</div>`:""}`:"";
     const hand=cards.map((c,i)=>{const rawArt=cardArt(c),art=globalThis.VisualDatabase?.artworkUrl?.(rawArt,"card")||rawArt,off=i-(cards.length-1)/2,selected=this.mulligan.has(i),disabled=remote?(remote.phase==='TACTICAL_PHASE'||!remote.canAct||!!pending||(opening?c.mulliganEligible===false:
       !(remote.playableCardIds?remote.playableCardIds.has(c.id):globalThis.CardPhaseEngine.canPlay(state,c)))):

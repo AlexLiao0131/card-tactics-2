@@ -1,3 +1,5 @@
+import {escortDeployments,createEscortState,boardEscortUnit} from "./campaign-escort.js";
+import {createCampaignTutorial,campaignAdvance,campaignOpen,campaignBeat,campaignZones,campaignComplete,campaignView} from "./campaign-tutorial.js";
 import {BossEncounter} from "./monster-database.js";
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
 import {attackWeaponFor} from './equipment-database.js';
@@ -386,6 +388,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   }
   function logPostEffect(entry){const {source,target,effect,result}=entry;if(!result)return;const scoped=(message,type)=>pushLog(message,type,{units:[source,target]});if(!result.applied){scoped(`${target.character.name}｜${effect.type} 未生效${result.reason?`（${result.reason}）`:""}。`,"DETAIL");return;}const moved=result.steps?.length||0;if(moved>0)EffectEngine.interruptChannel(target,"FORCED_MOVE");const visitCollisions=(r,mover=target)=>{for(const collision of r?.collisions||[]){environmentController.resolveCollisionRuntime(collision,{mover,source});if(collision.chain&&collision.surface?.unit)visitCollisions(collision.chain,collision.surface.unit);}};visitCollisions(result);scoped(`${source.character.name} → ${target.character.name}：${effect.type==="PULL"?"拉近":"擊退"} ${moved} 格。`,"BATTLE");if(result.falls?.length){const drops=result.falls.map(f=>`Z${f.from}→H${f.to}`).join("、");scoped(`${target.character.name} 墜落 ${drops}｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}。`,"BATTLE");}else scoped(`${target.character.name} 強制位移完成｜無墜落傷害。`,"DETAIL");if(result.applied&&target.alive)enterTile(target);}
   function handleDefeated(unit,source,skillOrEffect){
+    if(unit&&stageState?.palaceFinale?.boss===unit){unit.hp=unit.campaignHpFloor;unit.alive=true;return {scriptProtected:true};}
     if(unit?.hallucination){unit.hp=0;unit.alive=false;
       globalThis.BattlefieldFieldEngine?.pruneManaWells?.(map,units);
       return{hallucination:true};}
@@ -441,6 +444,178 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function grantInitialGeneratedCards(){if(!cardState?.zones?.hand||!globalThis.CardPhaseEngine?.grantGeneratedCards)return[];const granted=[];for(const unit of units||[]){if(!unit?.alive||unit.team!==TEAM.PLAYER)continue;const ids=unit.character?.generatedCardsOnDeploy||[];if(ids.length)granted.push(...CardPhaseEngine.grantGeneratedCards(cardState,ids,unit.id));}return granted;}
   function createUnit(id,team,characterId,x,y){return UnitRuntimeEngine.create({id,team,characterId,x,y,map});}
 
+  let tutorial=null,tutorialSerial=0;
+  const tutorialCardLocked=()=>!!tutorial&&tutorial.step!=="travel";
+  function tutorialDialogue(){
+    const beat=campaignBeat(tutorial,stage);
+    stageEvent({type:"TUTORIAL_DIALOGUE",beat:beat.story});
+  }
+  function prepareTutorialRangedArrival(beat){
+    const {characterId,skillId,enemyCells}=beat.rangedArrival;
+    const card=CardDatabase.get(beat.cards[0]);
+    const character=LoadoutDatabase.resolveCharacter(card.characterId,card.loadoutId);
+    const enemyCharacter=LoadoutDatabase.resolveCharacter(characterId);
+    const point=stage.deploymentPoints.find(p=>p.id===beat.point);
+    const skill=SkillDatabase.get(skillId);
+    // Evaluate the authored ambush squares against the live board. The same
+    // visibility and target checks used by combat filter the deployment overlay.
+    const probe=(id,team,ch,x,y)=>({id,team,character:ch,x,y,z:TacticalEngine.elevation(TacticalEngine.tile(map,x,y)),alive:true,effects:[],moved:true});
+    for(const {x,y} of enemyCells){
+      const target=probe("tutorial-target",TEAM.ENEMY,enemyCharacter,x,y);
+      if(!TacticalEngine.canOccupyFootprint(map,units,target,x,y))continue;
+      const area=point.area.filter(p=>{
+        if(p.x===x&&p.y===y)return false;
+        if(!DeploymentEngine.canDeploy({stage:{deploymentPoints:[{...point,owner:"PLAYER"}]},map,units,owner:"PLAYER",...p}))return false;
+        const actor=probe("tutorial-support",TEAM.PLAYER,character,p.x,p.y);
+        return TacticalEngine.canTarget(map,actor,target,skill,environmentState)&&
+          TacticalEngine.teamCanSee(map,[...units,actor],TEAM.PLAYER,target,environmentState);
+      });
+      if(!area.length)continue;
+      const enemy=spawnFromScript({characterId,team:"ENEMY",x,y});
+      if(!enemy)continue;
+      point.area=area;tutorial.rangedTarget=enemy;
+      return true;
+    }
+    return false;
+  }
+  function startTutorialNode(nodeId){
+    const next=stage.tutorial[tutorial.node+1];
+    if(next?.id!==nodeId||tutorial.step!=="travel")return false;
+    const beat=next.beats[0];
+    if(beat.rangedArrival&&!prepareTutorialRangedArrival(beat))return false;
+    if(beat.escort&&escortDeployments(stage.escort,map,units).length<stage.escort.count)return false;
+    if(!campaignOpen(tutorial,stage,nodeId))return false;
+    tutorialDialogue();return true;
+  }
+  function finaleScene(spec,kind){
+    const f=stageState.palaceFinale;
+    f.step=kind;
+    clearSelection();
+    tutorial.step="dialogue";tutorial.key++;tutorial.lines=[];tutorial.line=0;
+    stageEvent({type:"TUTORIAL_DIALOGUE",beat:spec[kind]});
+  }
+  function tickPalaceFinale(){
+    const spec=stage?.finale;
+    if(!spec||!tutorial||matchResult||phase!==PHASE.PLAYER||tutorial.step!=="travel"||
+       tutorial.node!==stage.tutorial.length-1||engagementPlayback?.isActive()||
+       pendingEngagement||pendingEnemyAttack||actionController.pendingMove())return;
+    const hero=units.find(u=>u.alive&&u.team===TEAM.PLAYER&&u.character?.id===spec.heroId);
+    if(!hero)return;
+    const active=stageState.palaceFinale;
+    if(active?.step==="fight"){
+      if(active.boss.hp<=active.boss.campaignHpFloor)finaleScene(spec,"retreat");
+      return;
+    }
+    if(active||!stage.objectiveAreas[spec.arrivalArea].some(p=>p.x===hero.x&&p.y===hero.y))return;
+    for(const cell of spec.spawnCells){
+      const boss=spawnFromScript({...cell,team:"ENEMY",characterId:spec.bossId});
+      if(!boss)continue;
+      boss.campaignHpFloor=Math.ceil(boss.hp*spec.threshold);
+      stageState.palaceFinale={boss,step:null};
+      finaleScene(spec,"intro");
+      break;
+    }
+  }
+  function tutorialGuide(){
+    if(matchResult)return null;
+    const f=stageState?.palaceFinale;
+    if(f){
+      const inScene=f.step==="intro"||f.step==="retreat";
+      return {id:"palace_finale",number:stage.tutorial.length,total:stage.tutorial.length,
+        key:`${tutorial.serial}:${tutorial.key}`,title:f.step==="retreat"?"側門・斷後":"側門・禁衛長",step:inScene?"dialogue":"support",
+        dialogue:inScene?tutorial.lines[tutorial.line]??null:null,lastLine:tutorial.line>=tutorial.lines.length-1,
+        confirmLabel:f.step==="intro"?"迎戰":"撤離皇宮",
+        hint:`將禁衛長打到 ${Math.round(stage.finale.threshold*100)}%：${f.boss.hp} / ${f.boss.character.combat.hp} HP，目標 ${f.boss.campaignHpFloor}。`,
+        focus:[{x:f.boss.x,y:f.boss.y}],lookLabel:"看禁衛長"};
+    }
+    const guide=campaignView(tutorial,stage,cardState,pendingCard);
+    const actor=tutorial?.rangedAlly,target=tutorial?.rangedTarget;
+    if(!guide||!actor?.alive||actor.acted||actor.waited||!target?.alive||phase!==PHASE.PLAYER)return guide;
+    const lesson=campaignBeat(tutorial,stage)?.rangedArrival;
+    const skill=UnitRuntimeEngine.skillForUnit(actor,SkillDatabase.get(lesson.skillId));
+    if(!actionController.targetableEntities(actor,skill).includes(target))return guide;
+    return {...guide,step:"support",key:guide.key+":support",hint:lesson.shot,focus:[actor,target].map(({x,y})=>({x,y}))};
+  }
+  function tutorialCheckArrival(){
+    if(!tutorial||phase!==PHASE.PLAYER||matchResult||engagementPlayback?.isActive()||
+       pendingEnemyAttack||pendingEngagement||!["idle","command","inspect"].includes(mode))return false;
+    const next=campaignAdvance(tutorial,stage,units,{player:TEAM.PLAYER,pendingMove:actionController.pendingMove()});
+    return !!next&&startTutorialNode(next.id);
+  }
+  function tutorialNextLine(){
+    if(tutorial?.step!=="dialogue")return false;
+    if(++tutorial.line<tutorial.lines.length){render();return true;}
+    const finale=stageState?.palaceFinale;
+    if(finale?.step==="intro"){finale.step="fight";tutorial.step="travel";tutorial.key++;render();return true;}
+    if(finale?.step==="retreat"){objectiveController.finishMatch("VICTORY","PALACE_REARGUARD");render();return true;}
+    const beat=campaignBeat(tutorial,stage);
+    tutorial.step="deploy";tutorial.key++;
+    campaignZones(tutorial,stage);
+    // Scripted copies enter the hand (not the generated-card de-duplication
+    // path), and are spent through the ordinary card commit.
+    const first=cardState.turnsStarted===0;
+    if(first){
+      cardState.zones.deck.push(...beat.cards);
+      cardPhaseController.begin({initial:true});
+    }else{
+      cardState.zones.hand.push(...beat.cards);
+      if(phase!==PHASE.CARD){clearSelection();phase=PHASE.CARD;cardState.active=true;}
+      render();
+    }
+    pushLog(`手牌加入：${beat.cards.map(id=>CardDatabase.get(id).name).join("、")}。`,"SYSTEM");
+    return true;
+  }
+  function tutorialFinishDeployment(){
+    const result=campaignComplete(tutorial,stage);
+    if(result==="dialogue"){tutorialDialogue();render();return true;}
+    if(result!=="travel")return false;
+    if(tutorial.node===stage.tutorial.length-1){
+      cardState.zones.deck.push(...stage.reserveAfterTutorial);
+      if(stage.escort){
+        const spec=stage.escort;
+        const cells=escortDeployments(spec,map,units);
+        const roster=cells.map(({x,y},index)=>{
+          const id=index===0&&spec.captiveHeroId?spec.captiveHeroId:spec.characterId;
+          const unit=spawnFromScript({characterId:id,team:"PLAYER",x,y});
+          if(unit&&id===spec.captiveHeroId){unit.canAttack=false;unit.canCapture=false;}
+          return unit;
+        }).filter(Boolean);
+        stageState.escort=createEscortState(spec,roster,round);
+        if(!stageState.escort)throw new Error("西渠救援：無法建立完整的俘虜名單。");
+        pushLog(`水閘將在第 ${stageState.escort.deadline} 回合結束後關閉。`,"SYSTEM");
+      }
+    }
+    return cardPhaseController.end({automatic:true});
+  }
+  function tutorialSkipDeployment(){
+    if(tutorial?.step!=="deploy"||!campaignBeat(tutorial,stage)?.optional)return false;
+    pendingCard=null;
+    return tutorialFinishDeployment();
+  }
+  function onEscortMoveCommitted(unit){
+    const escort=stageState?.escort;if(!escort)return;
+    if(!boardEscortUnit(escort,unit,stage.objectiveAreas[stage.escort.areaId],round))return;
+    units.splice(units.indexOf(unit),1);
+    UnitRuntimeEngine.syncLiveRoster(units,map);
+    pushLog(`一名俘虜通過水閘。已撤離 ${escort.rescued.size}/${escort.required}。`,"SYSTEM");
+  }
+  function onTutorialDeployment(unit){
+    if(tutorial?.step!=="deploy")return false;
+    const beat=campaignBeat(tutorial,stage);
+    if(!beat.cards.includes(unit.cardId))return false;
+    if(beat.facing)TacticalEngine.setFacing(unit,beat.facing);
+    if(beat.rangedArrival&&tutorial.rangedTarget?.alive){
+      const target=tutorial.rangedTarget,skill=UnitRuntimeEngine.skillForUnit(unit,SkillDatabase.get(beat.rangedArrival.skillId));
+      if(actionController.targetableEntities(unit,skill).includes(target)){
+        // Campaign-only arrival: normal movement stays spent. The bow shot
+        // still uses the ordinary combat action, resources, hit and reaction.
+        unit.acted=false;unit.waited=false;tutorial.rangedAlly=unit;
+        TacticalEngine.faceToward(unit,target);
+      }
+    }
+    if(cardState.zones.hand.some(id=>beat.cards.includes(id)))return false;
+    return tutorialFinishDeployment();
+  }
   function resetBattle(){
     engagementPlayback?.cancel();
     skillBar.style.removeProperty("display");
@@ -452,9 +627,11 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     const requestedStageId=window.CardTacticsBattleSetup?.stageId||"prototype_battle";
     const setup=BattleSetupEngine.create({stageId:requestedStageId,battleSetup:window.CardTacticsBattleSetup,TEAM});
     ({stage,map,stageState,cores,environmentState,units,cardState,enemyCardState,unitSerial}=setup);
+    tutorial=createCampaignTutorial(stage);
+    if(tutorial)tutorial.serial=++tutorialSerial;
     enchantIdentityById.clear();enchantIdentityCounters.clear();releaseEnchantmentMarkers();
     EffectEngine.syncConditionalPassives(units,environmentState);
-    logState=BattleLog.create();deathLifecycle?.reset?.();selected=null;inspectedTile=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingEngagement=null;supportSelection=new Map();pendingEnemyAttack=null;pendingReactionType=null;selectedGuardian=null;selectedGuardInterception=null;mode="idle";logs=[];grantInitialGeneratedCards();UnitRuntimeEngine.reconcileCompanions(units);round=1;phase=PHASE.CARD;matchResult=null;globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);stageEvent({type:"ROUND_START",round,team:"PLAYER"});cardPhaseController.begin({initial:true});
+    logState=BattleLog.create();deathLifecycle?.reset?.();selected=null;inspectedTile=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingEngagement=null;supportSelection=new Map();pendingEnemyAttack=null;pendingReactionType=null;selectedGuardian=null;selectedGuardInterception=null;mode="idle";logs=[];grantInitialGeneratedCards();UnitRuntimeEngine.reconcileCompanions(units);round=1;phase=PHASE.CARD;matchResult=null;globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);stageEvent({type:"ROUND_START",round,team:"PLAYER"});if(tutorial){pendingCard=null;startTutorialNode(stage.tutorial[0].id);render();}else cardPhaseController.begin({initial:true});
     const usageMode=requestedStageId!=="versus_core_battle"?"SOLO_CAMPAIGN":
       window.CardTacticsBattleSetup?.scenario?.mode==="PVPVE"?"SOLO_VOLCANO":
       geminiSession?.enabled?"SOLO_GEMINI":"SOLO_AI";
@@ -485,6 +662,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     return StageEngine.runBattleEvent(stageState,event,{
       map,units,round,random:Math.random,
       log:(text,kind)=>pushLog(text,kind),
+      onDialogue:line=>{if(tutorial?.step==="dialogue")tutorial.lines.push(line);},
       commit:unit=>actionController?.commitPendingMove?.(unit),
       createEncounterUnit:(id,team,characterId,x,y)=>UnitRuntimeEngine.create({id,team,characterId,x,y,map,cores}),
       onEncounterSpawn:onUnitCreated,
@@ -616,7 +794,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       tickEnvironment:()=>EnvironmentEngine.tick(environmentState),
       resolveWeatherEvents:()=>resolveWeatherEvents(),
       beginPlayerPerception:()=>beginHallucinationTurn(TEAM.PLAYER),
-      beginCardPhase:()=>cardPhaseController.begin()
+      beginCardPhase:()=>{if(stage.escort&&checkMatchEnd()){render();return;}tickPalaceFinale();if(tutorial?.step==="dialogue"){render();return;}cardPhaseController.begin();}
     });
     if(!completed)render();
   }
@@ -633,7 +811,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     const bosses=NeutralActorEngine.availableActors(units,round).filter(unit=>unit.boss);
     runNeutralActors(bosses,beginPlayerTurn);
   }
-  function createBattleContext(){return{sanctuaryTiles,activateSanctuary,activatePersistentArea,activateSmoke,geminiDecide,geminiMulligan,geminiPlan,geminiEnabled:()=>!!geminiSession?.enabled,TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,enemyCardState,environmentState}),map:()=>map,onUnitCreated,living,turnActors,resetActions,canUseSkill,targetType,combatTargets:combatTargetEntities,scheduleTurnSimulation,hallucinationActiveFor,coreForOwner,canUnitCapture,executeCapture,enterTile,checkMatchEnd:()=>engagementPlayback?.isActive()?false:checkMatchEnd(),beginPlayerTurn:finishEnemyPhase,pushLog,render,maybeAutoEndPlayerTurn:()=>engagementPlayback?.isActive()?false:maybeAutoEndPlayerTurn(),clearSelection,clearEnemyReaction,skillList:unit=>SkillDatabase.list(window.EffectEngine?EffectEngine.skillIds(unit):unit.character.skills).map(s=>UnitRuntimeEngine.skillForUnit(unit,s)),bloodShadowLanding:(u,t)=>actionController.bloodShadowLanding(u,t),performBloodShadow:(u,t,s)=>actionController.prepareAttack(u,t,s),performBloodBurst:(u,s)=>actionController.executeEffectSkill(u,u,s),mapSkillTiles:(u,s)=>actionController.mapTargetTiles(u,s),performMapSkill:(u,t,s)=>actionController.executeMapSkill(u,t,s),performEffectSkill:(u,t,s)=>actionController.executeEffectSkill(u,t,s),
+  function createBattleContext(){return{onMoveCommitted:onEscortMoveCommitted,sanctuaryTiles,activateSanctuary,activatePersistentArea,activateSmoke,geminiDecide,geminiMulligan,geminiPlan,geminiEnabled:()=>!!geminiSession?.enabled,TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,enemyCardState,environmentState}),map:()=>map,onUnitCreated,living,turnActors,resetActions,canUseSkill,targetType,combatTargets:combatTargetEntities,scheduleTurnSimulation,hallucinationActiveFor,coreForOwner,canUnitCapture,executeCapture,enterTile,checkMatchEnd:()=>engagementPlayback?.isActive()?false:checkMatchEnd(),beginPlayerTurn:finishEnemyPhase,pushLog,render,maybeAutoEndPlayerTurn:()=>engagementPlayback?.isActive()?false:maybeAutoEndPlayerTurn(),clearSelection,clearEnemyReaction,skillList:unit=>SkillDatabase.list(window.EffectEngine?EffectEngine.skillIds(unit):unit.character.skills).map(s=>UnitRuntimeEngine.skillForUnit(unit,s)),bloodShadowLanding:(u,t)=>actionController.bloodShadowLanding(u,t),performBloodShadow:(u,t,s)=>actionController.prepareAttack(u,t,s),performBloodBurst:(u,s)=>actionController.executeEffectSkill(u,u,s),mapSkillTiles:(u,s)=>actionController.mapTargetTiles(u,s),performMapSkill:(u,t,s)=>actionController.executeMapSkill(u,t,s),performEffectSkill:(u,t,s)=>actionController.executeEffectSkill(u,t,s),
       aiForecast:(u,t,s)=>officialEngagementForecast({map,attacker:u,defender:t,skill:s,units:TacticalEngine.formationRule(u)||TacticalEngine.formationRule(t)?units.filter(v=>v.team===u.team||v.id===t.id||TacticalEngine.teamCanIdentifyUnit(currentWorld(),u.team,v,environmentState)):[],environmentState}),
       aiCoreForecast:(u,t,s)=>actionController.previewCoreAttack(u,t,s),
       aiIsMapTransitSkill:s=>actionController.isMapTransitSkill(s),
@@ -730,8 +908,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     };
     processNext();
   }
-  function maybeAutoEndPlayerTurn(){if(phase!==PHASE.PLAYER||matchResult||!allFinished(TEAM.PLAYER))return false;pushLog("我方所有存活角色皆已完成行動，自動結束回合。","SYSTEM",{viewerTeam:TEAM.PLAYER});clearSelection();endPlayerTurn({automatic:true});return true;}
-  function endPlayerTurn({automatic=false}={}){if(engagementPlayback?.isActive())return false;if(phase!==PHASE.PLAYER||matchResult)return false;pushLog(`Round ${round}｜我方回合結束。`,"SYSTEM",{public:true});applySulfurTeamTurnEnd(TEAM.PLAYER);const endTurnDraws=CardPhaseEngine.resolveTurnEndEffects(cardState,{units,team:TEAM.PLAYER});endTurnDraws.forEach(result=>{const sourceUnit=units.find(unit=>unit.id===result.unitId);const sourceLabel=sourceUnit?.character?.name?`${sourceUnit.character.name}【${result.sourceName}】`:`【${result.sourceName}】`;if(result.drawn.length){const drawnNames=result.drawn.map(cardId=>CardDatabase.get(cardId)?.name||cardId);pushLog(`${sourceLabel}發動｜額外抽牌：${drawnNames.join("、")}｜目前手牌 ${cardState.zones.hand.length} 張。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});}else pushLog(`${sourceLabel}發動｜牌庫已無可抽取卡牌。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});});endHallucinationTurn(TEAM.PLAYER);if(checkMatchEnd()){render();return true;}runEnemyPhase();return true;}
+  function maybeAutoEndPlayerTurn(){if(phase!==PHASE.PLAYER||matchResult||tutorial?.step==="dialogue"||!allFinished(TEAM.PLAYER))return false;pushLog("我方所有存活角色皆已完成行動，自動結束回合。","SYSTEM",{viewerTeam:TEAM.PLAYER});clearSelection();endPlayerTurn({automatic:true});return true;}
+  function endPlayerTurn({automatic=false}={}){if(engagementPlayback?.isActive()||tutorial?.step==="dialogue")return false;if(phase!==PHASE.PLAYER||matchResult)return false;if(stage?.mode==="CAMPAIGN"&&selected){commitPendingMove(selected);if(checkMatchEnd()){render();return true;}}tickPalaceFinale();if(tutorial?.step==="dialogue"||tutorialCheckArrival()){render();return false;}pushLog(`Round ${round}｜我方回合結束。`,"SYSTEM",{public:true});applySulfurTeamTurnEnd(TEAM.PLAYER);const endTurnDraws=CardPhaseEngine.resolveTurnEndEffects(cardState,{units,team:TEAM.PLAYER});endTurnDraws.forEach(result=>{const sourceUnit=units.find(unit=>unit.id===result.unitId);const sourceLabel=sourceUnit?.character?.name?`${sourceUnit.character.name}【${result.sourceName}】`:`【${result.sourceName}】`;if(result.drawn.length){const drawnNames=result.drawn.map(cardId=>CardDatabase.get(cardId)?.name||cardId);pushLog(`${sourceLabel}發動｜額外抽牌：${drawnNames.join("、")}｜目前手牌 ${cardState.zones.hand.length} 張。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});}else pushLog(`${sourceLabel}發動｜牌庫已無可抽取卡牌。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});});endHallucinationTurn(TEAM.PLAYER);if(checkMatchEnd()){render();return true;}runEnemyPhase();return true;}
   function finishUnit(unit,reason,{waited=false}={}){pendingAreaAim=null;unit.moved=true;unit.acted=true;unit.waited=waited;selectedSkill=null;clearEngagement();mode="inspect";pushLog(`${unit.character.name} ${reason}`,"SYSTEM",{units:[unit]});maybeAutoEndPlayerTurn();}
   function logBattleAction(entry){
     engagementPlayback?.addParticipants?.([entry.actor?.id,entry.target?.id,...(entry.formationParticipantIds||[])]);
@@ -851,11 +1029,14 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     handleTileClick(tile,unit,core,reachable,targets);return true;
   }
   function render(){
+    if(stageState?.escort&&selected&&stageState.escort.rescued.has(selected.id))clearSelection();
     // Remove stale team-private mana wells before publishing a new presentation
     // snapshot whenever their living Livia source has left the battlefield.
     globalThis.BattlefieldFieldEngine?.pruneManaWells?.(map,units);
+    if(stage?.mode==="CAMPAIGN"&&phase===PHASE.PLAYER&&!engagementPlayback?.isActive())checkMatchEnd();
+    tutorialCheckArrival();tickPalaceFinale();
     AngelWingBarrierEngine.reconcile(map,units);renderRevision++;areaAimCache=null;areaAimConfirmButton=null;renderTurnStatus();renderPanel();window.dispatchEvent(new CustomEvent("cardtactics:battle-render",{detail:{revision:renderRevision}}));}
-  function handleTileClick(tile,unit,core,reachable,targets){if(engagementPlayback?.isActive())return;inspectedTile=tile;window.dispatchEvent(new CustomEvent("cardtactics:inspection"));if(matchResult){render();return;}if(phase===PHASE.CARD){if(pendingCard&&CardDatabase.isSpell(pendingCard)){cardPhaseController.resolveAt(pendingCard,tile);return;}if(pendingCard&&CardDatabase.isCharacter(pendingCard)&&!unit)cardPhaseController.deployAt(tile);return;}if(phase!==PHASE.PLAYER)return;
+  function handleTileClick(tile,unit,core,reachable,targets){if(engagementPlayback?.isActive()||tutorial?.step==="dialogue")return;inspectedTile=tile;window.dispatchEvent(new CustomEvent("cardtactics:inspection"));if(matchResult){render();return;}if(phase===PHASE.CARD){if(pendingCard&&CardDatabase.isSpell(pendingCard)){cardPhaseController.resolveAt(pendingCard,tile);return;}if(pendingCard&&CardDatabase.isCharacter(pendingCard)&&!unit)cardPhaseController.deployAt(tile);return;}if(phase!==PHASE.PLAYER)return;
     if(mode==="enchant-weapon-select"){
       const pending=actionController?.enchantmentSelection?.();
       if(pending&&unit&&pending.candidates.some(entry=>entry.target.id===unit.id)){
@@ -906,7 +1087,22 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(selected&&!selected.acted&&mode==="command"&&!selected.moved&&(!unit||unit.id===selected.id)&&reachable.has(tile.x+","+tile.y)){commandPanelCollapsed=true;const path=TacticalEngine.pathTo(map,units,selected,tile.x,tile.y);beginPendingMove(selected);const moveResult=traverseUnitPath(selected,path,{kind:"UNIT"});selected.moved=true;if(!moveResult.completed)commitPendingMove(selected);pushLog(`${selected.character.name} ${moveResult.completed?"移動完成，可在其他行動前取消移動":"移動途中受到環境影響而中斷"}。`,"DETAIL",{units:[selected]});render();return;}
     if(unit&&unit.team===TEAM.PLAYER&&unit.participatesInTurn!==false){const activeFollowup=actionController?.enchantmentFollowup?.();if(activeFollowup&&selected&&activeFollowup.unitId===selected.id){render();return;}if(selected&&selected!==unit)commitPendingMove(selected);commandPanelCollapsed=false;selected=unit;selectedSkill=null;pendingAreaAim=null;clearEngagement();mode=unit.acted?"inspect":"command";render();return;}
     if(selected&&!selected.acted&&mode==="command"&&!unit)commandPanelCollapsed=true;render();}
-  function renderTurnStatus(){if(matchResult){turnStatus.textContent=`戰鬥結束｜${matchResult}｜Round ${round}`;return;}const phaseName=phase===PHASE.CARD?"卡牌階段":phase===PHASE.PLAYER?"我方戰棋階段":"敵方回合";const actors=turnActors(TEAM.PLAYER),ready=actors.filter(u=>!u.acted).length;turnStatus.textContent=`Round ${round}｜${phaseName}｜我方可行動 ${ready}/${actors.length}`;}
+  function renderTurnStatus(){
+    if(stage?.mode==="CAMPAIGN"){
+      const phaseName=phase===PHASE.CARD?"卡牌階段":phase===PHASE.PLAYER?"我方戰棋階段":"敵方回合";
+      if(stage.escort){
+        const escort=stageState?.escort;
+        const missed=escort&&round>escort.deadline;
+        turnStatus.textContent=matchResult==="VICTORY"?"第二章完成｜三人已安全撤離":
+          matchResult==="DEFEAT"?(missed?"救援失敗｜水閘已關閉":"救援失敗｜隊伍有人未能生還"):
+          escort?`第 ${round} 回合｜撤離 ${escort.rescued.size}/${escort.required}｜第 ${escort.deadline} 回合後關閘`:`${phaseName}｜靠近磚窯牢門`;
+        return;
+      }
+      turnStatus.textContent=matchResult==="VICTORY"?"第一章完成｜瑟坦孤身撤離":matchResult==="DEFEAT"?"第一章失敗｜可重置重試":
+        stageState?.palaceFinale?`${phaseName}｜側門阻擊`:`${phaseName}｜護送瑟坦抵達側門`;
+      return;
+    }
+    if(matchResult){turnStatus.textContent=`戰鬥結束｜${matchResult}｜Round ${round}`;return;}const phaseName=phase===PHASE.CARD?"卡牌階段":phase===PHASE.PLAYER?"我方戰棋階段":"敵方回合";const actors=turnActors(TEAM.PLAYER),ready=actors.filter(u=>!u.acted).length;turnStatus.textContent=`Round ${round}｜${phaseName}｜我方可行動 ${ready}/${actors.length}`;}
   // The skill selector owns one reusable read-only inspector, rather than a tooltip per button.
   // Use the same hold threshold as BattleInputController's battlefield inspector.
   const SKILL_HOLD_MS=420,SKILL_HOLD_SLOP=12;
@@ -1445,10 +1641,19 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   const {attackPlanForTarget,targetableEntities,targetRangeTiles,environmentTargetTiles,executeEnvironmentTargetSkill,approachTargetForAttack,resolveDirectTargetAttack,mapTargetTiles,executeMapSkill,beginPendingMove,commitPendingMove,cancelPendingMove,backFromTargeting,finishActiveSkill,executeEffectSkill,approachForSkill,prepareAttack,confirmEngagement,executeEngagement}=actionController;
   if(!window.BattlePresentationController?.create)throw new Error("BattlePresentationController is not loaded.");presentationController=window.BattlePresentationController.create({TEAM,PHASE,state:presentationState,targetType,targetableEntities,targetRangeTiles,mapTargetTiles:wingTargetTiles,environmentTargetTiles,unitAt:presentationUnitAt,coreAt:presentationCoreAt,effectiveSkill});
   if(!window.BattleObjectiveController?.create)throw new Error("BattleObjectiveController is not loaded.");objectiveController=window.BattleObjectiveController.create({state:()=>({stage,stageState,round,units,cores,cardState,enemyCardState,matchResult}),
+    pendingMoveUnitId:()=>actionController.pendingMove()?.unitId??null,
     canCheckExhaustion:()=>!pendingCard&&!pendingEngagement&&!pendingEnemyAttack&&!engagementPlayback?.isActive(),
     hasPendingRecovery:owner=>[...(areaFields.state?.persistentAreas||[]),...(areaFields.state?.sanctuaries||[])]
       .some(field=>field.team===(owner==="PLAYER"?TEAM.PLAYER:TEAM.ENEMY)),
     setMatchResult:value=>{matchResult=value;phase=PHASE.ENDED;},onMatchEnd:(value,reason)=>{window.dispatchEvent(new CustomEvent("cardtactics:solo-finish"));clearSelection();clearEnemyReaction();if(reason==="BOSS_DEFEATED")pushLog("遠古紅龍已遭擊殺，屠龍方獲勝。","SYSTEM",{public:true});
+    if(stage?.id==="campaign_palace_escape"&&value==="VICTORY"){
+      pushLog("德蘭與西渠守備隊留在門內斷後，只有瑟坦逃出皇宮。","SYSTEM");
+      window.dispatchEvent(new CustomEvent("cardtactics:campaign-cleared",{detail:{stageId:stage.id}}));
+    }
+    if(stage?.escort&&value==="VICTORY"){
+      pushLog("水閘落下前，最後一人登上拖船。","SYSTEM");
+      window.dispatchEvent(new CustomEvent("cardtactics:campaign-cleared",{detail:{stageId:stage.id}}));
+    }
     if(reason==="BATTLE_EXHAUSTED")pushLog("可作戰兵力與增援已耗盡。","SYSTEM",{public:true});
     pushLog(`Round ${round}｜${value}｜${value==="DRAW"?"雙方平手":value==="VICTORY"?"關卡目標已達成":"關卡目標失敗"}。`,"SYSTEM");}});
   if(!window.EncounterRewardEngine?.create)throw new Error("EncounterRewardEngine is not loaded.");encounterRewards=window.EncounterRewardEngine.create({playerCardState:()=>cardState,pushLog});
@@ -1456,7 +1661,9 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   if(!window.BattleCoreCaptureController?.create)throw new Error("BattleCoreCaptureController is not loaded.");coreCaptureController=window.BattleCoreCaptureController.create({TEAM,state:()=>({stage,units,cores}),pushLog,checkMatchEnd,commitPendingMove:unit=>commitPendingMove(unit),stageEvent,onCaptureComplete:()=>{mode="inspect";if(!maybeAutoEndPlayerTurn()){window.dispatchEvent(new CustomEvent("cardtactics:state"));render();}}});
   if(!window.BattleEnvironmentController?.create)throw new Error("BattleEnvironmentController is not loaded.");environmentController=window.BattleEnvironmentController.create({TEAM,state:()=>({map,units,environmentState,round}),living,pushLog,handleDefeated,stageEvent,damageUnitFlat});
   if(!window.TacticalEnemyController?.create)throw new Error("TacticalEnemyController is not loaded.");enemyController=window.TacticalEnemyController.create(battleContext);
-  if(!window.CardPhaseController?.create)throw new Error("CardPhaseController is not loaded.");cardPhaseController=window.CardPhaseController.create({TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,cardState,enemyCardState,pendingCard,environmentState}),setPhase:value=>{phase=value;},getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},clearSelection,pushLog,render,emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),onUnitCreated:unit=>{
+  if(!window.CardPhaseController?.create)throw new Error("CardPhaseController is not loaded.");cardPhaseController=window.CardPhaseController.create({TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,cardState,enemyCardState,pendingCard,environmentState}),canEndPhase:()=>!tutorialCardLocked(),
+  allowCard:card=>!tutorialCardLocked()||(tutorial.step==="deploy"&&campaignBeat(tutorial,stage).cards.includes(card?.id)),
+  afterDeployment:onTutorialDeployment,setPhase:value=>{phase=value;},getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},clearSelection,pushLog,render,emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),onUnitCreated:unit=>{
     onUnitCreated(unit);
     if(unit?.team===TEAM.PLAYER&&unit.cardId)
       window.dispatchEvent(new CustomEvent("cardtactics:solo-deploy",{detail:{character:unit.character?.id}}));
@@ -1514,7 +1721,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     return pending?{casterId:pending.attacker.id,focusedRecipientId:focusedEnchantRecipientId,
       candidates:enchantRecipientGroups(pending).map(({target,weapons})=>({unitId:target.id,...enchantIdentity(target),
         weaponSlots:weapons.map(weapon=>weapon.slot),waited:!!target.waited}))}:null;
-  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&(candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y||candidate.boss&&TacticalEngine.occupiesCell(candidate,inspectedTile.x,inspectedTile.y))):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:cardId=>cardPhaseController.select(cardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
+  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getCampaignEscort:()=>{const e=stageState?.escort;return e?{count:e.rescued.size,required:e.required,deadline:e.deadline}:null;},getCampaignGuide:tutorialGuide,tutorialNextLine,tutorialSkipDeployment,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&(candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y||candidate.boss&&TacticalEngine.occupiesCell(candidate,inspectedTile.x,inspectedTile.y))):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:cardId=>cardPhaseController.select(cardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
     if(window.CardTacticsBattleSetup)delete window.CardTacticsBattleSetup.enemyDeck;},isHallucinated:()=>!!perceptionState.session?.active,debug:Object.freeze({state:debugState,setWeather:debugSetWeather,setTimeOfDay:debugSetTimeOfDay,setMoonlight:debugSetMoonlight,advanceEnvironmentTurns:debugAdvanceEnvironmentTurns,setWind:debugSetWind,applyEnvironmentForce:debugApplyEnvironmentForce,clearTileEffects:debugClearTileEffects,giveCard:debugGiveCard,spawnCharacterCard:debugSpawnCharacterCard,moveUnit:debugMoveUnit,hallucination:()=>perceptionState.session?{active:true,team:perceptionState.session.team,pending:Object.keys(perceptionState.pending)}:{active:false,pending:Object.keys(perceptionState.pending)}})};
   resetBattle();
 })();

@@ -1,3 +1,4 @@
+import {PalaceScenery} from "./palace-scenery.js";
 import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js?rev=20261207-classic-opening-v2";
 import { TerrainRenderer } from "./terrain-renderer.js";
@@ -191,6 +192,7 @@ export class BabylonRenderer{
     this.water=new WaterRenderer(this.scene,this.terrain);
     // Props use the same published terrain geometry as water. No second surface resolver.
     this.mapObjects=new MapObjectRenderer(this.scene,this.terrain);
+    this.palaceScenery=new PalaceScenery(this.scene);
     this.environment=new EnvironmentRenderer(this.scene,null);
     this.environment.onVolcanicEruption=()=>this.camera.startEruptionShake();
     // Water publishes D/Q wet polygons before EnvironmentRenderer.sync().
@@ -855,6 +857,7 @@ export class BabylonRenderer{
     // height authority for water, environment covers, objectives and tactical
     // indicators; a before-render retry would duplicate an update path.
     publish("terrain",()=>this.terrain.sync(state));
+    publish("palaceScenery",()=>this.palaceScenery.sync(state.map));
     publish("water",()=>this.water.sync(state,presentationEvents));
     publish("mapObjects",()=>this.mapObjects.sync(state));
     publish("units",()=>this.units.sync(state,presentationEvents));

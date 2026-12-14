@@ -402,6 +402,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(pendingMove?.unitId===unit?.id){
         globalThis.BattleEnvironmentController?.commitAlchemyHarvest?.(unit);
         pendingMove=null;
+        ctx.onMoveCommitted?.(unit);
       }
     }
 

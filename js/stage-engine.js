@@ -1,4 +1,55 @@
 export const STAGE_SCRIPTS={
+  campaign_palace_escape:{
+    id:"campaign_palace_escape",
+    events:[
+      {id:"palace_opening",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_opening"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"槍兵隊長",text:"殿下！西渠守備隊，就剩我們三個。正門走不了。陛下呢？"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"寢殿裡沒人。封門的倒說是奉父王的命令。"},
+        {type:"DIALOGUE",speaker:"槍兵隊長",text:"那就先送您走。弟兄們，肩靠肩，別讓他們把我們拆開。"}
+      ]},
+      {id:"palace_bodyguard",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_bodyguard"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"德蘭",text:"別往寢殿回頭。槍兵一讓開，你就跟著我走。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"等一下。父王要是回寢殿呢？"}
+      ]},
+      {id:"palace_court",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_court"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"帝國劍兵",text:"殿下！自己人。我守陛下的寢殿，剛才接到令，要我把您攔在這裡。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"你看見父王了嗎？"},
+        {type:"DIALOGUE",speaker:"帝國劍兵",text:"沒有。傳令的人我也不認得。側門還開著，我替槍兵看左邊。"}
+      ]},
+      {id:"palace_gate",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_gate"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"德蘭",text:"低頭！門邊那個弓手已經上弦了。剛才那箭擦著我耳朵過去。"},
+        {type:"DIALOGUE",speaker:"帝國弓手",text:"那就讓他也低一次頭。從這兒能看見他，我有一箭的空檔。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"替我們掩護，我去開門。德蘭，跟上。"}
+      ]},
+      {id:"palace_finale_intro",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_finale_intro"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"禁衛長",text:"把門關上。殿下，回內殿去。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"父王在哪裡？你先回答我。"},
+        {type:"DIALOGUE",speaker:"德蘭",text:"他不會答的。我拖住他，你去扳門閂。"}
+      ]},
+      {id:"palace_finale_retreat",trigger:{type:"TUTORIAL_DIALOGUE",beat:"palace_finale_retreat"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"禁衛長",text:"第二隊，上前！一個都別放走。"},
+        {type:"DIALOGUE",speaker:"槍兵隊長",text:"德蘭，門只拉開一半。夠過一個人。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"你們先過。我替你們擋。"},
+        {type:"DIALOGUE",speaker:"德蘭",text:"再等，門就落下來了。你出去，我們擋一會兒。"},
+        {type:"DIALOGUE",speaker:"德蘭",text:"走，瑟坦。別回頭。"}
+      ]}
+    ]
+  },
+  campaign_west_canal:{
+    id:"campaign_west_canal",events:[
+      {id:"canal_open",trigger:{type:"TUTORIAL_DIALOGUE",beat:"canal_open"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"瑟坦",text:"（瑟坦混在逃難的人裡，還沒走到渡口，就和他們一起被押進了磚窯。）"},
+        {type:"DIALOGUE",speaker:"莉維亞",text:"奧菲，燈別吹。等他轉過去，我從磚牆這邊摸到牢門。"}
+      ]},
+      {id:"canal_rescue",trigger:{type:"TUTORIAL_DIALOGUE",beat:"canal_rescue"},once:true,actions:[
+        {type:"DIALOGUE",speaker:"莉維亞",text:"門開了。能走的先走。"},
+        {type:"DIALOGUE",speaker:"瑟坦",text:"等等，裡面還有一個。她站不起來。"},
+        {type:"DIALOGUE",speaker:"莉維亞",text:"你扶一邊，我扶另一邊。走。"},
+        {type:"DIALOGUE",speaker:"奧菲",text:"走下面的拖船道。看到水閘旁那盞燈了嗎？守衛一放閘，那條路就沒了。"},
+        {type:"DIALOGUE",speaker:"莉維亞",text:"那我們就走在最後。先叫他們過去，別回頭等我。"}
+      ]}
+    ]
+  },
   prototype_script:{
     id:"prototype_script",
     events:[
@@ -126,6 +177,7 @@ export const StageEngine=(()=>{
         if(!ok)continue;
         for(const action of item.actions||[]){
           if(action.type==="LOG"||action.type==="DIALOGUE"){
+            if(action.type==="DIALOGUE")context.onDialogue?.(action);
             context.log(action.type==="DIALOGUE"?`${action.speaker||""}：${action.text}`:action.text);
           }else if(action.type==="SPAWN"){
             context.spawn(action);

@@ -186,7 +186,10 @@ function create(ctx){
       return flame?{...light,footprint:"FIRE_3X3",intensity:light.source==="FIRE_TORNADO"?1.2:.94,color:[1,.45,.14]}:light;
     });
     const sourceObservers=[...viewerObservers(s),...TacticalEngine.teamVisionSources(s,viewerTeam)];
-    const structureLights=[];
+    const structureLights=(s.stage?.presentationLights||[]).map(light=>({
+      x:light.x,y:light.y,radius:light.radius,source:"STAGE_LANTERN",sourceId:light.id,
+      steady:true,intensity:1.8,color:[1,.74,.44]
+    }));
     const points=DeploymentEngine.points(s.stage);
     // The light radius is derived from the *actual deployment cells*, rather
     // than a fixed number of squares. Keep one point-light candidate per site.
@@ -291,7 +294,7 @@ function create(ctx){
     ].map(u=>TacticalEngine.opticalOutlineDescriptor(u,unitRenderZ(u,TacticalEngine.tile(s.map,u.x,u.y))))
       .filter(Boolean):[];
     const craterFloor=new Set((s.map.volcano?.lake||[]).map(({x,y})=>`${x},${y}`));
-    return{revision:s.renderRevision,phase:s.phase,round:s.round,mode:s.mode,map:{id:s.map.id,width:s.map.width,height:s.map.height,tiles,objects:mapObjectsPresentation(s,visibility)},cores:s.cores.map(core=>({...core})),presentation:{viewerOwner:teamPresentation(viewerTeam),friendlyCraterSelection:s.phase===ctx.PHASE.PLAYER&&["idle","command","inspect"].includes(s.mode),...(opticalSilhouettes.length?{opticalSilhouettes}:{}),areaAimActive:world.areaAimActive===true,aimCenter:world.areaAimActive===true?world.aimCenter||null:null,deploymentPoints:points.map(point=>({id:point.id,name:point.name,owner:point.owner,capturable:point.capturable!==false,area:(point.area||[]).map(t=>({...t})),captureTiles:(point.captureTiles||[]).map(t=>({...t}))})),environment:{lightSources:presentationLightSources(s,visibility),
+    return{revision:s.renderRevision,phase:s.phase,round:s.round,mode:s.mode,map:{id:s.map.id,width:s.map.width,height:s.map.height,tiles,objects:mapObjectsPresentation(s,visibility)},cores:s.cores.map(core=>({...core})),presentation:{viewerOwner:teamPresentation(viewerTeam),friendlyCraterSelection:s.phase===ctx.PHASE.PLAYER&&["idle","command","inspect"].includes(s.mode),...(opticalSilhouettes.length?{opticalSilhouettes}:{}),areaAimActive:world.areaAimActive===true,aimCenter:world.areaAimActive===true?world.aimCenter||null:null,deploymentPoints:points.map(point=>({id:point.id,name:point.name,owner:point.owner,capturable:point.capturable!==false,...(point.marker?{marker:point.marker}:{}),area:(point.area||[]).map(t=>({...t})),captureTiles:(point.captureTiles||[]).map(t=>({...t}))})),environment:{lightSources:presentationLightSources(s,visibility),
       ...(s.map.dungeon?.interior?{volcanicInterior:true}:{}),
       ...(s.map.volcano?.vents?{volcanicVents:s.map.volcano.vents.map(({x,y})=>({x,y}))}:{}),
       ...(s.environmentState?.climate?.volcanicAtmosphere?{volcanicAtmosphere:{...s.environmentState.climate.volcanicAtmosphere}}:{}),weather:s.environmentState?.weather||"CLEAR",fogIntensity:Number(globalThis.EnvironmentEngine?.fogAt?.(s.environmentState)?.intensity||0),weatherTurnsRemaining:s.environmentState?.weatherTurnsRemaining??null,timeOfDay:s.environmentState?.timeOfDay||"DAY",moonlight:s.environmentState?.moonlight||"PARTIAL",moonPhase:s.environmentState?.moonPhase||"FIRST_QUARTER",moonExposure:Number(EnvironmentEngine.moonExposure?.(s.environmentState)||0),wind:globalThis.EnvironmentEngine?.climateSnapshot?.(s.environmentState)?.wind||null},enemyHandCount:s.enemyCardState?.zones?.hand?.length||0,enemyDeckCount:s.enemyCardState?.zones?.deck?.length||0},units:s.units.filter(u=>u.alive&&unitVisibleToPlayer(u,visibility)).map(u=>{
