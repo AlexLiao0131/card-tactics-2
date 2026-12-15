@@ -98,6 +98,9 @@ export class ArrowProjectileVfx{
         const from=skill?.backstep?new BABYLON.Vector3(Number(event.x)*TILE_SIZE,
           Number(event.z??unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+1.15,
           Number(event.y)*TILE_SIZE):this.bowOrigin(unit);
+        const entry=this.units?.entries?.get(unit.id)||this.units?.entries?.get(String(unit.id));
+        const measuredRelease=!skill?.backstep&&String(id)===String(event.unitId)&&
+          this.units?.rosterPilot?.bowReleaseRoute(entry,event);
         const tokenBase=`${mapId}:${event.sequence}:${id}:${index}`;
         if(this.seen.has(tokenBase))continue;
         this.seen.add(tokenBase);if(this.seen.size>160)this.seen.delete(this.seen.values().next().value);
@@ -111,7 +114,8 @@ export class ArrowProjectileVfx{
           // Single burst fan; sequential rapid fire is separated by each draw.
           const delay=triple?shotIndex*150:fan?shotIndex*12:index*24;
           this.active.push({root:this.createArrow(token),from:from.clone(),to,
-            started:now+delay,duration,sourceId:String(id),targetX:x,targetY:y});
+            started:now+delay,duration,sourceId:String(id),targetX:x,targetY:y,
+            release:measuredRelease?{entry,key:unit.id,sequence:event.sequence,delay}:null});
         }
       }
     }
@@ -119,15 +123,45 @@ export class ArrowProjectileVfx{
   }
   // Used by shared fire-arrow impact synchronization. Preserve the existing
   // public contract when replacing the original arrow flight implementation.
+  impactPending({x,y,sourceId}={}){
+    const source=sourceId==null?null:String(sourceId);
+    return this.active.some(a=>a.release&&a.targetX===x&&a.targetY===y&&
+      (source===null||a.sourceId===source));
+  }
   impactTime({x,y,sourceId}={}){
     const source=sourceId==null?null:String(sourceId);
     const entries=this.active.filter(a=>a.targetX===x&&a.targetY===y&&
       (source===null||a.sourceId===source));
-    return entries.length?Math.min(...entries.map(a=>a.started+a.duration)):null;
+    const times=entries.filter(a=>!a.release).map(a=>a.started+a.duration);
+    return times.length?Math.min(...times):null;
   }
   updateFrame(now=performance.now()){
     for(let i=this.active.length-1;i>=0;i--){
-      const a=this.active[i],p=(now-a.started)/a.duration;
+      const a=this.active[i];
+      if(a.release){
+        const {entry,key,sequence,delay}=a.release;
+        // Never launch a queued effect for an actor no longer visible.
+        if(entry.rosterPilot?.disposed||this.units.entries.get(key)!==entry){
+          a.root.dispose?.(false,false);this.active.splice(i,1);continue;
+        }
+        const captured=this.units?.rosterPilot?.bowReleaseCapture(entry,a.release);
+        if(!captured){
+          // Keep established flight when its original motion was interrupted.
+          const current=this.units.activeAnimations.get(key)?.event?.sequence;
+          const queued=this.units.animationQueues.get(key)?.some(event=>event.sequence===sequence);
+          if(current===sequence||queued)continue;
+          a.started=now+delay;
+        }else{
+          a.started=Math.max(now,captured.time)+delay;
+          if(captured.point){
+            a.from.copyFrom(captured.point);a.measuredNock=true;
+            const distance=BABYLON.Vector3.Distance(a.from,a.to);
+            a.duration=Math.max(290,Math.min(710,300+distance*32));
+          }
+        }
+        a.release=null;
+      }
+      const p=(now-a.started)/a.duration;
       if(p<0)continue;
       if(p>=1){a.root.dispose?.(false,false);this.active.splice(i,1);continue;}
       const t=clamp(p),from=a.from,to=a.to;
@@ -135,7 +169,14 @@ export class ArrowProjectileVfx{
       control.y=Math.max(from.y,to.y)+(a.boulder?Math.min(3.6,1+BABYLON.Vector3.Distance(from,to)*.25):Math.min(1.2,.24+BABYLON.Vector3.Distance(from,to)*.13));
       const curve=u=>BABYLON.Vector3.Lerp(BABYLON.Vector3.Lerp(from,control,u),BABYLON.Vector3.Lerp(control,to,u),u);
       const pos=curve(t),ahead=curve(Math.min(1,t+.018));
-      a.root.setEnabled(true);a.root.position.copyFrom(pos);if(a.boulder)a.root.rotation.set(t*8,t*3,t*4);else a.root.lookAt(ahead);
+      a.root.setEnabled(true);a.root.position.copyFrom(pos);
+      if(a.boulder)a.root.rotation.set(t*8,t*3,t*4);
+      else{
+        a.root.lookAt(ahead);
+        // Flight mesh is centered on a .63-unit shaft; put its rear, not
+        // its center, at the measured nock and preserve the old end point.
+        if(a.measuredNock)a.root.position.addInPlace(ahead.subtract(pos).normalize().scale(.315*(1-t)));
+      }
     }
   }
   clear(){for(const entry of this.active)entry.root.dispose?.(false,false);this.active.length=0;this.seen.clear();}

@@ -1,0 +1,230 @@
+import { TILE_SIZE } from "./coordinate-system.js";
+// Local battle-test opt-in only. Owns skinned presentation, never gameplay.
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,selectMotion } from "./roster-battle-routes.js";
+import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
+const base = new URL('../assets/actors/pilot/',import.meta.url);
+let loaderReady,meshoptReady;
+function enableLoader(){
+ return loaderReady??=new Promise((resolve,reject)=>{
+  const s=document.createElement('script');s.src=new URL('loader.js',base).href;
+  s.onload=resolve;s.onerror=()=>reject(new Error('Pilot glTF loader unavailable'));document.head.append(s);
+ });
+}
+function enableNativeLoader(){
+ return meshoptReady??=enableLoader().then(()=>new Promise((resolve,reject)=>{
+  const asset=new URL('meshopt_decoder.js',base).href;
+  if(BABYLON.MeshoptCompression)BABYLON.MeshoptCompression.Configuration.decoder.url=asset;
+  if(globalThis.MeshoptDecoder){globalThis.MeshoptDecoder.ready.then(resolve,reject);return;}
+  const s=document.createElement('script');s.src=asset;
+  s.onload=()=>globalThis.MeshoptDecoder?.ready?.then(resolve,reject)??reject(new Error('Meshopt decoder missing'));
+  s.onerror=()=>reject(new Error('Meshopt decoder failed'));document.head.append(s);
+ }));
+}
+export class RosterRenderPilot{
+ constructor(owner){
+  this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;
+  this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
+  this.scene?.onDisposeObservable?.add?.(()=>{
+   this.closed=true;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
+   this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
+  });
+ }
+ schedule(load){
+  if(this.closed)return Promise.reject(new Error('Battle scene closed'));
+  return new Promise((resolve,reject)=>{
+   this.pending.push({load,resolve,reject});this.flush();
+  });
+ }
+ flush(){
+  for(;!this.closed&&this.running<2&&this.pending.length;){
+   const job=this.pending.shift();this.running++;
+   Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{this.running--;this.flush();});
+  }
+ }
+ prune(){
+  if(this.cache.size<=10)return;
+  for(const [id,rec] of this.cache){
+   if(rec.users===0){
+    this.cache.delete(id);rec.promise.then(c=>c.dispose()).catch(()=>{});
+    if(this.cache.size<=10)break;
+   }
+  }
+ }
+ create(entry,unit){
+  const id=resolveActor(unit);
+  if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
+  const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
+  let promise;
+  if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
+  else{
+   let rec=this.cache.get(id);
+   if(!rec){
+    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)))};
+   }else this.cache.delete(id);
+   this.cache.set(id,rec);rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
+  }
+  promise.then(asset=>{
+   if(marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
+   let groups;
+   marker.slot=new BABYLON.TransformNode(`roster-skin-${unit.id}`,this.scene);
+   if(native){
+    marker.native=asset;marker.slot.setEnabled(false);asset.root.parent=marker.slot;asset.root.setEnabled(true);
+    groups=new Map(Object.entries(asset.clips).map(([name,c])=>[name,{from:0,to:c.duration,start(){},pause(){},stop(){},goToFrame(t){asset.sample(name,t);}}]));
+   }else{
+    const imported=asset.instantiateModelsToScene(n=>`roster-${unit.id}-${n}`,false,{doNotInstantiate:true});
+    marker.imported=imported;for(const n of imported.rootNodes)n.parent=marker.slot;
+    groups=new Map(imported.animationGroups.map(g=>[g.name.replace(`roster-${unit.id}-`,''),g]));
+    imported.animationGroups.forEach(g=>g.stop());
+   }
+   const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
+   const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
+   if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
+   const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
+   for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
+   const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
+   const ht=max.y-min.y;if(!Number.isFinite(ht)||ht<.25||ht>12)throw new Error('GLB bounds invalid');
+   // Preserve the existing entry height and ground point, independent of GLB export dimensions.
+   marker.scale=(entry.height||ht)/ht;marker.ground=min.y*marker.scale;
+   marker.slot.scaling.setAll(marker.scale);
+   // The GLB right-handed axis conversion can reverse model-forward in the game scene.
+   // Measure the toe direction from the actual cloned bind transforms, never from a camera.
+   if(marker.gait&&!native){
+    const joints=new Set([...groups.values()].flatMap(g=>(g.targetedAnimations||[]).map(a=>a.target)));
+    const joint=n=>[...joints].find(x=>x.name?.endsWith('-'+n));
+    const foot=joint('foot_l'),toe=joint('ball_l');
+    foot?.computeWorldMatrix(true);toe?.computeWorldMatrix(true);
+    if(!foot||!toe)throw new Error('Cannot establish gait model forward');
+    const z=toe.getAbsolutePosition().z-foot.getAbsolutePosition().z;
+    if(Math.abs(z)<.035)throw new Error('Gait forward does not match the grid axis');
+    marker.gaitYaw=z<0?Math.PI:0;
+    marker.stepNodes=[...joints].filter(x=>/-(pelvis|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/.test(x.name));
+   }
+   if(marker.gait&&native){
+    // Native factories expose the actual linked feet, not Babylon
+    // AnimationGroups. Do not alter the accepted attack's world facing.
+    const joints=asset.loaded?.[0]?.map;
+    const foot=joints?.get('foot_l'),toe=joints?.get('ball_l');
+    foot?.computeWorldMatrix(true);toe?.computeWorldMatrix(true);
+    const dz=toe&&foot?toe.getAbsolutePosition().z-foot.getAbsolutePosition().z:0;
+    if(Math.abs(dz)>=.035)marker.nativeWalkYaw=dz<0?Math.PI:0;
+    else marker.gait=null; // old authoritative locomotion stays available
+   }
+   marker.slot.setEnabled(false);
+   marker.groups=groups;marker.geometry=geometry;marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
+   marker.status='loaded';
+  }).catch(error=>{
+   marker.error=String(error?.message||error);marker.status='fallback';
+   this.drop(entry,false);
+  });
+ }
+ // Only enroll a verified native socket. Non-pilot units and group support
+ // shots keep the established projectile route, including visibility filtering.
+ bowReleaseRoute(entry,event){
+  const k=entry?.rosterPilot,r=k?.spec?.bowRelease;
+  return k?.status==='loaded'&&k.native?.bowNock&&r?.skillId===event.skillId&&
+   Number.isSafeInteger(event.sequence)&&!event.preview?r:null;
+ }
+ bowReleaseCapture(entry,shot){
+  const k=entry?.rosterPilot;
+  return k?.bowReleaseSample?.sequence===shot.sequence?k.bowReleaseSample:null;
+ }
+ // Low frame rates can skip across the entire contact. Use the last active
+ // slot from this exact event before UnitRenderer advances to another pose.
+ // Never sample a clip which did not get to render or a different event.
+ captureBowRelease(entry,active,now){
+  const k=entry?.rosterPilot,event=active?.event;
+  const release=event&&this.bowReleaseRoute(entry,event);
+  if(!release||k.bowReleaseSample?.sequence===event.sequence)return;
+  let point=null;
+  const clip=k.activeTicket===active&&k.clipName===release.clip?k.active:null;
+  if(clip){
+   clip.goToFrame(clip.from+release.phase*(clip.to-clip.from));
+   const string=k.native.props.find(p=>p.bow&&p.updateString)?.mesh;
+   const nock=k.native.bowNock();
+   if(string&&Array.isArray(nock)&&nock.length===3&&nock.every(Number.isFinite)){
+    string.computeWorldMatrix(true);
+    point=BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(...nock),string.getWorldMatrix());
+    if(![point.x,point.y,point.z].every(Number.isFinite))point=null;
+   }
+  }
+  k.bowReleaseSample={sequence:event.sequence,point,time:point?active.startedAt+active.duration/2:now};
+ }
+ tick(entry,unit,state,progress,event,active,now){
+  const k=entry.rosterPilot;if(k?.status!=='loaded')return;
+  const attack=state==='ATTACK'||state==='CAST';
+  const name=selectMotion(k.spec,unit,state,event,k.gait);
+  // Keep the old visual for an action whose model only became ready after wind-up.
+  // Cache the decision against the original renderer's event identity, not the snapshot.
+  if(active&&k.activeTicket!==active){
+   k.activeTicket=active;k.skipTicket=state!=='IDLE'&&progress>.16;
+  }
+  if(!active){k.activeTicket=null;k.skipTicket=false;}
+  const chosen=k.skipTicket?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  const clip=k.groups.get(chosen);
+  const use=!!clip;
+  if(k.show!==use){
+   k.show=use;k.slot.setEnabled(use);for(const m of k.source)m.isVisible=!use;
+   globalThis.CardTacticsRenderer?.syncShadows?.();
+  }
+  if(!use){
+   if(active&&this.bowReleaseRoute(entry,event))
+    k.bowReleaseSample={sequence:event.sequence,point:null,time:now};
+   k.active?.stop();k.active=null;k.clipName=null;return;
+  }
+  if(k.active!==clip){
+   const previous=k.clipName,quiet=new Set([k.gait?.walk,k.gait?.ready,k.spec.idle]);
+   k.blend=k.stepNodes&&previous&&quiet.has(previous)&&quiet.has(chosen)?{
+    until:now+100,from:k.stepNodes.map(n=>[n,n.position.clone(),n.rotationQuaternion?.clone()])
+   }:null;
+   k.active?.stop();k.active=clip;clip.start(false);clip.pause();
+  }
+  k.clipName=chosen;
+  // No parallel timer: the live UnitRenderer owns phase, facing and ground motion.
+  const sourcePoint=entry.root.position;k.slot.position.copyFrom(sourcePoint);
+  if(state==='WALK'&&chosen===k.gait?.walk){
+   // The original block-model bounce is already built into the skinned gait.
+   // Use the renderer's interpolated ground marker rather than applying it twice.
+   k.slot.position.y=entry.facingMarker.root.position.y+Number(entry.lift||0)-k.ground*entry.baseScale;
+  }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
+  k.slot.rotation.copyFrom(entry.root.rotation);
+  k.slot.rotation.y+=k.gaitYaw??0;
+  if(state==='WALK'&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
+  k.slot.scaling.setAll(k.scale*entry.baseScale);
+  const opacity=k.source[0]?.visibility??1;
+  for(const mesh of k.geometry)mesh.visibility=opacity;
+  const p=Math.min(1,Math.max(0,progress));
+  const g=k.spec.contact;
+  let phase=attack&&g!=null?(p<.5?p*2*g:g+(p-.5)*2*(1-g)):p;
+  if(state==='WALK'&&chosen===k.gait?.walk){
+   const path=event.path||[],legs=Math.max(0,path.length-1),track=p*legs,seg=Math.min(legs-1,Math.floor(track));
+   if(seg>=0){
+    let distance=0;
+    for(let i=0;i<=seg;i++)distance+=Math.hypot(Number(path[i+1].x)-Number(path[i].x),Number(path[i+1].y)-Number(path[i].y))*TILE_SIZE*(i<seg?1:track-seg);
+    phase=(distance/Math.max(.01,k.gait.travel*k.scale*entry.baseScale))%1;
+   }
+  }
+  const release=active&&this.bowReleaseRoute(entry,event);
+  if(release&&k.bowReleaseSample?.sequence!==event.sequence&&
+    (chosen!==release.clip||phase>=release.phase)){
+   this.captureBowRelease(entry,active,now);
+  }
+  clip.goToFrame(clip.from+phase*(clip.to-clip.from));k.lastPhase=phase;
+  if(k.blend){
+   const w=1-Math.max(0,Math.min(1,(k.blend.until-now)/100));
+   if(w>=1)k.blend=null;else for(const [n,p,q] of k.blend.from){
+    n.position.copyFrom(BABYLON.Vector3.Lerp(p,n.position,w));
+    if(q&&n.rotationQuaternion)n.rotationQuaternion.copyFrom(BABYLON.Quaternion.Slerp(q,n.rotationQuaternion,w));
+   }
+  }
+ }
+ drop(entry,deleted=true){
+  const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
+  k.active?.stop();if(k.source)for(const m of k.source)m.isVisible=true;
+  k.imported?.dispose();k.imported=null;
+  k.native?.dispose();k.native=null;
+  k.slot?.dispose();k.slot=null;
+  if(k.cacheRec){k.cacheRec.users--;k.cacheRec=null;this.prune();}
+ }
+}

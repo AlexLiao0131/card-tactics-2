@@ -1,0 +1,221 @@
+// Exact matches against the authored model clips and the canonical loadout skill IDs.
+// Omitted states/skills deliberately retain the established game renderer.
+const slice='Melee_1H_Attack_Slice_Diagonal', stab='Melee_2H_Attack_Stab',
+ bow='Ranged_Bow_Release', aim='Ranged_Bow_Aiming_Idle',
+ cast='Ranged_Magic_Spellcasting', shoot='Ranged_Magic_Shoot',
+ raise='Ranged_Magic_Raise', twoSlice='Melee_2H_Attack_Slice',
+ chop='Melee_2H_Attack_Chop', si='Idle_Loop', sw='Walk_Loop';
+export const MODEL_ROUTES=Object.freeze({
+ demon_imp:{idle:'Idle',walk:'Walk',death:'Die'},
+ demon_warrior:{attack:slice,skills:{demon_axe_strike:slice},contact:.57},
+ demon_hellhound:{idle:'Idle',walk:'Gallop',attack:'Attack',skills:{demon_hound_bite:'Attack'}},
+ demon_succubus:{skills:{demon_dark_bolt:cast,demon_seduction:raise,demon_enfeeble:raise}},
+ viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
+ felguard:{idle:'Axe_Idle_Ready',attack:twoSlice,skills:{felguard_cleave:twoSlice,felguard_armor_break:chop},contact:.57},
+ alchemist:{idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask'}},
+ safiya:{idle:si,walk:sw,skills:{safiya_sword_dance:'CT2_Safiya_SwordDance_ThreeBeat'},wholeSequence:['safiya_sword_dance']},
+ magda:{idle:si,walk:sw,skills:{magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass'}},
+ cassandra:{idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt'}},
+ imperial_swordsman:{attack:slice,skills:{slash:slice}},
+ imperial_spearman:{attack:stab,skills:{thrust:stab}},
+ imperial_archer:{idle:aim,skills:{imperial_bow_shot:bow}},
+ imperial_heavy_guard:{attack:slice,skills:{heavy_slash:slice}},
+ imperial_hammer:{attack:'Imperial_Hammer_TwoHandHorizontal',skills:{smash:'Imperial_Hammer_TwoHandHorizontal'},contact:.57},
+ imperial_mage:{skills:{magic_bolt:shoot}},
+ imperial_cavalry:{idle:'Idle',walk:'Gallop'},
+ forest_beast:{idle:'Idle',walk:'Walk',skills:{claw:'Attack'},death:'Die'},
+ avreshi:{idle:si,walk:sw,skills:{avreshi_spear_thrust:'CT2_Avreshi_MoonSpear_Thrust',avreshi_moonfire:'CT2_Avreshi_Moonfire_Cast'}},
+ avreshi_cheetah:{idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass'}},
+ avreshi_seal:{idle:'Idle',walk:'Crawl',swim:'Swim'},
+ avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly'},
+ elf_shapeshifter:{idle:'Melee_Unarmed_Idle'},
+ elf_shapeshifter_bear:{idle:'Idle',walk:'Walk'},
+ elf_ranger:{idle:aim,skills:{blessed_slash:slice}},
+ elf_guard:{attack:slice,skills:{blessed_slash:slice}},
+ elf_priest:{skills:{magic_bolt:cast}},
+ ophi_eagle:{idle:'Idle',walk:'Walk',fly:'Fly'},
+ church_apprentice:{attack:slice,skills:{church_slash:slice}},
+ church_heavy_knight:{attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
+ church_templar:{attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
+ church_bishop:{skills:{church_holy_bolt:cast,church_bishop_heal:raise}},
+ church_templar_hero:{idle:'Melee_2H_Idle',skills:{templar_holy_slash:twoSlice}},
+ church_saint:{idle:si,walk:sw,skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal'}},
+ seraphina:{idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust'}},
+ ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar'}},
+ lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack'},death:'Die'},
+ ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack'}},
+ water_lurker:{idle:'Idle',swim:'Swim'},
+ sea_merfolk_spearman:{attack:stab,skills:{sea_trident_thrust:stab}},
+ sea_crab_guard:{attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
+ sea_siren:{skills:{sea_water_bolt:cast,sea_siren_song:raise}},
+ sea_tide_mage:{skills:{sea_water_bolt:cast}},
+ nereia:{skills:{nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release'}},
+ cat_thief_hero:{idle:si,walk:sw,skills:{cat_dual_slash:'CT2_Mila_DualDagger_CrossCut'},wholeSequence:['cat_dual_slash']},
+ angel_archer_hero:{idle:aim,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise}},
+ velsa:{idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse'}},
+});
+export const GROUND_GAIT=Object.freeze({
+ "demon_warrior": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "demon_succubus": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.483141
+ },
+ "felguard": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_swordsman": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_spearman": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_archer": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_heavy_guard": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_hammer": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "imperial_mage": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "elf_shapeshifter": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "elf_ranger": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "elf_guard": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "elf_priest": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "church_apprentice": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "church_heavy_knight": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "church_templar": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "church_bishop": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "church_templar_hero": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.483141
+ },
+ "sea_merfolk_spearman": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "sea_crab_guard": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "sea_siren": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.483141
+ },
+ "sea_tide_mage": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.484303
+ },
+ "nereia": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.49747
+ },
+ "angel_archer_hero": {
+  "walk": "CT2_WalkGround",
+  "ready": "CT2_ReadyGround",
+  "travel": 1.483141
+ }
+});
+const avreshiForms=Object.freeze({avreshi_raven:'avreshi_raven',avreshi_cheetah:'avreshi_cheetah',avreshi_seal:'avreshi_seal',avreshi_human:'avreshi'});
+export function resolveActor(unit){
+ const id=unit?.characterId;if(!id)return null;
+ if(id==='avreshi')return unit.visualId?(avreshiForms[unit.visualId]??null):null;
+ if(id==='elf_shapeshifter'&&String(unit.currentForm).toUpperCase()==='BEAR')return 'elf_shapeshifter_bear';
+ return id;
+}
+// Presentation receipts originate from UnitAnimationEngine.emit and retain
+// type and sequence over the PvP bridge. A preview must never stand in for one.
+export function isCommittedCombatMotion(state,event){
+ return (state==='ATTACK'||state==='CAST')&&event?.type==='UNIT_ANIMATION'&&
+  Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
+}
+export function selectMotion(spec,unit,state,event={},gait=null){
+ if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId||unit?.aquaticStranded)return null;
+ const vertical=unit?.verticalMode;
+ if(state==='IDLE'){
+  if(vertical==='FLYING')return spec.fly??null;
+  if(['DIVING','SINKING','SWIMMING'].includes(vertical))return spec.swim??null;
+  return spec.idle??gait?.ready??null;
+ }
+ if(state==='WALK'){
+  if(event.motion||!['UNIT',null,undefined].includes(event.kind))return null;
+  if(vertical==='FLYING')return spec.fly??null;
+  if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;
+  return spec.walk??gait?.walk??null;
+ }
+ if(state==='DEATH')return spec.death??null;
+ if(state!=='CAST'&&state!=='ATTACK')return null;
+ const skill=event.skillId;
+ // Do not borrow a visual for an unrelated skill or a later sub-hit of a baked combo.
+ if(skill){
+  if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
+  const authored=Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null;
+  if(authored)return authored;
+  // An actual unsupported skill must keep its original animation (and its
+  // procedural weapon socket), not be masked by a ready pose. Preview-only
+  // placeholders may still hold their own native ready pose.
+  if(isCommittedCombatMotion(state,event))return null;
+  return !['FLYING','DIVING','SINKING','SWIMMING'].includes(vertical)?gait?.ready??null:null;
+ }
+ return state==='ATTACK'&&event.preview?spec.attack??gait?.ready??null:null;
+}

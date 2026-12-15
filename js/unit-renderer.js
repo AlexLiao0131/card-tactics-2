@@ -1,3 +1,4 @@
+import { RosterRenderPilot } from "./roster-render-pilot.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
 
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
@@ -453,6 +454,7 @@ class AquaticMonsterRig{
 export class UnitRenderer{
   constructor(scene,{terrain=null}={}){
     this.scene=scene;
+    this.rosterPilot=new RosterRenderPilot(this);
     // The real TerrainRenderer owns the surface resolver; do not import a
     // second instance or approximate a new terrain height field.
     this.markerTerrain=terrain;
@@ -2975,6 +2977,7 @@ export class UnitRenderer{
       ...Object.values(entry.quadParts||{}).map(node=>({node,base:node?.metadata?.quadBase}))
     ].filter(item=>item.node&&item.base);
     this.entries.set(unit.id,entry);
+    this.rosterPilot?.create(entry,unit);
     this.meshes.set(unit.id,entry.root);
     this.figureBuildStats.entriesCreated++;
     this.figureBuildStats.entryBuildMs+=performance.now()-entryStart;
@@ -2991,6 +2994,7 @@ export class UnitRenderer{
     const entry=this.entries.get(id);
     if(!entry)return;
     if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.release(entry);
+    this.rosterPilot?.drop(entry);
     entry.dispose?.();
     entry.animationBadge?.dispose?.();
     entry.verticalCue?.dispose?.();
@@ -4371,6 +4375,7 @@ export class UnitRenderer{
       let unit=entry.lastUnit||{};
       let active=this.activeAnimations.get(id)||this.startNext(id,now);
       if(active&&now-active.startedAt>=active.duration){
+        this.rosterPilot?.captureBowRelease(entry,active,now);
         const wasDeath=active.event.state==="DEATH"&&!active.event.preview;
         this.activeAnimations.delete(id);
         if(wasDeath){this.disposeEntry(id);continue;}
@@ -4416,6 +4421,7 @@ export class UnitRenderer{
       }
       this.applyColinShieldPose(entry,unit,active,now);
       if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
+      this.rosterPilot?.tick(entry,unit,state,progress,event,active,now);
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();
