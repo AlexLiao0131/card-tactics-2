@@ -50,7 +50,9 @@ export class FireBowExplosionVfx{
     const tile=(snapshot?.map?.tiles||[]).find(t=>t.x===e.x&&t.y===e.y);
     if(!tile)return;
     const sourceId=e.sourceId==null?null:String(e.sourceId);
-    const arrival=this.projectiles?.impactTime?.({x:e.x,y:e.y,sourceId});
+    const impact={x:e.x,y:e.y,sourceId};
+    const arrival=this.projectiles?.impactTime?.(impact);
+    const waitForRelease=this.projectiles?.impactPending?.(impact)===true;
     const started=Number.isFinite(arrival)?Math.max(now,arrival):now;
     const root=new BABYLON.TransformNode(`fire-arrow-blast-${e.sequence}`,this.scene);
     root.position.set(e.x*TILE_SIZE,this.ground(snapshot,e.x,e.y),e.y*TILE_SIZE);
@@ -69,7 +71,7 @@ export class FireBowExplosionVfx{
     }
     root.setEnabled(false);
     const radial=(Number(e.radius)+.45)*TILE_SIZE;
-    this.active.push({root,flash,flame,ring,embers,started,radial,sourceId,
+    this.active.push({root,flash,flame,ring,embers,started,radial,sourceId,waitForRelease,
       center:{x:e.x,y:e.y},radius:e.radius});
     while(this.active.length>5)this.remove(this.active.shift());
   }
@@ -89,7 +91,17 @@ export class FireBowExplosionVfx{
   }
   updateFrame(now=performance.now()){
     for(let i=this.active.length-1;i>=0;i--){
-      const fx=this.active[i],elapsed=now-fx.started;
+      const fx=this.active[i];
+      // The verified native shot has not published the flight time until
+      // its release frame. Wait only on that actual source/target flight.
+      if(fx.waitForRelease){
+        const impact={...fx.center,sourceId:fx.sourceId};
+        if(this.projectiles?.impactPending?.(impact))continue;
+        const arrival=this.projectiles?.impactTime?.(impact);
+        fx.started=Number.isFinite(arrival)?Math.max(now,arrival):now;
+        fx.waitForRelease=false;
+      }
+      const elapsed=now-fx.started;
       if(elapsed<0)continue;
       if(elapsed>=LIFE_MS){this.remove(fx);this.active.splice(i,1);continue;}
       const p=clamp01(elapsed/LIFE_MS),expand=smooth(p/.52),falloff=1-smooth((p-.24)/.76);
