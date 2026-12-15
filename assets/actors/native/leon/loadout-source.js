@@ -1,0 +1,1 @@
+export const LEON={id:"leon_default",characterId:"leon",armorId:"chainmail",weaponIds:{star_iron_sword:"star_iron_sword"},equipmentIds:["buckler","imperial_cloak"],skillIds:["leon_slash","leon_thrust","leon_strike","lion_flash"]};
