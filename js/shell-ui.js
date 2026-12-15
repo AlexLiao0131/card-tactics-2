@@ -94,8 +94,8 @@ export class ShellUI{
   closeBattleSettings(){const s=this.battleSettings;if(!s)return;if(s.dialog.open)s.dialog.close();this.restoreBattleSettings();}
   cardLabel(c){const type=c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL");return`<strong>${c.name}</strong><span>${type}　💎 ${c.cost}</span>`}
   collectionFace(c,variant="collection"){
-    const hero=globalThis.CardTacticsHeroCard?.isHero(c);
-    return`<span class="collection-entry__face ${hero?"":"collection-entry__face--text"}">${hero?globalThis.CardTacticsHeroCard.face(c,{variant}):this.cardLabel(c)}</span>`;
+    const artFace=globalThis.CardTacticsHeroCard?.face?.(c,{variant});
+    return`<span class="collection-entry__face ${artFace?"":"collection-entry__face--text"}">${artFace||this.cardLabel(c)}</span>`;
   }
   openDeck({from,deploy}){this.deckReturn=from;this.deckCanDeploy=deploy;$("deckScreenTitle").textContent=deploy?"出擊牌組設定":"卡牌整理";this.renderTabs();this.renderGroup();this.renderDeck();this.show("deckScreen")}
   renderTabs(){const packs=globalThis.PackDatabase.list();if(!this.activeGroup)this.activeGroup=packs[0]?.id;$("packTabs").innerHTML=packs.map(p=>`<button class="pack-tab ${p.id===this.activeGroup?"active":""}" data-group="${p.id}">${p.name}</button>`).join("");document.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{this.activeGroup=b.dataset.group;this.renderTabs();this.renderGroup()})}

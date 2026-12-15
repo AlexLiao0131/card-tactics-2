@@ -8,7 +8,7 @@ export const VISUALS={
   demon_warrior_default:{"battle":{"kind":"FIGURE","baseFacing":"E","height":1.85,"figure":{"style":"DEMON_WARRIOR","demonHorns":true,"bow":false,"quiver":false,"sideSword":false,"braid":false,"colors":{"skin":"#87414b","hair":"#231f29","hairDark":"#17141d","shirt":"#403142","tabard":"#702e3d","pants":"#29252f","leather":"#442c33","metal":"#796571","armor":"#62505e","gold":"#ac8055","accent":"#a14c51","weapon":"#a8a1aa","horn":"#30212b","eyes":"#dfad6a"},"fieldWarAxe":true,"heavyArmor":true,"beltDetail":true,"sturdyBuild":true},"animations":{"IDLE":{"duration":1100,"loop":true,"procedural":"BREATHE"},"WALK":{"duration":280,"loop":true,"procedural":"STEP"},"ATTACK":{"duration":600,"procedural":"LUNGE"},"HURT":{"duration":260,"procedural":"RECOIL"},"DEATH":{"duration":780,"procedural":"FALL"}}}},
   demon_succubus_default:{"battle":{"kind":"FIGURE","baseFacing":"E","height":1.68,"figure":{"style":"DEMON_SUCCUBUS","demonHorns":true,"bow":false,"quiver":false,"sideSword":false,"braid":false,"colors":{"skin":"#c08791","hair":"#372036","hairDark":"#231522","shirt":"#4f253e","tabard":"#6c375b","skirt":"#402739","cape":"#5c2f4e","capeDark":"#2f1b2b","leather":"#462936","gold":"#b98c78","metal":"#aa839b","accent":"#d16dbe","gem":"#c96de0","weapon":"#ae899f","horn":"#3c233b","eyes":"#e3b6e8"},"pointedEars":true,"longHair":true,"skirtPanels":true,"scholarRobe":true,"cape":true,"clothSleeves":true,"arcaneStaff":true},"animations":{"IDLE":{"duration":1100,"loop":true,"procedural":"BREATHE"},"WALK":{"duration":235,"loop":true,"procedural":"STEP"},"ATTACK":{"duration":440,"procedural":"CAST"},"CAST":{"duration":600,"procedural":"CAST"},"HURT":{"duration":260,"procedural":"RECOIL"},"DEATH":{"duration":780,"procedural":"FALL"}}}},
   demon_hellhound_default:{"battle":{"kind":"QUADRUPED","baseFacing":"E","height":1.05,"quadruped":{"species":"HOUND","colors":{"fur":"#40252e","light":"#704137","mark":"#241c28","eye":"#ff9441","nose":"#221820"}},"animations":{"IDLE":{"duration":1100,"loop":true,"procedural":"BREATHE"},"WALK":{"duration":185,"loop":true,"procedural":"STEP"},"ATTACK":{"duration":620,"procedural":"LUNGE"},"HURT":{"duration":260,"procedural":"RECOIL"},"DEATH":{"duration":780,"procedural":"FALL"}}}},
-    viola_default:{portrait:"assets/images/cards/heroes/viola.png",card:"assets/images/cards/heroes/viola.png",tactical:"assets/images/cards/heroes/viola.png",
+    viola_default:{portrait:"assets/images/cards/heroes/viola.PNG",card:"assets/images/cards/heroes/viola.PNG",tactical:"assets/images/cards/heroes/viola.PNG",
       battle:{kind:"FIGURE",baseFacing:"E",height:1.70,figure:{style:"DIMENSION_SCHOLAR",longHair:true,pointedEars:true,cape:true,skirtPanels:true,scholarRobe:true,corsetDetail:true,arcaneStaff:true,bow:false,quiver:false,sideSword:false,clothSleeves:true,colors:{skin:"#a67967",hair:"#e4dce8",hairDark:"#8d809f",shirt:"#352047",tabard:"#573477",skirt:"#2c193e",cape:"#291936",capeDark:"#191021",leather:"#33263e",gold:"#d3ac6b",metal:"#d2aa72",accent:"#9c63d5",gem:"#ab65ee",weapon:"#c5a16d"}},animations:{IDLE:{duration:1100,loop:true,procedural:"BREATHE"},WALK:{duration:260,loop:true,procedural:"STEP"},ATTACK:{duration:500,procedural:"CAST"},CAST:{duration:650,procedural:"CAST"},HURT:{duration:260,procedural:"RECOIL"},DEATH:{duration:900,procedural:"FALL"}}}},
     felguard_default:{battle:{kind:"FIGURE",baseFacing:"E",height:2.05,figure:{style:"HEAVY_GUARD",heavyArmor:true,demonHorns:true,fieldWarAxe:true,bow:false,quiver:false,sideSword:false,beltDetail:true,colors:{skin:"#a64d4f",hair:"#2c1828",shirt:"#342638",tabard:"#3e233f",pants:"#241d29",leather:"#38262c",gold:"#ba9061",metal:"#63516d",accent:"#a56adb",weapon:"#8e819a"}},animations:{IDLE:{duration:1000,loop:true,procedural:"BREATHE"},WALK:{duration:330,loop:true,procedural:"STEP"},ATTACK:{duration:650,procedural:"LUNGE"},HURT:{duration:280,procedural:"RECOIL"},DEATH:{duration:900,procedural:"FALL"}}}},
     // Persistent articulated monster, owned by the same UnitRenderer as heroes.
@@ -18,8 +18,8 @@ export const VISUALS={
         ATTACK:{duration:800,loop:false,procedural:"LUNGE"},
         HURT:{duration:300,loop:false,procedural:"RECOIL"},
         DEATH:{duration:1050,loop:false,procedural:"FALL"}}}},
-    safiya_default:{portrait:"assets/images/cards/heroes/safiya.png",
-      card:"assets/images/cards/heroes/safiya.png",tactical:"assets/images/cards/heroes/safiya.png",
+    safiya_default:{portrait:"assets/images/cards/heroes/safiya.PNG",
+      card:"assets/images/cards/heroes/safiya.PNG",tactical:"assets/images/cards/heroes/safiya.PNG",
       expressions:{},battle:{kind:"FIGURE",baseFacing:"E",height:1.70,
         figure:{style:"SWORD_DANCER",longHair:true,braid:false,skirtPanels:true,bareArms:true,
           bareHands:true,sideSword:true,bow:false,quiver:false,neckAccessory:true,beltDetail:true,
@@ -34,9 +34,9 @@ export const VISUALS={
           HURT:{duration:260,loop:false,procedural:"RECOIL"},
           DEATH:{duration:700,loop:false,procedural:"FALL"}}}},
     alchemist_default:{
-      portrait:"assets/images/cards/heroes/alchemist.png",
-      card:"assets/images/cards/heroes/alchemist.png",
-      tactical:"assets/images/cards/heroes/alchemist.png",
+      portrait:"assets/images/cards/heroes/alchemist.PNG",
+      card:"assets/images/cards/heroes/alchemist.PNG",
+      tactical:"assets/images/cards/heroes/alchemist.PNG",
       expressions:{},
       battle:{kind:"FIGURE",baseFacing:"E",height:1.69,
         figure:{style:"TRAVEL_ALCHEMIST",longHair:true,braid:false,
@@ -233,9 +233,9 @@ export const VISUALS={
       }
     },
     livia_default:{
-      portrait:"assets/images/characters/livia/portrait.png",
-      card:"assets/images/characters/livia/full.png",
-      tactical:"assets/images/characters/livia/full.png",
+      portrait:"assets/images/cards/heroes/livia.png",
+      card:"assets/images/cards/heroes/livia.png",
+      tactical:"assets/images/cards/heroes/livia.png",
       expressions:{},
       battle:{
         kind:"FIGURE",
@@ -949,14 +949,17 @@ const CARD_ART_BUILD=/*__CT2_CARD_ART_MANIFEST__*/null;
       colors:{...base.figure.colors,cape:"#40242c",capeDark:"#251820",armor:"#4a505a",metal:"#777173",gold:"#bc9257",tabard:"#6c2838"}}}
   };
 }
-// The private campaign packages the canonical art for these two heroes.
+// Campaign characters and soldiers use their own registered art on cards and dialogue.
 const campaignArt="assets/images/campaign-";
 const heroArt="assets/images/cards/heroes/";
 for(const [id,rig,asset] of [
   ["campaign_seda_default","safiya_default","seda.svg"],
-  ["campaign_deran_default","imperial_swordsman_default","deran.svg"]
+  ["campaign_deran_default","imperial_swordsman_default","deran.svg"],
+  ["imperial_swordsman_default","imperial_swordsman_default","swordsman.svg"],
+  ["imperial_spearman_default","imperial_spearman_default","spearman.svg"],
+  ["imperial_archer_default","imperial_archer_default","archer.svg"]
 ]){
-  VISUALS.characters[id]={battle:VISUALS.characters[rig].battle,card:campaignArt+asset,portrait:campaignArt+asset};
+  VISUALS.characters[id]={...VISUALS.characters[id],battle:VISUALS.characters[rig].battle,card:campaignArt+asset,portrait:campaignArt+asset};
 }
 const campaignSpeakers=Object.freeze({
   "瑟坦":"campaign_seda","德蘭":"campaign_deran","槍兵隊長":"imperial_spearman",
@@ -1016,19 +1019,17 @@ export const VisualDatabase=(()=>{
     const id=globalThis.CHARACTERS?.[characterId]?.visualId;
     return id?character(id):null;
   }
-  function characterCardArt(characterId){const art=characterArtDefinition(characterId);return art?.card||art?.portrait||null;}
+  function characterCardArt(characterId){const art=characterArtDefinition(characterId);return art?.card||art?.portrait||heroArtworkPath(characterId);}
   function campaignSpeakerArt(speaker){
-    const portrait={"槍兵隊長":"spearman.svg","帝國弓手":"archer.svg","帝國劍兵":"swordsman.svg"}[speaker];
-    if(portrait)return {src:campaignArt+portrait,crop:false};
     const id=campaignSpeakers[speaker], art=characterArtDefinition(id);
-    const hero=id==="livia"||id==="ophi";
-    return hero?{src:heroArt+id+".png",crop:true}:art?.portrait?{src:art.portrait,crop:false}:null;
+    const hero=heroArtworkPath(id);
+    return hero?{src:hero,crop:true}:art?.portrait?{src:art.portrait,crop:false}:null;
   }
   function characterBattle(id){return character(id)?.battle||null;}
-  // The existing HUD registry selects the source identity. The derived image
-  // manifest only supplies a smaller representation; CSS crop is unchanged.
-  const hudPortraits=Object.freeze({
-    viola:"viola.png",safiya:"safiya.png",alchemist:"alchemist.png",
+  // Use the exact checked-in filename for each approved hero illustration.
+  // The Pages art manifest only selects a smaller rendition.
+  const heroArtwork=Object.freeze({
+    viola:"viola.PNG",safiya:"safiya.PNG",alchemist:"alchemist.PNG",
     avreshi:"avreshi.png",magda:"magda.png",livia:"livia.png",leon:"leon.png",cassandra:"cassandra.png",
     reina:"reina.png",ophi:"ophi.png",colin:"colin.png",
     church_saint:"church_saint.png",church_templar_hero:"church_templar_hero.png",
@@ -1036,9 +1037,13 @@ export const VisualDatabase=(()=>{
     cat_thief_hero:"cat_thief_hero.png",angel_archer_hero:"angel_archer_hero.png",
     velsa:"velsa.png"
   });
+  function heroArtworkPath(characterId){
+    const id=String(characterId||"");
+    return Object.hasOwn(heroArtwork,id)?heroArt+heroArtwork[id]:null;
+  }
   function characterHudPortrait(characterId){
-    const name=hudPortraits[String(characterId||"")];
-    return name?artworkUrl(`assets/images/cards/heroes/${name}`,"hud"):null;
+    const path=heroArtworkPath(characterId);
+    return path?artworkUrl(path,"hud"):null;
   }
   function card(id){return get("cards",id);}
   function terrainMaterial(id){return get("terrainMaterials",id)||presentation("terrain",id);}

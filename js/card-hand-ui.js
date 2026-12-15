@@ -1,7 +1,7 @@
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function visual(obj,keys){if(!obj)return null;for(const key of keys){let cur=obj;for(const p of key.split(".")){cur=cur?.[p];if(cur==null)break}if(typeof cur==="string"&&cur)return cur}return null}
-function cardArt(card){return visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])||globalThis.VisualDatabase?.characterCardArt?.(card?.characterId)||null}
+function cardArt(card){return visual(globalThis.VisualDatabase?.card?.(card?.id),["art","card","image","portrait"])||visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])||globalThis.VisualDatabase?.characterCardArt?.(card?.characterId)||null}
 function describe(card){
   if(!card)return"";
   if(card.type==="CHARACTER"){const c=globalThis.CHARACTERS?.[card.characterId],s=c?.combat||{};return`部署 ${c?.name||card.name}。HP ${s.hp??"-"}｜ATK ${s.atk??"-"}｜DEF ${s.def??"-"}｜MOVE ${s.move??"-"}。`}
@@ -31,8 +31,7 @@ function resolveCardCharacter(card){
 function heroDisplay(card){
   const c=resolveCardCharacter(card);
   const maxMP=c?.resourceRules?.mana===false?0:(c?.attributes?globalThis.UnitRuntimeEngine?.maxManaFromAttributes?.(c.attributes):null);
-  const cardVisual=globalThis.VisualDatabase?.card?.(card.id);
-  const artwork=visual(cardVisual,["art","card","image","portrait"])||cardArt(card)||`assets/images/cards/heroes/${encodeURIComponent(card.characterId)}.png`;
+  const artwork=cardArt(card);
   return{artwork,mp:maxMP??"—",character:c,stats:c?.combat||{}};
 }
 
@@ -104,15 +103,15 @@ export function ensureHeroCardStyles(){
 }
 
 export function heroCardFace(card,{variant="hand"}={}){
-  if(!isHeroCard(card))return"";
+  if(card?.type!=="CHARACTER"||(!isHeroCard(card)&&!cardArt(card)))return"";
   const model=heroDisplay(card),tier=variant==="preview"?"preview":"card";
   const src=esc(globalThis.VisualDatabase?.artworkUrl?.(model.artwork,tier)||model.artwork),name=esc(card.name);
   // Only the active hand and explicitly opened preview are eager. Large
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
-  return `<span class="hero-card hero-card--${esc(variant)}${card.campaignOnly?" hero-card--missing-art":""}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
+  return `<span class="hero-card hero-card--${esc(variant)}${src?"":" hero-card--missing-art"}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true"></span>
-    <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span>${card.campaignOnly?"":`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`}</span>
+    <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`:""}</span>
     <span class="hero-card__frame" aria-hidden="true"></span>
     <span class="hero-card__cost" title="消耗水晶數">${esc(card.cost)}</span>
     <span class="hero-card__name">${name}</span>
