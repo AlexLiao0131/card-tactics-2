@@ -30,3 +30,7 @@ This prototype includes:
 ## Run
 
 Serve this directory with any static HTTP server. It can be deployed directly with GitHub Pages.
+
+## 3D 角色素材署名
+
+[第三方模型、動畫及載入器來源與授權](assets/actors/THIRD-PARTY-CREDITS.md)。
