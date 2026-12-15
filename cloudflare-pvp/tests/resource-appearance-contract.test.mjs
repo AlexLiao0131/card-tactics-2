@@ -53,15 +53,20 @@ test('shared HUD renders one faceted duality crystal at the true fill while keep
 test('hero card faces show only artwork, name and cost; details retain official resource values and colors',()=>{
   const old=globalThis.CHARACTERS;globalThis.CHARACTERS={test:{id:'test',name:'測試',combat:{hp:100},skills:[],passives:[],resourceRules:{sanity:{label:'Sanity',max:100,initial:100},faith:{label:'信仰',max:100,initial:50}}}};
   try{
-    const card={id:'test_card',characterId:'test',name:'測試',type:'CHARACTER',unitType:'HERO',cost:1};
+    const card={id:'test_card',characterId:'test',name:'測試',type:'CHARACTER',unitType:'HERO',cost:1,card:'assets/images/cards/heroes/test-fixture.png'};
     for(const variant of ['hand','preview','collection','pack']){
       const face=heroCardFace(card,{variant});
       assert.deepEqual([...face.matchAll(/class="(hero-card__[a-z]+)"/g)].map(match=>match[1]),
         ['hero-card__background','hero-card__art','hero-card__missing','hero-card__figure','hero-card__frame','hero-card__cost','hero-card__name']);
+      assert.match(face,/src="assets\/images\/cards\/heroes\/test-fixture\.png"/);
       assert.match(face,/hero-card__cost[^>]*>1<\/span>/);
       assert.match(face,/hero-card__name[^>]*>測試<\/span>/);
       assert.doesNotMatch(face,/data-resource=|--resource-card-color|Sanity|信仰|\bHP\b|\bMP\b/);
     }
+    const fallback=heroCardFace({...card,card:undefined});
+    assert.match(fallback,/hero-card--missing-art/);
+    assert.match(fallback,/hero-card__missing/);
+    assert.doesNotMatch(fallback,/hero-card__figure|<img\b/);
     const detail=globalThis.CardTacticsHeroCard.detail(card);
     assert.match(detail,/data-resource="sanity" style="--resource-card-color:#8D5BD6"><span>Sanity<\/span><strong>100\/100<\/strong>/);
     assert.match(detail,/data-resource="faith" style="--resource-card-color:#B78318"><span>信仰<\/span><strong>50\/100<\/strong>/);
