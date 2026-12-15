@@ -63,6 +63,9 @@
   filter: drop-shadow(.38cqw .58cqw .44cqw rgba(62,42,26,.38))
           drop-shadow(1.3cqw 1.5cqw 1.12cqw rgba(69,46,29,.46));
 }
+/* Opaque spell scenes fill the same frame aperture; no silhouette shadow. */
+.hero-card--spell .hero-card__art { top: var(--hero-background-top); padding: 0; }
+.hero-card--spell .hero-card__figure { object-fit: cover; filter: none; }
 .hero-card__missing {
   position: absolute; top: 45%; left: 0; width: 100%;
   text-align: center; font-size: clamp(7px, 5cqw, 15px);
