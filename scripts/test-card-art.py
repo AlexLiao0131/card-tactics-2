@@ -105,10 +105,38 @@ assert(heroCardFace(hero,{variant:'collection'}).includes('loading="lazy"'));
 assert(heroCardFace(hero,{variant:'hand'}).includes('loading="eager"'));
 assert(heroCardFace(hero,{variant:'preview'}).includes(`src="${preview}"`));
 const raw=(await load(source+'/js/visual-database.js')).VisualDatabase;
-assert.equal(raw.characterHudPortrait('viola'),base+'viola.png');
+assert.equal(raw.characterHudPortrait('viola'),base+'viola.PNG');
 assert.equal(raw.artworkUrl(base+'viola.png'),base+'viola.png');
 '''
         subprocess.run(['node','--input-type=module','-e',code,str(self.site),str(self.src)],check=True)
+    def test_real_character_art_registration(self):
+        code=r'''
+import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
+import {CARDS} from './js/card-database.js';
+import './js/character-database.js';
+import {VisualDatabase as db} from './js/visual-database.js';
+import {heroCardFace} from './js/card-hand-ui.js';
+const expected = {livia:'cards/heroes/livia.png',viola:'cards/heroes/viola.PNG',
+  safiya:'cards/heroes/safiya.PNG',alchemist:'cards/heroes/alchemist.PNG',
+  campaign_seda:'campaign-seda.svg',campaign_deran:'campaign-deran.svg',
+  imperial_swordsman:'campaign-swordsman.svg',imperial_spearman:'campaign-spearman.svg',
+  imperial_archer:'campaign-archer.svg'};
+for (const [id,relative] of Object.entries(expected)){
+  const asset='assets/images/'+relative;
+  const card=CARDS[id+'_card'];
+  assert.equal(db.characterCardArt(id),asset,id); assert(existsSync(asset),id);
+  const face=heroCardFace(card);
+  assert(face.includes('src="'+asset+'"'),id);assert(!face.includes('hero-card--missing-art'),id);
+}
+for (const card of Object.values(CARDS)){
+  const asset=db.characterCardArt(card.characterId);
+  if(asset)assert(existsSync(asset),card.id+': '+asset);
+}
+assert(!heroCardFace(CARDS.kahn_card).includes('<img'));
+assert.equal(heroCardFace(CARDS.thunderstorm_card),'');
+'''
+        subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT,check=True)
     def test_cache_reuse_and_changed_source_invalidates_url(self):
         second=Path(self.tmp.name)/'second';shutil.copytree(self.src,second)
         before=self.images[f'{ART}/viola.PNG']['card']['url']
