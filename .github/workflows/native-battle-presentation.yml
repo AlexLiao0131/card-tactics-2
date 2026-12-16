@@ -45,6 +45,7 @@ jobs:
           node --test \
             cloudflare-pvp/tests/roster-native-reference-reactions.test.mjs \
             cloudflare-pvp/tests/roster-native-resource-lifetime.test.mjs \
+            cloudflare-pvp/tests/roster-native-cape-projection.test.mjs \
             cloudflare-pvp/tests/roster-colin-shield-motion.test.mjs \
             cloudflare-pvp/tests/settings-workload-diagnostics.test.mjs \
             cloudflare-pvp/tests/roster-combat-model-continuity.test.mjs \
