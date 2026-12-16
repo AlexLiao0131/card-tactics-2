@@ -94,11 +94,8 @@ export class BattleUI{
     this.contextHudSlot=q("contextHudSlot");
     this.context=q("battleContextInspector");this.mapShell=q("mapInfoShell");this.logShell=q("battleLogShell");
     this.logPanel=q("battleLog");this.logTabs=q("battleLogTabs");this.endTurn=q("endTurn");
-    this.statusUnitId=null;
-    this.statusMarkup="";
-    this.statusRoot=document.createElement("div");
-    this.statusRoot.className="battle-unit-status-root";
-    this.statusReturnFocus=null;
+    this.inlineStatusKey=null;
+    this.inlineStatusMarkup="";
      this.logRenderQueued=false;this.logRenderedTail=null;this.logRenderedLength=-1;this.logRenderedTab=null;
   }
 
@@ -139,17 +136,8 @@ export class BattleUI{
     q("logToggle").onclick=()=>{this.togglePanel(this.logShell,"active");this.renderLog();};
     q("logClose").onclick=()=>this.logShell.classList.remove("active");
 
-    // BattleUI owns every battlefield inspector, including the shared
-    // character-card detail view.  UnitControlUI only owns facing and altitude.
-    q("battleScreen").appendChild(this.statusRoot);
-    this.statusRoot.addEventListener("click",event=>{
-      const close=event.target.closest?.("[data-close-hero-info]");
-      if(!close)return;
-      if(close.dataset.closeHeroInfo==="backdrop"&&event.target!==close)return;
-      this.closeStatus();
-    });
     window.addEventListener("keydown",event=>{
-      if(event.key==="Escape"&&this.statusUnitId)this.closeStatus();
+      if(event.key==="Escape"&&this.context.classList.contains("open"))this.setContextOpen(false);
     });
 
     window.TacticalUIController=Object.freeze({
@@ -183,91 +171,40 @@ export class BattleUI{
     this.render();
   }
 
-  // A command-menu action opens the already-existing hero card detail
-  // presenter. The unit ID and current values belong to UnitRuntimeEngine.
+  // Status commands and long hold now share one read-only character HUD.
   openStatus(unitId){
-    if(document.body.dataset.battleMode==='PVP')return this.openOnlineStatus(unitId);
-    const selected=this.runtime?.getBattleSnapshot?.()?.units?.find(
-      unit=>unit.id===unitId&&unit.team==="PLAYER"&&unit.selected
-    );
-    const live=globalThis.UnitRuntimeEngine?.getLiveUnit?.(unitId);
-    if(!selected||!live?.alive||live.team!=="P")return false;
-    if(!globalThis.CardTacticsHeroCard?.detail)return false;
-    this.statusReturnFocus=document.activeElement;
-    this.statusUnitId=unitId;
-    this.statusMarkup="";
-    this.renderStatus();
-    this.statusRoot.querySelector(".hero-info-header button")?.focus();
-    return true;
+    const online=document.body.dataset.battleMode==="PVP";
+    const snapshot=online?this.onlineSnapshot:this.runtime?.getBattleSnapshot?.();
+    const unit=snapshot?.units?.find(candidate=>candidate.id===unitId&&candidate.alive!==false);
+    return unit?this.inspectHeldTile(unit.x,unit.y):false;
   }
 
-  openOnlineStatus(unitId){
-    const unit=this.onlineSnapshot?.units?.find(u=>u.id===unitId&&
-      u.team===(this.onlineSeat===0?'P':'E'));
-    const character=unit?globalThis.CharacterDatabase?.get?.(unit.characterId):null;
-    if(!unit||!character||!globalThis.CardTacticsHeroCard?.detail)return false;
-    const card=Object.values(globalThis.CARDS||{}).find(entry=>
-      entry.type==='CHARACTER'&&entry.characterId===unit.characterId)||
-      {name:character.name,characterId:unit.characterId};
-    this.statusReturnFocus=document.activeElement;
-    this.statusUnitId=unit.id;
-    this.statusMarkup='';
-    // Only public snapshot properties, never the local UnitRuntimeEngine.
-    const onlineUnit={...unit,character,resources:unit.resources||{}};
-    const markup=globalThis.CardTacticsHeroCard.detail(card,{unit:onlineUnit});
-    if(!markup)return false;
-    this.statusRoot.innerHTML=markup;this.statusMarkup=markup;
-    this.statusRoot.querySelector('.hero-info-header button')?.focus();
-    return true;
-  }
-
-  // Same existing hero card detail presenter: keep an open online status
-  // synchronized with authoritative HP/MP/effects without stealing focus.
-  refreshOnlineStatus(){
-    if(document.body.dataset.battleMode!=='PVP'||!this.statusUnitId)return;
-    const unit=this.onlineSnapshot?.units?.find(u=>u.id===this.statusUnitId&&
-      u.team===(this.onlineSeat===0?'P':'E'));
-    const character=unit?globalThis.CharacterDatabase?.get?.(unit.characterId):null;
-    if(!unit||!character||!globalThis.CardTacticsHeroCard?.detail){
-      this.closeStatus({restoreFocus:false});return;
-    }
-    const card=Object.values(globalThis.CARDS||{}).find(entry=>
-      entry.type==='CHARACTER'&&entry.characterId===unit.characterId)||
-      {name:character.name,characterId:unit.characterId};
-    const markup=globalThis.CardTacticsHeroCard.detail(card,{
-      unit:{...unit,character,resources:unit.resources||{}}
-    });
-    if(markup&&markup!==this.statusMarkup){this.statusRoot.innerHTML=markup;this.statusMarkup=markup;}
-  }
-  closeStatus({restoreFocus=true}={}){
-    this.statusUnitId=null;
-    this.statusMarkup="";
-    this.statusRoot.replaceChildren();
-    if(restoreFocus&&this.statusReturnFocus?.isConnected)this.statusReturnFocus.focus();
-    this.statusReturnFocus=null;
-  }
-
-  renderStatus(snapshot=this.runtime?.getBattleSnapshot?.()){
-    if(document.body.dataset.battleMode==='PVP'||!this.statusUnitId)return;
-    const unit=globalThis.UnitRuntimeEngine?.getLiveUnit?.(this.statusUnitId);
-    const selected=snapshot?.units?.some(
-      candidate=>candidate.id===this.statusUnitId&&candidate.team==="PLAYER"&&candidate.selected
-    );
-    if(!unit?.alive||unit.team!=="P"||!selected){this.closeStatus({restoreFocus:false});return;}
-    const card=Object.values(globalThis.CARDS||{}).find(
-      item=>item.type==="CHARACTER"&&item.characterId===unit.character?.id
-    )||{name:unit.character?.name||"角色",characterId:unit.character?.id||null,cost:null};
-    const markup=globalThis.CardTacticsHeroCard?.detail?.(card,{unit})||"";
-    if(!markup||markup===this.statusMarkup)return;
-    const scroll=this.statusRoot.querySelector(".hero-info-content")?.scrollTop||0;
-    const expanded=[...this.statusRoot.querySelectorAll(".hero-info-skill details")]
-      .map((node,index)=>node.open?index:-1).filter(index=>index>=0);
-    this.statusRoot.innerHTML=markup;
-    this.statusMarkup=markup;
-    this.statusRoot.querySelectorAll(".hero-info-skill details")
-      .forEach((node,index)=>{node.open=expanded.includes(index)});
-    const content=this.statusRoot.querySelector(".hero-info-content");
-    if(content)content.scrollTop=scroll;
+  renderInlineStatus(unitId){
+    const host=q("contextUnitStatusDetails");
+    if(!host)return;
+    const online=document.body.dataset.battleMode==="PVP";
+    const snapshot=online?this.onlineSnapshot:this.runtime?.getBattleSnapshot?.();
+    const visible=snapshot?.units?.find(unit=>unit.id===unitId&&unit.alive!==false);
+    // The compact HUD already shows the visible public snapshot for any team.
+    // Preserve the old Status view's owned/party access to live detail fields.
+    const allowedTeams=online&&this.onlineSeat!==0?["E","ENEMY"]:["P","PLAYER"];
+    const canSeeDetails=visible&&allowedTeams.includes(visible.team);
+    const character=online&&canSeeDetails?globalThis.CharacterDatabase?.get?.(visible.characterId):null;
+    const live=!canSeeDetails?null:online?(character?{...visible,character,resources:visible.resources||{}}:null):
+      globalThis.UnitRuntimeEngine?.getLiveUnit?.(unitId);
+    const card=live?(Object.values(globalThis.CARDS||{}).find(item=>
+      item.type==="CHARACTER"&&item.characterId===live.character?.id
+    )||{name:live.character?.name,characterId:live.character?.id}):null;
+    const markup=card?globalThis.CardTacticsHeroCard?.detail?.(card,{unit:live,inline:true})||"":"";
+    const key=markup?unitId:null;
+    if(key===this.inlineStatusKey&&markup===this.inlineStatusMarkup)return;
+    const detailSelector=".hero-info-skill details";
+    const expanded=key===this.inlineStatusKey?[...host.querySelectorAll(detailSelector)]
+      .map((node,index)=>node.open?index:-1).filter(index=>index>=0):[];
+    host.innerHTML=markup;
+    this.inlineStatusKey=key;this.inlineStatusMarkup=markup;
+    host.querySelectorAll(detailSelector).forEach((node,index)=>{node.open=expanded.includes(index);});
+    host.hidden=!markup;
   }
 
   togglePanel(panel,cls){
@@ -285,12 +222,12 @@ export class BattleUI{
     const snapshot=publishedSnapshot||this.runtime.getBattleSnapshot(),stage=this.runtime.getStage(),cores=this.runtime.getCores(),phase=this.runtime.getPhase();
     // An inspected unit can die or disappear under visibility rules.
     // Never keep its last-known portrait/HP on screen after it leaves the snapshot.
-    if(this.heldInspection?.unit&&!snapshot.units.some(u=>u.id===this.heldInspection.unit.id))
+    if(this.heldInspection?.unit&&!snapshot.units.some(u=>u.id===this.heldInspection.unit.id&&u.alive!==false))
       this.setContextOpen(false);
     presentBattleOverview({snapshot,cores,stage,phase});
 
     this.endTurn.disabled=phase!=="PLAYER_TURN";
-    this.renderWeather(snapshot);this.renderView();this.renderContext();this.renderStatus(snapshot);this.renderLog();
+    this.renderWeather(snapshot);this.renderView();this.renderContext();this.renderLog();
   }
 
   // Same native BattleUI and inspector, receiving a *visible* server snapshot.
@@ -301,13 +238,12 @@ export class BattleUI{
     this.onlinePhase=phase;this.onlineSeat=seat;
     this.onlineLogEntries=Array.isArray(battleLog)?battleLog:[];
     if(globalThis.CardTacticsDiagnostics?.isEnabled?.())try{globalThis.CardTacticsDiagnostics.recordOnlineBattleLog?.(this.onlineLogEntries,{round:snapshot?.round,phase,seat});}catch(_){}
-    if(this.heldInspection?.unit&&!snapshot.units?.some(u=>u.id===this.heldInspection.unit.id))
+    if(this.heldInspection?.unit&&!snapshot.units?.some(u=>u.id===this.heldInspection.unit.id&&u.alive!==false))
       this.setContextOpen(false);
     presentBattleOverview({snapshot,cores,stage,phase,seat,online:true});
     presentBattleWeather(snapshot);
     this.renderView();
     this.renderContext();
-    this.refreshOnlineStatus();
     this.renderLog();
   }
   leaveOnline(){
@@ -315,7 +251,6 @@ export class BattleUI{
     this.onlineLogEntries=[];this.onlineLogTab="BATTLE";
     this.endTurn.hidden=false;
     q('nextUnit').hidden=false;
-    if(this.statusUnitId)this.closeStatus({restoreFocus:false});
     if(this.context?.classList?.contains('open'))this.setContextOpen(false);
     this.mapShell?.classList?.remove('open');
     this.logShell?.classList?.remove('active');
@@ -445,6 +380,7 @@ export class BattleUI{
     }else{
       unitHud?.releaseInspectorHud?.();
       this.heldInspection=null;
+      this.renderInlineStatus(null);
     }
     this.context.classList.toggle("open",!!open);
     this.context.setAttribute("aria-hidden",String(!open));
@@ -485,6 +421,8 @@ export class BattleUI{
       q("contextUnitStats").innerHTML=stats.map(([name,value])=>`<div class="context-stat"><b>${name}</b><span>${esc(value??"—")}</span></div>`).join("");
       q("contextUnitPosition").textContent=[u.actionState,`(${u.x},${u.y})`,u.terrain].filter(Boolean).join(" · ");
     }
+
+    if(this.context.classList.contains("open"))this.renderInlineStatus(data.unit?.id||null);
 
     if(data.tile){
       q("contextTileTitle").textContent=data.tile.summary?.title||"地形";
