@@ -102,24 +102,34 @@ export function ensureHeroCardStyles(){
   }
 }
 
-export function heroCardFace(card,{variant="hand"}={}){
-  if(card?.type!=="CHARACTER"||(!isHeroCard(card)&&!cardArt(card)))return"";
-  const model=heroDisplay(card),tier=variant==="preview"?"preview":"card";
-  const src=esc(globalThis.VisualDatabase?.artworkUrl?.(model.artwork,tier)||model.artwork),name=esc(card.name);
+function illustratedCardFace(card,variant,artwork,{spell=false}={}){
+  const tier=variant==="preview"?"preview":"card";
+  const src=esc(globalThis.VisualDatabase?.artworkUrl?.(artwork,tier)||artwork),name=esc(card.name);
   // Only the active hand and explicitly opened preview are eager. Large
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
-  return `<span class="hero-card hero-card--${esc(variant)}${src?"":" hero-card--missing-art"}" data-hero-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
+  return `<span class="hero-card hero-card--${esc(variant)}${spell?" hero-card--spell":""}${src?"":" hero-card--missing-art"}" data-${spell?"spell":"hero"}-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true"></span>
-    <span class="hero-card__art"><span class="hero-card__missing">立繪待上傳</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`:""}</span>
+    <span class="hero-card__art"><span class="hero-card__missing">${spell?"插圖暫未載入":"立繪待上傳"}</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`:""}</span>
     <span class="hero-card__frame" aria-hidden="true"></span>
     <span class="hero-card__cost" title="消耗水晶數">${esc(card.cost)}</span>
     <span class="hero-card__name">${name}</span>
   </span>`;
 }
 
+export function heroCardFace(card,{variant="hand"}={}){
+  if(card?.type!=="CHARACTER"||(!isHeroCard(card)&&!cardArt(card)))return"";
+  return illustratedCardFace(card,variant,heroDisplay(card).artwork);
+}
+export function spellCardFace(card,{variant="collection"}={}){
+  if(card?.type!=="SPELL")return"";
+  const artwork=cardArt(card);
+  return artwork?illustratedCardFace(card,variant,artwork,{spell:true}):"";
+}
+
 globalThis.CardTacticsHeroCard=Object.freeze({
-  face:heroCardFace,isHero:isHeroCard,ensureStyles:ensureHeroCardStyles,
+  face:(card,options)=>heroCardFace(card,options)||spellCardFace(card,options),
+  isHero:isHeroCard,ensureStyles:ensureHeroCardStyles,
   introduction:card=>publicCharacterIntroduction(resolveCardCharacter(card))||"角色簡介尚未設定。",
   detail:heroDetailedInformation,describe
 });

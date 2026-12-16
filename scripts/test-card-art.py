@@ -133,7 +133,10 @@ for (const card of Object.values(CARDS)){
   const asset=db.characterCardArt(card.characterId);
   if(asset)assert(existsSync(asset),card.id+': '+asset);
 }
-assert(!heroCardFace(CARDS.kahn_card).includes('<img'));
+assert.equal(db.characterCardArt('kahn'),'assets/images/cards/heroes/kahn.png');
+  assert(existsSync('assets/images/cards/heroes/kahn.png'));
+  assert(heroCardFace(CARDS.kahn_card).includes('src="assets/images/cards/heroes/kahn.png"'));
+  assert(!heroCardFace(CARDS.kahn_card).includes('hero-card--missing-art'));
 assert.equal(heroCardFace(CARDS.thunderstorm_card),'');
 '''
         subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT,check=True)
