@@ -382,20 +382,27 @@ export class CardHandUI{
       else{
         const oldLabel=existing.querySelector(":scope > small");
         const newLabel=next.querySelector(":scope > small");
-        if(oldLabel&&newLabel)oldLabel.textContent=newLabel.textContent;
+        if(oldLabel&&newLabel&&oldLabel.textContent!==newLabel.textContent)oldLabel.textContent=newLabel.textContent;
       }
       existing._visualSignature=nextSignature;
-      existing.dataset.handIndex=next.dataset.handIndex;
-      existing.className=next.className;
-      existing.disabled=next.disabled;
-      existing.style.cssText=next.style.cssText;
+      if(existing.dataset.handIndex!==next.dataset.handIndex)existing.dataset.handIndex=next.dataset.handIndex;
+      if(existing.className!==next.className)existing.className=next.className;
+      if(existing.disabled!==next.disabled)existing.disabled=next.disabled;
+      if(existing.style.cssText!==next.style.cssText)existing.style.cssText=next.style.cssText;
       updated.push(existing);
     }
-    // Moving an existing node preserves its image; do not replace the hand container.
+    // Remove spent cards before arranging the survivors. Otherwise a single
+    // deployment makes insertBefore detach every unchanged card after that slot,
+    // even though those cards are already in the right relative order.
+    const retained=new Set(updated);
+    for(const node of [...currentHand.children])if(!retained.has(node))node.remove();
     for(let i=0;i<updated.length;i++){
-      if(currentHand.children[i]!==updated[i])currentHand.insertBefore(updated[i],currentHand.children[i]||null);
+      if(currentHand.children[i]!==updated[i]){
+        const node=updated[i],before=currentHand.children[i]||null;
+        if(node.parentNode===currentHand&&typeof currentHand.moveBefore==="function")currentHand.moveBefore(node,before);
+        else currentHand.insertBefore(node,before);
+      }
     }
-    for(const node of [...currentHand.children])if(!updated.includes(node))node.remove();
     this.regionMarkup.set("hand",markup);
   }
   handleClick(event){
