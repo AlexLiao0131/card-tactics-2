@@ -4,20 +4,22 @@ const mod=f=>import(new URL(f,dir).href);
 // Accepted rigs already include Jog_Fwd_Loop. Stance travel comes from
 // retargeted foot samples (see native-gait-probe.mjs), not nominal move speed.
 const measuredJog=(travel)=>Object.freeze({ready:'Idle',walk:'Walk',travel});
+// Both reference actors share one retarget/attachment contract.
+const referenceReactions=Object.freeze({hurt:'Hurt',death:'Death',dodge:'Dodge'});
 export const NATIVE_ROUTES=Object.freeze({
- livia:{idle:'Idle',walk:'Walk',skills:{black_slash:'Slash',bow_shot:'Shot'}},
+ livia:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{black_slash:'Slash',bow_shot:'Shot'}},
  leon:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust'}},
  kahn:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{kahn_knife:'Slash',kahn_precision:'Shot',kahn_snipe:'Shot'}},
- reina:{idle:'Idle',walk:'Walk',skills:{reina_blessed_bow:'Shot'}},
+ reina:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{reina_blessed_bow:'Shot'}},
  // Bow-string snap in the authored Ophi V2 Shot clip (see native view.mjs).
  ophi:{idle:'Idle',gait:measuredJog(5.116660367653183),contact:.63,bowRelease:{skillId:'ophi_eagle_arc_shot',clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot'}},
  colin:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
 });
 const creators=Object.freeze({
- livia:['livia/reference-model.js','createReferenceLivia'],
+ livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true}],
  leon:['leon/op-model.mjs','createLeon'],
  kahn:['kahn/op-model.mjs','createOphi'],
- reina:['reina/reference-model.js','createReferenceLivia'],
+ reina:['reina/reference-model.js','createReferenceLivia',{battleGear:true}],
  ophi:['ophi-v2/op-model.mjs','createOphi'],
 });
 async function loadColin(scene){
@@ -39,7 +41,7 @@ async function loadColin(scene){
 export async function loadNativeActor(id,scene){
  if(id==='colin')return loadColin(scene);
  const binding=creators[id];if(!binding)throw Error('No native factory for '+id);
- const m=await mod(binding[0]),rig=await m[binding[1]](scene,undefined,{hidden:true});
+ const m=await mod(binding[0]),rig=await m[binding[1]](scene,undefined,{hidden:true,...binding[2]});
  if(!rig?.root||typeof rig.sample!=='function')throw Error('Native actor rig missing: '+id);
  return {...rig,dispose:()=>{
   const skeletons=new Set(rig.root.getChildMeshes(false).map(m=>m.skeleton).filter(Boolean));

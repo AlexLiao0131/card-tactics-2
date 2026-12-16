@@ -1,3 +1,4 @@
+import {referenceWeapon} from '../reference-battle-gear.mjs';
 import {nativeSharedAsset} from "../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
 /* V18 integrated V17 loader + source-mesh costume refit, based on V15. No regenerated body geometry.
@@ -767,7 +768,7 @@ async function designAppearance(B,scene,loaded,assets,rig,braidSource){const [he
  for(const name of ['Ranger_Bracers','Ranger_Belt_1','Ranger_Belt_2','Ranger_Feet','Ranger_Legs','Ranger_Pauldron']){const parts=partMeshes(clothes,o,name);if(!parts.length)throw Error('缺少 '+name);for(const m of parts){await recolorPart(B,scene,o,m,name==='Ranger_Legs'?'graphite':'leather',cache);if(name==='Ranger_Belt_2')slantBelt(B,m,rig);changes.push(name+':'+(name==='Ranger_Legs'?'graphite':'leather'));}}
  props.push(...kneeGuards(B,scene,head,rig,knee[0]));knee[0].setEnabled(false);changes.push('Ranger_Pauldron:實體網格改為雙側護膝');props.push(...await sourceCapes(B,scene,head,rig));changes.push('KayKit Rogue_Cape:長披風、披肩及側腰布片／米白內襯／不對稱腰布');props.push(await sourceBraid(B,scene,head,rig,braidSource));changes.push('MakeHuman braid01:背後四節長辮／網格測量避碰');return {changes,props,warnings:[]};}
 
-export async function createReferenceLivia(scene,progress=()=>{},{hidden:stageHidden=false}={}){
+export async function createReferenceLivia(scene,progress=()=>{},{hidden:stageHidden=false,battleGear=false}={}){
  const B=globalThis.BABYLON;if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))throw Error('Babylon glTF loader 未載入');
  const look=new URLSearchParams(location.search).get('look'),design=look!=='v15'&&look!=='v16',custom=look==='v16';
  progress('下載及驗證 '+(design?'V22':'原版')+' GLB 資產');const [h,o,f,s,p,braid]=await Promise.all(['head','outfit','hair','motion',...(design?['blouse','braid']:[])].map(asset));progress('轉接共用骨架');const rig=retarget(s,h),root=new B.TransformNode('Livia-V18-reference-root',scene),loaded=[];if(stageHidden){root.metadata={...(root.metadata||{}),ct2BuildRoot:true};root.setEnabled(false);}
@@ -784,7 +785,8 @@ export async function createReferenceLivia(scene,progress=()=>{},{hidden:stageHi
   else for(const m of hair.r.meshes){if(m.name==='Hair_Long'&&m.material?.albedoColor)m.material.albedoColor=new B.Color3(.72,.43,.26);}
   progress('掛載既有武器及箭袋');let props;try{props=[...appearance.props,...await accessories(B,scene,root,head,rig,custom||design,design)];}catch(e){throw Error('掛載配件失敗：'+e.message);}let cape=true,lastGripReport=null;
   const attachments=design?createAttachmentSystem(B,scene,head,loaded,rig,props,props.find(p=>p.profile),fitBody(B,loaded,rig)):null;
-  function sample(name,t,stepSeconds){const {out,world,bowNock,gripReport}=rig.sample(name,t);lastGripReport=gripReport||null;for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}const weapon=MOTION_PREVIEWS[name]?.weapon||'bow';for(const p of props){p.mesh.setEnabled(p.cloak?cape:p.drawn?weapon==='sword':p.bow?weapon==='bow':p.sheathed?weapon!=='sword':true);if(p.updateString&&weapon==='bow')p.updateString(bowNock);}attachments?.update(world,weapon==='sword'?'Slash':name,stepSeconds);}
+  let lastWeapon='bow';
+  function sample(name,t,stepSeconds){const {out,world,bowNock,gripReport}=rig.sample(name,t);lastGripReport=gripReport||null;for(const set of loaded)for(const i of rig.ids){const n=set.map.get(h.j.nodes[i].name),l=out[i];n.position.set(...l.p);n.rotationQuaternion??=new B.Quaternion();n.rotationQuaternion.set(...l.q);}const weapon=referenceWeapon(name,MOTION_PREVIEWS[name]?.weapon||'bow',lastWeapon,battleGear);lastWeapon=weapon;for(const p of props){p.mesh.setEnabled(p.cloak?cape:p.drawn?weapon==='sword':p.bow?weapon==='bow':p.sheathed?weapon!=='sword':true);if(p.updateString&&weapon==='bow')p.updateString(bowNock);}attachments?.update(world,weapon==='sword'?'Slash':name,stepSeconds);}
   function setOutfit(v){cape=v!=='scout';for(const p of props)if(p.cloak)p.mesh.setEnabled(cape);}
   sample('Idle',0);const model=design?'V23 披風外側箭袋／固定髮辮':custom?'V16 莉維亞設計配色':'V15 Quaternius 65-joint reference mesh';
   return {root,clips:rig.clips,sample,setOutfit,attachments,gripReport:()=>lastGripReport,motionSource:model,stats:{joints:rig.ids.length,mapped:rig.mapped,triangles:[...loaded.flatMap(set=>set.r.meshes),...props.map(p=>p.mesh)].filter(m=>actorPartEnabled(m)&&m.getTotalIndices).reduce((sum,m)=>sum+m.getTotalIndices()/3,0),source:'CC0',appearance:{changes:appearance.changes,warnings:appearance.warnings}},skeleton:head.r.skeletons[0]};
