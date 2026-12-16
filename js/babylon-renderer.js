@@ -889,6 +889,8 @@ export class BabylonRenderer{
     if(measuring){
       const counts=this.terrain.updateCounts,detail=this.water.surfaceRebuildDetail;
       const waterUpdate=detail&&detail!==waterBefore?{...this.water.surfaceMeshUpdate,polygonDirtyTiles:detail.polygonDirtyTiles}:null;
+      const rebuild=this.water.surfaceRebuildHistory.at(-1);
+      if(waterUpdate&&rebuild?.at===detail.at)rebuild.syncMs=this.performanceStats.syncSubsystemMs.water;
       profile.recordGeometryCommit?.({surfaceBuilds:counts.surfaceBuilds-terrainBefore.surfaceBuilds,cliffBuilds:counts.cliffBuilds-terrainBefore.cliffBuilds},waterUpdate);
     }
     const changes=Object.keys(after).filter(key=>before[key]!==after[key]);
