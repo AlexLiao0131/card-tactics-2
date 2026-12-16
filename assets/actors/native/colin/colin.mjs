@@ -136,12 +136,48 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
  for(let i=0;battleVfx&&i<11;i++){const m=ell('shield-impact-chip',[.016,.016,.051],[0,0,0],em);sparks.push(m);}
  const halo=battleVfx?B.MeshBuilder.CreateTorus('shield-impact-ring',{diameter:.35,thickness:.022,tessellation:48},scene):null;if(halo){halo.rotation.x=Math.PI/2;halo.material=em;}
  const f=v(aLeft.grip);
- function sample(t,groundClip=null){
-   const grounded=!!(groundClip&&battleGait?.clips[groundClip]);
+ const mobilityClips=Object.freeze(Object.fromEntries(['ShieldBoat','ShieldSnowSled','ShieldIceSled','ShieldBoardReady','ShieldStepAssist'].map(name=>[name,{duration:1}])));
+ const pivot=(out,bone,axis,angle)=>{
+   const i=tn.get(bone);if(i==null)return;
+   const local=rot(inv(tw[i].q),axis);
+   const f=Math.sin(angle*.5),offset=[...scale(local,f),Math.cos(angle*.5)];
+   out[i]={...out[i],q:mul(out[i].q,offset)};
+ };
+ const xAxis=[1,0,0],zAxis=[0,0,1];
+ function setShieldStepHand(out,plateY,phase){
+   const upper=tn.get('upperarm_l'),fore=tn.get('lowerarm_l'),hand=tn.get('hand_l');
+   if([upper,fore,hand].some(i=>i==null)||!Number.isFinite(plateY))return;
+   const u=fk(out,motion.th),a=u[upper].p,b=u[fore].p,c=u[hand].p;
+   const grip=rot(u[hand].q,aLeft.grip),rise=phase<.5?phase*2:(1-phase)*2;
+   const weight=Math.min(1,rise*1.6)**2;
+   const liftX=0, liftZ=.21;
+   const height=plateY-shieldGuard.position.z-.143;
+   const wanted=sub([liftX,height,liftZ],grip),request=add(c,scale(sub(wanted,c),weight));
+   const l1=len(sub(b,a)),l2=len(sub(c,b)),ray=sub(request,a),direction=unit(ray);
+   if(l1<.02||l2<.02||len(ray)<.02)return;
+   const d=Math.min(l1+l2-.002,Math.max(Math.abs(l1-l2)+.002,len(ray)));
+   const end=add(a,scale(direction,d)),projection=sub(b,a);
+   let bend=sub(projection,scale(direction,dot(projection,direction)));
+   if(len(bend)<.01)bend=cross(direction,[0,0,1]);
+   if(len(bend)<.01)bend=cross(direction,[0,1,0]);
+   const along=(l1*l1+d*d-l2*l2)/(2*d),heightBend=Math.sqrt(Math.max(0,l1*l1-along*along));
+   const elbow=add(add(a,scale(direction,along)),scale(unit(bend),heightBend));
+   const aim=(from,to)=>{const q=B.Quaternion.Identity();B.Quaternion.FromUnitVectorsToRef(v(unit(from)),v(unit(to)),q);return q.asArray();};
+   const rotate=(i,world,w)=>{const q=w[motion.th.parents[i]]?.q??[0,0,0,1];out[i]={...out[i],q:mul(inv(q),mul(world,w[i].q))};};
+   rotate(upper,aim(sub(b,a),sub(elbow,a)),u);
+   const articulated=fk(out,motion.th);
+   rotate(fore,aim(sub(articulated[hand].p,articulated[fore].p),sub(end,articulated[fore].p)),articulated);
+   const w=fk(out,motion.th);
+   out[hand]={...out[hand],q:mul(inv(w[fore].q),u[hand].q)};
+ }
+ function sample(t,groundClip=null,context=null){
+   const mobility=Boolean(battleGait&&mobilityClips[groundClip]),assist=groundClip==='ShieldStepAssist';
+   const grounded=Boolean(mobility||groundClip&&battleGait?.clips[groundClip]);
    const poseT=grounded?0:t;
    const {out}=motion.sample(poseT*motion.duration);
    if(grounded){
-    const walk=battleGait.sample(groundClip,t*battleGait.clips[groundClip].duration).out;
+    const base=mobility?'Idle':groundClip;
+    const walk=battleGait.sample(base,mobility?0:t*battleGait.clips[base].duration).out;
     for(const i of groundIds)out[i]=walk[i];
    }
    if(shieldWhenStriking){
@@ -150,6 +186,27 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
     for(const i of shieldArmIds)out[i].q=guard.out[i].q;
    }
  
+   const stroke=Math.sin(2*Math.PI*t),pulse=Math.sin(Math.PI*t)**2;
+   if(mobility){
+    const boat=groundClip==='ShieldBoat',snow=groundClip==='ShieldSnowSled';
+    const crouch=assist?.07+.13*pulse:boat?.17+.027*stroke:snow?.24:.20;
+    const i=tn.get('pelvis');
+    out[i]={...out[i],p:add(out[i].p,[0,-crouch,assist?-.022:.055])};
+    for(const side of ['l','r']){
+     const lean=boat?.30:snow?.58:.45;
+     pivot(out,'thigh_'+side,xAxis,-lean-(side==='l'?.09:0));
+     pivot(out,'calf_'+side,xAxis,lean*1.52);
+     pivot(out,'foot_'+side,xAxis,-lean*.52);
+    }
+    pivot(out,'spine_01',xAxis,assist?-.16*pulse:.15+.09*stroke);
+    pivot(out,'spine_03',zAxis,assist?-.11*pulse:stroke*(boat?.12:.08));
+    pivot(out,'upperarm_r',xAxis,boat?.41+.36*stroke:.12+.09*stroke);
+    pivot(out,'lowerarm_r',xAxis,boat?-.22-.18*stroke:-.10);
+    pivot(out,'upperarm_l',xAxis,assist?-.31-.48*pulse:.33);
+    pivot(out,'upperarm_l',zAxis,assist?.15:-.19);
+    pivot(out,'lowerarm_l',xAxis,assist?-.27*pulse:-.22);
+   }
+   if(assist)setShieldStepHand(out,context?.supportHeight,t);
    for(const [i,q] of fingerCorrections)out[i].q=q;
    const world=fk(out,motion.th);
    for(const {map} of r.loaded)for(const i of ids){
@@ -179,6 +236,15 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
    const delta=inverse?B.Vector3.TransformNormal(shift,inverse):shift;
    const yaw=Math.atan2(delta.x,Math.max(.21,Math.abs(delta.z)))*.35;
    shield.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(yaw, -.075+.13*Math.sin(poseT*Math.PI),-.09);
+   if(mobility){
+    const boat=groundClip==='ShieldBoat';
+    if(!assist){
+     // Vehicle is the shield itself; its face follows the boot midpoint.
+     const left=world[tn.get('foot_l')].p,right=world[tn.get('foot_r')].p;
+     shield.position.set((left[0]+right[0])*.5,Math.min(left[1],right[1])-(shieldGuard.position.z+.14), (left[2]+right[2])*.5+.04);
+    }
+    shield.rotationQuaternion=B.Quaternion.RotationYawPitchRoll(assist?yaw:0,-Math.PI*.5+(assist?.16*(1-pulse):boat?.028*stroke:.042*stroke),assist?0:.03*stroke);
+   }
    shield.computeWorldMatrix(true);hit.computeWorldMatrix(true);hammerSocket.computeWorldMatrix(true);
    const j=pos('hand_r');j.computeWorldMatrix(true);const palmR=B.Vector3.TransformCoordinates(v(aRight.grip),j.getWorldMatrix());
    const palmL=leftPoint;
@@ -187,5 +253,5 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
    halo?.setEnabled(w);if(w&&halo){halo.position=hitP.add(new B.Vector3(0,0,.02+u*.17));halo.scaling.setAll(.7+u*2.0);}
    return {strikeFaceTowardOpponent:B.Vector3.Dot(B.Vector3.TransformNormal(new B.Vector3(0,0,1),ht.getWorldMatrix()).normalize(),forward),leftGrip:B.Vector3.Distance(shieldSocket.getAbsolutePosition(),palmL),rightGrip:B.Vector3.Distance(hammerSocket.getAbsolutePosition(),palmR),left:palmL.asArray(),right:palmR.asArray(),shield:shield.getWorldMatrix().toArray(),activeFx:w};
  }
- return {sample,info:{name:'Colin / 寇林',clip,duration:motion.duration,rig:ids.length,mapped:motion.mapped,profile:'colin_default',mesh:'The Lost Storm / male Quaternius rig + Grab3D CC0 chainmail',gear:['colin_war_hammer','colin_full_body_shield'],state:'isolated-preview'},shMesh,nodes};
+ return {sample,mobilityClips,info:{name:'Colin / 寇林',clip,duration:motion.duration,rig:ids.length,mapped:motion.mapped,profile:'colin_default',mesh:'The Lost Storm / male Quaternius rig + Grab3D CC0 chainmail',gear:['colin_war_hammer','colin_full_body_shield'],state:'isolated-preview'},shMesh,nodes};
 }

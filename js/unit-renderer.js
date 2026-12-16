@@ -4286,10 +4286,10 @@ export class UnitRenderer{
     if(travel==="SHIELD_BOAT")mode="BOAT";
     else if(travel==="SHIELD_SNOW_SLED")mode="SNOW_SLED";
     else if(travel==="SHIELD_ICE_SLED")mode="ICE_SLED";
-    let supporting=false,supportDirection=null;
+    let supporting=false,supportDirection=null,supportAnimation=null;
     for(const animation of this.activeAnimations.values()){
       if(animation.event?.kind!=="SHIELD_STEP"||animation.event?.shieldSupportId!==unit.id)continue;
-      supporting=true;supportDirection=animation.event.shieldSupportFacing;
+      supporting=true;supportAnimation=animation;supportDirection=animation.event.shieldSupportFacing;
       break;
     }
     if(supporting){
@@ -4320,6 +4320,7 @@ export class UnitRenderer{
         parts.rightArm.rotation.x+=.46+Math.sin(now/180)*.29;
       if(mode==='SNOW_SLED'&&parts.body)parts.body.rotation.x+=.12;
     }
+    return supportAnimation;
   }
 
   syncShieldPassengers(){
@@ -4446,9 +4447,9 @@ export class UnitRenderer{
           if(p.tail)p.tail.rotation.y+=Math.sin(now/190)*intensity*.21;
         }
       }
-      this.applyColinShieldPose(entry,unit,active,now);
+      const shieldSupport=this.applyColinShieldPose(entry,unit,active,now);
       if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
-      this.rosterPilot?.tick(entry,unit,state,progress,event,active,now);
+      this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
       if(entry.deployModelPending||entry.deployReadRing)this.updateDeployReadCue(entry);
       this.updateAnimationBadge(entry,unit,state);
     }

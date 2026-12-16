@@ -13,7 +13,7 @@ export const NATIVE_ROUTES=Object.freeze({
  reina:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{reina_blessed_bow:'Shot'}},
  // Bow-string snap in the authored Ophi V2 Shot clip (see native view.mjs).
  ophi:{idle:'Idle',gait:measuredJog(5.116660367653183),contact:.63,bowRelease:{skillId:'ophi_eagle_arc_shot',clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot'}},
- colin:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
+ colin:{idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
 });
 const creators=Object.freeze({
  livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true}],
@@ -33,8 +33,8 @@ async function loadColin(scene){
   const battleGait=gaitReference.retarget(ground,rig.target);
   if(!battleGait.clips.Walk||!battleGait.clips.Idle)throw Error('Colin grounded clips missing');
   const builder=kit.createColin(BABYLON,scene,rig,source,rig.target,{C:geometry,...core,battleClip:'Melee_1H_Attack_Chop',battleVfx:false,battleGait});
-  const clips={Melee_1H_Attack_Chop:{duration:builder.info.duration},Walk:battleGait.clips.Walk,Idle:battleGait.clips.Idle};
-  return {root:rig.root,loaded:rig.loaded,clips,sample:(name,time)=>builder.sample(time/clips[name].duration,name),
+  const clips={...builder.mobilityClips,Melee_1H_Attack_Chop:{duration:builder.info.duration},Walk:battleGait.clips.Walk,Idle:battleGait.clips.Idle};
+  return {root:rig.root,loaded:rig.loaded,clips,sample:(name,time,context)=>builder.sample(time/clips[name].duration,name,context),
    dispose:()=>{for(const set of rig.loaded){for(const s of set.r.skeletons||[])s.dispose();for(const a of set.r.animationGroups||[])a.dispose();}rig.root.dispose(false,true);}};
  }catch(e){rig.root.dispose(false,true);throw e;}
 }
