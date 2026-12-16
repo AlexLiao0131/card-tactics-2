@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { projectedFaces, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
+
+// Independent, allocation-heavy triangle clipping oracle. Enumerate every
+// pair rather than using the fast path's XY grid or visited stamps.
+function referenceDepth(q,c){
+ if(q.lo[0]>c.hi[0]||q.hi[0]<c.lo[0]||q.lo[1]>c.hi[1]||q.hi[1]<c.lo[1])return null;
+ let poly=q.p.map(p=>[p[0],p[1]]);
+ for(let k=0;k<3&&poly.length;k++){
+  const a=c.p[k],b=c.p[(k+1)%3],d=p=>c.sign*((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]));
+  const out=[];let u=poly.at(-1),du=d(u);
+  for(const v of poly){const dv=d(v);if((du>=0)!==(dv>=0)){const t=du/(du-dv);out.push([u[0]+(v[0]-u[0])*t,u[1]+(v[1]-u[1])*t]);}
+   if(dv>=0)out.push(v);u=v;du=dv;}
+  poly=out;
+ }
+ return poly.length?Math.max(...poly.map(([x,y])=>(q.zx-c.zx)*x+(q.zy-c.zy)*y+q.z0-c.z0)):null;
+}
+const f=points=>projectedFaces(points,Uint16Array.from(points.map((_,i)=>i)));
+test('exact projected contact is preserved for winding changes, edge touches and thin triangles',()=>{
+ const a=f([[0,0,3],[1,0,3],[0,1,3]])[0];
+ const rev=f([[0,1,2],[1,0,2],[0,0,2]])[0];
+ const edge=f([[0,1,2],[1,0,2],[1,1,2]])[0];
+ const thin=f([[0,0,2],[1,0,2],[1,1e-11,2]])[0];
+ const separate=f([[2,2,2],[3,2,2],[2,3,2]])[0];
+ assert.deepEqual([rev,edge,thin,separate].map(b=>overlapDepth(a,b)),[1,1,1,null]);
+ assert.equal(f([[0,0,1],[1,1,2],[2,2,3]]).length,0);
+});
+test('reuse, binning and pair de-duplication agree exactly with all pairs',()=>{
+ let n=20261217;const random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+ const points=count=>Array.from({length:count*3},()=>[random()*9-4.5,random()*5-2.5,random()*2-1]);
+ for(let i=0;i<7;i++){
+  const a=f(points(20+i*3)),b=f(points(70+i*8)),margin=random();
+  let max=-Infinity,overlapPairs=0;
+  for(const p of a)for(const q of b){const ref=referenceDepth(p,q);assert.equal(overlapDepth(p,q),ref);if(ref!==null){max=Math.max(max,ref);overlapPairs++;}}
+  assert.deepEqual(capeLayerOffset(a,b,margin),{shift:Math.max(0,max+margin),overlapPairs,maxDepth:Number.isFinite(max)?max:null});
+ }
+});
+
+
+test('cloth box pass preserves ordered displacement, pairing, static-frame uploads and bounds',()=>{
+ let uploads=0;
+ const mesh=name=>({name,updateVerticesData(){uploads++;}});
+ const B={VertexBuffer:{PositionKind:'position',NormalKind:'normal'},VertexData:{ComputeNormals(){}}};
+ const original=Float32Array.from([0,0,0,.5,.5,0,2,2,0,3,3,0]);
+ const lining=Float32Array.from(original,(v,i)=>i%3===2?v-.25:v);
+ const meshOuter=mesh('test-cape'), cape={outer:meshOuter,inner:mesh('lining'),joint:0,original,lining,pos:original.slice(),ip:lining.slice(),on:new Float32Array(original.length),inn:new Float32Array(original.length),cells:['a','a','a','a']};
+ const world=[{p:[0,0,0],q:[0,0,0,1]}];
+ const ops={mul:(a,b)=>b,inv:a=>a,rot:(q,v)=>v,visible:()=>true,toLocal:(w,p)=>p.map((v,i)=>v-w.p[i])};
+ const body=[{name:'spine',w:world[0],lo:[-1,-1,-1],hi:[1,1,1]}];
+ const boxes=solveCapeBodyContact(B,[cape],world,body,[0,0,-1],[1,0,0],.125,ops);
+ assert.equal(cape.pos[2],Math.fround(-1.125001));
+ assert.equal(cape.pos[5],Math.fround(-1.125001));
+ assert.equal(cape.ip[5],Math.fround(-1.375001));
+ assert.equal(cape.changed,2);assert.equal(cape.unresolved,0);
+ assert.equal(boxes.length,1);assert.deepEqual(boxes[0].lo,[0,0,-1.125001]);assert.deepEqual(boxes[0].hi,[3,3,0]);
+ assert.equal(uploads,4);
+ const previous=uploads;
+ solveCapeBodyContact(B,[cape],world,body,[0,0,-1],[1,0,0],.125,ops);
+ assert.equal(uploads,previous);
+ const hidden=solveCapeBodyContact(B,[cape],world,body,[0,0,-1],[1,0,0],.125,{...ops,visible:()=>false});
+ assert.deepEqual(hidden,[]);assert.equal(cape.changed,0);
+});
