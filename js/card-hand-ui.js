@@ -366,11 +366,18 @@ export class CardHandUI{
           const result=remote.onPlayCard(chosen);
           if(!result)return; // Keep preview when server action was rejected.
           this.previewId=null;this.detailsOpen=false;
-          if(result==='TARGET')remote.pendingCardId=chosen;
+          if(result==='TARGET'){
+            remote.pendingCardId=chosen;
+            globalThis.CardTacticsRenderer?.units?.rosterPilot?.warmConfirmedCard?.(globalThis.CardDatabase.get(chosen));
+          }
           else remote.canAct=false;
         }else{
           const chosen=this.previewId;this.previewId=null;this.detailsOpen=false;
-          if(chosen)r.playCard(chosen);
+          if(chosen){
+            r.playCard(chosen);
+            const pending=r.getPendingCard();
+            if(pending?.id===chosen)globalThis.CardTacticsRenderer?.units?.rosterPilot?.warmConfirmedCard?.(pending);
+          }
         }
         this.render();break;
       }
@@ -381,6 +388,7 @@ export class CardHandUI{
         this.previewId=null;
         if(remote){remote.pendingCardId=null;remote.onCancel();}
         else r.cancelCard();
+        globalThis.CardTacticsRenderer?.units?.rosterPilot?.cancelConfirmedCard?.();
         this.render();break;
       case "endCardPhase":
         if(remote){

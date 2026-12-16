@@ -48,10 +48,11 @@ function enableNativeLoader(){
 
 export class RosterRenderPilot{
  constructor(owner){
-  this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;
+  this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
+  this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   this.scene?.onDisposeObservable?.add?.(()=>{
-   this.closed=true;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
+   this.closed=true;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
   });
  }
@@ -70,20 +71,13 @@ export class RosterRenderPilot{
  prune(){
   if(this.cache.size<=10)return;
   for(const [id,rec] of this.cache){
-   if(rec.users===0){
+   if(rec.users===0&&rec!==this.warming?.rec){
     this.cache.delete(id);rec.promise.then(c=>c.dispose()).catch(()=>{});
     if(this.cache.size<=10)break;
    }
   }
  }
- create(entry,unit,attempt=0){
-  const id=resolveActor(unit);
-  if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
-  const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
-  const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
-  let promise;
-  if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
-  else{
+ assetRecord(id){
    let rec=this.cache.get(id);
    if(!rec){
     rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)))};
@@ -94,7 +88,52 @@ export class RosterRenderPilot{
      throw error;
     });
    }else this.cache.delete(id);
-   this.cache.set(id,rec);rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
+   this.cache.set(id,rec);
+   return rec;
+ }
+ warmConfirmedCard(card){
+  const id=card?.characterId;
+  if(this.closed||!this.enabled||!this.warmEnabled||card?.type!=='CHARACTER'||!Object.hasOwn(MODEL_ROUTES,id)||Object.hasOwn(NATIVE_ROUTES,id))return false;
+  if(id==='avreshi'||id==='elf_shapeshifter'||this.warming||this.running||this.pending.length||this.cache.size>=10||this.cache.has(id))return false;
+  const rec=this.assetRecord(id),warm=this.warming={id,rec,canceled:false,ready:false};
+  rec.promise.then(()=>{
+   if(this.closed||this.warming!==warm)return;
+   warm.ready=true;if(warm.canceled)this.cancelConfirmedCard();
+  },()=>{
+   if(this.closed||this.warming!==warm)return;
+   this.warming=null;
+   if(!rec.users&&this.cache.get(id)===rec)this.cache.delete(id);
+  });
+  return true;
+ }
+ cancelConfirmedCard(){
+  const warm=this.warming;
+  if(this.closed||!warm)return;
+  warm.canceled=true;
+  if(!warm.ready)return;
+  this.warming=null;
+  if(!warm.rec.users&&this.cache.get(warm.id)===warm.rec){
+   this.cache.delete(warm.id);warm.rec.promise.then(asset=>asset.dispose()).catch(()=>{});
+  }
+ }
+ create(entry,unit,attempt=0){
+  const id=resolveActor(unit);
+  if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
+  const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
+  // Only hide a model that can actually replace the old idle appearance.
+  // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.
+  marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
+  const deployIdle=attempt===0&&!unit.monsterId?selectMotion(spec,unit,'IDLE',{},marker.gait):null;
+  if(deployIdle){
+   entry.deployModelIdle=deployIdle;
+   entry.deployModelPending=true;entry.deployModelStart=performance.now();
+  }
+  if(entry.deployModelPending)for(const m of marker.source)m.isVisible=false;
+  let promise;
+  if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
+  else{
+   const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
   }
   promise.then(asset=>{
    if(marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
@@ -160,9 +199,12 @@ export class RosterRenderPilot{
   }).catch(error=>{
    if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
-   this.drop(entry,false);
    const delay=ASSET_RETRY_DELAYS[attempt];
-   if(!this.closed&&delay!=null&&isTransientAssetError(error)){
+   const retry=!this.closed&&delay!=null&&isTransientAssetError(error);
+   if(!retry)this.finishDeployRead(entry,'fallback');
+   this.drop(entry,false,retry);
+   if(!retry)globalThis.CardTacticsRenderer?.syncShadows?.();
+   if(retry){
     marker.status='retry_wait';
     marker.retryTimer=setTimeout(()=>{
      marker.retryTimer=null;
@@ -204,6 +246,13 @@ export class RosterRenderPilot{
   }
   k.bowReleaseSample={sequence:event.sequence,point,time:point?active.startedAt+active.duration/2:now};
  }
+ finishDeployRead(entry,result){
+  if(!entry.deployModelPending)return;
+  entry.deployModelPending=false;
+  const ms=Math.round(performance.now()-entry.deployModelStart);
+  globalThis.CardTacticsDiagnostics?.recordPerf?.(result==='ready'?'deployment.modelVisible':'deployment.modelFallback',ms);
+  globalThis.CardTacticsDiagnostics?.push?.('DEPLOY_MODEL',{character:entry.lastUnit?.characterId,result,ms});
+ }
  tick(entry,unit,state,progress,event,active,now){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
   const name=selectMotion(k.spec,unit,state,event,k.gait);
@@ -214,8 +263,12 @@ export class RosterRenderPilot{
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
   const skip=k.skipTicket&&!(state==='HURT'&&k.spec.hurt);
-  const chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  let chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  // If the GLB arrives during an unsupported action, make its first appearance
+  // in the authored idle pose, not as one frame of the old body.
+  if(entry.deployModelPending&&!k.groups.has(chosen))chosen=entry.deployModelIdle;
   const clip=k.groups.get(chosen);
+  if(clip)this.finishDeployRead(entry,'ready');
   const use=!!clip;
   if(k.show!==use){
    k.show=use;k.slot.setEnabled(use);for(const m of k.source)m.isVisible=!use;
@@ -278,10 +331,10 @@ export class RosterRenderPilot{
    }
   }
  }
- drop(entry,deleted=true){
+ drop(entry,deleted=true,keepHidden=false){
   const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
   if(k.retryTimer!=null){clearTimeout(k.retryTimer);k.retryTimer=null;}
-  k.active?.stop();if(k.source)for(const m of k.source)m.isVisible=true;
+  k.active?.stop();if(!keepHidden&&k.source)for(const m of k.source)m.isVisible=true;
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
   k.slot?.dispose();k.slot=null;

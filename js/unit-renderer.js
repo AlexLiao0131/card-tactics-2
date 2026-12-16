@@ -785,11 +785,14 @@ export class UnitRenderer{
   updateAnimationBadge(entry,unit,state){
     const badge=entry?.animationBadge;
     if(!badge)return;
-    const show=this.animationDebug&&(state!=="IDLE"||unit?.selected===true);
+    const pending=entry.deployModelPending===true;
+    // Use the existing billboard and world position; this flag is visual only.
+    const show=pending||this.animationDebug&&(state!=="IDLE"||unit?.selected===true);
+    badge.plane.scaling.x=pending?1.65:1;
     badge.root.setEnabled(show);
     if(!show)return;
 
-    this.drawAnimationBadge(badge,state);
+    this.drawAnimationBadge(badge,pending?String(unit.name||'…'):state);
     const extra=entry.kind==="CAPSULE"
       ?Number(entry.height||UNIT_VISUAL_HEIGHT)/2+.42
       :Number(entry.height||UNIT_VISUAL_HEIGHT)+.42;
@@ -2950,6 +2953,25 @@ export class UnitRenderer{
     };
   }
 
+  updateDeployReadCue(entry){
+    if(!entry.deployModelPending){
+      entry.deployReadRing?.dispose();
+      entry.deployReadRing=null;
+      return;
+    }
+    if(!entry.deployReadRing){
+      const B=BABYLON;
+      const material=this.groundMarkerMaterial('HEALTHY');
+      const ring=B.MeshBuilder.CreateTorus('deploy-reading-'+entry.lastUnit.id,
+        {diameter:TILE_SIZE*.62,thickness:TILE_SIZE*.035,tessellation:24},this.scene);
+      ring.isPickable=false;ring.metadata={kind:'deployment-loading',castShadow:false};
+      ring.material=material;
+      entry.deployReadRing=ring;
+    }
+    const root=entry.facingMarker.root.position;
+    entry.deployReadRing.position.set(root.x,root.y+.04,root.z);
+  }
+
   createEntry(unit,definition,signature){
     const entryStart=performance.now();
     const kind=String(definition?.kind||"CAPSULE").toUpperCase();
@@ -2997,6 +3019,7 @@ export class UnitRenderer{
     if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.release(entry);
     this.rosterPilot?.drop(entry);
     entry.dispose?.();
+    entry.deployReadRing?.dispose();
     entry.animationBadge?.dispose?.();
     entry.verticalCue?.dispose?.();
     entry.facingMarker?.root?.dispose?.();
@@ -4423,6 +4446,7 @@ export class UnitRenderer{
       this.applyColinShieldPose(entry,unit,active,now);
       if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now);
+      this.updateDeployReadCue(entry);
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();
