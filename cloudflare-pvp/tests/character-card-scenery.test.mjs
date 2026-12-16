@@ -10,9 +10,9 @@ const suffix=name=>'/'+name+'.webp';
 test('canonical character-card IDs select personal scenery first, then shared factions',()=>{
   const cases={livia_card:'livia-snow-forest',seraphina_card:'seraphina-gothic-castle',
     ophi_card:'elf-forest',reina_card:'elf-forest',elf_guard_card:'elf-forest',ophi_eagle_card:'elf-forest',
-    leon_card:'imperial-capital',imperial_cavalry_card:'imperial-capital',imperial_mage_card:'imperial-capital'};
+    leon_card:'imperial-capital',imperial_cavalry_card:'imperial-capital',imperial_mage_card:'imperial-capital',kahn_card:'hunter-frontier',demon_succubus_card:'demon-rift'};
   for(const [id,theme] of Object.entries(cases))assert.ok(file(id)?.endsWith(suffix(theme)),id);
-  for(const id of ['kahn_card','demon_succubus_card','moon_goddess_blessing_card','thunderstorm_card','unknown'])assert.equal(file(id),null,id);
+  for(const id of ['moon_goddess_blessing_card','thunderstorm_card','unknown'])assert.equal(file(id),null,id);
   assert.equal(VisualDatabase.characterCardScenery({id:'ophi_card',type:'CHARACTER',characterId:'livia',faction:'IMPERIAL'}),null);
   assert.ok(VisualDatabase.characterCardScenery({...CardDatabase.get('ophi_card'),faction:'IMPERIAL'}).endsWith(suffix('elf-forest')));
 });
@@ -42,7 +42,7 @@ test('all card surfaces keep parchment and use inert scenic metadata behind the 
     assert.ok(markup.indexOf('hero-card__figure')<markup.indexOf('hero-card__frame'));
   }
   assert.doesNotMatch(spellCardFace(CardDatabase.get('thunderstorm_card')),/data-card-scene/);
-  assert.doesNotMatch(heroCardFace(CardDatabase.get('imperial_swordsman_card')),/data-card-scene/);
+  assert.doesNotMatch(heroCardFace(CardDatabase.get('campaign_deran_card')),/data-card-scene/);
 });
 test('a themed imperial unit adds scenery to its existing managed art layout',()=>{
   const id='imperial_mage_card',result=new Map();

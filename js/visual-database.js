@@ -957,6 +957,9 @@ export const VISUALS={
     demon_imp_card:{art:"assets/images/cards/units/demon_imp.png"},
     demon_succubus_card:{art:"assets/images/cards/units/demon_succubus.png"},
     demon_warrior_card:{art:"assets/images/cards/units/demon_warrior.png"},
+    imperial_swordsman_card:{art:"assets/images/cards/units/imperial_swordsman.png"},
+    imperial_spearman_card:{art:"assets/images/cards/units/imperial_spearman.png"},
+    imperial_archer_card:{art:"assets/images/cards/units/imperial_archer.png"},
     imperial_cavalry_card:{art:"assets/images/cards/units/imperial_cavalry.png"},
     imperial_hammer_card:{art:"assets/images/cards/units/imperial_hammer.png"},
     imperial_heavy_guard_card:{art:"assets/images/cards/units/imperial_heavy_guard.png"},
@@ -1085,8 +1088,17 @@ export const VisualDatabase=(()=>{
     return Object.hasOwn(heroArtwork,id)?heroArt+heroArtwork[id]:null;
   }
   const cardSceneRoot="assets/images/cards/backgrounds/";
-  const characterScenes=Object.freeze({livia:"livia-snow-forest.webp",seraphina:"seraphina-gothic-castle.webp"});
-  const factionScenes=Object.freeze({ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp"});
+  const characterScenes=Object.freeze({
+    livia:"livia-snow-forest.webp",seraphina:"seraphina-gothic-castle.webp",
+    viola:"viola-eclipse-sanctuary.webp",cassandra:"cassandra-observatory.webp",
+    safiya:"safiya-moonlit-court.webp",alchemist:"alchemist-workshop.webp",
+    magda:"magda-arena.webp",cat_thief_hero:"milah-rooftop-market.webp"
+  });
+  const factionScenes=Object.freeze({
+    ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp",
+    CHURCH:"church-cathedral.webp",DEMON:"demon-rift.webp",SEA_WORLD:"sea-coral-court.webp",
+    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp"
+  });
   function characterCardScenery(candidate){
     if(candidate?.type!=="CHARACTER")return null;
     const card=globalThis.CardDatabase?.get?.(candidate.id);
