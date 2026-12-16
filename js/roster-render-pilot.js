@@ -1,6 +1,6 @@
-import { TILE_SIZE } from "./coordinate-system.js";
+import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
@@ -144,7 +144,7 @@ export class RosterRenderPilot{
    marker.slot=new BABYLON.TransformNode(`roster-skin-${unit.id}`,this.scene);
    if(native){
     marker.native=asset;marker.slot.setEnabled(false);asset.root.parent=marker.slot;asset.root.setEnabled(true);
-    groups=new Map(Object.entries(asset.clips).map(([name,c])=>[name,{from:0,to:c.duration,start(){},pause(){},stop(){},goToFrame(t){asset.sample(name,t);}}]));
+    groups=new Map(Object.entries(asset.clips).map(([name,c])=>[name,{from:0,to:c.duration,start(){},pause(){},stop(){},goToFrame(t,context){asset.sample(name,t,context);}}]));
    }else{
     const imported=asset.instantiateModelsToScene(n=>`roster-${unit.id}-${n}`,false,{doNotInstantiate:true});
     marker.imported=imported;for(const n of imported.rootNodes)n.parent=marker.slot;
@@ -153,7 +153,7 @@ export class RosterRenderPilot{
    }
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
@@ -260,12 +260,13 @@ export class RosterRenderPilot{
   const k=entry?.rosterPilot;
   return k?.status==='loaded'&&k.groups.has(selectMotion(k.spec,unit,'DEATH',event,k.gait));
  }
- tick(entry,unit,state,progress,event,active,now){
+ tick(entry,unit,state,progress,event,active,now,shieldSupport=null){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
-  const name=selectMotion(k.spec,unit,state,event,k.gait);
+  const authoredMobility=mobilityMotion(k.spec,unit,state,event,Boolean(shieldSupport));
+  const name=authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
   const committed=event?.type==='UNIT_ANIMATION'&&event.state===state&&event.unitId===unit?.id&&
     Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
-  const shieldMotion=['SHIELD_BOAT','SHIELD_SNOW_SLED','SHIELD_ICE_SLED','SHIELD_STEP'].includes(event?.kind)||
+  const shieldMotion=['SHIELD_BOAT','SHIELD_SNOW_SLED','SHIELD_ICE_SLED'].includes(event?.kind)||
     ['BOAT','SNOW_SLED','ICE_SLED','BOARD_READY'].includes(unit?.shieldMobilityMode);
   const eligible=!shieldMotion&&!unit?.heldObjectType&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded;
   const defense=['HURT','DODGE','PARRY','BLOCK'].includes(state);
@@ -323,7 +324,7 @@ export class RosterRenderPilot{
   }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
   k.slot.rotation.copyFrom(entry.root.rotation);
   k.slot.rotation.y+=k.gaitYaw??0;
-  if(state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
+  if(authoredMobility||state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
   if((fallback&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
    const s=entry.root.scaling;
    k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
@@ -331,7 +332,7 @@ export class RosterRenderPilot{
   const opacity=k.source[0]?.visibility??1;
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
-  let phase=sampleMotionPhase(k.spec,state,event,p);
+  let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
   if(fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
@@ -349,7 +350,13 @@ export class RosterRenderPilot{
     (chosen!==release.clip||phase>=release.phase)){
    this.captureBowRelease(entry,active,now);
   }
-  clip.goToFrame(clip.from+phase*(clip.to-clip.from));k.lastPhase=phase;
+  const frame=clip.from+phase*(clip.to-clip.from);
+  const via=shieldSupport?.event?.path?.[1];
+  if(k.native&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&via&&Number.isFinite(via.z)){
+   const contactY=via.z*ELEVATION_HEIGHT;
+   clip.goToFrame(frame,{supportHeight:(contactY-k.slot.position.y)/k.slot.scaling.y});
+  }else clip.goToFrame(frame);
+  k.lastPhase=phase;
   if(k.blend){
    const w=1-Math.max(0,Math.min(1,(k.blend.until-now)/100));
    if(w>=1)k.blend=null;else for(const [n,p,q] of k.blend.from){

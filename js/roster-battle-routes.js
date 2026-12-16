@@ -212,7 +212,16 @@ export function sampleMotionPhase(spec,state,event,progress){
  const g=spec?.contact;
  return g==null?p:p<.5?p*2*g:g+(p-.5)*2*(1-g);
 }
+export function mobilityMotion(spec,unit,state,event={},support=false){
+ if(!spec?.mobility||unit?.heldObjectType||unit?.shieldRidingOn||unit?.aquaticStranded)return null;
+ if(support&&state==='IDLE')return spec.mobility.support??null;
+ if(state==='WALK'&&!event?.preview)return spec.mobility.travel?.[event?.kind]??null;
+ if(state==='IDLE')return spec.mobility.rest?.[unit?.shieldMobilityMode]??null;
+ return null;
+}
 export function selectMotion(spec,unit,state,event={},gait=null){
+ const mobility=mobilityMotion(spec,unit,state,event);
+ if(mobility)return mobility;
  if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId||unit?.aquaticStranded)return null;
  const vertical=unit?.verticalMode;
  if(state==='IDLE'){

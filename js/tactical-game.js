@@ -776,13 +776,15 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function clearSelection(){releaseEnchantmentMarkers();commandPanelCollapsed=false;selected=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingPositiveDispel=null;clearEngagement();mode="idle";}
   function resolveWeatherEvents(...args){return environmentController.resolveWeatherEvents(...args);}
   function beginPlayerTurn(){
+    const trace=(name)=>window.CardTacticsDiagnostics?.crashStep?.(name,{round,phase,weather:environmentState?.weather});
+    const mark=(name,run)=>{trace(name+"_BEGIN");const result=run();trace(name+"_END");return result;};
     const completed=beginPlayerRoundSequence({
       endEnemyPerception:()=>endHallucinationTurn(TEAM.ENEMY),
       checkMatchEnd:()=>checkMatchEnd(),
       advanceRound:()=>{round++;phase=PHASE.PLAYER;
         const dual=globalThis.BattleRoundRuleEngine?.onRoundStart?.({map,units,round,random:Math.random});
         if(dual?.berserk?.length)pushLog(`高維污染失控：${dual.berserk.join("、")} 進入鬼魅暴走，待${RESOURCE_PROFILES.duality.label}恢復平衡才恢復操控。`,"BATTLE");},
-      expireSmoke:()=>expireSmoke(),
+      expireSmoke:()=>{trace("ROUND_ENTER");return expireSmoke();},
       resetActions:()=>resetActions(TEAM.PLAYER),
       clearInput:()=>{clearSelection();clearEnemyReaction();},
       logRoundStart:()=>pushLog(`Round ${round}｜我方回合開始。`,"SYSTEM",{public:true}),
@@ -791,10 +793,10 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       tickEffects:()=>tickRoundStatusEffects({units,effectEngine:window.EffectEngine,onDefeated:handleDefeated,pushLog}),
       tickSanctuaries:()=>tickSanctuaries(TEAM.PLAYER),
       stageRoundStart:()=>stageEvent({type:"ROUND_START",round,team:"PLAYER"}),
-      tickEnvironment:()=>EnvironmentEngine.tick(environmentState),
-      resolveWeatherEvents:()=>resolveWeatherEvents(),
+      tickEnvironment:()=>mark("ENVIRONMENT_TICK",()=>EnvironmentEngine.tick(environmentState)),
+      resolveWeatherEvents:()=>mark("WEATHER_RESOLVE",()=>resolveWeatherEvents()),
       beginPlayerPerception:()=>beginHallucinationTurn(TEAM.PLAYER),
-      beginCardPhase:()=>{if(stage.escort&&checkMatchEnd()){render();return;}tickPalaceFinale();if(tutorial?.step==="dialogue"){render();return;}cardPhaseController.begin();}
+      beginCardPhase:()=>mark("CARD_PHASE",()=>{if(stage.escort&&checkMatchEnd()){render();return;}tickPalaceFinale();if(tutorial?.step==="dialogue"){render();return;}cardPhaseController.begin();})
     });
     if(!completed)render();
   }

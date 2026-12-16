@@ -115,7 +115,7 @@ try{
   // One presentation publication owner, one snapshot per Babylon draw.
   // Game events only invalidate the presentation. Existing gameplay and
   // animation events keep their original sequence and are never throttled.
-  let presentationDirty=true,lastObservedSnapshot=null;
+  let presentationDirty=true,lastObservedSnapshot=null,lastTracedRound=null;
   let signalsPending=0;
   const presentationStats={signals:0,commits:0,snapshots:0,coalescedSignals:0,
     lastSnapshotMs:0,lastAnimationMs:0,lastUiMs:0,lastSignalsPerCommit:0};
@@ -172,7 +172,18 @@ try{
       presentationStats.lastAnimationMs=Math.round(animationMs*100)/100;
       globalThis.CardTacticsDiagnostics?.recordPerf?.("presentation.animationCollect",animationMs);
 
+      const roundKey=JSON.stringify([snap.map?.id,snap.round]);
+      const trace=roundKey===lastTracedRound?null:{round:snap.round,phase:snap.phase,revision:snap.revision,counts:{units:snap.units?.length}};
+      if(trace)globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_SYNC_BEGIN",trace);
       renderer.sync(snap,events);
+      if(trace){
+        lastTracedRound=roundKey;
+        const scene=renderer.scene,engine=renderer.engine;
+        trace.counts={...trace.counts,meshes:scene.meshes?.length,textures:scene.textures?.length,
+          engineTextures:engine.getLoadedTexturesCache?.()?.length,width:engine.getRenderWidth(),height:engine.getRenderHeight()};
+        globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_SYNC_END",trace);
+        renderer.pendingCrashTrace=trace;
+      }
       renderer.unitHud?.presentEvents?.(events);
       syncEngagementFocus();
       campaignUI.sync(renderer);

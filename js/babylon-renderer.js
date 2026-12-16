@@ -242,7 +242,13 @@ export class BabylonRenderer{
       const renderStart=performance.now();
       this.shadowPassCpuMs=0;
       this.prepareShadowRefresh(renderStart);
+      const trace=this.pendingCrashTrace;
+      if(trace)globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_BEGIN",trace);
       this.scene.render();
+      if(trace){
+        this.pendingCrashTrace=null;
+        globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_END",trace);
+      }
       const renderMs=performance.now()-renderStart;
       this.performanceStats.renderMs=Math.round(renderMs*100)/100;
       this.performanceStats.shadowPassCpuMs=Math.round(this.shadowPassCpuMs*100)/100;
@@ -716,6 +722,7 @@ export class BabylonRenderer{
       const message=String(error?.stack||error?.message||error);
       if(this.subsystemErrors.get(name)!==message){
         this.subsystemErrors.set(name,message);
+        globalThis.CardTacticsDiagnostics?.push?.("RENDER_FAILURE",{subsystem:name,message:String(error?.message||error)});
         console.error(`[BabylonRenderer:${name}]`,error);
       }
       return false;

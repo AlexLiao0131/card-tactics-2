@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../js/diagnostics.js',import.meta.url),'utf8');
-function setup(enabled=true,old=null,pinned=null){
+function setup(enabled=true,old=null,pinned=null,storage=null){
   let clock=100;
-  const data=new Map([['ct:diagnostics',enabled?'1':'0']]);
+  const data=storage??new Map([['ct:diagnostics',enabled?'1':'0']]);
   if(old)data.set('ct:diagnostics:session:v1',JSON.stringify(old));
   if(pinned)data.set('ct:diagnostics:incident:v1',JSON.stringify(pinned));
   const win={addEventListener(){}};
@@ -66,4 +66,40 @@ test('a new rendered battle replaces the older incident and renderer boundaries 
   assert.equal(JSON.parse(data.get('ct:diagnostics:session:v1')).events.at(-1).type,'RENDERER_START');
   api.push('RENDERER_READY',{webgl:2,width:390,height:844});
   assert.equal(JSON.parse(data.get('ct:diagnostics:session:v1')).events.at(-1).type,'RENDERER_READY');
+});
+
+test('critical round steps persist without waiting for the heavy diagnostics timer',()=>{
+  const first=setup();
+  first.api.crashStep('WEATHER_RESOLVE_BEGIN',{round:3,phase:'PLAYER_TURN',weather:'CLEAR'});
+  const stored=JSON.parse(first.data.get('ct:diagnostics:crash-window:v1'));
+  assert.equal(stored.steps.at(-1).stage,'WEATHER_RESOLVE_BEGIN');
+  assert.equal(stored.steps.at(-1).round,3);
+  const relaunched=setup(true,null,null,first.data).report().crashTrace;
+  assert.equal(relaunched.previous.classification,'UNEXPECTED_ACTIVE_END_UNCONFIRMED');
+  assert.equal(relaunched.lastBattleIncident.lastStep.stage,'WEATHER_RESOLVE_BEGIN');
+  assert.equal(relaunched.previous.osTerminationReason,null);
+  const menuRelaunch=setup(true,null,null,first.data).report().crashTrace;
+  assert.equal(menuRelaunch.lastBattleIncident.lastStep.stage,'WEATHER_RESOLVE_BEGIN');
+});
+test('observed WebGL loss and recovery are distinguished from browser process termination',()=>{
+  const first=setup();
+  first.api.crashStep('SCENE_DRAW_BEGIN',{round:3});
+  first.api.push('WEBGL_CONTEXT_LOST',{canvas:'game'});
+  assert.equal(first.report().crashTrace.current.signal.type,'WEBGL_CONTEXT_LOST');
+  first.api.push('WEBGL_CONTEXT_RESTORED',{canvas:'game'});
+  first.api.crashStep('SCENE_DRAW_END',{round:3});
+  const next=setup(true,null,null,first.data).report().crashTrace.previous;
+  assert.equal(next.classification,'UNEXPECTED_ACTIVE_END_UNCONFIRMED');
+  assert.equal(next.lastStep.stage,'SCENE_DRAW_END');
+  assert.equal(next.signal,null);
+});
+test('crash tracing has bounded local storage and respects disabled reporting',()=>{
+  const enabled=setup();
+  for(let n=1;n<32;n++)enabled.api.crashStep('SCENE_DRAW_END',{round:n});
+  const json=enabled.data.get('ct:diagnostics:crash-window:v1');
+  assert.equal(JSON.parse(json).steps.length,16);
+  assert.ok(json.length<3500);
+  const disabled=setup(false);
+  disabled.api.crashStep('SCENE_DRAW_BEGIN',{round:3});
+  assert.equal(disabled.data.has('ct:diagnostics:crash-window:v1'),false);
 });

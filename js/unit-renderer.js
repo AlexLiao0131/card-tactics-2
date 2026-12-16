@@ -4286,10 +4286,10 @@ export class UnitRenderer{
     if(travel==="SHIELD_BOAT")mode="BOAT";
     else if(travel==="SHIELD_SNOW_SLED")mode="SNOW_SLED";
     else if(travel==="SHIELD_ICE_SLED")mode="ICE_SLED";
-    let supporting=false,supportDirection=null;
+    let supporting=false,supportDirection=null,supportAnimation=null;
     for(const animation of this.activeAnimations.values()){
       if(animation.event?.kind!=="SHIELD_STEP"||animation.event?.shieldSupportId!==unit.id)continue;
-      supporting=true;supportDirection=animation.event.shieldSupportFacing;
+      supporting=true;supportAnimation=animation;supportDirection=animation.event.shieldSupportFacing;
       break;
     }
     if(supporting){
@@ -4319,6 +4319,25 @@ export class UnitRenderer{
       if(mode==='BOAT'&&parts.rightArm)
         parts.rightArm.rotation.x+=.46+Math.sin(now/180)*.29;
       if(mode==='SNOW_SLED'&&parts.body)parts.body.rotation.x+=.12;
+    }
+    return supportAnimation;
+  }
+
+  syncShieldStepContact(now){
+    for(const [id,active] of this.activeAnimations){
+      const event=active.event;
+      if(event?.kind!=="SHIELD_STEP"||event.path?.length!==3||!event.shieldSupportId)continue;
+      const k=this.entries.get(event.shieldSupportId)?.rosterPilot,rider=this.entries.get(id);
+      if(!rider||!k?.show||k.clipName!==k.spec.mobility?.support||!k.native?.supportPoint)continue;
+      const t=clamp01((now-active.startedAt)/active.duration);
+      // Blend only around the midpoint of the committed three-waypoint route.
+      // The tactical tile, marker and approach/landing remain authoritative.
+      const a=clamp01((.30-Math.abs(t-.5))/.25),w=a*a*(3-2*a);
+      if(!w)continue;
+      const via=event.path[1],deck=k.native.supportPoint();
+      const delta=deck.subtract(new BABYLON.Vector3(via.x*TILE_SIZE,via.z*ELEVATION_HEIGHT,via.y*TILE_SIZE)).scale(w);
+      rider.root.position.addInPlace(delta);
+      if(rider.rosterPilot?.show)rider.rosterPilot.slot.position.addInPlace(delta);
     }
   }
 
@@ -4446,13 +4465,14 @@ export class UnitRenderer{
           if(p.tail)p.tail.rotation.y+=Math.sin(now/190)*intensity*.21;
         }
       }
-      this.applyColinShieldPose(entry,unit,active,now);
+      const shieldSupport=this.applyColinShieldPose(entry,unit,active,now);
       if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
-      this.rosterPilot?.tick(entry,unit,state,progress,event,active,now);
+      this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
       if(entry.deployModelPending||entry.deployReadRing)this.updateDeployReadCue(entry);
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();
+    this.syncShieldStepContact(now);
     this.aquaticMonsterRig?.poseGrabs(now);
     for(const entry of this.entries.values())this.refreshGroundMarker(entry);
     this.updateFormMorphs(now);
