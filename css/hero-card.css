@@ -44,6 +44,20 @@
   z-index: 0;
   background: #f3ead7 url('../assets/images/cards/heroes/hero-background.png') center / cover no-repeat;
 }
+/* The original parchment remains under the independent scenery layer. */
+.hero-card__scene {
+  position: absolute;
+  inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.hero-card__scene[data-scene-ready] { opacity: 1; }
+/* Legacy troop art wrappers already own their gradients and opacity.
+   Keep their managed portrait and layout; position scenery behind that art. */
+.fan-art .hero-card__scene, .preview-art .hero-card__scene { z-index: -1; }
 .hero-card__art {
   top: var(--hero-art-top);
   z-index: 1;
