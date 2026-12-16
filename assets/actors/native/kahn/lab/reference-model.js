@@ -1,3 +1,4 @@
+import {importNativeParts,nativePaletteEdit,ownNativeMaterial} from '../../native-resource-lifetime.mjs';
 import {nativeSharedAsset} from "../../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
 /* V18 integrated V17 loader + source-mesh costume refit, based on V15. No regenerated body geometry.
@@ -356,7 +357,7 @@ export function retarget(source,target,{clearBowChamber=false}={}){const sj=sour
   return authoredPose(name,f,idle,ctx);
  }
  return {clips,sample,tw,tn,ids,mapped:mapping.size,setBowCalibration:value=>{bow=value;},setSwordCalibration:value=>{sword=value;}};}
-async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await B.SceneLoader.ImportMeshAsync('', '', url,scene,undefined,'.glb');for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
+async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await importNativeParts(B,scene,url,root);for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.
 // Keep the original normal/roughness/metallic maps and all skin weights.
 const clamp=(x,a=0,b=255)=>Math.min(b,Math.max(a,x));
@@ -426,7 +427,7 @@ async function customizeAppearance(B,scene,sets,assets){
  else if(source==='MI_Ranger')kind=['Ranger_Arms','Ranger_Body'].includes(part)?'linen':part==='Ranger_Legs'?'pants':'leather';
  if(!kind)continue;
  const key=i+'|'+old.uniqueId+'|'+kind;
- try{if(!cache.has(key)){const mat=old.clone('Livia-V16-'+part+'-'+kind);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}cache.set(key,mat);}catch(e){mat.dispose(false,false);throw e;}}m.material=cache.get(key);changes.push(part+':'+kind);}catch(e){warnings.push(part+': '+e.message);}
+ try{if(!cache.has(key)){const mat=old.clone('Livia-V16-'+part+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}m.material=cache.get(key);changes.push(part+':'+kind);}catch(e){warnings.push(part+': '+e.message);}
  }}
  if(!changes.length)warnings.push('沒有材質成功更新');return {changes,warnings};
 }
@@ -444,7 +445,7 @@ async function accessories(B,scene,root,head,rig,custom,design=false,swordLead="
  const held=drawn||bow,anchorNode=drawn?head.map.get('hand_'+swordLead):held?anchor:scabbard?hipAnchor:chestAnchor,w=held?hw:scabbard?pw:cw,oldOrigin=held?old[9]:scabbard?old[0]:old[2],v=read(p.position).slice(),n=read(p.normal).slice();let ind=read(p.indices).slice();
  if(braid){const joints=read(p.joints),weights=read(p.weights),keep=i=>{let sum=0;for(let k=0;k<4;k++)if(joints[i*4+k]===2)sum+=weights[i*4+k];return sum>.99;};const selected=[];for(let k=0;k<ind.length;k+=3)if(keep(ind[k])&&keep(ind[k+1])&&keep(ind[k+2]))selected.push(ind[k],ind[k+1],ind[k+2]);if(!selected.length)continue;ind=new Uint32Array(selected);}
 for(let k=0;k<v.length;k+=3){let vv=Array.from(v.slice(k,k+3)),nn=Array.from(n.slice(k,k+3));if(drawn){vv[0]*=-1;nn[0]*=-1;if(p===swordPart&&vv[2]<0)vv[2]-=hiltTravel;}const d=sub(vv,oldOrigin);let local,norm;if(bow){local=bowSocketPoint(vv,bowGeometry,bowHand);norm=sub(bowSocketPoint(add(bowGeometry.grip,nn),bowGeometry,bowHand),bowHand.grip);}else if(drawn){local=swordSocketPoint(vv,swordGeometry,swordHand);norm=sub(swordSocketPoint(add(swordGeometry.primary,nn),swordGeometry,swordHand),swordHand.grip);}else{let offset=design&&quiver?[0,0,0]:[0,0,-.075];if(scabbard)offset=design?[0,0,0]:[-.035,0,0];if(braid){const desiredTop=rig.tw[rig.tn.get('Head')].p[1]-.035;offset=[.01,desiredTop-(cw.p[1]+1.58038-old[2][1]),mix(.025,.085,clamp((1.58038-vv[1])/.40,0,1))];}if(custom&&cloak)offset=[0,.025,-.095];local=rot(inv(w.q),add(d,offset));norm=rot(inv(w.q),nn);}v.set(local,k);n.set(norm,k);}if(drawn)for(let i=0;i<ind.length;i+=3){const t=ind[i+1];ind[i+1]=ind[i+2];ind[i+2]=t;}
-  const mesh=new B.Mesh('Livia-'+(braid?'braid':p.group)+'-'+p.mode,scene),vd=new B.VertexData();vd.positions=v;vd.normals=n;vd.uvs=read(p.uv);vd.indices=ind;vd.applyToMesh(mesh);mesh.parent=anchorNode;mesh.isPickable=false;const m=data.materials[p.material];if(!mats.has(p.material)){const mat=new B.StandardMaterial('V15-accessory-'+m.name,scene);mat.diffuseTexture=new B.Texture(nativeSharedAsset('./native-assets/'+m.texture,import.meta.url).href,scene);mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);mats.set(p.material,mat);}mesh.material=mats.get(p.material);if(p===stringPart){
+  const mesh=new B.Mesh('Livia-'+(braid?'braid':p.group)+'-'+p.mode,scene),vd=new B.VertexData();vd.positions=v;vd.normals=n;vd.uvs=read(p.uv);vd.indices=ind;vd.applyToMesh(mesh);mesh.parent=anchorNode;mesh.isPickable=false;const m=data.materials[p.material];if(!mats.has(p.material)){const mat=new B.StandardMaterial('V15-accessory-'+m.name,scene);mat.diffuseTexture=new B.Texture(nativeSharedAsset('./native-assets/'+m.texture,import.meta.url).href,scene);ownNativeMaterial(root,scene,mat,mat.diffuseTexture);mat.backFaceCulling=false;mat.specularColor=new B.Color3(.12,.12,.12);mats.set(p.material,mat);}mesh.material=mats.get(p.material);if(p===stringPart){
    const top=bowSocketPoint(bowGeometry.top,bowGeometry,bowHand),bottom=bowSocketPoint(bowGeometry.bottom,bowGeometry,bowHand),middle=bowSocketPoint(bowGeometry.midpoint,bowGeometry,bowHand),path=[top,middle,bottom].map(v=>new B.Vector3(...v));
    const tube=B.MeshBuilder.CreateTube('Livia-bow-string',{path,radius:bowGeometry.radius,tessellation:6,updatable:true},scene);tube.parent=anchorNode;tube.material=mesh.material;tube.isPickable=false;mesh.dispose(false,false);
    let previous=middle;meshes.push({mesh:tube,bow:true,sourceMaterial:m.name,updateString(nock){const next=nock||middle;if(Math.hypot(...sub(next,previous))<1e-6)return;path[1].set(...next);B.MeshBuilder.CreateTube('Livia-bow-string',{path,radius:bowGeometry.radius,tessellation:6,instance:tube});previous=[...next];}});
@@ -521,7 +522,7 @@ function puffSleeves(B,m,rig){const {p,idx}=verticesOf(B,m);const axes={l:[world
 }
 function slantBelt(B,m,rig){const {p,idx}=verticesOf(B,m);const width=Math.max(...Array.from({length:p.length/3},(_,i)=>Math.abs(p[i*3])));if(width<.01)return;for(let i=0;i<p.length;i+=3)p[i+1]+=.033*(p[i]/width);setGeometry(B,m,p,idx,true);}
 async function recolorPart(B,scene,g,m,kind,cache){const old=m.material;if(!old?.albedoTexture)throw Error('缺少材質 '+m.name);const source=g.j.materials.find(x=>old.name===x.name||old.name.startsWith(x.name+'_'))?.name;if(!source)throw Error('未識別來源材質 '+m.name+' / '+old.name);const key=g.j.asset.generator+'|'+source+'|'+old.uniqueId+'|'+kind;
- if(!cache.has(key)){const mat=old.clone('Livia-V20-'+source+'-'+kind);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture,designPixel);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}if(kind==='ivory'){mat.ambientTexture=null;mat.ambientTextureStrength=0;mat.reflectivityTexture=null;mat.useAmbientOcclusionFromMetallicTextureRed=false;}cache.set(key,mat);}catch(e){mat.dispose(false,false);throw e;}}
+ if(!cache.has(key)){const mat=old.clone('Livia-V20-'+source+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture,designPixel);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}if(kind==='ivory'){mat.ambientTexture=null;mat.ambientTextureStrength=0;mat.reflectivityTexture=null;mat.useAmbientOcclusionFromMetallicTextureRed=false;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}
  m.material=cache.get(key);if(kind==='ivory')m.useVertexColors=false;return source;
 }
 function rigidSourceMesh(B,scene,name,positions,indices,uv,anchor,w,material){const p=new Float32Array(positions.length);for(let k=0;k<positions.length;k+=3)p.set(rot(inv(w.q),sub(Array.from(positions.slice(k,k+3)),w.p)),k);const norm=new Float32Array(p.length);B.VertexData.ComputeNormals(p,indices,norm);const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=p;vd.normals=norm;vd.indices=indices;vd.uvs=uv;vd.applyToMesh(mesh);mesh.parent=anchor;mesh.material=material;mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true;return mesh;}
@@ -847,14 +848,15 @@ async function designElvenRanger(B,scene,loaded,assets,rig,profile){
    if(!mixColor)continue;
    const source=glb.j.materials.find(x=>name===x.name||name.startsWith(x.name+'_'))?.name;
    if(!source)throw Error('Unknown Ophi texture '+name);
-   jobs.push((async()=>{const mat=old.clone('Ophi-'+source+'-'+part);mat.albedoTexture=await paletteTexture(B,scene,glb,source,part,old.albedoTexture,isSkin?(r,g,b)=>{
+   jobs.push((async()=>{const mat=old.clone('Ophi-'+source+'-'+part);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,glb,source,part,old.albedoTexture,isSkin?(r,g,b)=>{
   const lum=.2126*r+.7152*g+.0722*b,contrast=smooth(34,108,lum)*smooth(252,210,lum);
   const increments=[34,37,40]; // Restores source face/palm mid-tones while retaining UV color/detail.
   return [r,g,b].map((v,i)=>v+increments[i]*contrast);
- }:palette(...mixColor,part));mat.albedoColor=new B.Color3(1,1,1);m.material=mat;changes.push(part+':'+mixColor[0]);})());
+ }:palette(...mixColor,part));mat.albedoColor=new B.Color3(1,1,1);release();m.material=mat;changes.push(part+':'+mixColor[0]);}catch(error){release(true);mat.dispose(false,false);throw error;}})());
  }
   for(const m of partMeshes(clothes,o,'Ranger_Pauldron'))m.setEnabled(false); // No broad plate in elf_light_armor.
- await Promise.all(jobs);
+ const palettes=await Promise.allSettled(jobs);
+ const failed=palettes.find(x=>x.status==='rejected');if(failed)throw failed.reason;
  props.push(...await sourceCapes(B,scene,head,rig,true));
  // Swap actual material color emphasis, not source geometry, UV, or cape mount.
  const replaceCapeMap=async (tex,kind)=>{const im=new Image();im.src=nativeSharedAsset('./reference-assets/'+(kind==='outer'?'cape-navy.png':'cape-lining.png'),import.meta.url).href;await im.decode();const can=document.createElement('canvas');can.width=im.naturalWidth;can.height=im.naturalHeight;const g=can.getContext('2d');g.drawImage(im,0,0);const id=g.getImageData(0,0,can.width,can.height),D=id.data, range=tonalRange(D),target=rgbChannels(kind==='outer'?C.cape:C.capeDark);
@@ -933,6 +935,7 @@ export async function createReferenceLivia(scene,progress=()=>{},{swordLead="l",
 
  if(rangerProfile){for(const p of props.filter(p=>p.bow)){
    const base=p.mesh.material;p.mesh.material=base.clone('Ophi-'+p.mesh.name+'-'+p.sourceMaterial);
+   const release=nativePaletteEdit(base,p.mesh.material,p.mesh);
    const isString=Boolean(p.updateString),target=isString?rangerProfile.figure.colors.bowString:p.sourceMaterial==='gold'?rangerProfile.figure.colors.metal:rangerProfile.figure.colors.bow;
    if(isString)p.mesh.material.diffuseTexture=null;
    p.mesh.material.diffuseColor=B.Color3.FromHexString(target);
@@ -941,6 +944,7 @@ export async function createReferenceLivia(scene,progress=()=>{},{swordLead="l",
     p.mesh.material.specularPower=38;
     p.mesh.material.specularColor=B.Color3.FromHexString(rangerProfile.figure.colors.metal).scale(.24);
    }
+   release();
  }}
  if(reina)reinaTestOutfit(B,scene,head,clothes,o,rig,props,loaded);
  const bodyFit=fitBody(B,loaded,rig);

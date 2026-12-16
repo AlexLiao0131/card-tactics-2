@@ -1,3 +1,4 @@
+import {ownNativeMaterial} from '../native-resource-lifetime.mjs';
 import {VISUALS} from './visual-database.js';
 const scale=(a,s)=>a.map(v=>v*s),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),len=a=>Math.hypot(...a),unit=a=>scale(a,1/Math.max(1e-9,len(a))),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],inv=q=>[-q[0],-q[1],-q[2],q[3]],mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],rot=(q,p)=>mul(mul(q,[...p,0]),inv(q)).slice(0,3);
 const rgb=(B,c)=>B.Color3.FromHexString(c);
@@ -10,9 +11,9 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
  
  const rigRoot=r.loaded[0].map.get('pelvis'), skinParent=rigRoot;
  const pos=n=>r.loaded[0].map.get(n), joint=n=>tw[tn.get(n)];
- function mat(n,col,m=.25,rough=.5){const x=new B.PBRMaterial('colin-'+n,scene);x.albedoColor=rgb(B,col);x.metallic=m;x.roughness=rough;return x;}
- const steel=mat('forged-steel',c.metal,.46,.42),shadow=mat('steel-edge',c.steelDark,.45,.59),ivory=mat('ivory-border',c.accent,.28,.59),gold=mat('aged-gold',c.gold,.40,.47),green=mat('forest-lacquer',c.cape,.13,.52),darkgreen=mat('cloth',c.tabard,.04,.92),leather=mat('leather',c.leatherDark,.05,.94),hair=mat('sandy-hair',c.hair,.04,.69),skin=mat('skin',c.skin,.0,.79),innerEar=mat('ear-ridge','#c08f79',.0,.83);
  const root=r.root, nodes=[];
+ function mat(n,col,m=.25,rough=.5){const x=new B.PBRMaterial('colin-'+n,scene);ownNativeMaterial(root,scene,x);x.albedoColor=rgb(B,col);x.metallic=m;x.roughness=rough;return x;}
+ const steel=mat('forged-steel',c.metal,.46,.42),shadow=mat('steel-edge',c.steelDark,.45,.59),ivory=mat('ivory-border',c.accent,.28,.59),gold=mat('aged-gold',c.gold,.40,.47),green=mat('forest-lacquer',c.cape,.13,.52),darkgreen=mat('cloth',c.tabard,.04,.92),leather=mat('leather',c.leatherDark,.05,.94),hair=mat('sandy-hair',c.hair,.04,.69),skin=mat('skin',c.skin,.0,.79),innerEar=mat('ear-ridge','#c08f79',.0,.83);
  const mail=mat('mail',c.chainmail,.31,.77);
  const dt=new B.DynamicTexture('mail-link-pattern',{width:128,height:128},scene);const ctx=dt.getContext();ctx.fillStyle='#4a4946';ctx.fillRect(0,0,128,128);
  for(let y=-8;y<144;y+=12)for(let x=-8;x<144;x+=16){ctx.beginPath();ctx.ellipse(x+((y+8)%24?8:0),y,5.9,4.1,.20,0,Math.PI*2);ctx.lineWidth=2.4;ctx.strokeStyle='#888880';ctx.stroke();ctx.lineWidth=1;ctx.strokeStyle='#b3b2a6';ctx.stroke();}
@@ -131,7 +132,7 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
  }
  cyl('hammer-neck-ring',.087,.05,[0,.337,0],gold,ht);
  cyl('hammer-pommel-ring',.082,.037,[0,-.174,0],gold,ht);
- const sparks=[]; const em=new B.StandardMaterial('shield-spark',scene);em.emissiveColor=new B.Color3(.88,.70,.36);em.diffuseColor=em.emissiveColor;
+ const sparks=[]; const em=new B.StandardMaterial('shield-spark',scene);ownNativeMaterial(root,scene,em);em.emissiveColor=new B.Color3(.88,.70,.36);em.diffuseColor=em.emissiveColor;
  for(let i=0;battleVfx&&i<11;i++){const m=ell('shield-impact-chip',[.016,.016,.051],[0,0,0],em);sparks.push(m);}
  const halo=battleVfx?B.MeshBuilder.CreateTorus('shield-impact-ring',{diameter:.35,thickness:.022,tessellation:48},scene):null;if(halo){halo.rotation.x=Math.PI/2;halo.material=em;}
  const f=v(aLeft.grip);

@@ -70,6 +70,9 @@ try{
   function sharedBattleRenderer(surface,snapshot){
     if(surface!==canvas)throw Error('NATIVE_BATTLE_CANVAS_REQUIRED');
     if(!renderer){
+      const diagnostics=globalThis.CardTacticsDiagnostics;
+      const bounds=surface.getBoundingClientRect();
+      diagnostics?.push?.("RENDERER_START",{width:Math.round(bounds.width),height:Math.round(bounds.height),dpr:globalThis.devicePixelRatio??null});
       renderer=new BabylonRenderer(canvas,snapshot,{
         onTilePicked:(x,y,options)=>{
           if(pvp?.isBattleActive())return pvp.tilePicked(x,y,options);
@@ -82,6 +85,7 @@ try{
         }
       });
       globalThis.CardTacticsRenderer=renderer;
+      diagnostics?.push?.("RENDERER_READY",{webgl:renderer.engine.webGLVersion,width:renderer.engine.getRenderWidth(),height:renderer.engine.getRenderHeight()});
       shell.renderer=renderer;
       enableLocalBattleUI();
       // The original BattleUI owns these handlers during offline play.  When
