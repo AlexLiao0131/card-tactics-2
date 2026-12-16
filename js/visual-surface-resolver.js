@@ -1275,29 +1275,31 @@ export class VisualSurfaceResolver{
     return result;
   }
 
-  cornerSample(tile,byKey,dx,dy){
+  cornerSample(tile,byKey,dx,dy,heightOnly=false){
     const members=this.slopeConnectedCornerTiles(tile,byKey,dx,dy);
-    return{height:average(members.map(elevationOf)),color:this.mixTileColors(members)};
+    const height=average(members.map(elevationOf));
+    return heightOnly?{height}:{height,color:this.mixTileColors(members)};
   }
 
-  edgeSample(tile,neighbor){
-    if(!neighbor||!this.canSlope(tile,neighbor))return{height:elevationOf(tile),color:this.colorOf(tile)};
-    return{
-      height:(elevationOf(tile)+elevationOf(neighbor))/2,
-      color:this.mixTileColors([tile,neighbor])
-    };
+  edgeSample(tile,neighbor,heightOnly=false){
+    if(!neighbor||!this.canSlope(tile,neighbor)){
+      const height=elevationOf(tile);
+      return heightOnly?{height}:{height,color:this.colorOf(tile)};
+    }
+    const height=(elevationOf(tile)+elevationOf(neighbor))/2;
+    return heightOnly?{height}:{height,color:this.mixTileColors([tile,neighbor])};
   }
 
-  ringSamples(tile,byKey){
+  ringSamples(tile,byKey,heightOnly=false){
     return[
-      {ox:-.5,oz:-.5,...this.cornerSample(tile,byKey,-1,-1)},
-      {ox:0,oz:-.5,...this.edgeSample(tile,this.tileAt(byKey,tile.x,tile.y-1))},
-      {ox:.5,oz:-.5,...this.cornerSample(tile,byKey,1,-1)},
-      {ox:.5,oz:0,...this.edgeSample(tile,this.tileAt(byKey,tile.x+1,tile.y))},
-      {ox:.5,oz:.5,...this.cornerSample(tile,byKey,1,1)},
-      {ox:0,oz:.5,...this.edgeSample(tile,this.tileAt(byKey,tile.x,tile.y+1))},
-      {ox:-.5,oz:.5,...this.cornerSample(tile,byKey,-1,1)},
-      {ox:-.5,oz:0,...this.edgeSample(tile,this.tileAt(byKey,tile.x-1,tile.y))}
+      {ox:-.5,oz:-.5,...this.cornerSample(tile,byKey,-1,-1,heightOnly)},
+      {ox:0,oz:-.5,...this.edgeSample(tile,this.tileAt(byKey,tile.x,tile.y-1),heightOnly)},
+      {ox:.5,oz:-.5,...this.cornerSample(tile,byKey,1,-1,heightOnly)},
+      {ox:.5,oz:0,...this.edgeSample(tile,this.tileAt(byKey,tile.x+1,tile.y),heightOnly)},
+      {ox:.5,oz:.5,...this.cornerSample(tile,byKey,1,1,heightOnly)},
+      {ox:0,oz:.5,...this.edgeSample(tile,this.tileAt(byKey,tile.x,tile.y+1),heightOnly)},
+      {ox:-.5,oz:.5,...this.cornerSample(tile,byKey,-1,1,heightOnly)},
+      {ox:-.5,oz:0,...this.edgeSample(tile,this.tileAt(byKey,tile.x-1,tile.y),heightOnly)}
     ];
   }
 
@@ -1397,7 +1399,9 @@ export class VisualSurfaceResolver{
     if(!tile)return 0;
     const x=Math.max(-.5,Math.min(.5,ox)),z=Math.max(-.5,Math.min(.5,oz));
     const col=Math.min(2,Math.floor((x+.5)*3)),row=Math.min(2,Math.floor((z+.5)*3));
-    const u=(x-PATCH_OFFSETS[col])*3,v=(z-PATCH_OFFSETS[row])*3,ring=this.ringSamples(tile,byKey);
+    // Grass roots and shoreline contact only need elevations. Reuse exactly
+    // the same slope joins and triangles without mixing unused surface colors.
+    const u=(x-PATCH_OFFSETS[col])*3,v=(z-PATCH_OFFSETS[row])*3,ring=this.ringSamples(tile,byKey,true);
     const height=(c,r)=>this.sampleHeightFromRing(elevationOf(tile),ring,PATCH_OFFSETS[c],PATCH_OFFSETS[r]);
     const nw=height(col,row),ne=height(col+1,row),sw=height(col,row+1),se=height(col+1,row+1);
     if(((Number(tile.x)+Number(tile.y)+row+col)&1)===0)
