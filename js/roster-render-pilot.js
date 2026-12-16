@@ -150,7 +150,7 @@ export class RosterRenderPilot{
    }
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
@@ -253,26 +253,36 @@ export class RosterRenderPilot{
   globalThis.CardTacticsDiagnostics?.recordPerf?.(result==='ready'?'deployment.modelVisible':'deployment.modelFallback',ms);
   globalThis.CardTacticsDiagnostics?.push?.('DEPLOY_MODEL',{character:entry.lastUnit?.characterId,result,ms});
  }
+ usesAuthoredDeath(entry,unit,event){
+  const k=entry?.rosterPilot;
+  return k?.status==='loaded'&&k.groups.has(selectMotion(k.spec,unit,'DEATH',event,k.gait));
+ }
  tick(entry,unit,state,progress,event,active,now){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
   const name=selectMotion(k.spec,unit,state,event,k.gait);
-  // Keep the old visual for an action whose model only became ready after wind-up.
-  // Cache the decision against the original renderer's event identity, not the snapshot.
+  const committed=event?.type==='UNIT_ANIMATION'&&event.state===state&&event.unitId===unit?.id&&
+    Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
+  const shieldMotion=['SHIELD_BOAT','SHIELD_SNOW_SLED','SHIELD_ICE_SLED','SHIELD_STEP'].includes(event?.kind)||
+    ['BOAT','SNOW_SLED','ICE_SLED','BOARD_READY'].includes(unit?.shieldMobilityMode);
+  const eligible=!shieldMotion&&!unit?.heldObjectType&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded;
+  const defense=['HURT','DODGE','PARRY','BLOCK'].includes(state);
+  const combat=isCommittedCombatMotion(state,event);
+  // A late movement or death clip is still safe to sample at the correct phase.
+  // Only combat contacts may skip an authored wind-up they did not display.
   if(active&&k.activeTicket!==active){
-   k.activeTicket=active;k.skipTicket=state!=='IDLE'&&progress>.16;
+   k.activeTicket=active;k.skipTicket=(state==='ATTACK'||state==='CAST')&&progress>.16;
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
-  const skip=k.skipTicket&&!(state==='HURT'&&k.spec.hurt);
-  let chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
-  // Model ownership and motion routing are separate. A missing or late
-  // committed combat clip may hold the currently visible rig, not replace it.
-  const hurtReceipt=state==='HURT'&&event?.type==='UNIT_ANIMATION'&&
-    Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
-  const holdCombatPose=(hurtReceipt||isCommittedCombatMotion(state,event))&&
-    event.state===state&&event.unitId===unit?.id&&
-    !unit?.heldObjectType&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded&&
-    !k.groups.has(chosen)&&k.show&&k.active&&k.groups.get(k.clipName)===k.active;
-  if(holdCombatPose)chosen=k.clipName;
+  let chosen=k.skipTicket?null:name;
+  const holdingPrevious=committed&&eligible&&(defense||combat)&&!k.groups.has(chosen)&&
+    k.show&&k.active&&k.groups.get(k.clipName)===k.active;
+  if(holdingPrevious)chosen=k.clipName;
+  // Special movement still uses UnitRenderer's authored path/easing. Sample
+  // the current vertical mode's neutral pose instead of inserting ground gait
+  // into e.g. a teleport, forced push, or aerial traversal. Procedural death
+  // also keeps the body and the existing fall/sink/disposal, not a borrowed Die.
+  const fallback=committed&&eligible&&(state==='WALK'||state==='DEATH')&&!k.groups.has(chosen);
+  if(fallback)chosen=selectMotion(k.spec,unit,'IDLE',{},k.gait);
   // If the GLB arrives during an unsupported action, make its first appearance
   // in the authored idle pose, not as one frame of the old body.
   if(entry.deployModelPending&&!k.groups.has(chosen))chosen=entry.deployModelIdle;
@@ -298,7 +308,7 @@ export class RosterRenderPilot{
   k.clipName=chosen;
   // No parallel timer: the live UnitRenderer owns phase, facing and ground motion.
   const sourcePoint=entry.root.position;k.slot.position.copyFrom(sourcePoint);
-  if(state==='WALK'&&chosen===k.gait?.walk){
+  if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
    // The original block-model bounce is already built into the skinned gait.
    // Use the renderer's interpolated ground marker rather than applying it twice.
    k.slot.position.y=entry.facingMarker.root.position.y+Number(entry.lift||0)-k.ground*entry.baseScale;
@@ -310,16 +320,20 @@ export class RosterRenderPilot{
   }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
   k.slot.rotation.copyFrom(entry.root.rotation);
   k.slot.rotation.y+=k.gaitYaw??0;
-  if(state==='WALK'&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
-  k.slot.scaling.setAll(k.scale*entry.baseScale);
+  if(state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
+  if((fallback&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
+   const s=entry.root.scaling;
+   k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
+  }else k.slot.scaling.setAll(k.scale*entry.baseScale);
   const opacity=k.source[0]?.visibility??1;
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
   let phase=sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
+  if(fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
-  if(holdCombatPose||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
-  if(state==='WALK'&&chosen===k.gait?.walk){
+  if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
+  if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
    const path=event.path||[],legs=Math.max(0,path.length-1),track=p*legs,seg=Math.min(legs-1,Math.floor(track));
    if(seg>=0){
     let distance=0;

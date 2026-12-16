@@ -4424,7 +4424,10 @@ export class UnitRenderer{
       this.applyFacing(entry,unit,entry.definition,facing,state,definition);
       this.setBillboardAsset(entry,unit,state,facing,progress,definition);
       this.applyDrawnSword(entry,state,event);
-      this.applyProcedural(entry,unit,state,progress,now,event,definition);
+      // An authored death already falls in rig space. Applying the old
+      // procedural fall to its root as well would tilt/sink the body twice.
+      if(state!=="DEATH"||!this.rosterPilot?.usesAuthoredDeath(entry,unit,event))
+        this.applyProcedural(entry,unit,state,progress,now,event,definition);
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.pose(entry,now,state,progress);
       // Authoritative resource snapshot drives the catkin pose in all modes.
       // Overlay the pose AFTER the existing animation; no new mesh or material.
