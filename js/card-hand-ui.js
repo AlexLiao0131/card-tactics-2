@@ -124,7 +124,7 @@ export function ensureHeroCardStyles(){
         if(img.src!==failed||!img.isConnected||img.naturalWidth>0)return;
         img.closest(".hero-card")?.classList.add("hero-card--missing-art");img.hidden=true;
         if(attempted.has(img))return;
-        const url=new URL(img.dataset.ct2ArtPreferredSrc||failed,document.baseURI),base=new URL(document.baseURI);
+        const url=new URL(img.dataset?.ct2ArtPreferredSrc||failed,document.baseURI),base=new URL(document.baseURI);
         if(url.origin!==base.origin||!url.pathname.split("/").includes("assets"))return;
         attempted.add(img);
         // Bypass a cached failed response once. A successful load revives this

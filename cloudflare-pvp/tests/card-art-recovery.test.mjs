@@ -35,3 +35,18 @@ test('rapid close or re-render cannot replace a newer source',async()=>{
  assert.match(img.src,/new\.png$/);
  img.naturalWidth=800;handlers.load({target:img});assert.equal(img.hidden,false);
 });
+
+test('collection retry uses the authored PNG, not a failed case variant',async()=>{
+ const {handlers,timers,img}=setup();
+ img.src='https://example.test/game/assets/card.PNG';
+ img.dataset={ct2ArtPreferredSrc:'https://example.test/game/assets/card.png?art=v1'};
+ img.loading='lazy';
+ handlers.error({target:img});await Promise.resolve();
+ assert.equal(img.hidden,true);assert.equal(timers.length,1);
+ timers.shift()();
+ const request=new URL(img.src);
+ assert.equal(request.pathname,'/game/assets/card.png');
+ assert.equal(request.searchParams.get('art'),'v1');
+ assert.ok(request.searchParams.has('ct2ArtRetry'));
+ assert.equal(img.loading,'eager');
+});
