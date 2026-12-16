@@ -5,6 +5,11 @@ const slice='Melee_1H_Attack_Slice_Diagonal', stab='Melee_2H_Attack_Stab',
  cast='Ranged_Magic_Spellcasting', shoot='Ranged_Magic_Shoot',
  raise='Ranged_Magic_Raise', twoSlice='Melee_2H_Attack_Slice',
  chop='Melee_2H_Attack_Chop', si='Idle_Loop', sw='Walk_Loop';
+const safiyaSwordDance='CT2_Safiya_SwordDance_ThreeBeat';
+// The exported sword's edge checkpoint sweeps forward in these windows:
+// diagonal (0-.35), horizontal (.35-.725), then chop (.725-1).
+// The middle value is the forward contact, matched to each receipt's midpoint.
+const safiyaBeats=Object.freeze([[0,.193,.35],[.35,.512,.725],[.725,.928,1]].map(Object.freeze));
 export const MODEL_ROUTES=Object.freeze({
  demon_imp:{idle:'Idle',walk:'Walk',death:'Die'},
  demon_warrior:{attack:slice,skills:{demon_axe_strike:slice},contact:.57},
@@ -13,7 +18,8 @@ export const MODEL_ROUTES=Object.freeze({
  viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
  felguard:{idle:'Axe_Idle_Ready',attack:twoSlice,skills:{felguard_cleave:twoSlice,felguard_armor_break:chop},contact:.57},
  alchemist:{idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask'}},
- safiya:{idle:si,walk:sw,skills:{safiya_sword_dance:'CT2_Safiya_SwordDance_ThreeBeat'},wholeSequence:['safiya_sword_dance']},
+ safiya:{idle:si,walk:sw,skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
+  skillSegments:{safiya_sword_attack:{ranges:[safiyaBeats[0]]},safiya_sword_dance:{ordinal:'danceStep',ranges:safiyaBeats}}},
  magda:{idle:si,walk:sw,skills:{magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass'}},
  cassandra:{idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt'}},
  imperial_swordsman:{attack:slice,skills:{slash:slice}},
@@ -44,7 +50,7 @@ export const MODEL_ROUTES=Object.freeze({
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar'}},
  lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack'},death:'Die'},
  ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack'}},
- water_lurker:{idle:'Idle',swim:'Swim'},
+ water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',waterlineMesh:'Octopus mesh'},
  sea_merfolk_spearman:{attack:stab,skills:{sea_trident_thrust:stab}},
  sea_crab_guard:{attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
  sea_siren:{skills:{sea_water_bolt:cast,sea_siren_song:raise}},
@@ -189,6 +195,23 @@ export function isCommittedCombatMotion(state,event){
  return (state==='ATTACK'||state==='CAST')&&event?.type==='UNIT_ANIMATION'&&
   Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
 }
+function segmentAt(spec,event){
+ const segment=Object.hasOwn(spec?.skillSegments??{},event?.skillId)?spec.skillSegments[event.skillId]:null;
+ if(!segment)return undefined;
+ const ordinal=segment.ordinal?event[segment.ordinal]:1;
+ return Number.isSafeInteger(ordinal)&&ordinal>0?(segment.ranges[ordinal-1]??null):null;
+}
+export function sampleMotionPhase(spec,state,event,progress){
+ const p=Math.min(1,Math.max(0,progress));
+ if(state!=='ATTACK'&&state!=='CAST')return p;
+ const range=segmentAt(spec,event);
+ if(range){
+  const [start,contact,end]=range;
+  return p<=.5?start+2*p*(contact-start):contact+2*(p-.5)*(end-contact);
+ }
+ const g=spec?.contact;
+ return g==null?p:p<.5?p*2*g:g+(p-.5)*2*(1-g);
+}
 export function selectMotion(spec,unit,state,event={},gait=null){
  if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId||unit?.aquaticStranded)return null;
  const vertical=unit?.verticalMode;
@@ -203,6 +226,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;
   return spec.walk??gait?.walk??null;
  }
+ if(state==='HURT')return spec.hurt??null;
  if(state==='DEATH')return spec.death??null;
  if(state!=='CAST'&&state!=='ATTACK')return null;
  const skill=event.skillId;
@@ -210,7 +234,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(skill){
   if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
   const authored=Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null;
-  if(authored)return authored;
+  if(authored&&segmentAt(spec,event)!==null)return authored;
   // An actual unsupported skill must keep its original animation (and its
   // procedural weapon socket), not be masked by a ready pose. Preview-only
   // placeholders may still hold their own native ready pose.

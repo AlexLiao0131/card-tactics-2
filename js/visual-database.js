@@ -1085,7 +1085,12 @@ export const VisualDatabase=(()=>{
     return Object.hasOwn(heroArtwork,id)?heroArt+heroArtwork[id]:null;
   }
   function characterHudPortrait(characterId){
-    const path=heroArtworkPath(characterId);
+    if(!characterId)return null;
+    const cardId=characterId+"_card", definition=globalThis.CardDatabase?.get?.(cardId);
+    // Confirm identity against the card catalog, then use the same registered
+    // source as the card face. Presentation never invents an asset filename.
+    const source=definition?.type==="CHARACTER"&&definition.characterId===characterId?card(cardId)?.art:null;
+    const path=source||heroArtworkPath(characterId)||characterCardArt(characterId);
     return path?artworkUrl(path,"hud"):null;
   }
   function card(id){return get("cards",id);}

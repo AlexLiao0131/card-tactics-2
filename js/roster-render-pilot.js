@@ -1,6 +1,6 @@
 import { TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
@@ -79,7 +79,7 @@ export class RosterRenderPilot{
    }
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
@@ -87,6 +87,17 @@ export class RosterRenderPilot{
    const ht=max.y-min.y;if(!Number.isFinite(ht)||ht<.25||ht>12)throw new Error('GLB bounds invalid');
    // Preserve the existing entry height and ground point, independent of GLB export dimensions.
    marker.scale=(entry.height||ht)/ht;marker.ground=min.y*marker.scale;
+   if(spec.waterlineMesh){
+    // GLTFLoader splits the authored head by material. Measure all of those
+    // primitives together, not the legs or the floor of the full model.
+    const prefix='roster-'+unit.id+'-'+spec.waterlineMesh;
+    const head=visibleGeometry.filter(m=>m.name===prefix||m.name.startsWith(prefix+'_primitive'));
+    if(!head.length)throw new Error('Missing model waterline mesh');
+    const bounds=BABYLON.Mesh.MinMax(head);
+    const midY=(bounds.min.y+bounds.max.y)/2;
+    if(!Number.isFinite(midY)||bounds.max.y<=bounds.min.y)throw new Error('Invalid model waterline');
+    marker.waterline=midY*marker.scale;
+   }
    marker.slot.scaling.setAll(marker.scale);
    // The GLB right-handed axis conversion can reverse model-forward in the game scene.
    // Measure the toe direction from the actual cloned bind transforms, never from a camera.
@@ -153,7 +164,6 @@ export class RosterRenderPilot{
  }
  tick(entry,unit,state,progress,event,active,now){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
-  const attack=state==='ATTACK'||state==='CAST';
   const name=selectMotion(k.spec,unit,state,event,k.gait);
   // Keep the old visual for an action whose model only became ready after wind-up.
   // Cache the decision against the original renderer's event identity, not the snapshot.
@@ -161,7 +171,8 @@ export class RosterRenderPilot{
    k.activeTicket=active;k.skipTicket=state!=='IDLE'&&progress>.16;
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
-  const chosen=k.skipTicket?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  const skip=k.skipTicket&&!(state==='HURT'&&k.spec.hurt);
+  const chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
   const clip=k.groups.get(chosen);
   const use=!!clip;
   if(k.show!==use){
@@ -187,6 +198,11 @@ export class RosterRenderPilot{
    // The original block-model bounce is already built into the skinned gait.
    // Use the renderer's interpolated ground marker rather than applying it twice.
    k.slot.position.y=entry.facingMarker.root.position.y+Number(entry.lift||0)-k.ground*entry.baseScale;
+  }else if(entry.kind==='AQUATIC_MONSTER'&&k.waterline!=null){
+   // UnitRenderer's root is already on the interpolated water surface, not the
+   // bottom. The mantle bisects that plane; dive follows the existing pose blend.
+   k.slot.position.y-=(k.waterline+entry.height*entry.diveBlend)*entry.baseScale;
+   if(state==='HURT')k.slot.position.y+=entry.waterRecoil??0;
   }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
   k.slot.rotation.copyFrom(entry.root.rotation);
   k.slot.rotation.y+=k.gaitYaw??0;
@@ -195,8 +211,9 @@ export class RosterRenderPilot{
   const opacity=k.source[0]?.visibility??1;
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
-  const g=k.spec.contact;
-  let phase=attack&&g!=null?(p<.5?p*2*g:g+(p-.5)*2*(1-g)):p;
+  let phase=sampleMotionPhase(k.spec,state,event,p);
+  // Keep the previous swimming pose during the short waterline recoil.
+  if(state==='HURT'&&chosen===k.spec.hurt)phase=k.lastPhase??0;
   if(state==='WALK'&&chosen===k.gait?.walk){
    const path=event.path||[],legs=Math.max(0,path.length-1),track=p*legs,seg=Math.min(legs-1,Math.floor(track));
    if(seg>=0){
