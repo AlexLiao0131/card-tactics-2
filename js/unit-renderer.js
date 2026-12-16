@@ -420,7 +420,8 @@ class AquaticMonsterRig{
       fx.root.rotation.y+=delta*Math.min(1,elapsed/180);
       const submerged=fx.diveBlend;
       const stranded=fx.aquaticStranded===true;
-      const motion=stranded?0:Math.sin(now*.0011)*.045-recoil*.11;
+      fx.waterRecoil=stranded?0:-recoil*.11;
+      const motion=stranded?0:Math.sin(now*.0011)*.045+fx.waterRecoil;
       // At the surface the crown breaches the waterline and the full face is
       // visible. DIVING moves the entire head beneath the same waterline.
       fx.headRig.position.y=stranded?fx.head.scaling.y*.5-fx.head.position.y:(-.035-1.53*submerged)*TILE_SIZE+motion;

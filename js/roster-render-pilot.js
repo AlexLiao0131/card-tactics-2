@@ -1,25 +1,51 @@
 import { TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
-function enableLoader(){
- return loaderReady??=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src=new URL('loader.js',base).href;
-  s.onload=resolve;s.onerror=()=>reject(new Error('Pilot glTF loader unavailable'));document.head.append(s);
+const ASSET_RETRY_DELAYS=[500,1600];
+class RosterAssetTransportError extends Error{}
+function isTransientAssetError(error){
+ for(let current=error,depth=0;current&&depth<5;current=current.innerError??current.cause,depth++){
+  if(current instanceof RosterAssetTransportError)return true;
+  // Babylon wraps LoadFileError and exposes the failed XMLHttpRequest.
+  // Do not retry missing files, invalid GLBs, animations, or renderer bugs.
+  const status=current.request?.status??current.status;
+  if(Number.isInteger(status)&&(status===0||status===408||status===429||status>=500&&status<=599))return true;
+ }
+ return false;
+}
+function loadScript(name){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=new URL(name,base).href;
+  script.onload=resolve;
+  script.onerror=()=>{script.remove?.();reject(new RosterAssetTransportError(name+' unavailable'));};
+  document.head.append(script);
  });
 }
+function enableLoader(){
+ // A failed script load must not poison the page-wide loader cache.
+ if(!loaderReady)loaderReady=loadScript('loader.js').catch(error=>{
+  if(isTransientAssetError(error))loaderReady=null;
+  throw error;
+ });
+ return loaderReady;
+}
 function enableNativeLoader(){
- return meshoptReady??=enableLoader().then(()=>new Promise((resolve,reject)=>{
+ if(!meshoptReady)meshoptReady=enableLoader().then(async()=>{
   const asset=new URL('meshopt_decoder.js',base).href;
   if(BABYLON.MeshoptCompression)BABYLON.MeshoptCompression.Configuration.decoder.url=asset;
-  if(globalThis.MeshoptDecoder){globalThis.MeshoptDecoder.ready.then(resolve,reject);return;}
-  const s=document.createElement('script');s.src=asset;
-  s.onload=()=>globalThis.MeshoptDecoder?.ready?.then(resolve,reject)??reject(new Error('Meshopt decoder missing'));
-  s.onerror=()=>reject(new Error('Meshopt decoder failed'));document.head.append(s);
- }));
+  if(!globalThis.MeshoptDecoder)await loadScript('meshopt_decoder.js');
+  if(!globalThis.MeshoptDecoder?.ready)throw new Error('Meshopt decoder missing');
+  await globalThis.MeshoptDecoder.ready;
+ }).catch(error=>{
+  if(isTransientAssetError(error))meshoptReady=null;
+  throw error;
+ });
+ return meshoptReady;
 }
+
 export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;
@@ -50,7 +76,7 @@ export class RosterRenderPilot{
    }
   }
  }
- create(entry,unit){
+ create(entry,unit,attempt=0){
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
@@ -61,6 +87,12 @@ export class RosterRenderPilot{
    let rec=this.cache.get(id);
    if(!rec){
     rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)))};
+    // Remove only the failed generation; another entry may have replaced it.
+    const pending=rec;
+    rec.promise=rec.promise.catch(error=>{
+     if(isTransientAssetError(error)&&this.cache.get(id)===pending)this.cache.delete(id);
+     throw error;
+    });
    }else this.cache.delete(id);
    this.cache.set(id,rec);rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
   }
@@ -79,7 +111,7 @@ export class RosterRenderPilot{
    }
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{})].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
@@ -87,6 +119,17 @@ export class RosterRenderPilot{
    const ht=max.y-min.y;if(!Number.isFinite(ht)||ht<.25||ht>12)throw new Error('GLB bounds invalid');
    // Preserve the existing entry height and ground point, independent of GLB export dimensions.
    marker.scale=(entry.height||ht)/ht;marker.ground=min.y*marker.scale;
+   if(spec.waterlineMesh){
+    // GLTFLoader splits the authored head by material. Measure all of those
+    // primitives together, not the legs or the floor of the full model.
+    const prefix='roster-'+unit.id+'-'+spec.waterlineMesh;
+    const head=visibleGeometry.filter(m=>m.name===prefix||m.name.startsWith(prefix+'_primitive'));
+    if(!head.length)throw new Error('Missing model waterline mesh');
+    const bounds=BABYLON.Mesh.MinMax(head);
+    const midY=(bounds.min.y+bounds.max.y)/2;
+    if(!Number.isFinite(midY)||bounds.max.y<=bounds.min.y)throw new Error('Invalid model waterline');
+    marker.waterline=midY*marker.scale;
+   }
    marker.slot.scaling.setAll(marker.scale);
    // The GLB right-handed axis conversion can reverse model-forward in the game scene.
    // Measure the toe direction from the actual cloned bind transforms, never from a camera.
@@ -115,8 +158,18 @@ export class RosterRenderPilot{
    marker.groups=groups;marker.geometry=geometry;marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
    marker.status='loaded';
   }).catch(error=>{
+   if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
    this.drop(entry,false);
+   const delay=ASSET_RETRY_DELAYS[attempt];
+   if(!this.closed&&delay!=null&&isTransientAssetError(error)){
+    marker.status='retry_wait';
+    marker.retryTimer=setTimeout(()=>{
+     marker.retryTimer=null;
+     if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
+     this.create(entry,entry.lastUnit??unit,attempt+1);
+    },delay);
+   }
   });
  }
  // Only enroll a verified native socket. Non-pilot units and group support
@@ -153,7 +206,6 @@ export class RosterRenderPilot{
  }
  tick(entry,unit,state,progress,event,active,now){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
-  const attack=state==='ATTACK'||state==='CAST';
   const name=selectMotion(k.spec,unit,state,event,k.gait);
   // Keep the old visual for an action whose model only became ready after wind-up.
   // Cache the decision against the original renderer's event identity, not the snapshot.
@@ -161,7 +213,8 @@ export class RosterRenderPilot{
    k.activeTicket=active;k.skipTicket=state!=='IDLE'&&progress>.16;
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
-  const chosen=k.skipTicket?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  const skip=k.skipTicket&&!(state==='HURT'&&k.spec.hurt);
+  const chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
   const clip=k.groups.get(chosen);
   const use=!!clip;
   if(k.show!==use){
@@ -187,6 +240,11 @@ export class RosterRenderPilot{
    // The original block-model bounce is already built into the skinned gait.
    // Use the renderer's interpolated ground marker rather than applying it twice.
    k.slot.position.y=entry.facingMarker.root.position.y+Number(entry.lift||0)-k.ground*entry.baseScale;
+  }else if(entry.kind==='AQUATIC_MONSTER'&&k.waterline!=null){
+   // UnitRenderer's root is already on the interpolated water surface, not the
+   // bottom. The mantle bisects that plane; dive follows the existing pose blend.
+   k.slot.position.y-=(k.waterline+entry.height*entry.diveBlend)*entry.baseScale;
+   if(state==='HURT')k.slot.position.y+=entry.waterRecoil??0;
   }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
   k.slot.rotation.copyFrom(entry.root.rotation);
   k.slot.rotation.y+=k.gaitYaw??0;
@@ -195,8 +253,9 @@ export class RosterRenderPilot{
   const opacity=k.source[0]?.visibility??1;
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
-  const g=k.spec.contact;
-  let phase=attack&&g!=null?(p<.5?p*2*g:g+(p-.5)*2*(1-g)):p;
+  let phase=sampleMotionPhase(k.spec,state,event,p);
+  // Keep the previous swimming pose during the short waterline recoil.
+  if(state==='HURT'&&chosen===k.spec.hurt)phase=k.lastPhase??0;
   if(state==='WALK'&&chosen===k.gait?.walk){
    const path=event.path||[],legs=Math.max(0,path.length-1),track=p*legs,seg=Math.min(legs-1,Math.floor(track));
    if(seg>=0){
@@ -221,6 +280,7 @@ export class RosterRenderPilot{
  }
  drop(entry,deleted=true){
   const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
+  if(k.retryTimer!=null){clearTimeout(k.retryTimer);k.retryTimer=null;}
   k.active?.stop();if(k.source)for(const m of k.source)m.isVisible=true;
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
