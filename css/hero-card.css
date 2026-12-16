@@ -163,7 +163,7 @@
   aspect-ratio: 1024 / 1536;
   margin-inline: auto;
 }
-.fan-card.hero-fan-card:disabled { opacity: .67; filter: grayscale(.44); }
+.fan-card.hero-fan-card:disabled::after { background: #08101844; }
 .fan-card.hero-fan-card:focus-visible { outline: 2px solid #f1c674; outline-offset: 2px; }
 .fan-card.hero-fan-card.mulligan-selected { outline: 2px solid #ffe1a2; }
 .card-preview.hero-preview {
