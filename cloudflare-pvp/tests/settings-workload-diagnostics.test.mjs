@@ -3,14 +3,14 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../js/diagnostics.js',import.meta.url),'utf8');
-function setup(enabled=true,old=null,pinned=null,storage=null){
+function setup(enabled=true,old=null,pinned=null,storage=null,limit=Infinity){
   let clock=100;
   const data=storage??new Map([['ct:diagnostics',enabled?'1':'0']]);
   if(old)data.set('ct:diagnostics:session:v1',JSON.stringify(old));
   if(pinned)data.set('ct:diagnostics:incident:v1',JSON.stringify(pinned));
   const win={addEventListener(){}};
   const document={readyState:'loading',visibilityState:'visible',addEventListener(){},querySelectorAll(){return[]}};
-  const sandbox={window:win,document,performance:{now:()=>clock},navigator:{userAgent:'test'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},requestAnimationFrame(){},setInterval(){},setTimeout(){}};
+  const sandbox={window:win,document,performance:{now:()=>clock},navigator:{userAgent:'test'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw Object.assign(new Error("full"),{name:"QuotaExceededError"});data.set(k,v);},removeItem:k=>data.delete(k)},requestAnimationFrame(){},setInterval(){},setTimeout(){}};
   vm.runInNewContext(source,sandbox);
   const api=win.CardTacticsDiagnostics;
   return {api,data,setClock:v=>clock=v,report:()=>JSON.parse(api.report().split('\n').slice(1).join('\n'))};
@@ -102,4 +102,19 @@ test('crash tracing has bounded local storage and respects disabled reporting',(
   const disabled=setup(false);
   disabled.api.crashStep('SCENE_DRAW_BEGIN',{round:3});
   assert.equal(disabled.data.has('ct:diagnostics:crash-window:v1'),false);
+});
+
+test('storage quota preserves newest session in compact form without discarding live diagnostics',()=>{
+  const first=setup(true,null,null,null,4096);
+  first.api.push('ERROR',{message:'large observed error '.repeat(2000),round:6,phase:'CARD_PHASE'});
+  const saved=JSON.parse(first.data.get('ct:diagnostics:session:v1'));
+  const report=first.report();
+  assert.equal(saved.storageMode,'compact');
+  assert.equal(saved.events.at(-1).data.round,6);
+  assert.ok(saved.events.at(-1).data.message.length<=280);
+  assert.equal(report.storageWarning,'QuotaExceededError');
+  assert.equal(report.diagnosticStorageMode,'compact');
+  assert.ok(report.recentEvents.at(-1).data.message.length>4096);
+  const after=setup(true,null,null,first.data,4096).report();
+  assert.equal(after.previousSession.events.at(-1).data.round,6);
 });
