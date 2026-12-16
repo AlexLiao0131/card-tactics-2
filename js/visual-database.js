@@ -1084,6 +1084,17 @@ export const VisualDatabase=(()=>{
     const id=String(characterId||"");
     return Object.hasOwn(heroArtwork,id)?heroArt+heroArtwork[id]:null;
   }
+  const cardSceneRoot="assets/images/cards/backgrounds/";
+  const characterScenes=Object.freeze({livia:"livia-snow-forest.webp",seraphina:"seraphina-gothic-castle.webp"});
+  const factionScenes=Object.freeze({ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp"});
+  function characterCardScenery(candidate){
+    if(candidate?.type!=="CHARACTER")return null;
+    const card=globalThis.CardDatabase?.get?.(candidate.id);
+    if(card?.type!=="CHARACTER"||card.characterId!==candidate.characterId)return null;
+    const scene=(Object.hasOwn(characterScenes,card.characterId)?characterScenes[card.characterId]:null)||
+      (Object.hasOwn(factionScenes,card.faction)?factionScenes[card.faction]:null);
+    return scene?cardSceneRoot+scene:null;
+  }
   function characterHudPortrait(characterId){
     if(!characterId)return null;
     const cardId=characterId+"_card", definition=globalThis.CardDatabase?.get?.(cardId);
@@ -1101,7 +1112,7 @@ export const VisualDatabase=(()=>{
 
   return{
     group,get,asset,presentation,register,
-    character,characterBattle,characterHudPortrait,characterCardArt,campaignSpeakerArt,artworkUrl,originalArtworkFor,card,terrainMaterial,object,effect,animation
+    character,characterBattle,characterHudPortrait,characterCardArt,characterCardScenery,campaignSpeakerArt,artworkUrl,originalArtworkFor,card,terrainMaterial,object,effect,animation
   };
 })();
 
