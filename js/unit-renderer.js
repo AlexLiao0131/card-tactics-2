@@ -4446,7 +4446,7 @@ export class UnitRenderer{
       this.applyColinShieldPose(entry,unit,active,now);
       if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now);
-      this.updateDeployReadCue(entry);
+      if(entry.deployModelPending||entry.deployReadRing)this.updateDeployReadCue(entry);
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();
