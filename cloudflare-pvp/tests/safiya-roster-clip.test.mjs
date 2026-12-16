@@ -29,3 +29,12 @@ test('normal sword slash does not play three attacks and unbound casts are not r
  const spell=globalThis.UnitAnimationEngine.emitAction(unit,target,{id:'safiya_enchantment_dance',category:'MAGIC'});
  assert.equal(selectMotion(spec,unit,spell.state,spell),null);
 });
+
+test('Sword Dance reposition uses authored walking; unrelated forced moves still fall back',()=>{
+ const walk=globalThis.UnitAnimationEngine.emitMove(unit,{kind:'DANCE_STEP',
+  from:{x:0,y:0,z:0},path:[{x:0,y:1,z:0}]});
+ assert.equal(walk.state,'WALK');
+ assert.equal(selectMotion(spec,unit,walk.state,walk),'Walk_Loop');
+ assert.equal(selectMotion(spec,unit,walk.state,{...walk,kind:'FORCED_MOVE'}),null);
+ assert.equal(selectMotion(MODEL_ROUTES.avreshi,unit,walk.state,walk),null);
+});

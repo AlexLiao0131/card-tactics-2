@@ -18,7 +18,7 @@ export const MODEL_ROUTES=Object.freeze({
  viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
  felguard:{idle:'Axe_Idle_Ready',attack:twoSlice,skills:{felguard_cleave:twoSlice,felguard_armor_break:chop},contact:.57},
  alchemist:{idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask'}},
- safiya:{idle:si,walk:sw,skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
+ safiya:{idle:si,walk:sw,walkKinds:['DANCE_STEP'],skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
   skillSegments:{safiya_sword_attack:{ranges:[safiyaBeats[0]]},safiya_sword_dance:{ordinal:'danceStep',ranges:safiyaBeats}}},
  magda:{idle:si,walk:sw,skills:{magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass'}},
  cassandra:{idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt'}},
@@ -221,7 +221,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   return spec.idle??gait?.ready??null;
  }
  if(state==='WALK'){
-  if(event.motion||!['UNIT',null,undefined].includes(event.kind))return null;
+  if(event.motion||(!['UNIT',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;
   return spec.walk??gait?.walk??null;

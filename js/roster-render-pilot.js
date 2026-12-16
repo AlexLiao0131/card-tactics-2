@@ -4,22 +4,48 @@ import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,resolveActor,sampleMot
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
-function enableLoader(){
- return loaderReady??=new Promise((resolve,reject)=>{
-  const s=document.createElement('script');s.src=new URL('loader.js',base).href;
-  s.onload=resolve;s.onerror=()=>reject(new Error('Pilot glTF loader unavailable'));document.head.append(s);
+const ASSET_RETRY_DELAYS=[500,1600];
+class RosterAssetTransportError extends Error{}
+function isTransientAssetError(error){
+ for(let current=error,depth=0;current&&depth<5;current=current.innerError??current.cause,depth++){
+  if(current instanceof RosterAssetTransportError)return true;
+  // Babylon wraps LoadFileError and exposes the failed XMLHttpRequest.
+  // Do not retry missing files, invalid GLBs, animations, or renderer bugs.
+  const status=current.request?.status??current.status;
+  if(Number.isInteger(status)&&(status===0||status===408||status===429||status>=500&&status<=599))return true;
+ }
+ return false;
+}
+function loadScript(name){
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=new URL(name,base).href;
+  script.onload=resolve;
+  script.onerror=()=>{script.remove?.();reject(new RosterAssetTransportError(name+' unavailable'));};
+  document.head.append(script);
  });
 }
+function enableLoader(){
+ // A failed script load must not poison the page-wide loader cache.
+ if(!loaderReady)loaderReady=loadScript('loader.js').catch(error=>{
+  if(isTransientAssetError(error))loaderReady=null;
+  throw error;
+ });
+ return loaderReady;
+}
 function enableNativeLoader(){
- return meshoptReady??=enableLoader().then(()=>new Promise((resolve,reject)=>{
+ if(!meshoptReady)meshoptReady=enableLoader().then(async()=>{
   const asset=new URL('meshopt_decoder.js',base).href;
   if(BABYLON.MeshoptCompression)BABYLON.MeshoptCompression.Configuration.decoder.url=asset;
-  if(globalThis.MeshoptDecoder){globalThis.MeshoptDecoder.ready.then(resolve,reject);return;}
-  const s=document.createElement('script');s.src=asset;
-  s.onload=()=>globalThis.MeshoptDecoder?.ready?.then(resolve,reject)??reject(new Error('Meshopt decoder missing'));
-  s.onerror=()=>reject(new Error('Meshopt decoder failed'));document.head.append(s);
- }));
+  if(!globalThis.MeshoptDecoder)await loadScript('meshopt_decoder.js');
+  if(!globalThis.MeshoptDecoder?.ready)throw new Error('Meshopt decoder missing');
+  await globalThis.MeshoptDecoder.ready;
+ }).catch(error=>{
+  if(isTransientAssetError(error))meshoptReady=null;
+  throw error;
+ });
+ return meshoptReady;
 }
+
 export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;
@@ -50,7 +76,7 @@ export class RosterRenderPilot{
    }
   }
  }
- create(entry,unit){
+ create(entry,unit,attempt=0){
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
@@ -61,6 +87,12 @@ export class RosterRenderPilot{
    let rec=this.cache.get(id);
    if(!rec){
     rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)))};
+    // Remove only the failed generation; another entry may have replaced it.
+    const pending=rec;
+    rec.promise=rec.promise.catch(error=>{
+     if(isTransientAssetError(error)&&this.cache.get(id)===pending)this.cache.delete(id);
+     throw error;
+    });
    }else this.cache.delete(id);
    this.cache.set(id,rec);rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
   }
@@ -126,8 +158,18 @@ export class RosterRenderPilot{
    marker.groups=groups;marker.geometry=geometry;marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
    marker.status='loaded';
   }).catch(error=>{
+   if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
    this.drop(entry,false);
+   const delay=ASSET_RETRY_DELAYS[attempt];
+   if(!this.closed&&delay!=null&&isTransientAssetError(error)){
+    marker.status='retry_wait';
+    marker.retryTimer=setTimeout(()=>{
+     marker.retryTimer=null;
+     if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
+     this.create(entry,entry.lastUnit??unit,attempt+1);
+    },delay);
+   }
   });
  }
  // Only enroll a verified native socket. Non-pilot units and group support
@@ -238,6 +280,7 @@ export class RosterRenderPilot{
  }
  drop(entry,deleted=true){
   const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
+  if(k.retryTimer!=null){clearTimeout(k.retryTimer);k.retryTimer=null;}
   k.active?.stop();if(k.source)for(const m of k.source)m.isVisible=true;
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
