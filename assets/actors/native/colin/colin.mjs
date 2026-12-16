@@ -189,11 +189,11 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
    const stroke=Math.sin(2*Math.PI*t),pulse=Math.sin(Math.PI*t)**2;
    if(mobility){
     const boat=groundClip==='ShieldBoat',snow=groundClip==='ShieldSnowSled';
-    const crouch=assist?.07+.13*pulse:boat?.17+.027*stroke:snow?.24:.20;
+    const crouch=assist?.07+.42*pulse:boat?.17+.027*stroke:snow?.24:.20;
     const i=tn.get('pelvis');
     out[i]={...out[i],p:add(out[i].p,[0,-crouch,assist?-.022:.055])};
     for(const side of ['l','r']){
-     const lean=boat?.30:snow?.58:.45;
+     const lean=assist?.36+.57*pulse:boat?.30:snow?.58:.45;
      pivot(out,'thigh_'+side,xAxis,-lean-(side==='l'?.09:0));
      pivot(out,'calf_'+side,xAxis,lean*1.52);
      pivot(out,'foot_'+side,xAxis,-lean*.52);

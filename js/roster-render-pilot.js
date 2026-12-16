@@ -352,7 +352,7 @@ export class RosterRenderPilot{
   }
   const frame=clip.from+phase*(clip.to-clip.from);
   const via=shieldSupport?.event?.path?.[1];
-  if(k.native&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&Number.isFinite(via.z)){
+  if(k.native&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&via&&Number.isFinite(via.z)){
    const contactY=via.z*ELEVATION_HEIGHT;
    clip.goToFrame(frame,{supportHeight:(contactY-k.slot.position.y)/k.slot.scaling.y});
   }else clip.goToFrame(frame);
