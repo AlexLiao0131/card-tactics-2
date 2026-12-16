@@ -762,7 +762,8 @@ export class PvpLobbyController {
       const present=presentUnits.get(unit.id);
       if(Number.isFinite(present?.maxHp)&&present.maxHp>0)row.maxHp=present.maxHp;
       const name=present?.name||globalThis.CharacterDatabase?.get?.(unit.characterId)?.name||`隊員 ${seat+1}`;
-      const path=art?.characterHudPortrait?.(unit.characterId)||null;
+      const characterId=unit.characterId||present?.characterId;
+      const path=art?.characterHudPortrait?.(characterId)||null;
       if(path!==row.portraitPath){
         row.portraitPath=path;row.image.hidden=true;
         if(path)row.image.src=new URL(path,document.baseURI).href;

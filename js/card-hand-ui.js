@@ -105,9 +105,32 @@ export function ensureHeroCardStyles(){
   }
   if(!document.documentElement.dataset.cardTacticsHeroErrors){
     document.documentElement.dataset.cardTacticsHeroErrors="1";
+    const figures=target=>target instanceof HTMLImageElement&&target.classList.contains("hero-card__figure");
+    const attempted=new WeakSet();
+    document.addEventListener("load",event=>{
+      const img=event.target;if(!figures(img))return;
+      img.hidden=false;img.closest(".hero-card")?.classList.remove("hero-card--missing-art");
+    },true);
     document.addEventListener("error",event=>{
-      const img=event.target;if(!(img instanceof HTMLImageElement)||!img.classList.contains("hero-card__figure"))return;
-      img.closest(".hero-card")?.classList.add("hero-card--missing-art");img.hidden=true;
+      const img=event.target;if(!figures(img))return;
+      const failed=img.src;
+      // Let the shared generated-art/original-PNG and case retries finish even
+      // when their capture listener was registered later than this module.
+      queueMicrotask(()=>{
+        if(img.src!==failed||!img.isConnected||img.naturalWidth>0)return;
+        img.closest(".hero-card")?.classList.add("hero-card--missing-art");img.hidden=true;
+        if(attempted.has(img))return;
+        const url=new URL(failed,document.baseURI),base=new URL(document.baseURI);
+        if(url.origin!==base.origin||!url.pathname.split("/").includes("assets"))return;
+        attempted.add(img);
+        // Bypass a cached failed response once. A successful load revives this
+        // exact image node, including hand nodes preserved across turns.
+        setTimeout(()=>{
+          if(img.src!==failed||!img.isConnected||img.naturalWidth>0)return;
+          url.searchParams.set("ct2ArtRetry",String(Date.now()));
+          img.src=url.href;
+        },400);
+      });
     },true);
   }
 }
