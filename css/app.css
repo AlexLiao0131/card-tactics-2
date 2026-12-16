@@ -343,3 +343,7 @@ body[data-battle-mode="PVP"] .battle-screen:has(> .skillbar:is(.enemy-reaction-p
 @media(max-height:500px){
   .coop-party-roster{--coop-portrait-size:41px;top:max(18px,env(safe-area-inset-top));gap:4px}
 }
+
+/* Preserve the existing cover crop and overlay for managed ordinary card art. */
+.battle-card-art-image{width:100%;height:100%;display:block;object-fit:cover;object-position:center}
+.battle-card-art-image[hidden]{display:none}
