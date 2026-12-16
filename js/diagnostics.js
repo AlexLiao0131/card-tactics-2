@@ -5,6 +5,7 @@
 // recovery record. This is observational only: it never mutates Battle/Grid State.
 const MAX=320,SAVED_MAX=200,ROUND_MAX=36,ANNOTATION_MAX=3,STORE_KEY="ct:diagnostics:session:v1",INCIDENT_KEY="ct:diagnostics:incident:v1",PREF_KEY="ct:diagnostics";
 const CRASH_NOW="ct:diagnostics:crash-window:v1",CRASH_PRIOR="ct:diagnostics:crash-incident:v1",CRASH_STEPS=16;
+const durableMetrics=["renderSync.totalCommit","renderSync.presentationFrameSync","renderSync.terrain","renderSync.water","renderSync.mapObjects","renderSync.units","frame.cpuElapsed","scene.renderElapsed"];
 const CRASH_SIGNALS=new Set(["ERROR","REJECTION","BOOT_FAILURE","RENDER_FAILURE","WEBGL_CONTEXT_LOST","WEBGL_CONTEXT_RESTORED"]);
 const events=[],pvpCommandRejections=[];
 const PVP_REJECTION_MAX=32;
@@ -14,7 +15,7 @@ const started=performance.now();
 const sessionId=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`;
 let frames=0,lastFpsAt=started,fps=0,lastCheckpoint=null,lastClimateKey="",lastWater=null;
 let lastStoredAt=0,lastSavedWaterLog=0,lastSampleAt=0,lastPhaseKey="",lastGameRound=null;
-let previousSession=null,previousStatus="",recoveredIncident=null,lifecycle="ACTIVE",storageWarning="";
+let previousSession=null,previousStatus="",recoveredIncident=null,lifecycle="ACTIVE",storageWarning="",compactSessionStorage=false;
 // Compact, durable history survives the 320-event rolling window. These are
 // observations of the ONE battle state, never another simulation or game state.
 const roundHistory=[],perfPeaks=Object.create(null),spikeNotifiedAt=Object.create(null);
@@ -192,7 +193,7 @@ try{
     // Do not let a menu-only record overwrite the last actual battle incident.
     if(old.lifecycle==="ACTIVE"&&(!recoveredIncident?.checkpoint?.scene||old.checkpoint?.scene)){
       recoveredIncident={status:previousStatus,...old};
-      writeStorage(INCIDENT_KEY,JSON.stringify(recoveredIncident));
+      persistSessionEvidence(INCIDENT_KEY,recoveredIncident);
     }
   }
 }catch(_){storageWarning="上一場診斷紀錄損毀，已略過";}
@@ -204,6 +205,41 @@ function errorData(err){
   return{name:shorten(err.name||"Error",100),message:shorten(err.message||err,800),stack:shorten(err.stack||"",2600)};
 }
 
+// The live report keeps the full in-memory details. If site storage rejects
+// the full archive, persist a small battle checkpoint instead of silently
+// leaving an earlier round on disk. The compact crash trace has its own key.
+function compactEvidence(record){
+  const trimmedEvent=e=>{
+    const data={};
+    for(const key of ["status","reason","subsystem","message","file","unitId","round","phase","weather","fps","canvas","metric","ms","text","revision"]){
+      const v=e.data?.[key];
+      if(typeof v==="string")data[key]=shorten(v,280);
+      else if(typeof v==="number"||typeof v==="boolean")data[key]=v;
+    }
+    return {at:e.at,type:shorten(e.type,46),data};
+  };
+  const checkpoint=record.checkpoint;
+  const slim=checkpoint?{
+    at:checkpoint.at,round:checkpoint.round,phase:checkpoint.phase,weather:checkpoint.weather,fps:checkpoint.fps,
+    uptimeSeconds:checkpoint.uptimeSeconds,map:checkpoint.map,units:checkpoint.units,scene:checkpoint.scene,
+    performance:Object.fromEntries(durableMetrics.filter(k=>checkpoint.performance?.[k]).map(k=>[k,checkpoint.performance[k]]))
+  }:null;
+  return {schema:record.schema,sessionId:record.sessionId,status:record.status,startedAt:record.startedAt,updatedAt:record.updatedAt,
+    lifecycle:record.lifecycle,navigationType:record.navigationType??null,storageMode:"compact",checkpoint:slim,
+    events:(record.events||[]).slice(-16).map(trimmedEvent),roundHistory:(record.roundHistory||[]).slice(-3),
+    perfPeaks:Object.fromEntries(durableMetrics.filter(k=>record.perfPeaks?.[k]).map(k=>[k,record.perfPeaks[k]]))};
+}
+function persistSessionEvidence(key,record){
+  const preferCompact=key===STORE_KEY&&compactSessionStorage;
+  if(!preferCompact&&writeStorage(key,JSON.stringify(record)))return true;
+  if(!preferCompact&&storageWarning!=="QuotaExceededError")return false;
+  if(key===STORE_KEY)compactSessionStorage=true;
+  const slim=compactEvidence(record);
+  if(writeStorage(key,JSON.stringify(slim)))return true;
+  // If the origin is close to full, try the newest checkpoint and four
+  // small events only. Never evict saved decks or any other origin data.
+  return writeStorage(key,JSON.stringify({...slim,events:slim.events.slice(-4),roundHistory:[],perfPeaks:{}}));
+}
 function store(force=false){
   if(!enabled)return;
   const ms=Date.now();if(!force&&ms-lastStoredAt<6500)return;
@@ -211,7 +247,7 @@ function store(force=false){
   const record={schema:2,sessionId,startedAt:new Date(Date.now()-(performance.now()-started)).toISOString(),
     updatedAt:now(),lifecycle,navigationType:performance.getEntriesByType?.("navigation")?.[0]?.type??null,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),pvpCommandRejections,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,gpu:gpuSnapshot()};
-  return writeStorage(STORE_KEY,JSON.stringify(record));
+  return persistSessionEvidence(STORE_KEY,record);
 }
 function recordPerf(name,elapsed){
   if(!enabled)return;
@@ -673,7 +709,7 @@ function report(){
     runtime:runtime(),renderer:renderer(),memory:memory(),gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
     battleLog:{count:window.CardTacticsRuntime?.getBattleLog?.()?.entries?.length??null,max:window.BattleLog?.MAX_ENTRIES??null},
-    presentation:audit(),storageWarning:storageWarning||null,
+    presentation:audit(),storageWarning:storageWarning||null,diagnosticStorageMode:compactSessionStorage?"compact":"full",
     previousSession:previousSession?{status:previousStatus,...previousSession}:null,
     recoveredIncident,
     crashTrace:{current:crashWindow,previous:crashClass(crashPrevious),lastBattleIncident:crashClass(crashIncident)},
@@ -693,7 +729,7 @@ function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.len
   lastEvidence=null;lastWaterSeamWarningKey="";lastWaterSeamCaptureAt=0;previousSession=null;previousStatus="";recoveredIncident=null;
   lastCheckpoint=null;lastWater=null;lastClimateKey="";lastSampleAt=0;lastSavedWaterLog=0;
   if(gpuProbe){gpuProbe.samples=0;gpuProbe.lastMs=null;gpuProbe.maxMs=null;gpuProbe.sumMs=0;gpuProbe.disjointCount=0;gpuProbe.timeoutCount=0;gpuProbe.failureCount=0;}
-  crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
+  compactSessionStorage=false;storageWarning="";crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
   removeStorage(STORE_KEY);removeStorage(INCIDENT_KEY);if(enabled)store(true);}
 function mount(){
   const panel=document.querySelector("#settingsScreen .settings-panel");
