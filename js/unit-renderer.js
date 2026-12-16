@@ -4323,6 +4323,24 @@ export class UnitRenderer{
     return supportAnimation;
   }
 
+  syncShieldStepContact(now){
+    for(const [id,active] of this.activeAnimations){
+      const event=active.event;
+      if(event?.kind!=="SHIELD_STEP"||event.path?.length!==3||!event.shieldSupportId)continue;
+      const k=this.entries.get(event.shieldSupportId)?.rosterPilot,rider=this.entries.get(id);
+      if(!rider||!k?.show||k.clipName!==k.spec.mobility?.support||!k.native?.supportPoint)continue;
+      const t=clamp01((now-active.startedAt)/active.duration);
+      // Blend only around the midpoint of the committed three-waypoint route.
+      // The tactical tile, marker and approach/landing remain authoritative.
+      const a=clamp01((.30-Math.abs(t-.5))/.25),w=a*a*(3-2*a);
+      if(!w)continue;
+      const via=event.path[1],deck=k.native.supportPoint();
+      const delta=deck.subtract(new BABYLON.Vector3(via.x*TILE_SIZE,via.z*ELEVATION_HEIGHT,via.y*TILE_SIZE)).scale(w);
+      rider.root.position.addInPlace(delta);
+      if(rider.rosterPilot?.show)rider.rosterPilot.slot.position.addInPlace(delta);
+    }
+  }
+
   syncShieldPassengers(){
     for(const entry of this.entries.values()){
       const rider=entry.lastUnit;
@@ -4454,6 +4472,7 @@ export class UnitRenderer{
       this.updateAnimationBadge(entry,unit,state);
     }
     this.syncShieldPassengers();
+    this.syncShieldStepContact(now);
     this.aquaticMonsterRig?.poseGrabs(now);
     for(const entry of this.entries.values())this.refreshGroundMarker(entry);
     this.updateFormMorphs(now);

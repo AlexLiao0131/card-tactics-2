@@ -34,7 +34,7 @@ async function loadColin(scene){
   if(!battleGait.clips.Walk||!battleGait.clips.Idle)throw Error('Colin grounded clips missing');
   const builder=kit.createColin(BABYLON,scene,rig,source,rig.target,{C:geometry,...core,battleClip:'Melee_1H_Attack_Chop',battleVfx:false,battleGait});
   const clips={...builder.mobilityClips,Melee_1H_Attack_Chop:{duration:builder.info.duration},Walk:battleGait.clips.Walk,Idle:battleGait.clips.Idle};
-  return {root:rig.root,loaded:rig.loaded,clips,sample:(name,time,context)=>builder.sample(time/clips[name].duration,name,context),
+  return {root:rig.root,loaded:rig.loaded,clips,supportPoint:builder.supportPoint,sample:(name,time,context)=>builder.sample(time/clips[name].duration,name,context),
    dispose:()=>{for(const set of rig.loaded){for(const s of set.r.skeletons||[])s.dispose();for(const a of set.r.animationGroups||[])a.dispose();}rig.root.dispose(false,true);}};
  }catch(e){rig.root.dispose(false,true);throw e;}
 }

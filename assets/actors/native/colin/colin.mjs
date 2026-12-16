@@ -253,5 +253,5 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
    halo?.setEnabled(w);if(w&&halo){halo.position=hitP.add(new B.Vector3(0,0,.02+u*.17));halo.scaling.setAll(.7+u*2.0);}
    return {strikeFaceTowardOpponent:B.Vector3.Dot(B.Vector3.TransformNormal(new B.Vector3(0,0,1),ht.getWorldMatrix()).normalize(),forward),leftGrip:B.Vector3.Distance(shieldSocket.getAbsolutePosition(),palmL),rightGrip:B.Vector3.Distance(hammerSocket.getAbsolutePosition(),palmR),left:palmL.asArray(),right:palmR.asArray(),shield:shield.getWorldMatrix().toArray(),activeFx:w};
  }
- return {sample,mobilityClips,info:{name:'Colin / 寇林',clip,duration:motion.duration,rig:ids.length,mapped:motion.mapped,profile:'colin_default',mesh:'The Lost Storm / male Quaternius rig + Grab3D CC0 chainmail',gear:['colin_war_hammer','colin_full_body_shield'],state:'isolated-preview'},shMesh,nodes};
+ return {sample,mobilityClips,supportPoint:()=>B.Vector3.TransformCoordinates(v([0,0,shieldGuard.position.z+.143]),shield.computeWorldMatrix(true)),info:{name:'Colin / 寇林',clip,duration:motion.duration,rig:ids.length,mapped:motion.mapped,profile:'colin_default',mesh:'The Lost Storm / male Quaternius rig + Grab3D CC0 chainmail',gear:['colin_war_hammer','colin_full_body_shield'],state:'isolated-preview'},shMesh,nodes};
 }
