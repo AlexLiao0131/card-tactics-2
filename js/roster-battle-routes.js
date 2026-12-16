@@ -15,7 +15,7 @@ export const MODEL_ROUTES=Object.freeze({
  demon_warrior:{attack:slice,skills:{demon_axe_strike:slice},contact:.57},
  demon_hellhound:{idle:'Idle',walk:'Gallop',attack:'Attack',skills:{demon_hound_bite:'Attack'}},
  demon_succubus:{skills:{demon_dark_bolt:cast,demon_seduction:raise,demon_enfeeble:raise}},
- viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
+ viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',death:'combat_defeat_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
  felguard:{idle:'Axe_Idle_Ready',attack:twoSlice,skills:{felguard_cleave:twoSlice,felguard_armor_break:chop},contact:.57},
  alchemist:{idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask'}},
  safiya:{idle:si,walk:sw,walkKinds:['DANCE_STEP'],skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
@@ -221,12 +221,15 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   return spec.idle??gait?.ready??null;
  }
  if(state==='WALK'){
-  if(event.motion||(!['UNIT',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;
+  if(event.motion||(!['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;
   return spec.walk??gait?.walk??null;
  }
  if(state==='HURT')return spec.hurt??null;
+ if(state==='DODGE')return spec.dodge??null;
+ if(state==='PARRY')return spec.parry??null;
+ if(state==='BLOCK')return spec.block??null;
  if(state==='DEATH')return spec.death??null;
  if(state!=='CAST'&&state!=='ATTACK')return null;
  const skill=event.skillId;
