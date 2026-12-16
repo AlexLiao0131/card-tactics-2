@@ -110,3 +110,23 @@ test('three source faces sharing one edge cannot create a non-manifold water edg
  const input={tiles:[{tile:t,key:key(t),polygons:[[a,b,c],[a,b,d],[b,a,e]],motion:{x:0,z:0,speed:0}}],excludedSubmergedShoulders:0,clippedSubmergedShoulders:0};
  const mesh=r.buildSurface({id:'three-face-edge',group:'visible',tiles:[t],sources:[]},{},null,input,lookup([t]));const stats=triangleStats(mesh);assert.equal(stats.nonManifold,0);assert.ok(Math.abs(stats.area-7/3)<1e-6,`union area ${stats.area}`);
 });
+
+
+test('water face neighborhood reuse matches a fresh solve when a T-junction moves',()=>{
+ const r=water(),contact=tile(0,0),faces=[[0,1,2],[0,3,4],[3,1,4]],owners=['0,0','0,1','0,1'];
+ const triangulate=(z,prior)=>{
+   const out=r.createSurfaceVertexAccumulator();
+   out.positions=[0,1,0, 4,1,0, 0,1,3, 2,1,z, 2,1,-2];
+   out.vertexContactTiles=Array.from({length:5},()=>[contact]);
+   const result=r.triangulateSurfacePolygons(out,faces,owners,prior);
+   return {result,indices:out.indices};
+ };
+ const original=triangulate(0),same=triangulate(0,original.result.faceCache);
+ assert.deepEqual(same.indices,original.indices);
+ assert.equal(same.result.reusedFaces,3);
+ const moved=triangulate(-.25,original.result.faceCache),fresh=triangulate(-.25);
+ assert.notDeepEqual(moved.indices,original.indices);
+ assert.deepEqual(moved.indices,fresh.indices);
+ assert.deepEqual([...moved.result.tileIndexRanges],[...fresh.result.tileIndexRanges]);
+ assert.deepEqual([...moved.result.faceCache.keys()],[...fresh.result.faceCache.keys()]);
+});
