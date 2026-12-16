@@ -264,6 +264,15 @@ export class RosterRenderPilot{
   if(!active){k.activeTicket=null;k.skipTicket=false;}
   const skip=k.skipTicket&&!(state==='HURT'&&k.spec.hurt);
   let chosen=skip?(isCommittedCombatMotion(state,event)?null:k.gait?.ready??null):name;
+  // Model ownership and motion routing are separate. A missing or late
+  // committed combat clip may hold the currently visible rig, not replace it.
+  const hurtReceipt=state==='HURT'&&event?.type==='UNIT_ANIMATION'&&
+    Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
+  const holdCombatPose=(hurtReceipt||isCommittedCombatMotion(state,event))&&
+    event.state===state&&event.unitId===unit?.id&&
+    !unit?.heldObjectType&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded&&
+    !k.groups.has(chosen)&&k.show&&k.active&&k.groups.get(k.clipName)===k.active;
+  if(holdCombatPose)chosen=k.clipName;
   // If the GLB arrives during an unsupported action, make its first appearance
   // in the authored idle pose, not as one frame of the old body.
   if(entry.deployModelPending&&!k.groups.has(chosen))chosen=entry.deployModelIdle;
@@ -307,8 +316,9 @@ export class RosterRenderPilot{
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
   let phase=sampleMotionPhase(k.spec,state,event,p);
+  if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
   // Keep the previous swimming pose during the short waterline recoil.
-  if(state==='HURT'&&chosen===k.spec.hurt)phase=k.lastPhase??0;
+  if(holdCombatPose||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&chosen===k.gait?.walk){
    const path=event.path||[],legs=Math.max(0,path.length-1),track=p*legs,seg=Math.min(legs-1,Math.floor(track));
    if(seg>=0){

@@ -57,7 +57,7 @@ export const MODEL_ROUTES=Object.freeze({
  sea_tide_mage:{skills:{sea_water_bolt:cast}},
  nereia:{skills:{nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release'}},
  cat_thief_hero:{idle:si,walk:sw,skills:{cat_dual_slash:'CT2_Mila_DualDagger_CrossCut'},wholeSequence:['cat_dual_slash']},
- angel_archer_hero:{idle:aim,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise}},
+ angel_archer_hero:{idle:aim,fly:'CT2_Aelesia_Airborne',flightCycleMs:2000/4.45,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise}},
  velsa:{idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse'}},
 });
 export const GROUND_GAIT=Object.freeze({
