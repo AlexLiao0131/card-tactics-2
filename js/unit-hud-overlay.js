@@ -453,7 +453,12 @@ export class UnitHudOverlay{
       const detail=effect.remaining==null?effect.name:`${effect.name}｜剩餘 ${effect.remaining} 回合`;
       const chip=this.makeIcon(graphic.kind,graphic.symbol,detail,"status");
       chip.dataset.statusKind=graphic.kind;
-      hud.statuses.appendChild(chip);
+      const item=createElement("span","unit-hud-status-detail");
+      const label=createElement("span","unit-hud-status-name");
+      label.textContent=detail;
+      chip.setAttribute("aria-hidden","true");
+      item.append(chip,label);
+      hud.statuses.appendChild(item);
     }
     hud.statusSection.hidden=indicators.length===0;
     hud.node.dataset.team=String(unit.team||"NEUTRAL");

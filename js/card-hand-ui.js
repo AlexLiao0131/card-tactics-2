@@ -51,7 +51,7 @@ function skillExplanation(skill,{resourceRules={}}={}){
   return `${content(detail)}${children?`<strong class="hero-skill-variants-title">技能變化</strong><ul class="hero-skill-variants">${children}</ul>`:''}`;
 }
 
-function heroDetailedInformation(card,{unit=null}={}){
+function heroDetailedInformation(card,{unit=null,inline=false}={}){
   if(!card)return"";
   const m=heroDisplay(card),c=unit?.character||m.character||{},combat=c.combat||m.stats||{},attr=c.attributes||{};
   const combatKeys=[["hp","HP"],["atk","ATK"],["matk","MATK"],["def","DEF"],["mdef","MDEF"],["move","MOVE"]];
@@ -69,17 +69,21 @@ function heroDetailedInformation(card,{unit=null}={}){
   const liveInfo=unit?`<h4>戰場即時狀態</h4><div class="hero-info-value-list"><div class="hero-info-value"><span>目前 HP</span><strong>${esc(unit.hp)}/${esc(combat.hp??unit.hp)}</strong></div><div class="hero-info-value"><span>目前 MP</span><strong>${esc(unit.mana??0)}/${esc(unit.maxMana??0)}</strong></div>${resources}</div><p class="hero-info-action">${esc(unit.acted?(unit.waited?"已待機":"已完成主動行動"):unit.moved?"已移動／尚可行動":"尚未行動")}｜位置（${esc(unit.x)}, ${esc(unit.y)}）</p>`:"";
   const cost=card.cost==null?"":`<div class="hero-info-value"><span>水晶</span><strong>${esc(card.cost)}</strong></div>`;
   const introduction=publicCharacterIntroduction(c)||publicCharacterIntroduction(m.character)||"角色簡介尚未設定。";
-  return `<div class="hero-info-overlay" data-close-hero-info="backdrop">
-    <section class="hero-info-dialog" role="dialog" aria-modal="true" aria-label="${esc(c.name||card.name)} 詳細資訊">
-      <header class="hero-info-header"><strong>${esc(c.name||card.name)} · 詳細資訊</strong><button type="button" data-close-hero-info="button" aria-label="關閉詳細資訊">✕</button></header>
-      <div class="hero-info-content">
+  const content=`
         <p class="hero-info-intro">${esc(introduction)}</p>
-        ${liveInfo}
-        <h4>角色能力（${unit?"目前角色配置":"卡牌基礎配置"}）</h4><div class="hero-info-value-list">${cost}<div class="hero-info-value"><span>最大 MP</span><strong>${esc(unit?.maxMana??m.mp)}</strong></div>${values(combatKeys,combat)}</div>
+        ${inline?"":liveInfo}
+        ${inline?"":`<h4>角色能力（${unit?"目前角色配置":"卡牌基礎配置"}）</h4><div class="hero-info-value-list">${cost}<div class="hero-info-value"><span>最大 MP</span><strong>${esc(unit?.maxMana??m.mp)}</strong></div>${values(combatKeys,combat)}</div>`}
         ${resourceRules.length?`<h4>特殊資源（${unit?"基礎設定":"初始值"}）</h4><div class="hero-info-value-list">${resourceBasics}</div><ul class="hero-info-resources">${resourceGuides}</ul>`:""}
         <h4>角色屬性</h4><div class="hero-info-value-list">${values(attributeKeys,attr)}</div>
         <h4>技能說明</h4><p class="hero-info-help">點擊技能名稱，展開消耗、射程、效果與施放條件。</p><ul class="hero-info-skills">${skillList||"<li>尚無技能資料</li>"}</ul>
         <h4>被動能力</h4><ul class="hero-info-skills">${passives||"<li>尚無被動資料</li>"}</ul>
+  `;
+  if(inline)return `<div class="context-status-inline">${content}</div>`;
+  return `<div class="hero-info-overlay" data-close-hero-info="backdrop">
+    <section class="hero-info-dialog" role="dialog" aria-modal="true" aria-label="${esc(c.name||card.name)} 詳細資訊">
+      <header class="hero-info-header"><strong>${esc(c.name||card.name)} · 詳細資訊</strong><button type="button" data-close-hero-info="button" aria-label="關閉詳細資訊">✕</button></header>
+      <div class="hero-info-content">
+        ${content}
       </div>
     </section>
   </div>`;

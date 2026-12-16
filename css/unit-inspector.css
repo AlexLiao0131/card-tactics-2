@@ -74,3 +74,12 @@
 .combat-forecast-choices>div{padding:4px 5px;border:1px solid #293c51;border-radius:4px}
 .combat-forecast-note{color:#a4b5c8;font-size:10px}
 @media(max-width:700px){.combat-forecast{padding:7px;font-size:10px;max-height:32dvh;overflow-y:auto}}
+
+/* Embedded read-only character details share the HUD's existing mobile scroller. */
+.context-status-inline{display:grid;gap:7px;margin-top:12px;border-top:1px solid #4e6179;padding-top:8px}
+.context-status-inline h4{margin:5px 0 0;color:#d7bd7a;font-size:12px}
+.context-status-inline ul,.context-status-inline p{margin:0}
+.context-status-inline li{margin-bottom:5px}
+
+.context-hud-slot .unit-hud-status-detail{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.context-hud-slot .unit-hud-status-name{font-size:11px;line-height:1.3;color:#e3e9f4;overflow-wrap:anywhere}
