@@ -359,3 +359,6 @@
 
 /* Resource labels share the palette from resource-profile-database.js. */
 .hero-info-resource span{color:var(--resource-card-color,#aeb8c4)}
+
+/* Author display rules must not override the failed IMG hidden flag. */
+.hero-card__figure[hidden]{display:none}

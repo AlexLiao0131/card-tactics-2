@@ -141,6 +141,4 @@ export const LoadoutDatabase=(()=>{
   return Object.freeze({get,list,defaultForCharacter,resolveLoadout,resolveCharacter,generatedCardsForCard,validate});
 })();
 
-globalThis.LOADOUTS=LOADOUTS;
-globalThis.LoadoutDatabase=LoadoutDatabase;
-
+// Standalone model data: importing a rig must not replace the official loadout rules.

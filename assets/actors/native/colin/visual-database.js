@@ -1017,40 +1017,4 @@ export const VisualDatabase=(()=>{
   };
 })();
 
-globalThis.VISUALS=VISUALS;
-globalThis.VisualDatabase=VisualDatabase;
-
-// GitHub Pages is case-sensitive, while artwork may arrive as .png or .PNG.
-// A single failed-IMG owner handles generated-art fallback and the existing
-// local PNG case retry. Original authoring files and visual identities remain.
-function installGamePngCaseFallback(){
-  if(typeof document==="undefined"||typeof document.addEventListener!=="function")return;
-  document.addEventListener("error",event=>{
-    const image=event.target;
-    if(image?.tagName!=="IMG"||!image.src)return;
-    let requested;
-    try{requested=new URL(image.src,document.baseURI);}catch(_error){return;}
-    if(requested.origin!==new URL(document.baseURI).origin||
-       !requested.pathname.split("/").includes("assets"))return;
-    const original=VisualDatabase.originalArtworkFor(requested.href);
-    if(original){
-      image.src=new URL(original,document.baseURI).href;
-      event.stopImmediatePropagation?.();
-      return;
-    }
-    const extension=requested.pathname.slice(-4);
-    if(extension!==".png"&&extension!==".PNG")return;
-    // One alternate attempt per picture/path, including if its IMG node is
-    // recycled later for a different character. Never oscillate on 404/403.
-    const key=`${requested.origin}${requested.pathname.slice(0,-4)}${requested.search}`;
-    if(image.dataset.ct2PngCaseTried===key)return;
-    image.dataset.ct2PngCaseTried=key;
-    requested.pathname=requested.pathname.slice(0,-4)+
-      (extension===".png"?".PNG":".png");
-    image.src=requested.href;
-    // Do not let card/HUD missing-art handlers hide the first retry.
-    event.stopImmediatePropagation?.();
-  },true);
-}
-installGamePngCaseFallback();
-
+// Standalone model data: consumers import its exports; the game owns all global visual data and image recovery.
