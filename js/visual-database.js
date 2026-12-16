@@ -1065,7 +1065,14 @@ export const VisualDatabase=(()=>{
     const id=globalThis.CHARACTERS?.[characterId]?.visualId;
     return id?character(id):null;
   }
-  function characterCardArt(characterId){const art=characterArtDefinition(characterId);return art?.card||art?.portrait||heroArtworkPath(characterId);}
+  function registeredCharacterCardArt(characterId){
+    const cardId=String(characterId||"")+"_card",definition=globalThis.CardDatabase?.get?.(cardId);
+    return definition?.type==="CHARACTER"&&definition.characterId===characterId?card(cardId)?.art:null;
+  }
+  function characterCardArt(characterId){
+    const art=characterArtDefinition(characterId);
+    return registeredCharacterCardArt(characterId)||art?.card||art?.portrait||heroArtworkPath(characterId);
+  }
   function campaignSpeakerArt(speaker){
     const id=campaignSpeakers[speaker], art=characterArtDefinition(id);
     const hero=heroArtworkPath(id);
@@ -1109,10 +1116,9 @@ export const VisualDatabase=(()=>{
   }
   function characterHudPortrait(characterId){
     if(!characterId)return null;
-    const cardId=characterId+"_card", definition=globalThis.CardDatabase?.get?.(cardId);
     // Confirm identity against the card catalog, then use the same registered
     // source as the card face. Presentation never invents an asset filename.
-    const source=definition?.type==="CHARACTER"&&definition.characterId===characterId?card(cardId)?.art:null;
+    const source=registeredCharacterCardArt(characterId);
     const path=source||heroArtworkPath(characterId)||characterCardArt(characterId);
     return path?artworkUrl(path,"hud"):null;
   }
