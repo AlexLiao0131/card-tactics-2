@@ -1,3 +1,4 @@
+import {importNativeParts} from '../native-resource-lifetime.mjs';
 import {verifyBlob} from './lab/motion-library-core.mjs';
 export const MALE_ASSETS=Object.freeze({
  head:['head-male.glb','573a307866ad59b58d4127665a92d7306eb78fef'],
@@ -26,7 +27,7 @@ export async function loadMale(B,scene,{hidden=false}={}){
  async function load(a){
    const url=URL.createObjectURL(new Blob([a.buf],{type:'model/gltf-binary'}));
    try{
-    const r=await B.SceneLoader.ImportMeshAsync('','',url,scene,undefined,'.glb'),map=new Map();
+    const r=await importNativeParts(B,scene,url,root),map=new Map();
     for(const item of [...r.transformNodes,...r.meshes])if(!item.parent)item.parent=root;
     for(const skeleton of r.skeletons)for(const bone of skeleton.bones){const node=bone.getTransformNode?.();if(node)map.set(bone.name,node);}
     for(const name of base)if(!map.has(name))throw Error('Missing skeleton transform '+name);
@@ -38,6 +39,9 @@ export async function loadMale(B,scene,{hidden=false}={}){
     return {r,map};
    }finally{URL.revokeObjectURL(url);}
  }
- const loaded=await Promise.all(Object.values(glbs).map(load));
+ const results=await Promise.allSettled(Object.values(glbs).map(load));
+ const failure=results.find(x=>x.status==='rejected');
+ if(failure){root.dispose(false,true);throw failure.reason;}
+ const loaded=results.map(x=>x.value);
  return {target,root,loaded,props:[],attachments:{update(){}}};
 }

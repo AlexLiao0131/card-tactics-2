@@ -111,6 +111,7 @@ function removeStorage(key){try{localStorage.removeItem(key);}catch(_){}}
 let enabled=readStorage(PREF_KEY)!=="0";
 try{
   const old=JSON.parse(readStorage(STORE_KEY)||"null");
+  recoveredIncident=JSON.parse(readStorage(INCIDENT_KEY)||"null");
   if(old&&Array.isArray(old.events)&&old.sessionId!==sessionId){
     previousSession=old;
     if(Array.isArray(old.tileAnnotations))tileAnnotations.push(...old.tileAnnotations.slice(-ANNOTATION_MAX));
@@ -120,12 +121,13 @@ try{
       :old.lifecycle==="BACKGROUND"
         ?"上次在背景結束／被系統回收（原因未確認）"
         :"上次正常離開或重新整理";
-    if(old.lifecycle==="ACTIVE"){
+    // Reopening the page or visiting Settings can create a new, short session.
+    // Do not let a menu-only record overwrite the last actual battle incident.
+    if(old.lifecycle==="ACTIVE"&&(!recoveredIncident?.checkpoint?.scene||old.checkpoint?.scene)){
       recoveredIncident={status:previousStatus,...old};
       writeStorage(INCIDENT_KEY,JSON.stringify(recoveredIncident));
     }
   }
-  if(!recoveredIncident)recoveredIncident=JSON.parse(readStorage(INCIDENT_KEY)||"null");
 }catch(_){storageWarning="上一場診斷紀錄損毀，已略過";}
 
 function shorten(value,max=240){return String(value??"").slice(0,max);}
@@ -140,7 +142,7 @@ function store(force=false){
   const ms=Date.now();if(!force&&ms-lastStoredAt<6500)return;
   lastStoredAt=ms;
   const record={schema:2,sessionId,startedAt:new Date(Date.now()-(performance.now()-started)).toISOString(),
-    updatedAt:now(),lifecycle,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),pvpCommandRejections,
+    updatedAt:now(),lifecycle,navigationType:performance.getEntriesByType?.("navigation")?.[0]?.type??null,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),pvpCommandRejections,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,gpu:gpuSnapshot()};
   return writeStorage(STORE_KEY,JSON.stringify(record));
 }
@@ -307,7 +309,7 @@ function push(type,data={}){
   }
   events.push(entry);
   if(events.length>MAX)events.splice(0,events.length-MAX);
-  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE"||type==="PVP_COMMAND_REJECTED")store(true);
+  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="RENDERER_START"||type==="RENDERER_READY"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE"||type==="PVP_COMMAND_REJECTED")store(true);
   else store();
 }
 // Annotations are first-class diagnostic evidence, not rolling game events.
@@ -458,7 +460,7 @@ function checkpoint(){
     waterSeams:visual?.water?.waterSeamDiagnostics?.()??null,
     gpu:gpuSnapshot(),
     lighting:{sourceTypes:lightTypes,physicalLights:visual?.environment?.physicalLightsById?.size??null,sourceIds:lightSources.filter(source=>source?.source==="CORE_LIGHT"||source?.source==="CAPTURE_LIGHT").slice(0,12).map(source=>`${source.source}:${source.sourceId??"unknown"}`)},
-    scene:scene?{meshes:scene.meshes?.length??null,materials:scene.materials?.length??null,textures:scene.textures?.length??null,lights:scene.lights?.length??null,activeMeshes:scene.getActiveMeshes?.()?.length??null}:null,
+    scene:scene?{meshes:scene.meshes?.length??null,materials:scene.materials?.length??null,textures:scene.textures?.length??null,skeletons:scene.skeletons?.length??null,animationGroups:scene.animationGroups?.length??null,engineTextures:visual.engine?.getLoadedTexturesCache?.()?.length??null,lights:scene.lights?.length??null,activeMeshes:scene.getActiveMeshes?.()?.length??null}:null,
      performance:perfSnapshot(),
     heap:memory()};
 }

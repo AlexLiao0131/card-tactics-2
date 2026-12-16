@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../js/diagnostics.js',import.meta.url),'utf8');
-function setup(enabled=true){
+function setup(enabled=true,old=null,pinned=null){
   let clock=100;
   const data=new Map([['ct:diagnostics',enabled?'1':'0']]);
+  if(old)data.set('ct:diagnostics:session:v1',JSON.stringify(old));
+  if(pinned)data.set('ct:diagnostics:incident:v1',JSON.stringify(pinned));
   const win={addEventListener(){}};
   const document={readyState:'loading',visibilityState:'visible',addEventListener(){},querySelectorAll(){return[]}};
   const sandbox={window:win,document,performance:{now:()=>clock},navigator:{userAgent:'test'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},requestAnimationFrame(){},setInterval(){},setTimeout(){}};
@@ -46,4 +48,22 @@ test('hydrology accumulates completed local solver work and persists it in exist
   api.recordHydrologyWork(10,2,8);api.recordHydrologyWork(12,1,4);
   const h=report().workload.hydrology;assert.deepEqual(h,{calls:2,iterations:3,changedTiles:12,elapsedMs:22});
   assert.ok(JSON.parse(data.get('ct:diagnostics:session:v1')).workload);
+});
+
+test('a menu-only reload does not overwrite a prior battle incident',()=>{
+  const old={sessionId:'menu',lifecycle:'ACTIVE',events:[],checkpoint:{scene:null}};
+  const pinned={sessionId:'battle',lifecycle:'ACTIVE',checkpoint:{scene:{meshes:600}}};
+  const {report}=setup(true,old,pinned);
+  assert.equal(report().previousSession.sessionId,'menu');
+  assert.equal(report().recoveredIncident.sessionId,'battle');
+});
+test('a new rendered battle replaces the older incident and renderer boundaries persist immediately',()=>{
+  const recent={sessionId:'recent',lifecycle:'ACTIVE',events:[],checkpoint:{scene:{meshes:610}}};
+  const earlier={sessionId:'earlier',lifecycle:'ACTIVE',checkpoint:{scene:{meshes:600}}};
+  const {api,data,report}=setup(true,recent,earlier);
+  assert.equal(report().recoveredIncident.sessionId,'recent');
+  api.push('RENDERER_START',{width:390,height:844,dpr:3});
+  assert.equal(JSON.parse(data.get('ct:diagnostics:session:v1')).events.at(-1).type,'RENDERER_START');
+  api.push('RENDERER_READY',{webgl:2,width:390,height:844});
+  assert.equal(JSON.parse(data.get('ct:diagnostics:session:v1')).events.at(-1).type,'RENDERER_READY');
 });
