@@ -1133,6 +1133,8 @@ function installGamePngCaseFallback(){
     const key=`${requested.origin}${requested.pathname.slice(0,-4)}${requested.search}`;
     if(image.dataset.ct2PngCaseTried===key)return;
     image.dataset.ct2PngCaseTried=key;
+    // Remember the known authored request before trying alternate casing.
+    if(!image.dataset.ct2ArtPreferredSrc)image.dataset.ct2ArtPreferredSrc=requested.href;
     requested.pathname=requested.pathname.slice(0,-4)+
       (extension===".png"?".PNG":".png");
     image.src=requested.href;
