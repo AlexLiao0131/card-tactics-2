@@ -243,12 +243,12 @@ export class UnitHudOverlay{
     statuses.setAttribute("aria-label","目前增益與異常狀態");
     const portrait=createElement("div","unit-hud-portrait");
     const image=createElement("img","unit-hud-portrait-image");
-    image.alt="";image.draggable=false;image.decoding="async";image.loading="lazy";
+    image.alt="";image.draggable=false;image.decoding="async";image.loading="eager";
     const fallback=createElement("span","unit-hud-portrait-fallback");
     fallback.textContent="◆";
     image.hidden=true;
-    image.onload=()=>{image.hidden=false;fallback.hidden=true;};
-    image.onerror=()=>{image.hidden=true;fallback.hidden=false;};
+    image.onload=()=>{image.hidden=false;fallback.hidden=true;hud.portraitFailed=false;};
+    image.onerror=()=>{image.hidden=true;fallback.hidden=false;hud.portraitFailed=true;};
     portrait.append(image,fallback);
     const details=createElement("div","unit-hud-details");
     row.appendChild(name);
@@ -301,15 +301,16 @@ export class UnitHudOverlay{
     const resources=unit.resources||{},resourceKey=Object.entries(resources).map(([id,r])=>`${id}:${r.value}/${r.max}:${r.berserk?1:0}`).join("|");
     const materials=unit.materials||{},materialKey=Object.entries(materials).filter(([,n])=>Number(n)>0)
       .sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k}:${v}`).join('|');
-    const picture=globalThis.VisualDatabase?.characterHudPortrait?.(unit.characterId)||null;
+    const picture=globalThis.VisualDatabase?.characterHudPortrait?.(unit.characterId||unit.character?.id)||null;
     if(hud.portraitPath!==picture){
       hud.portraitPath=picture;
-      // Show an immediate fallback until the full illustration is decoded.
-      // Loading starts eagerly only for the actually held unit; other units
-      // keep their existing lazy portrait state to avoid mobile memory spikes.
+      // Hidden unit inspectors must not start hidden lazy image requests.
+      // The shown inspector requests only the HUD-sized artwork explicitly.
       hud.image.hidden=true;hud.fallback.hidden=false;
-      if(picture)hud.image.src=new URL(picture,document.baseURI).href;
-      else hud.image.removeAttribute("src");
+      hud.image.removeAttribute("src");
+      hud.requestedPortraitPath=null;
+      hud.portraitFailed=false;
+      hud.portraitAttempts=0;
       hud.fallback.textContent=String(unit.name||"◆").slice(0,1);
     }
     const indicators=globalThis.UnitAnimationEngine?.statusIndicators?.(unit)||[];
@@ -472,6 +473,13 @@ export class UnitHudOverlay{
     this.updateContent(hud,unit);
     host.appendChild(hud.node);
     hud.node.style.removeProperty("transform");
+    // A terminal load failure may be transient. Reopening the inspector can
+    // request the same registered portrait once more; per-frame sync never does.
+    if(hud.portraitFailed&&hud.portraitAttempts===1){
+      hud.image.removeAttribute("src");
+      hud.requestedPortraitPath=null;
+      hud.portraitFailed=false;
+    }
     this.inspectorUnitId=unitId;
     this.hudUnitId=unitId;
     this.applyVisibility();
@@ -492,7 +500,11 @@ export class UnitHudOverlay{
     for(const [id,hud] of this.nodes){
       hud.node.hidden=id!==this.inspectorUnitId;
       if(id===this.inspectorUnitId){
-        if(hud.portraitPath)hud.image.loading="eager";
+        if(hud.portraitPath&&hud.requestedPortraitPath!==hud.portraitPath){
+          hud.requestedPortraitPath=hud.portraitPath;
+          hud.portraitAttempts=(hud.portraitAttempts||0)+1;
+          hud.image.src=new URL(hud.portraitPath,document.baseURI).href;
+        }
         this.loadIcons(hud);
       }
     }
