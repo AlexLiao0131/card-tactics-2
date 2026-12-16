@@ -120,8 +120,8 @@ import {heroCardFace} from './js/card-hand-ui.js';
 const expected = {livia:'cards/heroes/livia.png',viola:'cards/heroes/viola.PNG',
   safiya:'cards/heroes/safiya.PNG',alchemist:'cards/heroes/alchemist.PNG',
   campaign_seda:'campaign-seda.svg',campaign_deran:'campaign-deran.svg',
-  imperial_swordsman:'campaign-swordsman.svg',imperial_spearman:'campaign-spearman.svg',
-  imperial_archer:'campaign-archer.svg'};
+  imperial_swordsman:'cards/units/imperial_swordsman.png',imperial_spearman:'cards/units/imperial_spearman.png',
+  imperial_archer:'cards/units/imperial_archer.png'};
 for (const [id,relative] of Object.entries(expected)){
   const asset='assets/images/'+relative;
   const card=CARDS[id+'_card'];
@@ -137,6 +137,13 @@ assert.equal(db.characterCardArt('kahn'),'assets/images/cards/heroes/kahn.png');
   assert(existsSync('assets/images/cards/heroes/kahn.png'));
   assert(heroCardFace(CARDS.kahn_card).includes('src="assets/images/cards/heroes/kahn.png"'));
   assert(!heroCardFace(CARDS.kahn_card).includes('hero-card--missing-art'));
+for (const [points, role] of [
+  [[0x5e1d,0x570b,0x528d,0x5175],'swordsman'],
+  [[0x69cd,0x5175,0x968a,0x9577],'spearman'],
+  [[0x5e1d,0x570b,0x5f13,0x624b],'archer']
+]){
+  assert.equal(db.campaignSpeakerArt(String.fromCodePoint(...points))?.src,'assets/images/campaign-'+role+'.svg',role);
+}
 assert.equal(heroCardFace(CARDS.thunderstorm_card),'');
 '''
         subprocess.run(['node','--input-type=module','-e',code],cwd=ROOT,check=True)
