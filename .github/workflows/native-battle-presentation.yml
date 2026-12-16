@@ -35,4 +35,6 @@ jobs:
           node --test \
             cloudflare-pvp/tests/roster-native-reference-reactions.test.mjs \
             cloudflare-pvp/tests/roster-combat-model-continuity.test.mjs \
-            cloudflare-pvp/tests/native-card-asset-isolation.test.mjs
+            cloudflare-pvp/tests/native-card-asset-isolation.test.mjs \
+            cloudflare-pvp/tests/roster-scene-overlay-ownership.test.mjs \
+            cloudflare-pvp/tests/water-lurker-real-grab.test.mjs

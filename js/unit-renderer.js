@@ -1,4 +1,4 @@
-import { RosterRenderPilot } from "./roster-render-pilot.js";
+import { RosterRenderPilot, SCENE_OVERLAY_ROLE } from "./roster-render-pilot.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
 
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
@@ -210,7 +210,7 @@ class AquaticMonsterRig{
       const link=i===0?stem:stem.createInstance?.('lurker-grip-link-'+id+'-'+i)||
         this.part(gripRig,'lurker-grip-link-'+id+'-'+i,'CreateCylinder',
           {height:1,diameterTop:1,diameterBottom:1,tessellation:8},this.skin,id,{pick:false});
-      link.parent=gripRig;link.isPickable=false;link.metadata={kind:'unit',unitId:id,waterLurker:true,castShadow:false};
+      link.parent=gripRig;link.isPickable=false;link.metadata={kind:'unit',unitId:id,waterLurker:true,castShadow:false,presentationRole:SCENE_OVERLAY_ROLE};
       if(!link.rotationQuaternion&&BABYLON.Quaternion)link.rotationQuaternion=new BABYLON.Quaternion(0,0,0,1);
       links.push(link);
     }
@@ -218,7 +218,7 @@ class AquaticMonsterRig{
       const pad=i===0?sucker:sucker.createInstance?.('lurker-grip-pad-'+id+'-'+i)||
         this.part(gripRig,'lurker-grip-pad-'+id+'-'+i,'CreateSphere',
           {diameter:1,segments:7},this.sucker,id,{pick:false});
-      pad.parent=gripRig;pad.isPickable=false;pad.metadata={kind:'unit',unitId:id,waterLurker:true,castShadow:false};
+      pad.parent=gripRig;pad.isPickable=false;pad.metadata={kind:'unit',unitId:id,waterLurker:true,castShadow:false,presentationRole:SCENE_OVERLAY_ROLE};
       pads.push(pad);
     }
     return{root,arms,head,headRig,face,base,eyes,id,unitId:id,

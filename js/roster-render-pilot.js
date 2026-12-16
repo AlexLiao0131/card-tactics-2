@@ -46,6 +46,9 @@ function enableNativeLoader(){
  return meshoptReady;
 }
 
+// Scene interactions own their visibility separately from the body slot.
+export const SCENE_OVERLAY_ROLE='SCENE_OVERLAY';
+const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
 export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
@@ -123,7 +126,7 @@ export class RosterRenderPilot{
   const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.
-  marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
+  marker.source=bodySourceMeshes(entry);
   const deployIdle=attempt===0&&!unit.monsterId?selectMotion(spec,unit,'IDLE',{},marker.gait):null;
   if(deployIdle){
    entry.deployModelIdle=deployIdle;
@@ -194,7 +197,7 @@ export class RosterRenderPilot{
     else marker.gait=null; // old authoritative locomotion stays available
    }
    marker.slot.setEnabled(false);
-   marker.groups=groups;marker.geometry=geometry;marker.source=entry.meshes.filter(m=>m.getTotalVertices?.()>0);
+   marker.groups=groups;marker.geometry=geometry;marker.source=bodySourceMeshes(entry);
    marker.status='loaded';
   }).catch(error=>{
    if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
