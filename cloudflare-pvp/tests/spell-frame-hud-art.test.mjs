@@ -13,6 +13,7 @@ function render(ids,previewId,{remote=false,detailsOpen=false}={}){
     remoteCards:remote?{phase:'CARD_PHASE',handIds:ids,deckCount:0,opponentHandCount:0,canAct:true,playableCardIds:new Set(ids)}:null,
     host:{classList:{toggle(name,on){on?flags.add(name):flags.delete(name);}}},
     regions:new Map([['details',{querySelector:()=>null}]]),mulligan:new Set(),previewId,detailsOpen,
+    upgradePreviewArt(){},
     ensureRegions(){},syncRegion(name,markup){regions.set(name,markup);},
     syncHand(markup){regions.set('hand',markup);}
   };
@@ -66,4 +67,25 @@ test('HUD selects registered unit, companion and hero card artwork at HUD tier, 
   assert.equal(VisualDatabase.characterHudPortrait('thunderstorm'),null);
   assert.equal(VisualDatabase.characterHudPortrait(null),null);
   assert.equal(VisualDatabase.characterHudPortrait('unknown'),null);
+});
+
+test('framed preview starts with the exact ready hand URL only when supplied; full tier stays the upgrade',()=>{
+  const documentBefore=globalThis.document,visualBefore=globalThis.VisualDatabase;
+  globalThis.document={baseURI:'https://example.test/game/'};
+  globalThis.VisualDatabase={...VisualDatabase,artworkUrl:(source,tier)=>source?'assets/'+tier+'.webp':source};
+  try{
+    const spell=CardDatabase.get('thunderstorm_card');
+    const readyArt='https://example.test/game/assets/card.webp';
+    const attrs=spellCardFace(spell,{variant:'preview',readyArt});
+    assert.match(attrs,/src="https:\/\/example\.test\/game\/assets\/card\.webp"/);
+    assert.match(attrs,/data-preview-upgrade="assets\/preview\.webp"/);
+    const cold=spellCardFace(spell,{variant:'preview'});
+    assert.match(cold,/src="assets\/preview\.webp"/);
+    assert.doesNotMatch(cold,/data-preview-upgrade/);
+    const same=spellCardFace(spell,{variant:'preview',readyArt:'https://example.test/game/assets/preview.webp'});
+    assert.doesNotMatch(same,/data-preview-upgrade/);
+  }finally{
+    globalThis.document=documentBefore;
+    globalThis.VisualDatabase=visualBefore;
+  }
 });

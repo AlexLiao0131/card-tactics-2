@@ -112,29 +112,34 @@ export function ensureHeroCardStyles(){
   }
 }
 
-function illustratedCardFace(card,variant,artwork,{spell=false}={}){
+function illustratedCardFace(card,variant,artwork,{spell=false,readyArt=null}={}){
   const tier=variant==="preview"?"preview":"card";
-  const src=esc(globalThis.VisualDatabase?.artworkUrl?.(artwork,tier)||artwork),name=esc(card.name);
+  const finalArt=globalThis.VisualDatabase?.artworkUrl?.(artwork,tier)||artwork;
+  // The pressed card's decoded image is already on screen; keep it until the
+  // larger preview is ready. Without a decoded hand face, use the final art directly.
+  const canUpgrade=variant==="preview"&&readyArt&&finalArt&&new URL(finalArt,document.baseURI).href!==readyArt;
+  const src=esc(canUpgrade?readyArt:finalArt),name=esc(card.name);
+  const upgrade=canUpgrade?' data-preview-upgrade="'+esc(finalArt)+'"':"";
   // Only the active hand and explicitly opened preview are eager. Large
   // collections and pack-result grids retain browser-native lazy loading.
   const loading=variant==="hand"||variant==="preview"?"eager":"lazy";
   return `<span class="hero-card hero-card--${esc(variant)}${spell?" hero-card--spell":""}${src?"":" hero-card--missing-art"}" data-${spell?"spell":"hero"}-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true"></span>
-    <span class="hero-card__art"><span class="hero-card__missing">${spell?"插圖暫未載入":"立繪待上傳"}</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}">`:""}</span>
+    <span class="hero-card__art"><span class="hero-card__missing">${spell?"插圖暫未載入":"立繪待上傳"}</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}"${upgrade}>`:""}</span>
     <span class="hero-card__frame" aria-hidden="true"></span>
     <span class="hero-card__cost" title="消耗水晶數">${esc(card.cost)}</span>
     <span class="hero-card__name">${name}</span>
   </span>`;
 }
 
-export function heroCardFace(card,{variant="hand"}={}){
+export function heroCardFace(card,{variant="hand",readyArt=null}={}){
   if(card?.type!=="CHARACTER"||(!isHeroCard(card)&&!cardArt(card)))return"";
-  return illustratedCardFace(card,variant,heroDisplay(card).artwork);
+  return illustratedCardFace(card,variant,heroDisplay(card).artwork,{readyArt});
 }
-export function spellCardFace(card,{variant="collection"}={}){
+export function spellCardFace(card,{variant="collection",readyArt=null}={}){
   if(card?.type!=="SPELL")return"";
   const artwork=cardArt(card);
-  return artwork?illustratedCardFace(card,variant,artwork,{spell:true}):"";
+  return artwork?illustratedCardFace(card,variant,artwork,{spell:true,readyArt}):"";
 }
 
 globalThis.CardTacticsHeroCard=Object.freeze({
@@ -150,6 +155,7 @@ export class CardHandUI{
     this.runtime=null;this.previewId=null;this.detailsOpen=false;this.mulligan=new Set();this.openingHandRef=null;
     this.regions=null;this.regionMarkup=new Map();
     this.remoteCards=null;
+    this.previewUpgrade=null;
     ensureHeroCardStyles();
   }
   bind(runtime){
@@ -216,8 +222,38 @@ export class CardHandUI{
   syncRegion(name,markup){
     const region=this.regions.get(name);
     if(this.regionMarkup.get(name)===markup)return;
+    if(name==="preview")this.cancelPreviewUpgrade();
     region.innerHTML=markup;
     this.regionMarkup.set(name,markup);
+  }
+  cancelPreviewUpgrade(){
+    if(!this.previewUpgrade)return;
+    this.previewUpgrade.removeAttribute("src");
+    this.previewUpgrade=null;
+  }
+  upgradePreviewArt(){
+    const current=this.regions.get("preview")?.querySelector("img[data-preview-upgrade]");
+    const target=current?.dataset.previewUpgrade;
+    if(!target)return;
+    current.removeAttribute("data-preview-upgrade");
+    const high=new Image();
+    high.className=current.className;high.alt=current.alt;high.draggable=false;high.decoding="async";
+    this.previewUpgrade=high;
+    high.src=target;
+    high.decode().then(()=>{
+      // Reuse this exact decoded element. Never overwrite a newer/closed preview.
+      if(this.previewUpgrade===high&&current.isConnected)current.replaceWith(high);
+    }).catch(()=>{}).finally(()=>{if(this.previewUpgrade===high)this.previewUpgrade=null;});
+  }
+  readyPreviewArt(cardId){
+    if(!cardId)return null;
+    const hand=this.regions?.get("hand");
+    for(const button of hand?.querySelectorAll(".fan-card")||[]){
+      if(button.dataset.card!==cardId)continue;
+      const img=button.querySelector("img.hero-card__figure");
+      if(img?.complete&&img.naturalWidth>0&&!img.hidden)return img.currentSrc||img.src;
+    }
+    return null;
   }
   syncHand(markup){
     if(this.regionMarkup.get("hand")===markup)return;
@@ -296,7 +332,7 @@ export class CardHandUI{
         if(!Number.isInteger(index)||index<0||state.zones.hand[index]!==id||
            globalThis.CardDatabase.get(id)?.mulliganEligible===false)return;
         this.mulligan.has(index)?this.mulligan.delete(index):this.mulligan.add(index);
-      }else{this.previewId=id;this.detailsOpen=false;}
+      }else{this.previewId=id;this.previewReadyArt={id,src:this.readyPreviewArt(id)};this.detailsOpen=false;}
       this.render();return;
     }
     switch(button.id){
@@ -372,6 +408,7 @@ export class CardHandUI{
     const view=remote?null:r.getEnemyPresentation?.();
     if(!state){
       this.detailsOpen=false;this.mulligan.clear();this.openingHandRef=null;
+      this.cancelPreviewUpgrade();
       if(this.regions){this.host.replaceChildren();this.regions=null;this.regionMarkup.clear();}
       return;
     }
@@ -388,7 +425,8 @@ export class CardHandUI{
     if(this.previewId&&!cards.some(c=>c.id===this.previewId)){this.previewId=null;this.detailsOpen=false;}
     const preview=this.previewId?globalThis.CardDatabase.get(this.previewId):null,targeting=!!pending;
     const previousInfoScroll=this.regions?.get("details")?.querySelector(".hero-info-content")?.scrollTop||0;
-    const heroPreview=isHeroCard(preview),spellPreviewFace=spellCardFace(preview,{variant:"preview"});
+    const previewOptions={variant:"preview",readyArt:this.previewReadyArt?.id===preview?.id?this.previewReadyArt?.src:null};
+    const heroPreview=isHeroCard(preview),spellPreviewFace=spellCardFace(preview,previewOptions);
     const framedPreview=heroPreview||!!spellPreviewFace;
     this.host.classList.toggle("hero-preview-open",framedPreview);
     this.host.classList.toggle("hero-info-open",this.detailsOpen&&framedPreview);
@@ -399,7 +437,7 @@ export class CardHandUI{
       !(remote.playableCardIds?remote.playableCardIds.has(c.id):globalThis.CardPhaseEngine.canPlay(state,c)))):
       (opening?c.mulliganEligible===false:!(phase==="CARD_PHASE"&&(r.canPlayCard?.(c.id)??globalThis.CardPhaseEngine.canPlay(state,c)))),hero=isHeroCard(c),spellFace=spellCardFace(c,{variant:"hand"});return`<button class="fan-card ${hero||spellFace?"hero-fan-card":""} ${selected?"mulligan-selected":""} ${pending?.id===c.id?"pending":""}" data-card="${esc(c.id)}" data-hand-index="${i}" style="--fan:${off};--i:${i}" ${disabled?"disabled":""}>${hero?heroCardFace(c,{variant:"hand"}):spellFace||`${art?`<span class="fan-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="fan-sheen"></span><span class="fan-cost">${c.cost}</span><span class="fan-name">${esc(c.name)}</span><small>${opening?(selected?"將換掉":"保留"):(c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL"))}</small>`}</button>`}).join("");
     const rawPreviewArt=preview?cardArt(preview):null,art=globalThis.VisualDatabase?.artworkUrl?.(rawPreviewArt,"preview")||rawPreviewArt;
-    const previewHtml=!opening&&!targeting&&preview?`<div class="card-preview ${framedPreview?"hero-preview":""}">${heroPreview?heroCardFace(preview,{variant:"preview"}):spellPreviewFace||`<div class="preview-card-face">${art?`<span class="preview-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="preview-cost">${preview.cost}</span><strong>${esc(preview.name)}</strong><small>${esc(preview.type)}</small><p>${esc(describe(preview))}</p></div>`}<div class="preview-actions"><button id="confirmCardUse" ${remote&&!remote.canAct?"disabled":""}>使用</button>${framedPreview?`<button id="${heroPreview?"openHeroCardInfo":"openSpellCardInfo"}" type="button">詳細資訊</button>`:""}<button id="cancelCardPreview">取消</button></div></div>`:"";
+    const previewHtml=!opening&&!targeting&&preview?`<div class="card-preview ${framedPreview?"hero-preview":""}">${heroPreview?heroCardFace(preview,previewOptions):spellPreviewFace||`<div class="preview-card-face">${art?`<span class="preview-art" style="background-image:url('${art.replace(/'/g,"%27")}')"></span>`:""}<span class="preview-cost">${preview.cost}</span><strong>${esc(preview.name)}</strong><small>${esc(preview.type)}</small><p>${esc(describe(preview))}</p></div>`}<div class="preview-actions"><button id="confirmCardUse" ${remote&&!remote.canAct?"disabled":""}>使用</button>${framedPreview?`<button id="${heroPreview?"openHeroCardInfo":"openSpellCardInfo"}" type="button">詳細資訊</button>`:""}<button id="cancelCardPreview">取消</button></div></div>`:"";
     const mulliganHtml=opening?`<div class="mulligan-guide"><strong>起手換牌</strong><span>選擇不要的牌；整場僅一次。</span></div><div class="mulligan-actions"><button id="confirmMulligan" ${this.mulligan.size&&(!remote||remote.canAct)?"":"disabled"}>換掉 ${this.mulligan.size} 張</button><button id="keepOpeningHand" ${remote&&!remote.canAct?"disabled":""}>全部保留</button></div>`:"";
     const targetingHtml=targeting?`<div class="card-targeting-bar"><button id="cancelCardTarget">← 取消</button><strong>${esc(pending.name)}</strong><span>${pending.type==="CHARACTER"?"請選擇出生區中的部署格":"請在戰場選擇目標"}</span></div>`:"";
     const actionsHtml=!opening&&!targeting&&phase==="CARD_PHASE"?`<div class="card-phase-actions"><button id="endCardPhase" ${remote&&!remote.canAct?"disabled":""}>${remote?.coopDeploy?"返回戰場":"結束卡牌階段"}</button></div>`:"";
@@ -412,6 +450,7 @@ export class CardHandUI{
     this.syncHand(`<div class="fan-hand">${hand||`<div class="deck-empty">目前沒有手牌</div>`}</div>`);
     this.syncRegion("mulligan",mulliganHtml);
     this.syncRegion("preview",previewHtml);
+    this.upgradePreviewArt();
     this.syncRegion("details",this.detailsOpen&&framedPreview?(heroPreview?heroDetailedInformation(preview):spellDetailedInformation(preview)):"");
     this.syncRegion("targeting",targetingHtml);
     this.syncRegion("actions",actionsHtml);
