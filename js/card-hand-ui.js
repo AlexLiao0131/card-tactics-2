@@ -100,7 +100,7 @@ function spellDetailedInformation(card){
 }
 
 // Card decorations have no image URL until visible and the portrait is ready.
-function installCardScenes(){
+function installCardScenes(scheduleRetry){
   const root=document.documentElement;
   if(root.dataset.cardTacticsScenes||!document.body||
      typeof IntersectionObserver!=="function"||typeof MutationObserver!=="function")return;
@@ -114,7 +114,17 @@ function installCardScenes(){
     if(!src||!portrait?.complete||!portrait.naturalWidth||portrait.hidden)return;
     observer.unobserve(scene);visible.delete(scene);delete scene.dataset.cardScene;
     scene.addEventListener("load",()=>{scene.dataset.sceneReady="1";},{once:true});
-    scene.addEventListener("error",()=>scene.remove(),{once:true});
+    scene.addEventListener("error",()=>{
+      if(!scene.isConnected||scene.dataset.sceneRetry)return;
+      scene.dataset.sceneRetry="1";
+      const failed=scene.src;
+      scheduleRetry(()=>{
+        if(!scene.isConnected||scene.src!==failed||scene.naturalWidth>0)return;
+        const retry=new URL(failed,document.baseURI);
+        retry.searchParams.set("ct2ArtRetry",String(Date.now()));
+        scene.src=retry.href;
+      });
+    });
     scene.src=src;
   };
   const observer=new IntersectionObserver(entries=>{
@@ -154,6 +164,26 @@ export function ensureHeroCardStyles(){
     if(boot)path.searchParams.set("boot",boot);
     css.href=path.href;document.head.appendChild(css);
   }
+  // Recovery requests are staggered across the hand. No timer is started
+  // while the tab is in the background; recover on its next visible resume.
+  let retryAfter=0;
+  const scheduleRetry=retry=>{
+    const enqueue=()=>{
+      if(document.hidden){
+        const resume=()=>{
+          if(document.hidden)return;
+          document.removeEventListener("visibilitychange",resume);
+          enqueue();
+        };
+        document.addEventListener("visibilitychange",resume);
+        return;
+      }
+      const now=Date.now(),wait=Math.max(400,retryAfter-now);
+      retryAfter=now+wait+180;
+      setTimeout(()=>{if(document.hidden)enqueue();else retry();},wait);
+    };
+    enqueue();
+  };
   if(!document.documentElement.dataset.cardTacticsHeroErrors){
     document.documentElement.dataset.cardTacticsHeroErrors="1";
     const figures=target=>target instanceof HTMLImageElement&&(target.classList.contains("hero-card__figure")||target.classList.contains("battle-card-art-image"));
@@ -169,23 +199,29 @@ export function ensureHeroCardStyles(){
       // when their capture listener was registered later than this module.
       queueMicrotask(()=>{
         if(img.src!==failed||!img.isConnected||img.naturalWidth>0)return;
-        img.closest(".hero-card")?.classList.add("hero-card--missing-art");img.hidden=true;
-        if(attempted.has(img))return;
-        const url=new URL(img.dataset?.ct2ArtPreferredSrc||failed,document.baseURI),base=new URL(document.baseURI);
+        const face=img.closest(".hero-card");
+        face?.classList.add("hero-card--missing-art");img.hidden=true;
+        const placeholder=face?.querySelector?.(".hero-card__missing");
+        if(placeholder)placeholder.textContent="\u5716\u7247\u8f09\u5165\u5931\u6557";
+        const generated=globalThis.VisualDatabase?.originalArtworkFor?.(failed);
+        const optimizedRetry=!!generated&&img.dataset?.ct2OptimizedRetry!=="1";
+        if(!optimizedRetry&&attempted.has(img))return;
+        const url=new URL(optimizedRetry?failed:img.dataset?.ct2ArtPreferredSrc||failed,document.baseURI);
+        const base=new URL(document.baseURI);
         if(url.origin!==base.origin||!url.pathname.split("/").includes("assets"))return;
-        attempted.add(img);
+        if(optimizedRetry)img.dataset.ct2OptimizedRetry="1";else attempted.add(img);
         // Bypass a cached failed response once. A successful load revives this
         // exact image node, including hand nodes preserved across turns.
-        setTimeout(()=>{
+        scheduleRetry(()=>{
           if(img.src!==failed||!img.isConnected||img.naturalWidth>0)return;
           url.searchParams.set("ct2ArtRetry",String(Date.now()));
           img.loading="eager"; // Hidden lazy images do not start a recovery request.
           img.src=url.href;
-        },400);
+        });
       });
     },true);
   }
-  if(document.body)installCardScenes();
+  if(document.body)installCardScenes(scheduleRetry);
 }
 
 function illustratedCardFace(card,variant,artwork,{spell=false,readyArt=null,scene=null}={}){

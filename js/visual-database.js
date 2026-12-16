@@ -1151,6 +1151,11 @@ function installGamePngCaseFallback(){
        !requested.pathname.split("/").includes("assets"))return;
     const original=VisualDatabase.originalArtworkFor(requested.href);
     if(original){
+      // Shared card UI retries a transient optimized-art error before falling
+      // back to a larger original. Other consumers (including HUD) are unchanged.
+      const managedCard=image.classList?.contains("hero-card__figure")||
+        image.classList?.contains("battle-card-art-image");
+      if(managedCard&&image.dataset.ct2OptimizedRetry!=="1")return;
       image.src=new URL(original,document.baseURI).href;
       event.stopImmediatePropagation?.();
       return;
