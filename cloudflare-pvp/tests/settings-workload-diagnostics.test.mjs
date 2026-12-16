@@ -4,16 +4,17 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../js/diagnostics.js',import.meta.url),'utf8');
 function setup(enabled=true,old=null,pinned=null,storage=null,limit=Infinity){
-  let clock=100;
+  let clock=100;const ticks=new Map();
+  class FakeDate extends Date{constructor(...args){super(...(args.length?args:[Date.UTC(2026,11,17)+clock]));}static now(){return Date.UTC(2026,11,17)+clock;}}
   const data=storage??new Map([['ct:diagnostics',enabled?'1':'0']]);
   if(old)data.set('ct:diagnostics:session:v1',JSON.stringify(old));
   if(pinned)data.set('ct:diagnostics:incident:v1',JSON.stringify(pinned));
   const win={addEventListener(){}};
   const document={readyState:'loading',visibilityState:'visible',addEventListener(){},querySelectorAll(){return[]}};
-  const sandbox={window:win,document,performance:{now:()=>clock},navigator:{userAgent:'test'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw Object.assign(new Error("full"),{name:"QuotaExceededError"});data.set(k,v);},removeItem:k=>data.delete(k)},requestAnimationFrame(){},setInterval(){},setTimeout(){}};
+  const sandbox={window:win,document,Date:FakeDate,performance:{now:()=>clock},navigator:{userAgent:'test'},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>{if(v.length>limit)throw Object.assign(new Error("full"),{name:"QuotaExceededError"});data.set(k,v);},removeItem:k=>data.delete(k)},requestAnimationFrame(){},setInterval(cb,ms){ticks.set(ms,cb);},setTimeout(){}};
   vm.runInNewContext(source,sandbox);
   const api=win.CardTacticsDiagnostics;
-  return {api,data,setClock:v=>clock=v,report:()=>JSON.parse(api.report().split('\n').slice(1).join('\n'))};
+  return {api,data,win,document,tick:()=>ticks.get(5000)(),setClock:v=>clock=v,report:()=>JSON.parse(api.report().split('\n').slice(1).join('\n'))};
 }
 test('actual frame totals not frame peaks, cumulative timings survive rolling window reset',()=>{
   const {api,report}=setup();
@@ -117,4 +118,43 @@ test('storage quota preserves newest session in compact form without discarding 
   assert.ok(report.recentEvents.at(-1).data.message.length>4096);
   const after=setup(true,null,null,first.data,4096).report();
   assert.equal(after.previousSession.events.at(-1).data.round,6);
+});
+
+function attachBattle(fixture,{active=true}={}){
+  let captures=0;
+  fixture.win.CardTacticsRuntime={debug:{state:()=>({round:6,units:[{}],weather:'CLEAR'})},
+    getBattleMap:()=>({width:20,height:14,tiles:[]}),getPhase:()=>'CARD_PHASE'};
+  const scene={meshes:{length:900},textures:{length:161},materials:{length:501}};
+  fixture.win.CardTacticsRenderer={scene,engine:{getLoadedTexturesCache:()=>({length:209})},
+    canvas:{parentElement:{classList:{contains:()=>active}}},
+    water:{waterSeamDiagnostics:()=>({revision:1,warningCount:1}),surfaceRebuildHistory:[
+      {gameRevision:109,at:'2026-12-17T00:00:00.000Z',round:6,polygonDirtyTiles:112,syncMs:355,meshBuildMs:200}]},
+    captureVisualDiagnostics:()=>{captures++;return {};}};
+  return {scene,captures:()=>captures};
+}
+test('active battle resource samples are bounded, recover after reload and use matching water commit',()=>{
+  const first=setup(true,null,null,null,4096);
+  const {scene,captures}=attachBattle(first);
+  first.api.crashStep('SCENE_DRAW_END',{round:6,revision:109});
+  for(let i=1;i<=9;i++){first.setClock(i*5000);scene.meshes.length=900+i;first.tick();}
+  const r=setup(true,null,null,first.data,4096).report().crashTrace.lastBattleIncident;
+  assert.equal(r.lastStep.stage,'SCENE_DRAW_END');
+  assert.equal(r.resources.length,5);
+  assert.equal(r.resources.at(-1).meshes,909);
+  assert.equal(r.resources.at(-1).engineTextures,209);
+  assert.equal(r.resources.at(-1).at,'2026-12-17T00:00:45.000Z');
+  assert.deepEqual(r.waterRebuild,{at:'2026-12-17T00:00:00.000Z',gameRevision:109,round:6,polygonDirtyTiles:112,meshBuildMs:200,syncMs:355});
+  assert.equal(r.osTerminationReason,null);
+  assert.equal(captures(),0);
+  assert.ok(first.report().recentEvents.some(e=>e.type==='WATER_SEAM_WARNING'));
+  first.api.capture();
+  assert.equal(captures(),1);
+});
+test('menu, hidden tab and disabled diagnostics do not take battle resource samples',()=>{
+  const f=setup();attachBattle(f,{active:false});f.setClock(5000);f.tick();
+  assert.equal(f.report().crashTrace.current.resources,undefined);
+  attachBattle(f);f.document.visibilityState='hidden';f.setClock(10000);f.tick();
+  assert.equal(f.report().crashTrace.current.resources,undefined);
+  const off=setup(false);attachBattle(off);off.setClock(5000);off.tick();
+  assert.equal(off.report().crashTrace.current,null);
 });

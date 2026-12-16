@@ -4,7 +4,7 @@
 // Existing developer diagnostics owns both the live timeline and the last-session
 // recovery record. This is observational only: it never mutates Battle/Grid State.
 const MAX=320,SAVED_MAX=200,ROUND_MAX=36,ANNOTATION_MAX=3,STORE_KEY="ct:diagnostics:session:v1",INCIDENT_KEY="ct:diagnostics:incident:v1",PREF_KEY="ct:diagnostics";
-const CRASH_NOW="ct:diagnostics:crash-window:v1",CRASH_PRIOR="ct:diagnostics:crash-incident:v1",CRASH_STEPS=16;
+const CRASH_NOW="ct:diagnostics:crash-window:v1",CRASH_PRIOR="ct:diagnostics:crash-incident:v1",CRASH_STEPS=16,CRASH_RESOURCE_SAMPLES=5;
 const durableMetrics=["renderSync.totalCommit","renderSync.presentationFrameSync","renderSync.terrain","renderSync.water","renderSync.mapObjects","renderSync.units","frame.cpuElapsed","scene.renderElapsed"];
 const CRASH_SIGNALS=new Set(["ERROR","REJECTION","BOOT_FAILURE","RENDER_FAILURE","WEBGL_CONTEXT_LOST","WEBGL_CONTEXT_RESTORED"]);
 const events=[],pvpCommandRejections=[];
@@ -19,7 +19,7 @@ let previousSession=null,previousStatus="",recoveredIncident=null,lifecycle="ACT
 // Compact, durable history survives the 320-event rolling window. These are
 // observations of the ONE battle state, never another simulation or game state.
 const roundHistory=[],perfPeaks=Object.create(null),spikeNotifiedAt=Object.create(null);
-let lastEvidence=null,lastWaterSeamWarningKey="",lastWaterSeamCaptureAt=0;
+let lastEvidence=null,lastWaterSeamWarningKey="";
 const tileAnnotations=[];
 const hydrologyBalanceHistory=[];
 // Separate bounded rings survive noisy climate and ordinary event history.
@@ -145,13 +145,48 @@ function crashSummary(record){
   const at=lastStep?.round!=null?"第 "+lastStep.round+" 回合｜":"";
   return "上次戰鬥："+fact+(lastStep?"｜"+at+(stages[lastStep.stage]||lastStep.stage):"");
 }
+// Persist low-cost, periodic counts separately from action stages. Do not
+// enumerate GPU resources, read pixels, or treat counts as memory usage.
+function recordBattleResources(sample,visual){
+  if(!sample.scene||!visual?.canvas?.parentElement?.classList?.contains("active")||document.visibilityState==="hidden")return;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  const samples=crashWindow.resources??=[];
+  const prior=samples.at(-1);
+  if(prior&&Date.parse(sample.at)-Date.parse(prior.at)<4500)return;
+  const entry={at:sample.at,round:sample.round,phase:sample.phase,fps:sample.fps,units:sample.units};
+  for(const key of ["meshes","materials","textures","engineTextures","skeletons","animationGroups"]){
+    if(Number.isFinite(sample.scene[key]))entry[key]=sample.scene[key];
+  }
+  samples.push(entry);
+  if(samples.length>CRASH_RESOURCE_SAMPLES)samples.shift();
+  // These water timings belong to the renderer commit that rebuilt water,
+  // not to the current frame or the round label of a rolling peak.
+  const rebuild=visual.water?.surfaceRebuildHistory?.at(-1);
+  if(rebuild?.gameRevision!=null&&rebuild.at!==crashWindow.waterRebuild?.at){
+    const water={at:rebuild.at,gameRevision:rebuild.gameRevision,round:rebuild.round};
+    for(const key of ["polygonDirtyTiles","surfaceSolveMs","meshBuildMs","triangulationMs"]){
+      if(Number.isFinite(rebuild[key]))water[key]=rebuild[key];
+    }
+    if(Number.isFinite(rebuild.syncMs))water.syncMs=rebuild.syncMs;
+    crashWindow.waterRebuild=water;
+  }
+  writeCrashWindow();
+}
 function writeCrashWindow(){
   if(!enabled)return;
   crashWindow??={schema:1,sessionId,steps:[],signal:null};
   crashWindow.lifecycle=lifecycle;
   crashWindow.navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type??null;
   crashWindow.updatedAt=now();
-  writeStorage(CRASH_NOW,JSON.stringify(crashWindow));
+  const text=JSON.stringify(crashWindow);
+  if(!writeStorage(CRASH_NOW,text)&&storageWarning==="QuotaExceededError"&&crashWindow.resources?.length){
+    // Breadcrumbs and last resource observation take priority under low quota.
+    const slim={...crashWindow,resources:crashWindow.resources.slice(-1)};
+    if(!writeStorage(CRASH_NOW,JSON.stringify(slim))){
+      const {resources,waterRebuild,...trace}=crashWindow;
+      writeStorage(CRASH_NOW,JSON.stringify(trace));
+    }
+  }
 }
 function crashStep(stage,details={}){
   if(!enabled)return;
@@ -652,6 +687,7 @@ function sample(){
       }
     }
     lastWater=water;lastCheckpoint=sample;
+    recordBattleResources(sample,window.CardTacticsRenderer);
     // Bounded samples use the existing five-second checkpoint. No extra timer.
     if(window.CardTacticsRenderer?.canvas?.parentElement?.classList?.contains("active")){
       const v=window.CardTacticsRenderer,w=workloadSnapshot();
@@ -677,12 +713,8 @@ function sample(){
           colorAlphaCandidates:seams.crossMeshColorMismatch,
           normalCandidates:seams.crossMeshNormalMismatch,
           missingAnimation:seams.missingSurfaceAnimation});
-        // Readback and long-form evidence can be expensive on mobile. Keep
-        // periodic summaries, but at most one automatic full capture/minute.
-        if(Date.now()-lastWaterSeamCaptureAt>=60000){
-          lastWaterSeamCaptureAt=Date.now();
-          capture("AUTO_WATER_SEAM");
-        }
+        // Full scene inspection is manual-only. Automatic warnings retain
+        // their compact seam counters without walking live mesh geometry.
       }
     }
     if(Date.now()-lastSampleAt>=12000){lastSampleAt=Date.now();push("CHECKPOINT",{round:sample.round,environmentSteps:sample.environmentSteps,weather:sample.weather,timeOfDay:sample.timeOfDay,fps:sample.fps,hydrology:sample.hydrology,waterSeams:sample.waterSeams,lighting:sample.lighting,scene:sample.scene,gpu:sample.gpu,performance:sample.performance,heap:sample.heap});}
@@ -726,7 +758,7 @@ function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.len
   for(const key of Object.keys(perfCounters))delete perfCounters[key];
   for(const key of Object.keys(perfPeaks))delete perfPeaks[key];
   for(const key of Object.keys(spikeNotifiedAt))delete spikeNotifiedAt[key];
-  lastEvidence=null;lastWaterSeamWarningKey="";lastWaterSeamCaptureAt=0;previousSession=null;previousStatus="";recoveredIncident=null;
+  lastEvidence=null;lastWaterSeamWarningKey="";previousSession=null;previousStatus="";recoveredIncident=null;
   lastCheckpoint=null;lastWater=null;lastClimateKey="";lastSampleAt=0;lastSavedWaterLog=0;
   if(gpuProbe){gpuProbe.samples=0;gpuProbe.lastMs=null;gpuProbe.maxMs=null;gpuProbe.sumMs=0;gpuProbe.disjointCount=0;gpuProbe.timeoutCount=0;gpuProbe.failureCount=0;}
   compactSessionStorage=false;storageWarning="";crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
