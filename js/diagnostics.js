@@ -4,6 +4,8 @@
 // Existing developer diagnostics owns both the live timeline and the last-session
 // recovery record. This is observational only: it never mutates Battle/Grid State.
 const MAX=320,SAVED_MAX=200,ROUND_MAX=36,ANNOTATION_MAX=3,STORE_KEY="ct:diagnostics:session:v1",INCIDENT_KEY="ct:diagnostics:incident:v1",PREF_KEY="ct:diagnostics";
+const CRASH_NOW="ct:diagnostics:crash-window:v1",CRASH_PRIOR="ct:diagnostics:crash-incident:v1",CRASH_STEPS=16;
+const CRASH_SIGNALS=new Set(["ERROR","REJECTION","BOOT_FAILURE","RENDER_FAILURE","WEBGL_CONTEXT_LOST","WEBGL_CONTEXT_RESTORED"]);
 const events=[],pvpCommandRejections=[];
 const PVP_REJECTION_MAX=32;
 const perfCounters=Object.create(null);
@@ -109,6 +111,71 @@ function removeStorage(key){try{localStorage.removeItem(key);}catch(_){}}
 // New installations enable a small, bounded crash recorder automatically;
 // an explicit user choice of OFF continues to be respected.
 let enabled=readStorage(PREF_KEY)!=="0";
+let crashWindow=null,crashPrevious=null,crashIncident=null;
+function readCrashRecord(key){
+  try{const record=JSON.parse(readStorage(key)||"null");return record?.schema===1&&Array.isArray(record.steps)?record:null;}catch(_){return null;}
+}
+function crashClass(record){
+  if(!record)return null;
+  const {signal,lifecycle}=record;
+  const classification=lifecycle==="PAGEHIDE"?"PAGEHIDE_OBSERVED":
+    signal?.type==="WEBGL_CONTEXT_LOST"?"WEBGL_LOSS_OBSERVED":
+    signal?.type==="ERROR"||signal?.type==="REJECTION"||signal?.type==="BOOT_FAILURE"||signal?.type==="RENDER_FAILURE"?"ERROR_OBSERVED":
+    lifecycle==="BACKGROUND"?"BACKGROUND_END_UNCONFIRMED":"UNEXPECTED_ACTIVE_END_UNCONFIRMED";
+  // These are observations. The browser does not report OS process kills,
+  // their memory limit, or whether an observed error caused a reload.
+  return {classification,osTerminationReason:null,lastStep:record.steps.at(-1)||null,...record};
+}
+if(enabled){
+  crashPrevious=readCrashRecord(CRASH_NOW);
+  crashIncident=readCrashRecord(CRASH_PRIOR);
+  if(crashPrevious?.lifecycle!=="PAGEHIDE"&&crashPrevious?.steps.some(step=>step.round!=null||step.stage==="RENDERER_START"||step.stage==="RENDERER_READY")){
+    crashIncident=crashPrevious;
+    writeStorage(CRASH_PRIOR,JSON.stringify(crashIncident));
+  }
+}
+function crashSummary(record){
+  const {classification,lastStep}=crashClass(record);
+  const stages={ROUND_ENTER:"開始新回合",ENVIRONMENT_TICK_BEGIN:"更新環境中",ENVIRONMENT_TICK_END:"環境更新完成",
+    WEATHER_RESOLVE_BEGIN:"處理天氣與水文",WEATHER_RESOLVE_END:"天氣與水文處理完成",CARD_PHASE_BEGIN:"啟動卡牌階段",CARD_PHASE_END:"卡牌階段已啟動",
+    SCENE_SYNC_BEGIN:"同步戰場畫面",SCENE_SYNC_END:"戰場畫面同步完成",SCENE_DRAW_BEGIN:"提交首幀渲染",SCENE_DRAW_END:"首幀已交給渲染器",
+    RENDERER_START:"建立 3D 渲染器",RENDERER_READY:"3D 渲染器已建立"};
+  const fact={WEBGL_LOSS_OBSERVED:"記到 WebGL 中斷",ERROR_OBSERVED:"記到程式錯誤",BACKGROUND_END_UNCONFIRMED:"最後在背景",PAGEHIDE_OBSERVED:"有正常離開通知",UNEXPECTED_ACTIVE_END_UNCONFIRMED:"網頁意外中斷，原因未確認"}[classification];
+  const at=lastStep?.round!=null?"第 "+lastStep.round+" 回合｜":"";
+  return "上次戰鬥："+fact+(lastStep?"｜"+at+(stages[lastStep.stage]||lastStep.stage):"");
+}
+function writeCrashWindow(){
+  if(!enabled)return;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  crashWindow.lifecycle=lifecycle;
+  crashWindow.navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type??null;
+  crashWindow.updatedAt=now();
+  writeStorage(CRASH_NOW,JSON.stringify(crashWindow));
+}
+function crashStep(stage,details={}){
+  if(!enabled)return;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  const entry={stage:shorten(stage,48),at:now(),phase:details.phase==null?null:shorten(details.phase,24),round:details.round==null?null:numeric(details.round),
+    revision:details.revision==null?null:numeric(details.revision)};
+  if(details.weather)entry.weather=shorten(details.weather,24);
+  if(details.counts)for(const key of ["units","meshes","textures","engineTextures","width","height"]){const v=details.counts[key];if(v!=null)entry[key]=numeric(v);}
+  const last=crashWindow.steps.at(-1);
+  if(last&&last.stage===entry.stage&&last.round===entry.round&&last.phase===entry.phase&&last.revision===entry.revision)return;
+  crashWindow.steps.push(entry);
+  if(crashWindow.steps.length>CRASH_STEPS)crashWindow.steps.shift();
+  writeCrashWindow();
+}
+function recordCrashSignal(type,data){
+  if(!enabled)return;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  if(type==="WEBGL_CONTEXT_RESTORED"){
+    if(crashWindow.signal?.type==="WEBGL_CONTEXT_LOST")crashWindow.signal=null;
+  }else if(type==="WEBGL_CONTEXT_LOST"||crashWindow.signal?.type!=="WEBGL_CONTEXT_LOST"){
+    crashWindow.signal={type,at:now(),message:shorten(data?.message,280),subsystem:data?.subsystem==null?null:shorten(data.subsystem,45)};
+  }
+  writeCrashWindow();
+}
+
 try{
   const old=JSON.parse(readStorage(STORE_KEY)||"null");
   recoveredIncident=JSON.parse(readStorage(INCIDENT_KEY)||"null");
@@ -302,6 +369,8 @@ function gpuSnapshot(){return gpuProbe?.snapshot()||{
 function push(type,data={}){
   if(!enabled&&type!=="ERROR"&&type!=="REJECTION")return;
   // Every entry stays compact so keeping the prior session is safe on iPhone.
+  if(CRASH_SIGNALS.has(type))recordCrashSignal(type,data);
+  if(type==="RENDERER_START"||type==="RENDERER_READY")crashStep(type,{counts:data});
   const entry={at:now(),type,data};
   if(type==="PVP_COMMAND_REJECTED"){
     pvpCommandRejections.push(entry);
@@ -309,7 +378,7 @@ function push(type,data={}){
   }
   events.push(entry);
   if(events.length>MAX)events.splice(0,events.length-MAX);
-  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="RENDERER_START"||type==="RENDERER_READY"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE"||type==="PVP_COMMAND_REJECTED")store(true);
+  if(type==="ERROR"||type==="REJECTION"||type==="BOOT_FAILURE"||type==="RENDER_FAILURE"||type==="RENDERER_START"||type==="RENDERER_READY"||type==="WEBGL_CONTEXT_LOST"||type==="SKILL_FAILURE"||type==="CARD_FAILURE"||type==="PVP_COMMAND_REJECTED")store(true);
   else store();
 }
 // Annotations are first-class diagnostic evidence, not rolling game events.
@@ -589,13 +658,13 @@ function sample(){
 // launch is a *suspect*, never proof of an OOM or a precise crash reason.
 document.addEventListener("visibilitychange",()=>{
   if(!enabled)return;
-  lifecycle=document.visibilityState==="hidden"?"BACKGROUND":"ACTIVE";
+  lifecycle=document.visibilityState==="hidden"?"BACKGROUND":"ACTIVE";writeCrashWindow();
   push("LIFECYCLE",{status:lifecycle});
   if(lifecycle==="ACTIVE")sample();
   store(true);
 });
-window.addEventListener("pagehide",()=>{lifecycle="PAGEHIDE";push("LIFECYCLE",{status:lifecycle});store(true);});
-window.addEventListener("pageshow",e=>{if(e.persisted){lifecycle="ACTIVE";push("LIFECYCLE",{status:"BF_CACHE_RESUME"});store(true);}});
+window.addEventListener("pagehide",()=>{lifecycle="PAGEHIDE";writeCrashWindow();push("LIFECYCLE",{status:lifecycle});store(true);});
+window.addEventListener("pageshow",e=>{if(e.persisted){lifecycle="ACTIVE";writeCrashWindow();push("LIFECYCLE",{status:"BF_CACHE_RESUME"});store(true);}});
 setInterval(()=>{sample();store();},5000);
 
 function report(){
@@ -607,6 +676,7 @@ function report(){
     presentation:audit(),storageWarning:storageWarning||null,
     previousSession:previousSession?{status:previousStatus,...previousSession}:null,
     recoveredIncident,
+    crashTrace:{current:crashWindow,previous:crashClass(crashPrevious),lastBattleIncident:crashClass(crashIncident)},
     pvpCommandRejections,
     recentEvents:events.slice(-MAX)};
   return "CARD TACTICS 2.0 DIAGNOSTICS\n"+JSON.stringify(data,null,2);
@@ -623,6 +693,7 @@ function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.len
   lastEvidence=null;lastWaterSeamWarningKey="";lastWaterSeamCaptureAt=0;previousSession=null;previousStatus="";recoveredIncident=null;
   lastCheckpoint=null;lastWater=null;lastClimateKey="";lastSampleAt=0;lastSavedWaterLog=0;
   if(gpuProbe){gpuProbe.samples=0;gpuProbe.lastMs=null;gpuProbe.maxMs=null;gpuProbe.sumMs=0;gpuProbe.disjointCount=0;gpuProbe.timeoutCount=0;gpuProbe.failureCount=0;}
+  crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
   removeStorage(STORE_KEY);removeStorage(INCIDENT_KEY);if(enabled)store(true);}
 function mount(){
   const panel=document.querySelector("#settingsScreen .settings-panel");
@@ -638,7 +709,7 @@ function mount(){
   // BattleUI owns the single LOG button; Diagnostics capture stays in Settings.
   const toggle=box.querySelector("#diagnosticsToggle"),summary=box.querySelector("#diagnosticsSummary"),timeline=box.querySelector("#diagnosticsTimeline"),copyBtn=box.querySelector("#diagnosticsCopy");
   toggle.checked=enabled;
-  toggle.onchange=()=>{enabled=toggle.checked;if(enabled)workloadSince=performance.now();writeStorage(PREF_KEY,enabled?"1":"0");if(enabled){push("DIAGNOSTICS",{enabled});sample();store(true);}else removeStorage(STORE_KEY);refresh();};
+  toggle.onchange=()=>{enabled=toggle.checked;if(enabled)workloadSince=performance.now();writeStorage(PREF_KEY,enabled?"1":"0");if(enabled){push("DIAGNOSTICS",{enabled});sample();store(true);}else {removeStorage(STORE_KEY);removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);crashWindow=null;crashPrevious=null;crashIncident=null;}refresh();};
   box.querySelector("#diagnosticsClear").onclick=()=>{clear();refresh();};
   box.querySelector("#diagnosticsCapture").onclick=()=>{
     const evidence=capture("SETTINGS_VISUAL");
@@ -651,6 +722,7 @@ function mount(){
     summary.textContent=[
       `FPS ${fps}｜本次事件 ${events.length}/${MAX}｜診斷${enabled?"開":"關"}`,
       recoveredIncident?`保留的異常中斷：${recoveredIncident.updatedAt}（未確認原因）`:"",
+      crashIncident?.steps?.length?crashSummary(crashIncident):"",
       previousSession?`上次紀錄：${previousStatus}｜最後記錄 ${previousSession.updatedAt}`:"上次紀錄：無",
       c?`Round ${c.round}｜${c.phase}｜環境回合 ${c.environmentSteps}｜${c.weather}｜${c.timeOfDay}｜Units ${c.units}`:"Runtime 尚未完成檢查點",
       c?`水文 D ${c.hydrology.storedD}｜濕格 ${c.hydrology.wetTiles}｜最大深度 ${c.hydrology.maxDepth}｜雪 ${c.hydrology.snow}`:"",
@@ -681,6 +753,6 @@ function mount(){
   refresh();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-window.CardTacticsDiagnostics={push,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
-if(enabled){push("SESSION_START",{previousStatus:previousStatus||null});sample();store(true);}
+window.CardTacticsDiagnostics={push,crashStep,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
+if(enabled){writeCrashWindow();push("SESSION_START",{previousStatus:previousStatus||null});sample();store(true);}
 })();
