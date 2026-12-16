@@ -1,0 +1,38 @@
+name: Validate native battle presentation
+on:
+  pull_request:
+    paths:
+      - 'assets/actors/native/**'
+      - 'js/roster-*.js'
+      - 'js/unit-renderer.js'
+      - 'cloudflare-pvp/tests/roster-*.test.mjs'
+      - 'cloudflare-pvp/tests/native-card-asset-isolation.test.mjs'
+      - '.github/workflows/native-battle-presentation.yml'
+  push:
+    branches-ignore: [main]
+    paths:
+      - 'assets/actors/native/**'
+      - 'js/roster-*.js'
+      - 'js/unit-renderer.js'
+      - 'cloudflare-pvp/tests/roster-*.test.mjs'
+      - 'cloudflare-pvp/tests/native-card-asset-isolation.test.mjs'
+      - '.github/workflows/native-battle-presentation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  native-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check native motion and database boundaries
+        run: |
+          node --test \
+            cloudflare-pvp/tests/roster-native-reference-reactions.test.mjs \
+            cloudflare-pvp/tests/roster-combat-model-continuity.test.mjs \
+            cloudflare-pvp/tests/native-card-asset-isolation.test.mjs
