@@ -1404,7 +1404,11 @@ export class WaterRenderer{
     // coincident alpha faces (which z-fight and manufacture non-manifold
     // edges). Deduplicate during the original topology assembly, including
     // cached triangle reuse below; never overlay a cover-up mesh.
-    const id=[a,b,c].sort((x,y)=>x-y).join(":");
+    let lo=a,mid=b,hi=c;
+    if(lo>mid){const swap=lo;lo=mid;mid=swap;}
+    if(mid>hi){const swap=mid;mid=hi;hi=swap;}
+    if(lo>mid){const swap=lo;lo=mid;mid=swap;}
+    const id=`${lo}:${mid}:${hi}`;
     if(out.triangleKeys.has(id))return;
     out.triangleKeys.add(id);
     out.indices.push(a,b,c);
@@ -1505,27 +1509,43 @@ export class WaterRenderer{
       else indexByFootprint.set(key,i);
     }
     const cellSignatures=new Map();
-    for(const [id,ids] of buckets)
-      cellSignatures.set(id,JSON.stringify(ids.map(i=>[footprintKeys[i],ownerKeys[i]]).sort((a,b)=>a.join("/").localeCompare(b.join("/")))));
+    for(const [id,ids] of buckets){
+      const points=ids.map(i=>({identity:[footprintKeys[i],ownerKeys[i]],
+        sortKey:`${footprintKeys[i]}/${ownerKeys[i]}`}));
+      points.sort((a,b)=>a.sortKey.localeCompare(b.sortKey));
+      cellSignatures.set(id,JSON.stringify(points.map(p=>p.identity)));
+    }
+    // Adjacent small faces usually cover the same bucket rectangle. Serialize
+    // its exact nearby vertices only once per component build; this does not
+    // reuse a signature across a change in X/Z positions or owner tiles.
+    const neighborhoods=new Map();
     const nextFaces=new Map(),ownerOrdinals=new Map();
     let reusedFaces=0,recomputedFaces=0,topologyVerifiedFacesReused=0;
     const triangulationStart=performance.now();
     const faceSignature=face=>{
-      const points=face.map(index=>renderPoints[index]);
-      const maxCoordinate=Math.max(1,...points.flatMap(p=>[Math.abs(p.x),Math.abs(p.z)]));
-      const tolerance=Math.max(.00001,2*Math.pow(2,-23)*maxCoordinate);
-      const minX=Math.floor((Math.min(...points.map(p=>p.x))-tolerance)/cellSize);
-      const maxX=Math.floor((Math.max(...points.map(p=>p.x))+tolerance)/cellSize);
-      const minZ=Math.floor((Math.min(...points.map(p=>p.z))-tolerance)/cellSize);
-      const maxZ=Math.floor((Math.max(...points.map(p=>p.z))+tolerance)/cellSize);
-      // JSON encodes unambiguous boundaries/cell contents. No numeric hashes,
-      // quantization or approximate equality enter the reuse decision.
-      const cells=[];
-      for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
-        const k=`${x}:${z}`,signature=cellSignatures.get(k);
-        if(signature!==undefined)cells.push([k,signature]);
+      let left=Infinity,right=-Infinity,front=Infinity,back=-Infinity,maxCoordinate=1;
+      for(const index of face){
+        const {x,z}=renderPoints[index];
+        left=Math.min(left,x);right=Math.max(right,x);
+        front=Math.min(front,z);back=Math.max(back,z);
+        maxCoordinate=Math.max(maxCoordinate,Math.abs(x),Math.abs(z));
       }
-      return JSON.stringify([face.map(i=>footprintKeys[i]),cells]);
+      const tolerance=Math.max(.00001,2*Math.pow(2,-23)*maxCoordinate);
+      const minX=Math.floor((left-tolerance)/cellSize),maxX=Math.floor((right+tolerance)/cellSize);
+      const minZ=Math.floor((front-tolerance)/cellSize),maxZ=Math.floor((back+tolerance)/cellSize);
+      const rectangle=`${minX}:${maxX}:${minZ}:${maxZ}`;
+      let neighborhood=neighborhoods.get(rectangle);
+      if(neighborhood===undefined){
+        const cells=[];
+        for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
+          const key=`${x}:${z}`,signature=cellSignatures.get(key);
+          if(signature!==undefined)cells.push([key,signature]);
+        }
+        neighborhood=JSON.stringify(cells);
+        neighborhoods.set(rectangle,neighborhood);
+      }
+      // Keep the same byte-for-byte cache signature, not an approximate hash.
+      return "["+JSON.stringify(face.map(i=>footprintKeys[i]))+","+neighborhood+"]";
     };
     // Spacing follows the existing five-decimal seam registry and GPU float32
     // positions; this component already contains no cliff/cascade separation.
@@ -1755,7 +1775,21 @@ export class WaterRenderer{
     if(resolved.ownershipPartitioned)return resolved;
     const bins=new Map(),tileSize=TILE_SIZE,owned=new Map();
     let overlapCuts=0,overlapRemoved=0;
-    const bounds=poly=>({minX:Math.min(...poly.map(p=>p.x)),maxX:Math.max(...poly.map(p=>p.x)),minZ:Math.min(...poly.map(p=>p.z)),maxZ:Math.max(...poly.map(p=>p.z))});
+    // Owned polygons and clipped pieces are immutable within this pass.
+    // Their exact X/Z bounds feed area rejection, bins and overlap checks.
+    const boundsByPolygon=new WeakMap();
+    const bounds=poly=>{
+      let result=boundsByPolygon.get(poly);
+      if(result)return result;
+      let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+      for(const {x,z} of poly){
+        minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+        minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);
+      }
+      result={minX,maxX,minZ,maxZ};
+      boundsByPolygon.set(poly,result);
+      return result;
+    };
     const area=poly=>{if(poly.length<3)return 0;const a=poly[0];let v=0;for(let i=1;i+1<poly.length;i++)v+=(poly[i].x-a.x)*(poly[i+1].z-a.z)-(poly[i].z-a.z)*(poly[i+1].x-a.x);return v/2;};
     // Numeric roundoff only, scaled to local polygon edge products. This is
     // not the gameplay epsilon or a guessed water depth / shoreline margin.
@@ -1779,8 +1813,8 @@ export class WaterRenderer{
       if(out.length>1&&out[0].x===out.at(-1).x&&out[0].z===out.at(-1).z)out.pop();
       out.triangleIndex=poly.triangleIndex;return out;
     };
-    const subtract=(poly,cover)=>{
-      const sign=Math.sign(area(cover));if(!sign)return[poly];
+    const subtract=(poly,cover,sign)=>{
+      if(!sign)return[poly];
       let inside=poly;
       for(let i=0;i<cover.length&&inside.length>=3;i++)inside=clip(inside,cover[i],cover[(i+1)%cover.length],sign);
       // Mere shared edges / points are not overlap; preserve original polygons
@@ -1807,11 +1841,11 @@ export class WaterRenderer{
         let pieces=[polygon];
         for(const candidate of nearby){
           if(!intersects(box,candidate.bounds)||!this.surfaceEdgeContinuous(item.tile,candidate.tile))continue;
-          pieces=pieces.flatMap(poly=>intersects(bounds(poly),candidate.bounds)?subtract(poly,candidate.polygon):[poly]);
+          pieces=pieces.flatMap(poly=>intersects(bounds(poly),candidate.bounds)?subtract(poly,candidate.polygon,candidate.winding):[poly]);
           if(!pieces.length)break;
         }
         for(const poly of pieces){
-          polys.push(poly);const b=bounds(poly),record={tile:item.tile,polygon:poly,bounds:b};
+          polys.push(poly);const b=bounds(poly),record={tile:item.tile,polygon:poly,bounds:b,winding:Math.sign(area(poly))};
           for(const key of cells(b)){const entries=bins.get(key)||[];entries.push(record);bins.set(key,entries);}
         }
       }
