@@ -181,3 +181,39 @@ test('context events retain the affected build and instant resource counts after
   assert.equal(t.previous.contextEvents[2].loading,1);
   assert.equal(t.previous.osTerminationReason,null);
 });
+
+test('capture checkpoints bracket a rebuild and survive reload without calling it a crash',()=>{
+  const f=setup();
+  const data={round:7,revision:151,timeOfDay:'NIGHT',changedLightBindings:12,visibilityChanges:7,
+    captures:[{id:'center_outpost',from:'ENEMY',to:'PLAYER'}]};
+  const ticket=f.api.recordMapBatchTrace('BEGIN',data);
+  const pending=setup(true,null,null,new Map(f.data)).report().crashTrace.previous;
+  assert.deepEqual(pending.mapBatchPending.captures,data.captures);
+  assert.equal(pending.osTerminationReason,null);
+  f.api.recordMapBatchTrace('END',{...data,groups:70,rebuilds:63,ms:739,complete:true},ticket);
+  const recovered=setup(true,null,null,new Map(f.data)).report().crashTrace.previous;
+  assert.equal(recovered.mapBatchPending,undefined);
+  const event=recovered.mapBatchEvents.at(-1);
+  assert.equal(event.changedLightBindings,12);
+  assert.equal(event.visibilityChanges,7);
+  assert.equal(event.rebuilds,63);
+  assert.equal(event.ms,739);
+  assert.equal(event.complete,true);
+});
+test('ground-only changes remain distinct, events are bounded, and disabled tracing is inert',()=>{
+  const f=setup();
+  const data={timeOfDay:'NIGHT',groundLightChanged:true,changedLightBindings:0,visibilityChanges:0,ms:1,rebuilds:0,complete:true};
+  for(let i=0;i<12;i++){
+    f.setClock(100+i*1500);
+    const ticket=f.api.recordMapBatchTrace('BEGIN',{...data,revision:i});
+    f.api.recordMapBatchTrace('END',data,ticket);
+  }
+  const entries=f.report().crashTrace.current.mapBatchEvents;
+  assert.equal(entries.length,8);
+  assert.equal(entries[0].revision,4);
+  assert.equal(entries.at(-1).groundLightChanged,true);
+  assert.equal(entries.at(-1).rebuilds,0);
+  const off=setup(false);
+  assert.equal(off.api.recordMapBatchTrace('BEGIN',data),null);
+  assert.equal(off.report().crashTrace.current,null);
+});

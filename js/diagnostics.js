@@ -137,6 +137,42 @@ function resourceBoundary(stage,detail={},persist=true){
   if(ring.length>cap)ring.shift();
   if(persist)writeCrashWindow();
 }
+// Record only changes or expensive rebuilds, not each frame. One pending
+// marker survives an interrupted synchronous rebuild; completed events are
+// bounded and persisted by the existing local crash window.
+let mapBatchLastWrite=-Infinity;
+function recordMapBatchTrace(stage,data={},ticket=null){
+  if(!enabled)return null;
+  const captures=(data.captures||[]).slice(0,4).map(x=>({
+    id:shorten(x.id,40),from:shorten(x.from,16),to:shorten(x.to,16)}));
+  const signal=captures.length||data.changedLightBindings||data.visibilityChanges||data.groundLightChanged;
+  const entry={at:now(),round:numeric(data.round),revision:numeric(data.revision),
+    phase:shorten(data.phase,24),timeOfDay:shorten(data.timeOfDay,16),captures,
+    changedLightBindings:numeric(data.changedLightBindings),
+    visibilityChanges:numeric(data.visibilityChanges),groundLightChanged:!!data.groundLightChanged};
+  if(stage==="BEGIN"){
+    if(!signal)return null;
+    crashWindow??={schema:1,sessionId,steps:[],signal:null};
+    crashWindow.mapBatchPending=entry;
+    const t=performance.now();
+    // Never synchronously write on every fog change. Captures always open
+    // a durable checkpoint; rapidly changing fog uses the existing periodic save.
+    if(captures.length||t-mapBatchLastWrite>=1200){writeCrashWindow();mapBatchLastWrite=t;}
+    return entry;
+  }
+  if(stage!=="END"||(!ticket&&!data.rebuilds&&!data.removed&&data.ms<32&&data.complete))return null;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  if(ticket&&crashWindow.mapBatchPending===ticket)delete crashWindow.mapBatchPending;
+  const result={...(ticket||entry),endAt:entry.at,ms:numeric(data.ms),complete:data.complete===true};
+  for(const key of ["groups","sourceMeshes","rebuilds","removed","refreshed"]){
+    if(Number.isFinite(data[key]))result[key]=numeric(data[key]);
+  }
+  const rows=crashWindow.mapBatchEvents??=[];
+  rows.push(result);if(rows.length>8)rows.shift();
+  const t=performance.now();
+  if(captures.length||!data.complete||t-mapBatchLastWrite>=1200){writeCrashWindow();mapBatchLastWrite=t;}
+  return result;
+}
 function readCrashRecord(key){
   try{const record=JSON.parse(readStorage(key)||"null");return record?.schema===1&&Array.isArray(record.steps)?record:null;}catch(_){return null;}
 }
@@ -206,7 +242,7 @@ function writeCrashWindow(){
   const text=JSON.stringify(crashWindow);
   if(!writeStorage(CRASH_NOW,text)&&storageWarning==="QuotaExceededError"&&crashWindow.resources?.length){
     // Breadcrumbs and last resource observation take priority under low quota.
-    const slim={...crashWindow,resources:crashWindow.resources.slice(-1),assetEvents:crashWindow.assetEvents?.slice(-2),contextEvents:crashWindow.contextEvents?.slice(-2)};
+    const slim={...crashWindow,resources:crashWindow.resources.slice(-1),assetEvents:crashWindow.assetEvents?.slice(-2),contextEvents:crashWindow.contextEvents?.slice(-2),mapBatchEvents:crashWindow.mapBatchEvents?.slice(-2)};
     if(!writeStorage(CRASH_NOW,JSON.stringify(slim))){
       const {resources,waterRebuild,...trace}=crashWindow;
       writeStorage(CRASH_NOW,JSON.stringify(trace));
@@ -789,6 +825,12 @@ function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.len
   if(gpuProbe){gpuProbe.samples=0;gpuProbe.lastMs=null;gpuProbe.maxMs=null;gpuProbe.sumMs=0;gpuProbe.disjointCount=0;gpuProbe.timeoutCount=0;gpuProbe.failureCount=0;}
   compactSessionStorage=false;storageWarning="";crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
   removeStorage(STORE_KEY);removeStorage(INCIDENT_KEY);if(enabled)store(true);}
+function mapBatchSummary(){
+  const event=crashWindow?.mapBatchPending||crashWindow?.mapBatchEvents?.at(-1)
+    ||crashIncident?.mapBatchPending||crashIncident?.mapBatchEvents?.at(-1);
+  if(!event)return "";
+  return `地圖物件診斷｜${event.timeOfDay||"-"}｜佔點 ${event.captures?.length??0}｜換燈 ${event.changedLightBindings??0}｜可見度 ${event.visibilityChanges??0}｜地表光 ${event.groundLightChanged?"變更":"未變"}｜${event.complete===true?`重建 ${event.rebuilds??"-"} 組｜${event.ms??"-"} ms`:"未記到完成"}`;
+}
 function mount(){
   const panel=document.querySelector("#settingsScreen .settings-panel");
   if(!panel||document.getElementById("diagnosticsPanel"))return;
@@ -817,6 +859,7 @@ function mount(){
       `FPS ${fps}｜本次事件 ${events.length}/${MAX}｜診斷${enabled?"開":"關"}`,
       recoveredIncident?`保留的異常中斷：${recoveredIncident.updatedAt}（未確認原因）`:"",
       crashIncident?.steps?.length?crashSummary(crashIncident):"",
+      mapBatchSummary(),
       previousSession?`上次紀錄：${previousStatus}｜最後記錄 ${previousSession.updatedAt}`:"上次紀錄：無",
       c?`Round ${c.round}｜${c.phase}｜環境回合 ${c.environmentSteps}｜${c.weather}｜${c.timeOfDay}｜Units ${c.units}`:"Runtime 尚未完成檢查點",
       c?`水文 D ${c.hydrology.storedD}｜濕格 ${c.hydrology.wetTiles}｜最大深度 ${c.hydrology.maxDepth}｜雪 ${c.hydrology.snow}`:"",
@@ -847,6 +890,6 @@ function mount(){
   refresh();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-window.CardTacticsDiagnostics={push,crashStep,setRelease,resourceBoundary,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
+window.CardTacticsDiagnostics={push,crashStep,setRelease,resourceBoundary,recordMapBatchTrace,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
 if(enabled){writeCrashWindow();push("SESSION_START",{previousStatus:previousStatus||null});sample();store(true);}
 })();

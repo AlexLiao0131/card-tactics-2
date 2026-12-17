@@ -842,6 +842,10 @@ export class BabylonRenderer{
     const before=owners();
     const profile=globalThis.CardTacticsDiagnostics;
     const measuring=profile?.isEnabled?.()===true;
+    const batchTrace=measuring&&profile?.recordMapBatchTrace;
+    const previousBatchState=batchTrace?this.lastState:null;
+    const previousPropLights=batchTrace?this.environment.staticSourceLightBindings:null;
+    const previousGroundLight=batchTrace?this.environment.lightFieldMesh:null;
     const terrainBefore=measuring?{surfaceBuilds:this.terrain.updateCounts.surfaceBuilds,cliffBuilds:this.terrain.updateCounts.cliffBuilds}:null;
     const waterBefore=measuring?this.water.surfaceRebuildDetail:null;
     const failedStages=[];
@@ -874,10 +878,42 @@ export class BabylonRenderer{
     publish("mapObjectBatches",()=>{
       // Physical light selection happens once on original prop geometry,
       // before batching. Keep that same exact membership on merged meshes.
-      this.mapObjects.syncStaticBatches(this.mapObjects.pendingBatchDirty||new Map(),
-        this.environment.staticSourceLightBindings);
-      if(this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
-        this.environment.syncSpatialLightMembership();
+      const bindings=this.environment.staticSourceLightBindings;
+      if(!batchTrace){
+        this.mapObjects.syncStaticBatches(this.mapObjects.pendingBatchDirty||new Map(),bindings);
+        if(this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
+          this.environment.syncSpatialLightMembership();
+        return;
+      }
+      const previousPoints=new Map((previousBatchState?.presentation?.deploymentPoints||[])
+        .map(point=>[point.id,point.owner]));
+      const captures=(state?.presentation?.deploymentPoints||[]).filter(point=>
+        previousPoints.has(point.id)&&previousPoints.get(point.id)!==point.owner)
+        .map(point=>({id:point.id,from:previousPoints.get(point.id),to:point.owner}));
+      let changedLightBindings=0;
+      if(bindings!==previousPropLights){
+        for(const [id,next] of bindings||[]){
+          const prior=previousPropLights?.get(id)||[];
+          if(prior.length!==next.length||prior.some((light,index)=>light!==next[index]))changedLightBindings++;
+        }
+        for(const [id,prior] of previousPropLights||[])
+          if(prior.length&&!bindings?.has(id))changedLightBindings++;
+      }
+      const trace={revision:state?.revision,round:state?.round,phase:state?.phase,
+        captures,changedLightBindings,visibilityChanges:this.mapObjects.lastSyncUpdates?.visibility||0,
+        groundLightChanged:this.environment.lightFieldMesh!==previousGroundLight,
+        timeOfDay:state?.presentation?.environment?.timeOfDay};
+      const ticket=batchTrace("BEGIN",trace);
+      const at=performance.now();let complete=false;
+      try{
+        this.mapObjects.syncStaticBatches(this.mapObjects.pendingBatchDirty||new Map(),bindings);
+        if(this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
+          this.environment.syncSpatialLightMembership();
+        complete=true;
+      }finally{
+        batchTrace("END",{...trace,...(complete?this.mapObjects.staticBatchStats:null),
+          ms:performance.now()-at,complete},ticket);
+      }
     });
     publish("objectives",()=>this.objectives.sync(state));
     publish("highlights",()=>{this.highlights.sync(state);
