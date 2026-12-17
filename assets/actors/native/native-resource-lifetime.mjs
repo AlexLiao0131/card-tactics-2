@@ -205,3 +205,53 @@ export function shareNativeRigGeometry(root,scene){
  }
  return {shared,retired};
 }
+
+// Native parts share an actor pose only when Babylon's actual skin contracts
+// match. Never share across actors, and leave props and unmatched rigs alone.
+export function shareNativeActorSkeletons(root,scene,loaded){
+ const [main,...parts]=loaded;
+ const master=main?.r.skeletons?.length===1?main.r.skeletons[0]:null;
+ if(!master||master.needInitialSkinMatrix!==false||!Array.isArray(scene.meshes))return loaded;
+ const owned=ledgers.get(root);
+ if(!owned?.skeletons.has(master))return loaded;
+ const kept=[main];
+ const isOwned=node=>{
+  for(let p=node;p;p=p.parent)if(p===root)return true;
+  return false;
+ };
+ const equal=(a,b)=>a&&b&&a.length===b.length&&Array.from(a).every((x,i)=>Number.isFinite(x)&&x===b[i]);
+ const matrix=(a,b)=>equal(a?.m,b?.m);
+ const mainBones=master.bones;
+ const mainNodes=mainBones.map(b=>b.getTransformNode());
+ const masterNames=new Map(mainNodes.map((n,i)=>[n,i]));
+ if(mainNodes.some(n=>!n||!isOwned(n))||masterNames.size!==mainBones.length)return loaded;
+ for(const part of parts){
+  const source=part.r.skeletons?.length===1?part.r.skeletons[0]:null;
+  if(!source||source===master||source.needInitialSkinMatrix!==false||source.bones.length!==mainBones.length||!owned.skeletons.has(source)){kept.push(part);continue;}
+  const srcNodes=source.bones.map(b=>b.getTransformNode());
+  const srcNames=new Map(srcNodes.map((n,i)=>[n,i]));
+  const bound=scene.meshes.filter(m=>m.skeleton===source);
+  // Do not freeze linked transforms with a rigid prop or non-joint child.
+  // A glTF armature wrapper can stay under its own import unchanged.
+  const match=srcNames.size===srcNodes.length&&bound.length>0&&bound.every(isOwned)&&source.bones.every((b,i)=>{
+   const a=mainBones[i],n=srcNodes[i],ref=mainNodes[i];
+   if(!n||!isOwned(n)||part.map.get(b.name)!==n||main.map.get(a.name)!==ref||b.name!==a.name||b.getIndex()!==a.getIndex()
+     ||n.getChildren().some(c=>!srcNames.has(c)))return false;
+   if(srcNames.get(n.parent)!==masterNames.get(ref.parent)
+     ||source.bones.indexOf(b.getParent())!==mainBones.indexOf(a.getParent()))return false;
+   return matrix(n.computeWorldMatrix(true),ref.computeWorldMatrix(true))
+     &&matrix(b.getBaseMatrix(),a.getBaseMatrix())
+     &&matrix(b.getAbsoluteInverseBindMatrix(),a.getAbsoluteInverseBindMatrix());
+  });
+  if(!match){kept.push(part);continue;}
+  // Check complete shader matrix palettes before retiring the source owner.
+  // This happens once, not on an animation frame.
+  source.prepare(true);master.prepare(true);
+  if(!equal(source.getTransformMatrices(bound[0]),master.getTransformMatrices(bound[0]))){kept.push(part);continue;}
+  for(const mesh of bound)mesh.skeleton=master;
+  source.dispose();
+  owned.skeletons.delete(source);
+  part.r.skeletons.length=0;
+ }
+ return kept;
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ownNativeMaterial,importNativeParts,nativePaletteEdit,releaseDetachedNativeImports,shareNativeRigGeometry} from '../../assets/actors/native/native-resource-lifetime.mjs';
+import {ownNativeMaterial,importNativeParts,nativePaletteEdit,releaseDetachedNativeImports,shareNativeActorSkeletons,shareNativeRigGeometry} from '../../assets/actors/native/native-resource-lifetime.mjs';
 
 const item=(list)=>{const o={dies:0,dispose(){this.dies++;list?.splice(list.indexOf(this),1);}};list?.push(o);return o;};
 test('palette replacements release only cloned textures no longer used by the material',()=>{
@@ -105,4 +105,31 @@ test('native geometry only shares exact data, preserves mesh state and survives 
  for(const m of [notSame,mutable,cpu]){assert.equal(run(m).shared,0);assert.notEqual(m.geometry,b.geometry);}
  a.dead=true;a.geometry.meshes=a.geometry.meshes.filter(m=>m!==a);
  const replacement=make(geom(values),'F');assert.equal(run(replacement).shared,1);assert.equal(replacement.geometry,b.geometry);
+});
+
+test('only equivalent actor-owned skin palettes share one pose, and detached skins retire once',async()=>{
+ const scene={textures:[],materials:[],animationGroups:[],skeletons:[],meshes:[]};
+ const root=()=>({isDisposed:()=>false,onDisposeObservable:{addOnce(fn){this.fire=fn;}}});
+ const owner=root(),other=root();
+ const build=async(parent,{bind=1,palette=1,prop=false}={})=>{
+  const matrix=x=>({m:Float32Array.of(x,0,0,1)});
+  const joint={parent,computeWorldMatrix:()=>matrix(1),getChildren:()=>prop?[{}]:[]};
+  const b={name:'spine',getIndex:()=>0,getTransformNode:()=>joint,getParent:()=>null,
+    getBaseMatrix:()=>matrix(1),getAbsoluteInverseBindMatrix:()=>matrix(bind)};
+  const skin=Object.assign(item(scene.skeletons),{bones:[b],needInitialSkinMatrix:false,
+    prepare(){},getTransformMatrices:()=>matrix(palette).m});
+  const mesh={parent,skeleton:skin};
+  const pack={textures:[],materials:[],animationGroups:[],skeletons:[skin],meshes:[mesh],transformNodes:[joint],addAllToScene(){scene.meshes.push(mesh);}};
+  await importNativeParts({SceneLoader:{LoadAssetContainerAsync:async()=>pack}},scene,'skin.glb',parent);
+  return {r:pack,map:new Map([[b.name,joint]]),mesh,skin};
+ };
+ const a=await build(owner),compatible=await build(owner),wrongBind=await build(owner,{bind:2}),wrongPalette=await build(owner,{palette:.5}),rigid=await build(owner,{prop:true}),foreign=await build(other);
+ assert.deepEqual(shareNativeActorSkeletons(owner,scene,[a,compatible,wrongBind,wrongPalette,rigid,foreign]),[a,wrongBind,wrongPalette,rigid,foreign]);
+ assert.equal(compatible.mesh.skeleton,a.skin);
+ assert.equal(compatible.skin.dies,1);
+ assert.deepEqual(compatible.r.skeletons,[]);
+ for(const p of [wrongBind,wrongPalette,rigid,foreign])assert.equal(p.mesh.skeleton,p.skin);
+ owner.onDisposeObservable.fire();
+ assert.equal(compatible.skin.dies,1);
+ assert.equal(foreign.skin.dies,0);
 });
