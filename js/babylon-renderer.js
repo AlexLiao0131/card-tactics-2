@@ -249,7 +249,8 @@ export class BabylonRenderer{
         this.pendingCrashTrace=null;
         globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_END",trace);
       }
-      const renderMs=performance.now()-renderStart;
+      this.lastCompletedDrawAt=performance.now();
+      const renderMs=this.lastCompletedDrawAt-renderStart;
       this.performanceStats.renderMs=Math.round(renderMs*100)/100;
       this.performanceStats.shadowPassCpuMs=Math.round(this.shadowPassCpuMs*100)/100;
       // Residual includes transparent AND opaque scene submissions and driver
