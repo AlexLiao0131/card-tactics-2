@@ -1,5 +1,5 @@
 import {projectCapeVertices,projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact} from '../native-cape-projection.mjs';
-import {importNativeParts,nativePaletteEdit,ownNativeMaterial} from '../native-resource-lifetime.mjs';
+import {importNativeParts,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../native-resource-lifetime.mjs';
 import {referenceWeapon} from '../reference-battle-gear.mjs';
 import {nativeSharedAsset} from "../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
@@ -406,16 +406,11 @@ async function decodeImage(blob){
  if(typeof createImageBitmap==='function'){try{return await createImageBitmap(blob);}catch{}}
  const url=URL.createObjectURL(blob);try{return await new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('UV 圖片解碼失敗'));i.src=url;});}finally{URL.revokeObjectURL(url);}
 }
-async function paletteTexture(B,scene,g,source,kind,original,palette=recolorPixel){
+async function paletteTexture(B,scene,g,source,kind,original,palette=recolorPixel,mesh=null){
  const im=await decodeImage(embeddedImage(g,source)),canvas=document.createElement('canvas');canvas.width=im.width;canvas.height=im.height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,0,0);im.close?.();const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data,range=tonalRange(d);
  for(let i=0;i<d.length;i+=4){const k=i/4,x=(k%canvas.width+.5)/canvas.width,y=(Math.floor(k/canvas.width)+.5)/canvas.height;const p=palette===designPixel&&DESIGN_RGB[kind]?calibratedPixel(d[i],d[i+1],d[i+2],kind,range):palette(d[i],d[i+1],d[i+2],kind,x,y);d[i]=clamp(p[0]);d[i+1]=clamp(p[1]);d[i+2]=clamp(p[2]);}
- ctx.putImageData(pixels,0,0);
- const tex=new B.DynamicTexture('Livia-V16-'+source+'-'+kind,canvas,scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
- // glTF UV origin matches the original non-inverted source texture.
- tex.update(false);tex.gammaSpace=true;tex.hasAlpha=original.hasAlpha;
- for(const k of ['wrapU','wrapV','coordinatesIndex','coordinatesMode','uOffset','vOffset','uScale','vScale','uAng','vAng','wAng','uRotationCenter','vRotationCenter','wRotationCenter','level'])if(original[k]!==undefined)tex[k]=original[k];
- return tex;
+ return createNativePaletteTexture(B,scene,mesh,'Livia-V16-'+source+'-'+kind,canvas,pixels,original);
 }
 function meshPart(m,g){for(let n=m;n;n=n.parent){const name=g.j.meshes.find(p=>n.name===p.name||n.name.startsWith(p.name+'_primitive'));if(name)return name.name;}return null;}
 async function customizeAppearance(B,scene,sets,assets){
@@ -429,7 +424,7 @@ async function customizeAppearance(B,scene,sets,assets){
  else if(source==='MI_Ranger')kind=['Ranger_Arms','Ranger_Body'].includes(part)?'linen':part==='Ranger_Legs'?'pants':'leather';
  if(!kind)continue;
  const key=i+'|'+old.uniqueId+'|'+kind;
- try{if(!cache.has(key)){const mat=old.clone('Livia-V16-'+part+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}m.material=cache.get(key);changes.push(part+':'+kind);}catch(e){warnings.push(part+': '+e.message);}
+ try{if(!cache.has(key)){const mat=old.clone('Livia-V16-'+part+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture,undefined,m);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}m.material=cache.get(key);changes.push(part+':'+kind);}catch(e){warnings.push(part+': '+e.message);}
  }}
  if(!changes.length)warnings.push('沒有材質成功更新');return {changes,warnings};
 }
@@ -519,7 +514,7 @@ function puffSleeves(B,m,rig){const {p,idx}=verticesOf(B,m);const axes={l:[world
 }
 function slantBelt(B,m,rig){const {p,idx}=verticesOf(B,m);const width=Math.max(...Array.from({length:p.length/3},(_,i)=>Math.abs(p[i*3])));if(width<.01)return;for(let i=0;i<p.length;i+=3)p[i+1]+=.033*(p[i]/width);setGeometry(B,m,p,idx,true);}
 async function recolorPart(B,scene,g,m,kind,cache){const old=m.material;if(!old?.albedoTexture)throw Error('缺少材質 '+m.name);const source=g.j.materials.find(x=>old.name===x.name||old.name.startsWith(x.name+'_'))?.name;if(!source)throw Error('未識別來源材質 '+m.name+' / '+old.name);const key=g.j.asset.generator+'|'+source+'|'+old.uniqueId+'|'+kind;
- if(!cache.has(key)){const mat=old.clone('Livia-V20-'+source+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture,designPixel);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}if(kind==='ivory'){mat.ambientTexture=null;mat.ambientTextureStrength=0;mat.reflectivityTexture=null;mat.useAmbientOcclusionFromMetallicTextureRed=false;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}
+ if(!cache.has(key)){const mat=old.clone('Livia-V20-'+source+'-'+kind);const release=nativePaletteEdit(old,mat,m);try{mat.albedoTexture=await paletteTexture(B,scene,g,source,kind,old.albedoTexture,designPixel,m);mat.albedoColor=new B.Color3(1,1,1);if(kind==='hair'||kind==='graphite'||kind==='ivory'){mat.metallic=0;mat.roughness=.8;mat.metallicTexture=null;}if(kind==='ivory'){mat.ambientTexture=null;mat.ambientTextureStrength=0;mat.reflectivityTexture=null;mat.useAmbientOcclusionFromMetallicTextureRed=false;}release();cache.set(key,mat);}catch(e){release(true);mat.dispose(false,false);throw e;}}
  m.material=cache.get(key);if(kind==='ivory')m.useVertexColors=false;return source;
 }
 function rigidSourceMesh(B,scene,name,positions,indices,uv,anchor,w,material){const p=new Float32Array(positions.length);for(let k=0;k<positions.length;k+=3)p.set(rot(inv(w.q),sub(Array.from(positions.slice(k,k+3)),w.p)),k);const norm=new Float32Array(p.length);B.VertexData.ComputeNormals(p,indices,norm);const mesh=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=p;vd.normals=norm;vd.indices=indices;vd.uvs=uv;vd.applyToMesh(mesh);mesh.parent=anchor;mesh.material=material;mesh.isPickable=false;mesh.alwaysSelectAsActiveMesh=true;return mesh;}
