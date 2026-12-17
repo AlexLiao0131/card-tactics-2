@@ -26,7 +26,7 @@ test('exact projected contact is preserved for winding changes, edge touches and
  assert.deepEqual([rev,edge,thin,separate].map(b=>overlapDepth(a,b)),[1,1,1,null]);
  assert.equal(f([[0,0,1],[1,1,2],[2,2,3]]).length,0);
 });
-test('reuse, binning and pair de-duplication agree exactly with all pairs',()=>{
+test('sorted intervals agree exactly with all pairs',()=>{
  let n=20261217;const random=()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
  const points=count=>Array.from({length:count*3},()=>[random()*9-4.5,random()*5-2.5,random()*2-1]);
  for(let i=0;i<7;i++){
@@ -106,4 +106,16 @@ test('batched projection preserves the authored rotation order and exact project
   const indices=Uint16Array.from({length:positions.length/3},(_,i)=>i);
   assert.deepEqual(projectedFaces(candidate,indices,bounds),projectedFaces(old,indices,bounds));
  }
+});
+
+test('long intervals and boundary equality survive prefix pruning without duplicate contacts',()=>{
+ const q=f([[4,0,7],[5,0,7],[4,1,7], [5,0,7],[6,0,7],[5,1,7]]);
+ const cloth=f([[0,0,2],[5,0,2],[5,2,2], [0,10,20],[1,10,20],[0,11,20],
+  [2,10,20],[3,10,20],[2,11,20], [5,0,3],[6,0,3],[5,1,3],
+  [4,0,4],[5,0,4],[4,1,4], [7,0,8],[8,0,8],[7,1,8]]);
+ const depths=q.flatMap(x=>cloth.map(y=>referenceDepth(x,y))).filter(x=>x!==null);
+ const expected={shift:Math.max(...depths)+.02,overlapPairs:depths.length,maxDepth:Math.max(...depths)};
+ assert.ok(depths.length>=4);
+ assert.deepEqual(capeLayerOffset(q,cloth,.02),expected);
+ assert.deepEqual(capeLayerOffset(q,cloth.slice().reverse(),.02),expected);
 });
