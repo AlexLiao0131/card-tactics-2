@@ -1,6 +1,18 @@
 // Reuse only assets proved byte-identical to main. Keep actor-specific variants.
 const site=new URL('../../../',import.meta.url);
 const aliases=Object.freeze({
+  "assets/actors/native/reina/reference-assets/motion.glb": "assets/actors/native/livia/reference-assets/motion.glb",
+  "assets/actors/native/reina/reference-assets/head.glb": "assets/actors/native/livia/reference-assets/head.glb",
+  "assets/actors/native/reina/reference-assets/outfit.glb": "assets/actors/native/livia/reference-assets/outfit.glb",
+  "assets/actors/native/reina/reference-assets/hair.glb": "assets/actors/native/livia/reference-assets/hair.glb",
+  "assets/actors/native/reina/reference-assets/blouse.glb": "assets/actors/native/livia/reference-assets/blouse.glb",
+  "assets/actors/native/reina/reference-assets/braid.glb": "assets/actors/native/livia/reference-assets/braid.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/motion.glb": "assets/actors/native/livia/reference-assets/motion.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/head.glb": "assets/actors/native/livia/reference-assets/head.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/outfit.glb": "assets/actors/native/livia/reference-assets/outfit.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/hair.glb": "assets/actors/native/livia/reference-assets/hair.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/blouse.glb": "assets/actors/native/livia/reference-assets/blouse.glb",
+  "assets/actors/native/ophi-v2/lab/reference-assets/braid.glb": "assets/actors/native/livia/reference-assets/braid.glb",
   "assets/actors/native/kahn/lab/native-assets/blue.png": "livia-babylon-2d-lab-20261116/native-assets/blue.png",
   "assets/actors/native/kahn/lab/native-assets/darkleather.png": "livia-babylon-2d-lab-20261116/native-assets/darkleather.png",
   "assets/actors/native/kahn/lab/native-assets/darksteel.png": "livia-babylon-2d-lab-20261116/native-assets/darksteel.png",

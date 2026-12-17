@@ -12,8 +12,7 @@ function mockAssets(){
   assert.ok(signal instanceof AbortSignal);
   assert.ok(!outstanding,'the previous response must be consumed before the next fetch');
   outstanding=true;seen.push(url);
-  const filename=new URL(url).pathname.split('/').at(-1);
-  const asset=await readFile(new URL('../../assets/actors/native/reina/reference-assets/'+filename,import.meta.url));
+  const asset=await readFile(new URL(url));
   let step=0;
   return {ok:true,headers:new Headers({'Content-Length':String(asset.byteLength)}),body:new ReadableStream({
    pull(controller){if(step++===0)controller.enqueue(asset);else{outstanding=false;controller.close();}},
@@ -30,7 +29,7 @@ test('known opening Reina on either local side warms one exact six-file set, ded
     signal:new AbortController().signal,fetchAsset});
   assert.deepEqual(result,{status:'ready',bytes:4_437_764,files:6});
   assert.equal(new Set(seen).size,6);
-  for(const url of seen)assert.match(url,/\/assets\/actors\/native\/reina\/reference-assets\/(head|outfit|hair|motion|blouse|braid)\.glb$/);
+  for(const url of seen)assert.match(url,/\/assets\/actors\/native\/livia\/reference-assets\/(head|outfit|hair|motion|blouse|braid)\.glb$/);
  }
 });
 
