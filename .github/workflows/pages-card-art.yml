@@ -25,7 +25,9 @@ jobs:
       - name: Install PNG / WebP encoder
         run: python -m pip install Pillow==12.3.0
       - name: Validate artwork pipeline
-        run: python scripts/test-card-art.py
+        run: |
+          python scripts/test-card-art.py
+          python scripts/test-pages-entry.py
       - name: Restore image encoding cache
         uses: actions/cache@v4
         with:
@@ -41,6 +43,7 @@ jobs:
           mkdir -p "$SITE"
           git archive --format=tar HEAD | tar -xf - -C "$SITE"
           python scripts/build-card-art.py --site "$SITE" --cache "$RUNNER_TEMP/ct2-card-art-cache"
+          python scripts/stamp-pages-entry.py --site "$SITE" --release "$GITHUB_SHA"
           test -f "$SITE/index.html"
       - name: Upload static Pages site
         uses: actions/upload-pages-artifact@v4

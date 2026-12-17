@@ -2,7 +2,9 @@ import {bindCampaignOverworld} from "./campaign-overworld.js";
 import {bindCampaignTutorial} from "./campaign-tutorial-ui.js";
 import {focusRenderedEngagement} from './battle-camera.js';
 import {AudioManager} from "./audio-manager.js";
-const BOOT_REVISION=Date.now().toString(36);
+// Pages attaches its immutable build identifier to this entry point.
+const bootRelease=new URL(import.meta.url).searchParams.get("release");
+const BOOT_REVISION=/^[0-9a-f]{40}$/.test(bootRelease||"")?bootRelease:Date.now().toString(36);
 const versioned=path=>`${path}${path.includes("?")?"&":"?"}boot=${BOOT_REVISION}`;
 const load=path=>import(versioned(path));
 
