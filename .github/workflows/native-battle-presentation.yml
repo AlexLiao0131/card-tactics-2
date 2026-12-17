@@ -9,9 +9,11 @@ on:
       - 'js/unit-renderer.js'
       - 'js/diagnostics.js'
       - 'js/babylon-renderer.js'
+      - 'js/environment-renderer.js'
       - 'js/main.js'
       - 'js/tactical-game.js'
       - 'cloudflare-pvp/tests/settings-workload-diagnostics.test.mjs'
+      - 'cloudflare-pvp/tests/forest-light-field-publication.test.mjs'
       - 'cloudflare-pvp/tests/roster-*.test.mjs'
       - 'cloudflare-pvp/tests/native-card-asset-isolation.test.mjs'
       - '.github/workflows/native-battle-presentation.yml'
@@ -25,9 +27,11 @@ on:
       - 'js/unit-renderer.js'
       - 'js/diagnostics.js'
       - 'js/babylon-renderer.js'
+      - 'js/environment-renderer.js'
       - 'js/main.js'
       - 'js/tactical-game.js'
       - 'cloudflare-pvp/tests/settings-workload-diagnostics.test.mjs'
+      - 'cloudflare-pvp/tests/forest-light-field-publication.test.mjs'
       - 'cloudflare-pvp/tests/roster-*.test.mjs'
       - 'cloudflare-pvp/tests/native-card-asset-isolation.test.mjs'
       - '.github/workflows/native-battle-presentation.yml'
@@ -56,4 +60,5 @@ jobs:
             cloudflare-pvp/tests/roster-combat-model-continuity.test.mjs \
             cloudflare-pvp/tests/native-card-asset-isolation.test.mjs \
             cloudflare-pvp/tests/roster-scene-overlay-ownership.test.mjs \
+            cloudflare-pvp/tests/forest-light-field-publication.test.mjs \
             cloudflare-pvp/tests/water-lurker-real-grab.test.mjs

@@ -1330,45 +1330,57 @@ export class EnvironmentRenderer{
         const layers=tile?[tile.waterSurfaceZ??"n",snowDepth(tile),iceThickness(tile)].map(v=>String(v)).join(":"):"";
         return`${key}:${values.map(n=>n.toFixed(3)).join(",")}:${layers}`;
       }).join("|");
-    if(terrain===this.lightFieldTerrain&&stamp===this.lightFieldSignature)return;
-    this.lightFieldSignature=stamp;this.lightFieldTerrain=terrain;
-    this.lightFieldMesh?.dispose();this.lightFieldMesh=null;this.lightFieldCells=cells.size;
-    if(!terrain||!cells.size)return;
+    const revision=this.surfaceResolver.renderedSurfaceGeometryRevision;
+    if(terrain===this.lightFieldTerrain&&revision===this.lightFieldTerrainRevision&&stamp===this.lightFieldSignature)return;
+    const publish=mesh=>{
+      const previous=this.lightFieldMesh;
+      this.lightFieldMesh=mesh;this.lightFieldTerrain=terrain;
+      this.lightFieldTerrainRevision=revision;this.lightFieldSignature=stamp;this.lightFieldCells=cells.size;
+      previous?.dispose();
+    };
+    if(!terrain||!cells.size){publish(null);return;}
     const sourceVertices=terrain.getVerticesData(BABYLON.VertexBuffer.PositionKind)||[];
     const sourceIndices=terrain.getIndices()||[];
-    const positions=[],colors=[],indices=[];
+    const positions=[],colors=[],indices=[],shades=new Map();
     for(let i=0;i+2<sourceIndices.length;i+=3){
-      const offsets=[sourceIndices[i]*3,sourceIndices[i+1]*3,sourceIndices[i+2]*3];
-      const cx=(sourceVertices[offsets[0]]+sourceVertices[offsets[1]]+sourceVertices[offsets[2]])/3;
-      const cz=(sourceVertices[offsets[0]+2]+sourceVertices[offsets[1]+2]+sourceVertices[offsets[2]+2])/3;
+      const a=sourceIndices[i]*3,b=sourceIndices[i+1]*3,c=sourceIndices[i+2]*3;
+      const cx=(sourceVertices[a]+sourceVertices[b]+sourceVertices[c])/3;
+      const cz=(sourceVertices[a+2]+sourceVertices[b+2]+sourceVertices[c+2])/3;
       const key=`${Math.round(cx/TILE_SIZE)},${Math.round(cz/TILE_SIZE)}`;
       const lit=cells.get(key),tile=byKey.get(key);
       if(!lit||!tile)continue;
+      let shade=shades.get(key);
+      if(!shade){
+        // Vertex RGB stores source color; alpha stores brightness once. Every
+        // triangle on this cell shares the exact same values.
+        const peak=Math.max(0,...lit);
+        const tint=peak>1e-8?lit.map(channel=>Math.min(1,channel/peak)):[0,0,0];
+        shade=[tint[0],tint[1],tint[2],Math.min(1,peak)];shades.set(key,shade);
+      }
       const base=positions.length/3;
-      // Vertex RGB stores the source colour; alpha stores its brightness once.
-      const peak=Math.max(0,...lit),alpha=Math.min(1,peak);
-      const tint=peak>1e-8?lit.map(channel=>Math.min(1,channel/peak)):[0,0,0];
-      for(const offset of offsets){
-        const x=sourceVertices[offset],y=sourceVertices[offset+1],z=sourceVertices[offset+2];
+      for(let j=i;j<i+3;j++){
+        const offset=sourceIndices[j]*3,x=sourceVertices[offset],y=sourceVertices[offset+1],z=sourceVertices[offset+2];
         positions.push(x,this.lightFieldVertexY(tile,byKey,x,y,z),z);
-        colors.push(tint[0],tint[1],tint[2],alpha);
+        colors.push(shade[0],shade[1],shade[2],shade[3]);
       }
       indices.push(base,base+1,base+2);
     }
-    if(!indices.length)return;
+    if(!indices.length){publish(null);return;}
     const mesh=new BABYLON.Mesh("environment-cell-light-field",this.scene);
-    const data=new BABYLON.VertexData();data.positions=positions;data.colors=colors;data.indices=indices;
-    data.applyToMesh(mesh,false);
-    mesh.useVertexColors=true;mesh.hasVertexAlpha=true;
-    // WaterRenderer publishes translucent water at alphaIndex 10–13. The
-    // aggregated radiance must reach its exposed water/ice/snow surface AFTER
-    // those layers, while the optical haze and tactical markers remain above.
-    mesh.alphaIndex=SURFACE_RENDER_ORDER.RADIANCE;
-    mesh.material=this.lightFieldMaterial;
-    mesh.isPickable=false;mesh.receiveShadows=false;
-    mesh.metadata={kind:"environment-light-field",castShadow:false,mergedMesh:true,litCells:cells.size,
-      exposedSurfaceAligned:true,boundedFireFootprint:"3x3",structureFootprint:"DEPLOYMENT_AREA",unitFootprint:"OWN_TILE"};
-    this.lightFieldMesh=mesh;
+    try{
+      const data=new BABYLON.VertexData();data.positions=positions;data.colors=colors;data.indices=indices;
+      data.applyToMesh(mesh,false);
+      mesh.useVertexColors=true;mesh.hasVertexAlpha=true;
+      // Keep radiance above water/ice and below haze and tactical markers.
+      mesh.alphaIndex=SURFACE_RENDER_ORDER.RADIANCE;
+      mesh.material=this.lightFieldMaterial;
+      mesh.isPickable=false;mesh.receiveShadows=false;
+      mesh.metadata={kind:"environment-light-field",castShadow:false,mergedMesh:true,litCells:cells.size,
+        exposedSurfaceAligned:true,boundedFireFootprint:"3x3",structureFootprint:"DEPLOYMENT_AREA",unitFootprint:"OWN_TILE"};
+    }catch(error){mesh.dispose();throw error;}
+    // Keep the last valid field on upload errors. Do not mark the failed
+    // revision applied; the next official terrain publication may retry it.
+    publish(mesh);
   }
 
   makeFireGlowMaterial(color=[1,125/255,30/255]){
