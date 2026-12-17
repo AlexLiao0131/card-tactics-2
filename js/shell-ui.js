@@ -1,3 +1,4 @@
+import {scheduleOfflineOpeningWarm} from "./offline-opening-native-warm.js";
 import {VOLCANO} from "./map-database.js";
 import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261205-crystal-pendant";
 const $=id=>document.getElementById(id);
@@ -230,6 +231,18 @@ export class ShellUI{
       ItemInventoryEngine.beginBattle(itemLoadouts);
       this.runtime.resetBattle();
       this.show("battleScreen");
+      // The local AI opening hands have been drawn. Never warm a remote hand,
+      // a campaign, a Gemini match, or a multiplayer preparation screen.
+      if(versus&&!this.geminiWanted&&$("versusMode")?.value==="PVP"&&$("versusPartner")?.value==="AI"){
+        const opening=this.runtime.getCardState(),setup=globalThis.CardTacticsBattleSetup;
+        scheduleOfflineOpeningWarm({
+          playerHand:[...(opening?.zones?.hand||[])],
+          enemyHand:[...(this.runtime.getEnemyCardState()?.zones?.hand||[])],
+          eligible:()=>this.runtime.getCardState()===opening&&globalThis.CardTacticsBattleSetup===setup&&
+            document.body.dataset.battleMode==="LOCAL"&&!this.pvp?.isBattleActive?.()&&
+            $("battleScreen")?.classList.contains("active")
+        });
+      }
     }catch(error){
       // An unexpected initialization failure must never become a silent click.
       alert(`無法開始對戰：${String(error?.message||error).slice(0,180)}`);
