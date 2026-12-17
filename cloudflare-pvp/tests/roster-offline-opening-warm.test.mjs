@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {warmOfflineOpeningBytes} from '../../js/offline-opening-native-warm.js';
+import {scheduleOfflineOpeningWarm,warmOfflineOpeningBytes} from '../../js/offline-opening-native-warm.js';
 
 function mockAssets(){
  const seen=[];
@@ -70,4 +70,28 @@ test('real startBattle hook is gated to classic offline local AI only',async()=>
  assert.match(source,/deckReturn==="pvpRoomScreen"[\s\S]+return;[\s\S]+document\.body\.dataset\.battleMode='LOCAL';/);
  assert.match(source,/this\.runtime\.resetBattle\(\);\s+this\.show\("battleScreen"\);[\s\S]+if\(versus&&!this\.geminiWanted&&\$\("versusMode"\)\?\.value==="PVP"&&\$\("versusPartner"\)\?\.value==="AI"\)\{/);
  assert.match(source,/eligible:\(\)=>this\.runtime\.getCardState\(\)===opening[\s\S]+!this\.pvp\?\.isBattleActive\?\.\(\)/);
+});
+
+test('keeping the hand lets warm continue, but selecting a real card immediately cancels network work',async()=>{
+ const previous={window:globalThis.window,document:globalThis.document,fetch:globalThis.fetch,
+   requestAnimationFrame:globalThis.requestAnimationFrame};
+ const frames=[];
+ const window=new EventTarget(),document=Object.assign(new EventTarget(),{hidden:false,getElementById:()=>null});
+ let eligible=true,requestSignal=null,requested=0;
+ try{
+  Object.assign(globalThis,{window,document,requestAnimationFrame:fn=>frames.push(fn),fetch:(_url,{signal})=>{
+   requestSignal=signal;requested++;
+   return new Promise((_,reject)=>{signal.addEventListener('abort',()=>reject(Error('cancelled')),{once:true});});
+  }});
+  scheduleOfflineOpeningWarm({playerHand:['reina_card'],enemyHand:[],eligible:()=>eligible});
+  assert.equal(requested,0,'initial battle presentation is not blocked');
+  frames.shift()();frames.shift()();
+  assert.equal(requested,1);
+  window.dispatchEvent(new Event('cardtactics:battle-render'));
+  assert.equal(requestSignal.aborted,false,'a harmless keep/opening render does not abort');
+  eligible=false;window.dispatchEvent(new Event('cardtactics:battle-render'));
+  assert.equal(requestSignal.aborted,true);
+  await Promise.resolve();
+  assert.equal(requested,1);
+ }finally{Object.assign(globalThis,previous);}
 });

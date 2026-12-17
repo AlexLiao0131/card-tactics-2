@@ -238,7 +238,10 @@ export class ShellUI{
         scheduleOfflineOpeningWarm({
           playerHand:[...(opening?.zones?.hand||[])],
           enemyHand:[...(this.runtime.getEnemyCardState()?.zones?.hand||[])],
+          // Keeping the opening hand is harmless. Once a card starts
+          // targeting or tactics begin, the interaction owns the bandwidth.
           eligible:()=>this.runtime.getCardState()===opening&&globalThis.CardTacticsBattleSetup===setup&&
+            this.runtime.getPhase()==="CARD_PHASE"&&!this.runtime.getPendingCard()&&
             document.body.dataset.battleMode==="LOCAL"&&!this.pvp?.isBattleActive?.()&&
             $("battleScreen")?.classList.contains("active")
         });

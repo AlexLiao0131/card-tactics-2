@@ -56,13 +56,16 @@ export function scheduleOfflineOpeningWarm({playerHand,enemyHand,eligible}){
   if(typeof globalThis.fetch!=="function"||typeof globalThis.AbortController!=="function")return;
   const controller=new AbortController(),signal=controller.signal;
   activeWarmup=controller;
-  let observer=null,deadline=null;
+  let observer=null,deadline=null,cleaned=false;
   const canRun=()=>!document.hidden&&eligible();
   const stop=()=>controller.abort();
   const onVisibility=()=>{if(!canRun())stop();};
   const cleanup=()=>{
+    if(cleaned)return;
+    cleaned=true;
     document.removeEventListener("visibilitychange",onVisibility);
     window.removeEventListener("pagehide",stop);
+    window.removeEventListener("cardtactics:battle-render",onVisibility);
     observer?.disconnect();
     clearTimeout(deadline);
     if(activeWarmup===controller)activeWarmup=null;
@@ -70,6 +73,8 @@ export function scheduleOfflineOpeningWarm({playerHand,enemyHand,eligible}){
   signal.addEventListener("abort",cleanup,{once:true});
   document.addEventListener("visibilitychange",onVisibility);
   window.addEventListener("pagehide",stop,{once:true});
+  // Existing local render notices also fire when a real card enters targeting.
+  window.addEventListener("cardtactics:battle-render",onVisibility);
   // A screen change cannot leave work in the background, and the entry
   // requestAnimationFrame still creates/resizes the existing renderer first.
   const screen=document.getElementById("battleScreen");
