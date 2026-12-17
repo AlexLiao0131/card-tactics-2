@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {dirname,resolve} from 'node:path';
 import {runInNewContext} from 'node:vm';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
-const source=path=>readFileSync(resolve(root,path),'utf8');
+const source=path=>readFileSync(resolve(root,path),'utf8').replace(/\r\n/g,'\n');
 
 function makeDanceHarness(){
   let currentTime=0;
@@ -127,7 +127,9 @@ test('real UnitRenderer.updateFrame re-anchors consecutive strike poses instead 
   const method=section.slice(0,section.lastIndexOf('\n\n  // Rim/reflective'));
   const sword=file.match(/  applyDrawnSword\(entry,state,event\)\{[\s\S]*?\n  \}/)?.[0];
   assert.ok(sword);
-  const Renderer=runInNewContext(`class Renderer {\n${method}\n${sword}\n}\nRenderer`,{
+  const shieldContact=file.match(/  syncShieldStepContact\(now\)\{[\s\S]*?\n  \}/)?.[0];
+  assert.ok(shieldContact);
+  const Renderer=runInNewContext(`class Renderer {\n${method}\n${sword}\n${shieldContact}\n}\nRenderer`,{
     performance:{now:()=>100},clamp01:n=>Math.max(0,Math.min(1,n))
   });
   const renderer=new Renderer();
