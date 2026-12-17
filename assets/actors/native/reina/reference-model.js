@@ -1,4 +1,4 @@
-import {projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact} from '../native-cape-projection.mjs';
+import {projectCapeVertices,projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact} from '../native-cape-projection.mjs';
 import {importNativeParts,nativePaletteEdit,ownNativeMaterial} from '../native-resource-lifetime.mjs';
 import {referenceWeapon} from '../reference-battle-gear.mjs';
 import {nativeSharedAsset} from "../resolved-shared-assets.mjs";
@@ -706,7 +706,7 @@ function tuckCapeVertex(p,frame,bounds,edge,margin){const v=toLocal(frame,p),dx=
 // only by the measured surface separation. At an XY overlap the rear cape
 // surface must have z >= the front quiver surface + clearance. Both surfaces
 // are piecewise linear; extrema occur at vertices of their projected overlap.
-function capeSurfaceFaces(capes,world,frame,bounds){const faces=[];for(const c of capes){if(c.hip||!actorPartEnabled(c.outer))continue;const w=world[c.joint];for(const [pos,idx] of [[c.pos,c.outerIndices],[c.ip,c.innerIndices]]){const pts=Array.from({length:pos.length/3},(_,i)=>toLocal(frame,toWorld(w,[pos[i*3],pos[i*3+1],pos[i*3+2]])));faces.push(...projectedFaces(pts,idx,bounds));}}return faces;}
+function capeSurfaceFaces(capes,world,frame,bounds){const faces=[];for(const c of capes){if(c.hip||!actorPartEnabled(c.outer))continue;const w=world[c.joint];for(const [pos,idx] of [[c.pos,c.outerIndices],[c.ip,c.innerIndices]]){const pts=projectCapeVertices(pos,w,frame);faces.push(...projectedFaces(pts,idx,bounds));}}return faces;}
 function mountOutsideCape(q,profile,leather,indices,capeFaces,w,frame,back,body,margin){
  const faces=projectedFaces(leather.map(p=>toLocal(frame,q.transform(p))),indices),layer=capeLayerOffset(faces,typeof capeFaces==="function"?(faces.length?capeFaces(projectedFaceBounds(faces)):[]):capeFaces,margin),delta=scale(back,layer.shift),t=add(q.t,directionLocal(w,delta)),transform=p=>add(q.transform(p),delta);
  return {...q,t,transform,collision:profileScore(profile,transform,body,margin),capeShift:layer.shift,capeOverlapPairs:layer.overlapPairs,capeContactGap:layer.maxDepth===null?null:layer.shift-layer.maxDepth,bodyContactGap:q.gap+layer.shift};
