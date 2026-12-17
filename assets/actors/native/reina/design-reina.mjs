@@ -1,6 +1,6 @@
 // Newly authored campaign roster geometry. Bind-space positions are measured
 // against the original skinned head, garment seams and exported skeleton.
-export function fitReina(B,scene,{head,rig,loaded,props,math}){
+export function fitReina(B,scene,{head,rig,loaded,props,batchRigidDecorations=false,math}){
  const {boundsOf,centerOf,verticesOf,setGeometry,worldJoint,smooth,add,sub,rot,inv}=math;
  const H=head.map.get('Head'), headMesh=head.r.meshes.find(m=>m.name==='Head'), eyes=head.r.meshes.find(m=>m.name==='Eyes');
  if(!H||!headMesh||!eyes)throw Error('Reina facial joints absent');
@@ -30,9 +30,24 @@ export function fitReina(B,scene,{head,rig,loaded,props,math}){
   const m=B.MeshBuilder.CreateTube('Reina-Ponytail-'+j,{path,radiusFunction:i=>.0015+.023*Math.sin(Math.PI*Math.min(.999,(i+1)/24))**.65,tessellation:7,cap:B.Mesh.CAP_END},scene);
   m.parent=H;m.material=blond[j%blond.length];m.isPickable=false;
  }
+ const leafBatches=new Map();
  function leaf(name,root,end,width,material,node){
   const delta=end.subtract(root),normal=new B.Vector3(.03,0,1),side=B.Vector3.Cross(delta,normal).normalize().scale(width),mid=root.add(delta.scale(.39)),tip=mid.add(normal.scale(width*.43));
-  const m=new B.Mesh(name,scene),vd=new B.VertexData();vd.positions=[root,mid.add(side),end,mid.subtract(side),tip].flatMap(v=>v.asArray());vd.indices=[0,1,4,1,2,4,2,3,4,3,0,4];vd.normals=[];B.VertexData.ComputeNormals(vd.positions,vd.indices,vd.normals);vd.applyToMesh(m);m.parent=node;m.material=material;m.isPickable=false;return m;
+  const positions=[root,mid.add(side),end,mid.subtract(side),tip].flatMap(v=>v.asArray());
+  const indices=[0,1,4,1,2,4,2,3,4,3,0,4],normals=[];
+  B.VertexData.ComputeNormals(positions,indices,normals);
+  if(batchRigidDecorations){
+   const key=node.uniqueId+':'+material.uniqueId;
+   let batch=leafBatches.get(key);
+   if(!batch){batch={name,node,material,positions:[],indices:[],normals:[]};leafBatches.set(key,batch);}
+   const offset=batch.positions.length/3;
+   batch.positions.push(...positions);batch.normals.push(...normals);
+   batch.indices.push(...indices.map(i=>i+offset));
+   return;
+  }
+  const m=new B.Mesh(name,scene),vd=new B.VertexData();
+  vd.positions=positions;vd.indices=indices;vd.normals=normals;vd.applyToMesh(m);
+  m.parent=node;m.material=material;m.isPickable=false;
  }
  for(let i=0;i<10;i++){
   const a=i*Math.PI*2/10,root=xyz([top[0]+Math.cos(a)*.028,top[1]+Math.sin(a)*.026,top[2]-.018],w),
@@ -46,6 +61,13 @@ export function fitReina(B,scene,{head,rig,loaded,props,math}){
    const a=i*Math.PI*2/9, tip=bind(chest,[side*.127+Math.cos(a)*.064,cb[1]+.04+Math.sin(a)*.062,.118]);
    leaf('Reina-cape-brooch-'+index+'-'+i,root,tip,.016,i%2?gold:leafMat,C);
   }
+ }
+ // Vertices already use their attachment frame. Keep each joint/material
+ // separate and preserve the original positions, normals and triangles.
+ for(const batch of leafBatches.values()){
+  const m=new B.Mesh(batch.name+'-batch',scene),vd=new B.VertexData();
+  vd.positions=batch.positions;vd.indices=batch.indices;vd.normals=batch.normals;vd.applyToMesh(m);
+  m.parent=batch.node;m.material=batch.material;m.isPickable=false;
  }
  const pendant=B.MeshBuilder.CreatePolyhedron('Reina-pendant-green-crystal',{type:1,size:.023,sizeY:.037},scene);
  pendant.parent=C;pendant.position.copyFrom(bind(chest,[0,cb[1]+.102,.153]));pendant.material=jewel;
