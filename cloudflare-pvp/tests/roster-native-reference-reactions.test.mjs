@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {referenceWeapon} from '../../assets/actors/native/reference-battle-gear.mjs';
 import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
-import {selectMotion} from '../../js/roster-battle-routes.js';
+import {selectMotion,isCommittedCombatMotion} from '../../js/roster-battle-routes.js';
+import {SkillDatabase} from '../../js/skill-database.js';
+import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
 
 test('reference reactions keep last hand-held gear in battle, not in original previews',()=>{
  for(const motion of ['Hurt','Dodge','Death'])for(const weapon of ['bow','sword']){
@@ -13,10 +15,10 @@ test('reference reactions keep last hand-held gear in battle, not in original pr
  assert.equal(referenceWeapon('Shot','bow','sword',true),'bow');
  assert.equal(referenceWeapon('Cast','none','bow',true),'none');
 });
-test('the two reference rigs bind only their tested reactions; weapon-dependent defenses remain unbound',()=>{
+test('the reference rigs bind their tested reactions; only Reina has the native sword parry',()=>{
  for(const id of ['livia','reina']){
   const spec=NATIVE_ROUTES[id],unit={characterId:id,verticalMode:'GROUND'};
-  for(const [state,clip] of [['DODGE','Dodge'],['HURT','Hurt'],['DEATH','Death'],['BLOCK',null],['PARRY',null]]){
+  for(const [state,clip] of [['DODGE','Dodge'],['HURT','Hurt'],['DEATH','Death'],['BLOCK',null],['PARRY',id==='reina'?'Parry':null]]){
    assert.equal(selectMotion(spec,unit,state),clip,id);
   }
  }
@@ -38,5 +40,39 @@ test('both shipped motion GLBs actually include hit and death tracks for that ri
    }
    assert.notDeepEqual(a[rig.tn.get('pelvis')],b[rig.tn.get('pelvis')],id+' '+name);
   }
+ }
+});
+
+test('Reina actual sword, counter and bow receipts select the matching native clips',()=>{
+ const actor={id:'reina-fixture',characterId:'reina',visualId:'reina_default',verticalMode:'GROUND'};
+ const target={id:'target',x:1,y:0};
+ UnitAnimationEngine.clear();
+ for(const [skillId,clip,role] of [['reina_blessed_slash','Slash','INITIATOR'],['reina_blessed_slash','Slash','COUNTER'],['reina_blessed_bow','Shot','INITIATOR']]){
+  const skill=SkillDatabase.get(skillId);
+  assert.ok(skill,skillId);
+  const event=UnitAnimationEngine.emitAction(actor,target,skill,{role});
+  assert.equal(event.state,'ATTACK');
+  assert.equal(isCommittedCombatMotion(event.state,event),true);
+  assert.equal(selectMotion(NATIVE_ROUTES.reina,actor,event.state,event),clip);
+ }
+ UnitAnimationEngine.drain();
+ UnitAnimationEngine.emitOutcome(actor,'BLOCK',{defenseMethod:'PARRY'});
+ const parry=UnitAnimationEngine.drain().find(e=>e.type==='UNIT_ANIMATION');
+ assert.equal(parry.state,'PARRY');
+ assert.equal(selectMotion(NATIVE_ROUTES.reina,actor,parry.state,parry),'Parry');
+ UnitAnimationEngine.clear();
+});
+test('Reina shipped sword and parry clips move the correct hand and keep sword-specific gear',async()=>{
+ const base=new URL('../../assets/actors/native/reina/',import.meta.url);
+ const {parseGLB,retarget}=await import(new URL('reference-model.js',base));
+ const read=name=>{const bytes=readFileSync(new URL('reference-assets/'+name+'.glb',base));return parseGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));};
+ const source=read('motion'),rig=retarget(source,read('head'));
+ assert.ok(source.j.animations.some(a=>a.name==='Sword_Attack'));
+ for(const name of ['Slash','Parry']){
+  const duration=rig.clips[name].duration,left=rig.tn.get('hand_l');
+  const early=rig.sample(name,duration*.12).world[left].p,contact=rig.sample(name,duration*.51).world[left].p;
+  assert.ok(duration>0&&early.every(Number.isFinite)&&contact.every(Number.isFinite),name);
+  assert.notDeepEqual(early,contact,name);
+  assert.equal(referenceWeapon(name,'sword','bow',true),'sword');
  }
 });

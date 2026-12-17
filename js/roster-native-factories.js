@@ -10,7 +10,10 @@ export const NATIVE_ROUTES=Object.freeze({
  livia:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{black_slash:'Slash',bow_shot:'Shot'}},
  leon:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust'}},
  kahn:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{kahn_knife:'Slash',kahn_precision:'Shot',kahn_snipe:'Shot'}},
- reina:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{reina_blessed_bow:'Shot'}},
+ // Both attacks and the sword parry use the authored Reina rig. The
+ // official sword skill also supplies the normal and counterattack receipts.
+ reina:{...referenceReactions,idle:'Idle',walk:'Walk',parry:'Parry',
+  skills:{reina_blessed_slash:'Slash',reina_blessed_bow:'Shot'}},
  // Bow-string snap in the authored Ophi V2 Shot clip (see native view.mjs).
  ophi:{idle:'Idle',gait:measuredJog(5.116660367653183),contact:.63,bowRelease:{skillId:'ophi_eagle_arc_shot',clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot'}},
  colin:{idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
