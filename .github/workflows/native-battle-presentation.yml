@@ -54,6 +54,7 @@ jobs:
             cloudflare-pvp/tests/roster-native-reference-reactions.test.mjs \
             cloudflare-pvp/tests/roster-offline-opening-warm.test.mjs \
             cloudflare-pvp/tests/roster-native-resource-lifetime.test.mjs \
+            cloudflare-pvp/tests/roster-identical-texture-cache.test.mjs \
             cloudflare-pvp/tests/roster-native-shared-glb.test.mjs \
             cloudflare-pvp/tests/roster-native-cape-projection.test.mjs \
             cloudflare-pvp/tests/roster-colin-shield-motion.test.mjs \

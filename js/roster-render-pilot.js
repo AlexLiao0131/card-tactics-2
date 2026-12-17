@@ -46,6 +46,75 @@ function enableNativeLoader(){
  return meshoptReady;
 }
 
+
+let rosterImagePoolSerial=0;
+/**
+ * Babylon gives embedded glTF images a new URL namespace on every import.
+ * Intern identical encoded images for this battle scene so Babylon can reuse
+ * the internal GPU allocation. Each material keeps its own Texture wrapper,
+ * UV transforms and disposal ownership. Never share canvases/render targets.
+ */
+export function attachRosterImagePool(scene,pluginActivated){
+ if(!scene?.onDisposeObservable||!pluginActivated?.add||typeof WeakRef!=='function')return;
+ const engine=scene.getEngine(),buckets=new Map(),plugins=new Map(),namespace=++rosterImagePoolSerial;
+ const watching=new WeakSet();
+ let sequence=0,active=true;
+ const observe=loader=>{
+  const loaded=loader?.onTextureLoadedObservable;
+  if(!loaded?.add||plugins.has(loaded))return;
+  const watch=loaded.add(texture=>{
+   if(texture.getScene?.()!==scene||typeof texture.updateURL!=='function'||watching.has(texture))return;
+   watching.add(texture);
+   const own=Object.getOwnPropertyDescriptor(texture,'updateURL');
+   const original=texture.updateURL;
+   // glTF emits this observer synchronously before its asynchronous first
+   // upload. Restore the wrapper method before doing any Babylon work.
+   texture.updateURL=function(url,bytes,...tail){
+    if(own)Object.defineProperty(this,'updateURL',own);else delete this.updateURL;
+    const keep=()=>original.call(this,url,bytes,...tail);
+    if(!active||typeof url!=='string'||!/^data:.*#image[0-9]+$/.test(url)||
+       !(bytes instanceof Uint8Array)||tail.some(v=>v!=null))return keep();
+    const webp=bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;
+    if(!webp)return keep(); // Do not alter codec/decoder selection for other formats.
+    const cache=engine.getLoadedTexturesCache?.();
+    if(!Array.isArray(cache))return keep();
+    const live=new Set(cache);
+    // Weak associations do not retain a GLB or a released GPU texture. The
+    // original Babylon texture keeps its encoded image for context reloads.
+    for(const [key,list] of buckets){
+     const remaining=list.filter(x=>x.bytes.deref()&&live.has(x.internal.deref()));
+     if(remaining.length)buckets.set(key,remaining);else buckets.delete(key);
+    }
+    let hash=2166136261;
+    for(let i=0;i<bytes.length;i++)hash=Math.imul(hash^bytes[i],16777619);
+    const settings=[this.noMipmap,this._noMipmap,this._invertY,this.samplingMode,
+     this._useSRGBBuffer,this._format,this.wrapU,this.wrapV,this._mimeType];
+    const key=JSON.stringify([bytes.length,hash>>>0,settings]),list=buckets.get(key)||[];
+    const match=list.find(x=>{
+     const image=x.bytes.deref(),internal=x.internal.deref();
+     return internal?.isReady&&image?.every((value,index)=>value===bytes[index]);
+    });
+    const canonical=match?.url??('data:ct2-roster-image/'+namespace+'/'+ ++sequence+'#image0');
+    const result=original.call(this,canonical,bytes,...tail);
+    const internal=this.getInternalTexture?.();
+    if(internal&&(!match||internal!==match.internal.deref())){
+     list.push({url:canonical,bytes:new WeakRef(bytes),internal:new WeakRef(internal)});
+     buckets.set(key,list);
+    }
+    return result;
+   };
+  });
+  plugins.set(loaded,watch);
+  loader.onDisposeObservable?.addOnce?.(()=>{loaded.remove(watch);plugins.delete(loaded);});
+ };
+ const activation=pluginActivated.add(observe);
+ scene.onDisposeObservable.addOnce(()=>{
+  active=false;pluginActivated.remove(activation);
+  for(const [loaded,watch] of plugins)loaded.remove(watch);
+  plugins.clear();buckets.clear();
+ });
+}
+
 // Scene interactions own their visibility separately from the body slot.
 export const SCENE_OVERLAY_ROLE='SCENE_OVERLAY';
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
@@ -54,6 +123,7 @@ export class RosterRenderPilot{
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
   this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
+  if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable);
   this.scene?.onDisposeObservable?.add?.(()=>{
    this.closed=true;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
