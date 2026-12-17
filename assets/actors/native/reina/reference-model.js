@@ -759,7 +759,7 @@ export async function createReferenceLivia(scene,progress=()=>{},{hidden:stageHi
   else if(custom){progress('V16 試驗材質');appearance=await customizeAppearance(B,scene,loaded,[h,o,f]);appearance.props=[];}
   else for(const m of hair.r.meshes){if(m.name==='Hair_Long'&&m.material?.albedoColor)m.material.albedoColor=new B.Color3(.72,.43,.26);}
   progress('掛載既有武器及箭袋');let props;try{props=[...appearance.props,...await accessories(B,scene,root,head,rig,custom||design,design)];}catch(e){throw Error('掛載配件失敗：'+e.message);}let cape=true,lastGripReport=null;
-  const reina=fitReina(B,scene,{head,rig,loaded,props,math:{boundsOf,centerOf,verticesOf,setGeometry,worldJoint,smooth,add,sub,rot,inv}});
+  const reina=fitReina(B,scene,{head,rig,loaded,props,batchRigidDecorations:battleGear,math:{boundsOf,centerOf,verticesOf,setGeometry,worldJoint,smooth,add,sub,rot,inv}});
   const attachments=design?createAttachmentSystem(B,scene,head,loaded,rig,props,props.find(p=>p.profile),fitBody(B,loaded,rig)):null;
   let lastWeapon='bow';
   const poseSets=stageHidden?shareNativeActorSkeletons(root,scene,loaded):loaded;
