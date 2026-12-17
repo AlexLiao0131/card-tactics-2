@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectedFaces, projectedFaceBounds, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
+import { projectCapeVertices, projectedFaces, projectedFaceBounds, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
 
 // Independent, allocation-heavy triangle clipping oracle. Enumerate every
 // pair rather than using the fast path's XY grid or visited stamps.
@@ -79,5 +79,31 @@ test('quiver bounds preserve broad-phase overlap counts and exact depths under v
   const a=f(points(24,.1+rng())),b=points(95,1+rng()*8),margin=.01+rng()*.07;
   const filtered=projectedFaces(b,b.map((_,j)=>j),projectedFaceBounds(a));
   assert.deepEqual(capeLayerOffset(a,filtered,margin),capeLayerOffset(a,f(b),margin));
+ }
+});
+
+test('batched projection preserves the authored rotation order and exact projected points',()=>{
+ const mul=(a,b)=>[
+  a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],
+  a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],
+  a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],
+  a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]];
+ const inv=q=>[-q[0],-q[1],-q[2],q[3]],rot=(q,p)=>mul(mul(q,[...p,0]),inv(q)).slice(0,3);
+ const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]);
+ const ref=(p,w,f)=>rot(inv(f.q),sub(add(w.p,rot(w.q,p)),f.p));
+ let seed=3116;
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const quat=()=>{const q=Array.from({length:4},()=>rng()*2-1),n=Math.hypot(...q);return q.map(v=>v/n);};
+ const point=()=>Array.from({length:3},()=>rng()*3-1.5);
+ const weapon=f([[0,0,2],[1,0,2],[0,1,2]]),bounds=projectedFaceBounds(weapon);
+ const poses=[{p:[-0,0,-0],q:[0,-0,0,1]}];
+ for(let k=0;k<100;k++)poses.push({p:point(),q:quat()});
+ for(let k=0;k<poses.length;k++){
+  const w=poses[k],frame=poses[poses.length-k-1],positions=Float32Array.from([-0,0,-0,0,0,0,...Array.from({length:903},()=>rng()*2-1)]);
+  const old=Array.from({length:positions.length/3},(_,i)=>ref([positions[i*3],positions[i*3+1],positions[i*3+2]],w,frame));
+  const candidate=projectCapeVertices(positions,w,frame);
+  assert.deepEqual(candidate,old);
+  const indices=Uint16Array.from({length:positions.length/3},(_,i)=>i);
+  assert.deepEqual(projectedFaces(candidate,indices,bounds),projectedFaces(old,indices,bounds));
  }
 });

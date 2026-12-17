@@ -1,3 +1,27 @@
+// This is q * [x,y,z,0] * conjugate(q), with the same arithmetic order
+// as the authored rigs' quaternion products. Do not compose the two
+// rotations: different rounding could move an exact XY contact boundary.
+function rotatePointInto(out,q,qi,x,y,z){
+ const [a,b,c,d]=q,[e,f,g,h]=qi;
+ const tx=d*x+a*0+b*z-c*y,ty=d*y-a*z+b*0+c*x;
+ const tz=d*z+a*y-b*x+c*0,tw=d*0-a*x-b*y-c*z;
+ out[0]=tw*e+tx*h+ty*g-tz*f;
+ out[1]=tw*f-tx*g+ty*h+tz*e;
+ out[2]=tw*g+tx*f-ty*e+tz*h;
+}
+const conjugate=q=>[-q[0],-q[1],-q[2],q[3]];
+export function projectCapeVertices(positions,world,frame){
+ const out=new Array(positions.length/3),q=world.q,qi=conjugate(q),fq=frame.q,fi=conjugate(fq);
+ const [wx,wy,wz]=world.p,[fx,fy,fz]=frame.p;
+ for(let i=0,j=0;i<positions.length;i+=3,j++){
+  const point=[0,0,0];
+  rotatePointInto(point,q,qi,positions[i],positions[i+1],positions[i+2]);
+  rotatePointInto(point,fi,fq,wx+point[0]-fx,wy+point[1]-fy,wz+point[2]-fz);
+  out[j]=point;
+ }
+ return out;
+}
+
 // Exact projected-triangle contact for native capes and equipment.
 // Fractional Z separation is unchanged; reuse clipping buffers across pairs.
 export function projectedFaces(points,indices,bounds=null){
