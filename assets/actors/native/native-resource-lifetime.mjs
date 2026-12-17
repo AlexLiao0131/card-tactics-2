@@ -5,7 +5,7 @@ const ledgers=new WeakMap();
 function ledger(root,scene){
  let owned=ledgers.get(root);
  if(owned)return owned;
- owned={materials:new Set(),textures:new Set(),groups:new Set(),skeletons:new Set()};
+ owned={materials:new Set(),textures:new Set(),groups:new Set(),skeletons:new Set(),importMaterials:new Set(),importTextures:new Set()};
  ledgers.set(root,owned);
  root.onDisposeObservable.addOnce(()=>{
    for(const group of owned.groups)if(scene.animationGroups.includes(group))group.dispose();
@@ -29,8 +29,8 @@ export async function importNativeParts(B,scene,url,root){
  const owned=ledger(root,scene);
  for(const group of pack.animationGroups)owned.groups.add(group);
  for(const skeleton of pack.skeletons)owned.skeletons.add(skeleton);
- for(const material of pack.materials)owned.materials.add(material);
- for(const texture of pack.textures)owned.textures.add(texture);
+ for(const material of pack.materials){owned.materials.add(material);owned.importMaterials.add(material);}
+ for(const texture of pack.textures){owned.textures.add(texture);owned.importTextures.add(texture);}
  pack.addAllToScene();
  for(const node of [...pack.meshes,...pack.transformNodes])if(!node.parent)node.parent=root;
  return pack;
@@ -54,4 +54,38 @@ export function nativePaletteEdit(original,copy,mesh){
    for(const texture of used)if(!old.has(texture))owner?.textures.add(texture);
    for(const texture of cloned)if(!used.has(texture))texture.dispose();
  };
+}
+
+
+// Battle actors have finished replacing imported source materials when their
+// factory returns. Release only that actor's detached import resources, never
+// the scene, shared materials, or equipment on a currently disabled mesh.
+export function releaseDetachedNativeImports(root,scene){
+ const owner=ledgers.get(root);
+ const result={materials:0,textures:0};
+ if(!owner||root.isDisposed?.()||scene.isDisposed||!Array.isArray(scene.meshes))return result;
+ const bound=new Set();
+ const bind=material=>{
+  if(!material||bound.has(material))return;
+  bound.add(material);
+  for(const child of material.subMaterials||[])bind(child);
+ };
+ for(const mesh of scene.meshes)bind(mesh.material);
+ for(const group of scene.animationGroups||[])
+  for(const animation of group.targetedAnimations||[])bind(animation.target);
+ const existingMaterials=new Set(scene.materials);
+ const retired=new Set([...owner.importMaterials].filter(material=>existingMaterials.has(material)&&!bound.has(material)));
+ const retainedTextures=new Set([scene.environmentTexture,scene.environmentBRDFTexture].filter(Boolean));
+ for(const material of [...existingMaterials,...bound])if(!retired.has(material))
+  for(const texture of materialTextures(material))retainedTextures.add(texture);
+ for(const group of scene.animationGroups||[])
+  for(const animation of group.targetedAnimations||[])retainedTextures.add(animation.target);
+ for(const material of retired){
+  material.dispose(false,false);owner.importMaterials.delete(material);owner.materials.delete(material);result.materials++;
+ }
+ const existingTextures=new Set(scene.textures);
+ for(const texture of owner.importTextures)if(existingTextures.has(texture)&&!retainedTextures.has(texture)&&!texture.isRenderTarget){
+  texture.dispose();owner.importTextures.delete(texture);owner.textures.delete(texture);result.textures++;
+ }
+ return result;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {importNativeParts,nativePaletteEdit} from '../../assets/actors/native/native-resource-lifetime.mjs';
+import {importNativeParts,nativePaletteEdit,releaseDetachedNativeImports} from '../../assets/actors/native/native-resource-lifetime.mjs';
 
 const item=(list)=>{const o={dies:0,dispose(){this.dies++;list?.splice(list.indexOf(this),1);}};list?.push(o);return o;};
 test('palette replacements release only cloned textures no longer used by the material',()=>{
@@ -38,4 +38,22 @@ test('late imports into a closed scene are never attached',async()=>{
  await assert.rejects(importNativeParts(B,{isDisposed:true},'actor.glb',{isDisposed:()=>false}),/scene closed/);
  assert.equal(pack.disposed,true);
  assert.equal(pack.added,false);
+});
+
+
+test('release detached native imports without touching disabled gear, other actors or shared textures',async()=>{
+ const scene={textures:[],materials:[],animationGroups:[],skeletons:[],meshes:[]};
+ const abandoned=item(scene.textures),shared=item(scene.textures),visibleTex=item(scene.textures),external=item(scene.textures),animTex=item(scene.textures);
+ const mat=(...t)=>Object.assign(item(scene.materials),{getActiveTextures:()=>t});
+ const old=mat(abandoned,shared),sword=mat(shared),body=mat(visibleTex),other=mat(external),animated=mat(animTex);
+ const inactive={material:sword,isEnabled:()=>false},active={material:body},externalMesh={material:other};
+ scene.meshes.push(inactive,active,externalMesh);
+ scene.animationGroups.push({targetedAnimations:[{target:animated}]});
+ const root={isDisposed:()=>false,onDisposeObservable:{addOnce(fn){this.fire=fn;}}};
+ const pack={textures:[abandoned,shared,visibleTex,animTex],materials:[old,sword,body,animated],animationGroups:[],skeletons:[],meshes:[inactive,active],transformNodes:[],addAllToScene(){}};
+ await importNativeParts({SceneLoader:{LoadAssetContainerAsync:async()=>pack}},scene,'a.glb',root);
+ assert.deepEqual(releaseDetachedNativeImports(root,scene),{materials:1,textures:1});
+ assert.equal(old.dies,1);assert.equal(abandoned.dies,1);
+ for(const o of [sword,body,other,animated,shared,visibleTex,external,animTex])assert.equal(o.dies,0);
+ assert.deepEqual(releaseDetachedNativeImports(root,scene),{materials:0,textures:0});
 });

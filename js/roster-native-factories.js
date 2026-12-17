@@ -1,3 +1,4 @@
+import {releaseDetachedNativeImports} from '../assets/actors/native/native-resource-lifetime.mjs';
 // Reuse the approved native model suppliers, without their standalone cameras or mini scenes.
 const dir=new URL('../assets/actors/native/',import.meta.url);
 const mod=f=>import(new URL(f,dir).href);
@@ -41,12 +42,16 @@ async function loadColin(scene){
    dispose:()=>{for(const set of rig.loaded){for(const s of set.r.skeletons||[])s.dispose();for(const a of set.r.animationGroups||[])a.dispose();}rig.root.dispose(false,true);}};
  }catch(e){rig.root.dispose(false,true);throw e;}
 }
+function releaseUnusedBattleImports(rig,scene){
+ const result=releaseDetachedNativeImports(rig.root,scene);
+ return {...rig, releasedImports:result};
+}
 export async function loadNativeActor(id,scene){
- if(id==='colin')return loadColin(scene);
+ if(id==='colin')return releaseUnusedBattleImports(await loadColin(scene),scene);
  const binding=creators[id];if(!binding)throw Error('No native factory for '+id);
  const m=await mod(binding[0]),rig=await m[binding[1]](scene,undefined,{hidden:true,...binding[2]});
  if(!rig?.root||typeof rig.sample!=='function')throw Error('Native actor rig missing: '+id);
- return {...rig,dispose:()=>{
+ return {...releaseUnusedBattleImports(rig,scene),dispose:()=>{
   const skeletons=new Set(rig.root.getChildMeshes(false).map(m=>m.skeleton).filter(Boolean));
   for(const sk of skeletons)sk.dispose();
   rig.root.dispose(false,true);
