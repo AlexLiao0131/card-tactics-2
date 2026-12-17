@@ -81,33 +81,23 @@ function clippedDepth(q,c,x,y){
 export function overlapDepth(q,c){
  const [x,y]=buffers();return clippedDepth(q,c,x,y);
 }
-export function capeLayerOffset(quiverFaces,capeFaces,margin){
- if(!quiverFaces.length||!capeFaces.length)return {shift:0,overlapPairs:0,maxDepth:null};
- let lx=Infinity,ly=Infinity,hx=-Infinity,hy=-Infinity;
- for(const f of capeFaces){
-  lx=Math.min(lx,f.lo[0]);ly=Math.min(ly,f.lo[1]);
-  hx=Math.max(hx,f.hi[0]);hy=Math.max(hy,f.hi[1]);
- }
- const n=Math.max(1,Math.ceil(Math.sqrt(capeFaces.length))),sx=Math.max(1e-9,(hx-lx)/n),sy=Math.max(1e-9,(hy-ly)/n);
- const ix=v=>Math.min(n-1,Math.max(0,Math.floor((v-lx)/sx)));
- const iy=v=>Math.min(n-1,Math.max(0,Math.floor((v-ly)/sy)));
- const bins=new Array(n*n);
- for(let i=0;i<capeFaces.length;i++){
-  const f=capeFaces[i],x1=ix(f.hi[0]),y1=iy(f.hi[1]),y0=iy(f.lo[1]);
-  for(let x=ix(f.lo[0]);x<=x1;x++)for(let y=y0;y<=y1;y++)(bins[x*n+y]??=[]).push(i);
- }
- const [p,q]=buffers(),seen=new Uint32Array(capeFaces.length);
+// Prefix maxima let a narrow quiver interval skip every cloth prefix
+// that ends strictly to its left, even when a long triangle spans shorter
+// ones. Touching bounds remain eligible; exact clipping is unchanged.
+export function capeLayerOffset(qFaces,cFaces,margin){
+ if(!qFaces.length||!cFaces.length)return {shift:0,overlapPairs:0,maxDepth:null};
+ const order=cFaces.slice().sort((a,b)=>a.lo[0]-b.lo[0]),upper=new Float64Array(order.length);
+ let largest=-Infinity;
+ for(let i=0;i<order.length;i++){largest=Math.max(largest,order[i].hi[0]);upper[i]=largest;}
+ const [p,q]=buffers();
  let max=-Infinity,overlapPairs=0;
- for(let i=0;i<quiverFaces.length;i++){
-  const f=quiverFaces[i];if(f.lo[0]>hx||f.hi[0]<lx||f.lo[1]>hy||f.hi[1]<ly)continue;
-  const x1=ix(f.hi[0]),y1=iy(f.hi[1]),y0=iy(f.lo[1]),stamp=i+1;
-  for(let x=ix(f.lo[0]);x<=x1;x++)for(let y=y0;y<=y1;y++){
-   const bin=bins[x*n+y];if(!bin)continue;
-   for(let j=0;j<bin.length;j++){
-    const c=bin[j];if(seen[c]===stamp)continue;seen[c]=stamp;
-    const depth=clippedDepth(f,capeFaces[c],p,q);
-    if(depth!==null){max=Math.max(max,depth);overlapPairs++;}
-   }
+ for(const f of qFaces){
+  let a=0,b=upper.length;
+  while(a<b){const m=(a+b)>>>1;if(upper[m]<f.lo[0])a=m+1;else b=m;}
+  for(let i=a;i<order.length;i++){
+   const c=order[i];if(c.lo[0]>f.hi[0])break;
+   const depth=clippedDepth(f,c,p,q);
+   if(depth!==null){max=Math.max(max,depth);overlapPairs++;}
   }
  }
  return {shift:Math.max(0,max+margin),overlapPairs,maxDepth:Number.isFinite(max)?max:null};
