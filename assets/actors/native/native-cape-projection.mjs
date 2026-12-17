@@ -84,7 +84,7 @@ export function overlapDepth(q,c){
 // Prefix maxima let a narrow quiver interval skip every cloth prefix
 // that ends strictly to its left, even when a long triangle spans shorter
 // ones. Touching bounds remain eligible; exact clipping is unchanged.
-export function capeLayerOffset(qFaces,cFaces,margin){
+export function capeLayerOffset(qFaces,cFaces,margin,{measurePairs=true}={}){
  if(!qFaces.length||!cFaces.length)return {shift:0,overlapPairs:0,maxDepth:null};
  const order=cFaces.slice().sort((a,b)=>a.lo[0]-b.lo[0]),upper=new Float64Array(order.length);
  let largest=-Infinity;
@@ -96,11 +96,29 @@ export function capeLayerOffset(qFaces,cFaces,margin){
   while(a<b){const m=(a+b)>>>1;if(upper[m]<f.lo[0])a=m+1;else b=m;}
   for(let i=a;i<order.length;i++){
    const c=order[i];if(c.lo[0]>f.hi[0])break;
+   if(!measurePairs){
+    if(outside(f,c))continue;
+    // Difference of two depth planes is affine. Its maximum over the
+    // intersection cannot exceed its maximum at the overlap rectangle corner.
+    // Leave a roundoff guard for the clipped vertices and depth evaluation;
+    // near the bound, always run the original exact clip.
+    const dx=f.zx-c.zx,dy=f.zy-c.zy;
+    const x=dx>=0?Math.min(f.hi[0],c.hi[0]):Math.max(f.lo[0],c.lo[0]);
+    const y=dy>=0?Math.min(f.hi[1],c.hi[1]):Math.max(f.lo[1],c.lo[1]);
+    const bound=dx*x+dy*y+f.z0-c.z0;
+    const guard=64*Number.EPSILON*((Math.abs(dx)+Math.abs(dy))*(1+Math.abs(x)+Math.abs(y))+Math.abs(f.z0)+Math.abs(c.z0));
+    if(bound+guard<max)continue;
+   }
    const depth=clippedDepth(f,c,p,q);
    if(depth!==null){max=Math.max(max,depth);overlapPairs++;}
   }
  }
- return {shift:Math.max(0,max+margin),overlapPairs,maxDepth:Number.isFinite(max)?max:null};
+ const result={shift:Math.max(0,max+margin),maxDepth:Number.isFinite(max)?max:null};
+ if(measurePairs)return {...result,overlapPairs};
+ // Only the explicit rig inspector needs an exact count of the clipped pairs.
+ // It must not force those intersections during production animation.
+ return {...result,get overlapPairs(){return capeLayerOffset(qFaces,cFaces,margin).overlapPairs;}};
+
 }
 
 
@@ -169,4 +187,56 @@ export function solveCapeBodyContact(B,capes,world,body,back,side,margin,{mul,in
   cape.changed=changed;cape.unresolved=unresolved;
  }
  return result;
+}
+
+// One backpiece owner for the cape (outer/lining) and its mounted quiver.
+// Each actor passes its bind-fit geometry, material meshes, and joint adapters.
+export function createBackpiece({B,capes,quiver,profile,leather,indices,chest,margin,math,solvePinnedQuiver,setMount,profileScore}){
+ const {mul,inv,rot,toLocal,visible,add,scale}=math;
+ function facesFor(world,frame,bounds){
+  const faces=[];
+  for(const c of capes){
+   if(c.hip||!visible(c.outer))continue;
+   const w=world[c.joint];
+   for(const [pos,idx] of [[c.pos,c.outerIndices],[c.ip,c.innerIndices]]){
+    faces.push(...projectedFaces(projectCapeVertices(pos,w,frame),idx,bounds));
+   }
+  }
+  return faces;
+ }
+ function update(world,body,frame,back,side){
+  const capeBoxes=solveCapeBodyContact(B,capes,world,body,back,side,margin,math);
+  const w=world[chest],baseQ=solvePinnedQuiver(quiver,profile,w,body,back,world,margin);
+  const qFaces=projectedFaces(leather.map(p=>toLocal(frame,baseQ.transform(p))),indices);
+  const layer=capeLayerOffset(qFaces,qFaces.length?facesFor(world,frame,projectedFaceBounds(qFaces)):[],margin,{measurePairs:false});
+  const delta=scale(back,layer.shift),t=add(baseQ.t,rot(inv(w.q),delta)),transform=p=>add(baseQ.transform(p),delta);
+  const q={...baseQ,t,transform,collision:profileScore(profile,transform,body,margin),
+   capeShift:layer.shift,get capeOverlapPairs(){return layer.overlapPairs;},capeContactGap:layer.maxDepth===null?null:layer.shift-layer.maxDepth,
+   bodyContactGap:baseQ.gap+layer.shift};
+  setMount(quiver,q.q,q.t);
+  return {capeBoxes,baseQ,q};
+ }
+ return {update};
+}
+
+// The frozen braid already has a rigid chest-relative shape; only its pose
+// changes. Keep the original import-space transform as a parent, and express
+// the moving head socket + chest rotation as an ordinary mesh transform.
+export function bindFrozenBraid(B,mesh,shape){
+ const basis=new B.TransformNode(mesh.name+'_bind_space',mesh.getScene());
+ basis.parent=mesh.parent;
+ basis.position.copyFrom(mesh.position);
+ basis.scaling.copyFrom(mesh.scaling);
+ if(mesh.rotationQuaternion)basis.rotationQuaternion=mesh.rotationQuaternion.clone();
+ else basis.rotation.copyFrom(mesh.rotation);
+ mesh.parent=basis;
+ mesh.scaling.set(1,1,1);
+ mesh.rotation.set(0,0,0);
+ mesh.rotationQuaternion=new B.Quaternion();
+ mesh.setVerticesData(B.VertexBuffer.PositionKind,shape.pos,false);
+ mesh.setVerticesData(B.VertexBuffer.NormalKind,shape.norm,false);
+ return (start,rotation)=>{
+  mesh.position.set(...start);
+  mesh.rotationQuaternion.set(...rotation);
+ };
 }
