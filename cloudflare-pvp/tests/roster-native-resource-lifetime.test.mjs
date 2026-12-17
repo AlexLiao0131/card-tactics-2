@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ownNativeMaterial,importNativeParts,nativePaletteEdit,releaseDetachedNativeImports} from '../../assets/actors/native/native-resource-lifetime.mjs';
+import {ownNativeMaterial,importNativeParts,nativePaletteEdit,releaseDetachedNativeImports,shareNativeRigGeometry} from '../../assets/actors/native/native-resource-lifetime.mjs';
 
 const item=(list)=>{const o={dies:0,dispose(){this.dies++;list?.splice(list.indexOf(this),1);}};list?.push(o);return o;};
 test('palette replacements release only cloned textures no longer used by the material',()=>{
@@ -80,4 +80,29 @@ test('palette canvases share only identical pixels and UVs within one rig',async
  assert.notEqual(red,build(b,[255,0,0,255]));
  assert.equal(scene.textures.length,4);
  assert.equal(red.flip,false);
+});
+
+test('native geometry only shares exact data, preserves mesh state and survives first actor removal',()=>{
+ const geom=(position,mutable=false)=>{
+  const data=Float32Array.from(position),idx=Uint16Array.from([0,1,2]);
+  return {meshes:[],dead:false,isReady:()=>true,isDisposed(){return this.dead;},
+   getIndices:()=>idx,getIndexBuffer:()=>({is32Bits:false}),getVerticesDataKinds:()=>['position'],
+   getVertexBuffer:()=>({type:5126,normalized:false,getSize:()=>3,byteStride:12,byteOffset:0,isUpdatable:()=>mutable}),
+   getVerticesData:()=>data,applyToMesh(mesh){
+    if(mesh.geometry)mesh.geometry.meshes=mesh.geometry.meshes.filter(m=>m!==mesh);
+    this.meshes.push(mesh);mesh.geometry=this;mesh.bounds='new';
+   },dispose(){this.dead=true;}};
+ };
+ const make=(g,material)=>{const mesh={geometry:g,material,skeleton:{},computeBonesUsingShaders:true,bounds:{},subMeshes:[{materialIndex:0,verticesStart:0,verticesCount:3,indexStart:0,indexCount:3}],getTotalVertices:()=>3,getBoundingInfo(){return this.bounds;},setBoundingInfo(v){this.bounds=v;},isDisposed(){return !!this.dead;}};
+  g.meshes.push(mesh);return mesh;};
+ const values=[0,1,2,3,4,5,6,7,8],a=make(geom(values),'A'),b=make(geom(values),'B');
+ const different=values.slice();different[5]=99;
+ const notSame=make(geom(different),'C'),mutable=make(geom(values,true),'D'),cpu=make(geom(values),'E');cpu.computeBonesUsingShaders=false;
+ const scene={},run=mesh=>shareNativeRigGeometry({getChildMeshes:()=>[mesh]},scene);
+ const old=b.geometry,bounds=b.bounds,skeleton=b.skeleton;run(a);
+ assert.deepEqual(run(b),{shared:1,retired:1});assert.equal(b.geometry,a.geometry);assert.equal(old.dead,true);
+ assert.equal(b.bounds,bounds);assert.equal(b.material,'B');assert.equal(b.skeleton,skeleton);
+ for(const m of [notSame,mutable,cpu]){assert.equal(run(m).shared,0);assert.notEqual(m.geometry,b.geometry);}
+ a.dead=true;a.geometry.meshes=a.geometry.meshes.filter(m=>m!==a);
+ const replacement=make(geom(values),'F');assert.equal(run(replacement).shared,1);assert.equal(replacement.geometry,b.geometry);
 });

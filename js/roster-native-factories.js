@@ -1,4 +1,4 @@
-import {releaseDetachedNativeImports} from '../assets/actors/native/native-resource-lifetime.mjs';
+import {releaseDetachedNativeImports,shareNativeRigGeometry} from '../assets/actors/native/native-resource-lifetime.mjs';
 // Reuse the approved native model suppliers, without their standalone cameras or mini scenes.
 const dir=new URL('../assets/actors/native/',import.meta.url);
 const mod=f=>import(new URL(f,dir).href);
@@ -44,7 +44,8 @@ async function loadColin(scene){
 }
 function releaseUnusedBattleImports(rig,scene){
  const result=releaseDetachedNativeImports(rig.root,scene);
- return {...rig, releasedImports:result};
+ const geometrySharing=shareNativeRigGeometry(rig.root,scene);
+ return {...rig, releasedImports:result,geometrySharing};
 }
 export async function loadNativeActor(id,scene){
  if(id==='colin')return releaseUnusedBattleImports(await loadColin(scene),scene);
