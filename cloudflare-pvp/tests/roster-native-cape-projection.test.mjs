@@ -119,3 +119,19 @@ test('long intervals and boundary equality survive prefix pruning without duplic
  assert.deepEqual(capeLayerOffset(q,cloth,.02),expected);
  assert.deepEqual(capeLayerOffset(q,cloth.slice().reverse(),.02),expected);
 });
+
+test('disjoint vertices are not unresolved, but a zero exit direction still reports overlap',()=>{
+ const mesh=name=>({name,updateVerticesData(){}});
+ const B={VertexBuffer:{PositionKind:'position',NormalKind:'normal'},VertexData:{ComputeNormals(){}}};
+ const original=Float32Array.from([0,0,0,1.03125,0,0,3,3,3,-3,-3,-3]);
+ const cape={outer:mesh('cape'),inner:mesh('lining'),joint:0,original,lining:original.slice(),
+  pos:original.slice(),ip:original.slice(),on:new Float32Array(original.length),inn:new Float32Array(original.length),
+  cells:['a','a','a','a']};
+ const world=[{p:[0,0,0],q:[0,0,0,1]}];
+ const ops={mul:(a,b)=>b,inv:a=>a,rot:(q,v)=>v,visible:()=>true,toLocal:(w,p)=>p.map((v,i)=>v-w.p[i])};
+ const body=[{name:'spine',w:world[0],lo:[-1,-1,-1],hi:[1,1,1]}];
+ const box=solveCapeBodyContact(B,[cape],world,body,[0,0,0],[1,0,0],.125,ops);
+ assert.equal(cape.unresolved,1,'inside strict box cannot escape a zero push direction');
+ assert.equal(cape.changed,0);assert.deepEqual(cape.pos,original);
+ assert.equal(box.length,1);assert.deepEqual(box[0].lo,[-3,-3,-3]);assert.deepEqual(box[0].hi,[3,3,3]);
+});
