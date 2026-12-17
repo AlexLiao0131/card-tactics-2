@@ -1,19 +1,32 @@
 // Exact projected-triangle contact for native capes and equipment.
 // Fractional Z separation is unchanged; reuse clipping buffers across pairs.
-export function projectedFaces(points,indices){
+export function projectedFaces(points,indices,bounds=null){
  const faces=[];
  for(let i=0;i<indices.length;i+=3){
   const a=points[indices[i]],b=points[indices[i+1]],c=points[indices[i+2]];
+  const lx=Math.min(a[0],b[0],c[0]),hx=Math.max(a[0],b[0],c[0]);
+  const ly=Math.min(a[1],b[1],c[1]),hy=Math.max(a[1],b[1],c[1]);
+  if(bounds&&(lx>bounds.hi[0]||hx<bounds.lo[0]||ly>bounds.hi[1]||hy<bounds.lo[1]))continue;
   const dx1=b[0]-a[0],dy1=b[1]-a[1],dx2=c[0]-a[0],dy2=c[1]-a[1],dz1=b[2]-a[2],dz2=c[2]-a[2];
   const den=dx1*dy2-dy1*dx2;
   if(Math.abs(den)<1e-12)continue;
   const zx=(dz1*dy2-dz2*dy1)/den,zy=(dx1*dz2-dx2*dz1)/den;
   faces.push({p:[a,b,c],sign:Math.sign(den),
-   lo:[Math.min(a[0],b[0],c[0]),Math.min(a[1],b[1],c[1])],
-   hi:[Math.max(a[0],b[0],c[0]),Math.max(a[1],b[1],c[1])],zx,zy,z0:a[2]-zx*a[0]-zy*a[1]});
+   lo:[lx,ly],hi:[hx,hy],zx,zy,z0:a[2]-zx*a[0]-zy*a[1]});
  }
  return faces;
 }
+// A Z-only clearance cannot create XY overlap. Use the equipment's projected
+// box to reject disjoint cloth triangles, keeping edge touches inclusive.
+export function projectedFaceBounds(faces){
+ let lx=Infinity,ly=Infinity,hx=-Infinity,hy=-Infinity;
+ for(const f of faces){
+  lx=Math.min(lx,f.lo[0]);ly=Math.min(ly,f.lo[1]);
+  hx=Math.max(hx,f.hi[0]);hy=Math.max(hy,f.hi[1]);
+ }
+ return {lo:[lx,ly],hi:[hx,hy]};
+}
+
 const outside=(q,c)=>q.lo[0]>c.hi[0]||q.hi[0]<c.lo[0]||q.lo[1]>c.hi[1]||q.hi[1]<c.lo[1];
 const buffers=()=>[new Float64Array(16),new Float64Array(16)];
 function clippedDepth(q,c,x,y){
