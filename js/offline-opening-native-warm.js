@@ -1,8 +1,10 @@
+import {nativeSharedAsset} from "../assets/actors/native/resolved-shared-assets.mjs";
+
 // Only the size-tested Reina opening asset set; do not instantiate a hidden rig.
 const openingReinaBytes=4_500_000;
 const openingReinaCard="reina_card";
 const openingReinaFiles=["motion","head","outfit","hair","blouse","braid"].map(
-  key=>new URL(`../assets/actors/native/reina/reference-assets/${key}.glb`,import.meta.url).href
+  key=>nativeSharedAsset(`../assets/actors/native/reina/reference-assets/${key}.glb`,import.meta.url).href
 );
 let activeWarmup=null;
 

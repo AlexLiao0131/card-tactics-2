@@ -17,7 +17,9 @@ async function asset(key){
  const entry=EXTRA[key]||{path:FILES[key][0],sha:FILES[key][1],bases:BASES},errors=[];
  // A self-hosted identical asset is supported; otherwise use the two pinned mirrors.
  // Integrity checks remain identical for local and remote sources.
- const urls=[new URL('./reference-assets/'+key+'.glb',import.meta.url).href,...entry.bases.map(base=>base+entry.path)];
+ const path='./reference-assets/'+key+'.glb',local=new URL(path,import.meta.url).href;
+ const canonical=nativeSharedAsset(path,import.meta.url).href;
+ const urls=[...new Set([canonical,local,...entry.bases.map(base=>base+entry.path)])];
  for(const url of urls){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);try{
   const response=await fetch(url,{cache:'default',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);
   const buf=await response.arrayBuffer();const head=new TextEncoder().encode('blob '+buf.byteLength+'\0'),bytes=new Uint8Array(head.length+buf.byteLength);bytes.set(head);bytes.set(new Uint8Array(buf),head.length);
