@@ -119,13 +119,14 @@ export function solveCapeBodyContact(B,capes,world,body,back,side,margin,{mul,in
   });
   let changed=0,unresolved=0,dirty=false;
   for(let i=0;i<cape.original.length;i+=3){
-   const ox=cape.original[i],oy=cape.original[i+1],oz=cape.original[i+2];let x=ox,y=oy,z=oz;
+   const ox=cape.original[i],oy=cape.original[i+1],oz=cape.original[i+2];let x=ox,y=oy,z=oz,hadContact=false;
    for(let pass=0;pass<2;pass++){
     let hit=false;
     for(const b of obstacles){
      const px=b.origin[0]+b.vx[0]*x+b.vy[0]*y+b.vz[0]*z;if(px<=b.low[0]||px>=b.high[0])continue;
      const py=b.origin[1]+b.vx[1]*x+b.vy[1]*y+b.vz[1]*z;if(py<=b.low[1]||py>=b.high[1])continue;
      const pz=b.origin[2]+b.vx[2]*x+b.vy[2]*y+b.vz[2]*z;if(pz<=b.low[2]||pz>=b.high[2])continue;
+     hadContact=true;
      let exit=Infinity;
      const [vx,vy,vz]=b.v;
      if(Math.abs(vx)>1e-8){const t=((vx>0?b.high[0]:b.low[0])-px)/vx;if(t>=0)exit=Math.min(exit,t);}
@@ -135,7 +136,9 @@ export function solveCapeBodyContact(B,capes,world,body,back,side,margin,{mul,in
     }
     if(!hit)break;
    }
-   for(const b of obstacles){
+   // Strict bounds are a subset of the expanded bounds. A vertex that
+   // never contacted an expanded box did not move and cannot be unresolved.
+   if(hadContact||margin<0)for(const b of obstacles){
     const px=b.origin[0]+b.vx[0]*x+b.vy[0]*y+b.vz[0]*z;if(!(px>b.strictLo[0]&&px<b.strictHi[0]))continue;
     const py=b.origin[1]+b.vx[1]*x+b.vy[1]*y+b.vz[1]*z;if(!(py>b.strictLo[1]&&py<b.strictHi[1]))continue;
     const pz=b.origin[2]+b.vx[2]*x+b.vy[2]*y+b.vz[2]*z;if(pz>b.strictLo[2]&&pz<b.strictHi[2]){unresolved++;break;}
