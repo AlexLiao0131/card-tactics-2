@@ -8,7 +8,7 @@ const measuredJog=(travel)=>Object.freeze({ready:'Idle',walk:'Walk',travel});
 const referenceReactions=Object.freeze({hurt:'Hurt',death:'Death',dodge:'Dodge'});
 export const NATIVE_ROUTES=Object.freeze({
  livia:{...referenceReactions,idle:'Idle',walk:'Walk',skills:{black_slash:'Slash',bow_shot:'Shot'}},
- leon:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust'}},
+ leon:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust',leon_strike:'Strike',lion_flash:'LionFlash'}},
  kahn:{idle:'Idle',gait:measuredJog(5.225321254660518),skills:{kahn_knife:'Slash',kahn_precision:'Shot',kahn_snipe:'Shot'}},
  // Both attacks and the sword parry use the authored Reina rig. The
  // official sword skill also supplies the normal and counterattack receipts.

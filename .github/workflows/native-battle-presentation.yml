@@ -4,6 +4,8 @@ on:
     paths:
       - 'assets/actors/native/**'
       - 'js/roster-*.js'
+      - 'js/offline-opening-native-warm.js'
+      - 'js/shell-ui.js'
       - 'js/unit-renderer.js'
       - 'js/diagnostics.js'
       - 'js/babylon-renderer.js'
@@ -18,6 +20,8 @@ on:
     paths:
       - 'assets/actors/native/**'
       - 'js/roster-*.js'
+      - 'js/offline-opening-native-warm.js'
+      - 'js/shell-ui.js'
       - 'js/unit-renderer.js'
       - 'js/diagnostics.js'
       - 'js/babylon-renderer.js'
@@ -44,6 +48,7 @@ jobs:
         run: |
           node --test \
             cloudflare-pvp/tests/roster-native-reference-reactions.test.mjs \
+            cloudflare-pvp/tests/roster-offline-opening-warm.test.mjs \
             cloudflare-pvp/tests/roster-native-resource-lifetime.test.mjs \
             cloudflare-pvp/tests/roster-native-cape-projection.test.mjs \
             cloudflare-pvp/tests/roster-colin-shield-motion.test.mjs \
