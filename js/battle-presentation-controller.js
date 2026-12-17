@@ -196,7 +196,9 @@ function create(ctx){
     const coverRadius=(origin,cells,minimum)=>Math.max(minimum,Math.ceil(Math.max(0,...(cells||[]).map(p=>Math.hypot(p.x-origin.x,p.y-origin.y)))+1));
     for(const core of s.cores||[]){
       if(Number(core.hp||0)<=0)continue;
-      const home=points.filter(p=>p.owner===core.owner).sort((a,b)=>Math.hypot((a.captureTiles?.[0]?.x??99)-core.x,(a.captureTiles?.[0]?.y??99)-core.y)-Math.hypot((b.captureTiles?.[0]?.x??99)-core.x,(b.captureTiles?.[0]?.y??99)-core.y))[0];
+      // Captured outposts publish their own lights. Do not also rebind the core
+      // to the outpost area when its owner changes; the home light stays at base.
+      const home=points.filter(p=>p.owner===core.owner&&p.capturable===false).sort((a,b)=>Math.hypot((a.captureTiles?.[0]?.x??99)-core.x,(a.captureTiles?.[0]?.y??99)-core.y)-Math.hypot((b.captureTiles?.[0]?.x??99)-core.x,(b.captureTiles?.[0]?.y??99)-core.y))[0];
       const cells=(home?.area||[]).length?home.area:[{x:core.x,y:core.y}];
       structureLights.push({x:core.x,y:core.y,radius:coverRadius(core,cells,3),cells:cells.map(cell=>({x:cell.x,y:cell.y})),source:"CORE_LIGHT",sourceId:core.id,steady:true,intensity:1.8,color:core.owner==="PLAYER"?[.42,.66,1]:[1,.40,.36]});
     }

@@ -56,3 +56,25 @@ test('official viewer-specific presentation hides distant stealthed enemies from
  assert.ok(hostile.units.some(u=>u.id===right.id));
  assert.equal(hostile.units.some(u=>u.id===left.id),false);
 });
+
+test('outpost turnover changes only its own light, never either home core footprint',()=>{
+ const game=gameAtMap();
+ const point=game.battlefield.deploymentPoints.find(p=>p.capturable!==false&&p.captureTiles.length>0);
+ assert.ok(point);
+ const snapshot=owner=>{
+   point.owner=owner;
+   const lights=projectCanonicalRendererSnapshot(game,0).presentation.environment.lightSources;
+   return {
+     cores:lights.filter(l=>l.source==='CORE_LIGHT').map(({transmission,...stable})=>stable),
+     outpost:lights.find(l=>l.source==='CAPTURE_LIGHT'&&l.sourceId===point.id)
+   };
+ };
+ const neutral=snapshot('NEUTRAL'),enemy=snapshot('ENEMY'),player=snapshot('PLAYER');
+ assert.equal(neutral.cores.length,2);
+ assert.equal(neutral.outpost,undefined);
+ assert.deepEqual(enemy.cores,neutral.cores);
+ assert.deepEqual(player.cores,neutral.cores);
+ assert.deepEqual(player.outpost.cells,enemy.outpost.cells);
+ assert.equal(player.outpost.radius,enemy.outpost.radius);
+ assert.notDeepEqual(player.outpost.color,enemy.outpost.color);
+});
