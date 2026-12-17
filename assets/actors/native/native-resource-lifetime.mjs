@@ -89,3 +89,44 @@ export function releaseDetachedNativeImports(root,scene){
  }
  return result;
 }
+
+// These palette canvases are immutable after creation. Reuse a completed
+// canvas only within its owning rig: Babylon may force-dispose a rig's
+// materials, so sharing this wrapper between rigs would be unsafe.
+const paletteUvProps=['wrapU','wrapV','coordinatesIndex','coordinatesMode','uOffset','vOffset','uScale','vScale','uAng','vAng','wAng','uRotationCenter','vRotationCenter','wRotationCenter','level'];
+export function createNativePaletteTexture(B,scene,mesh,name,canvas,pixels,original){
+ const config=[original.hasAlpha,...paletteUvProps.map(key=>original[key])];
+ let own;
+ for(let node=mesh;node&&!own;node=node.parent)own=ledgers.get(node);
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ ctx.putImageData(pixels,0,0);
+ const data=pixels.data;
+ let key,bucket;
+ if(own){
+   const words=new Uint32Array(data.buffer,data.byteOffset,data.byteLength/4);
+   let hash=2166136261;
+   // This is only a bucket selector, never the equivalence test. Sample
+   // evenly so unique atlases avoid a second full traversal at deployment.
+   const stride=Math.max(1,Math.floor(words.length/64));
+   for(let i=0;i<words.length;i+=stride)hash=Math.imul(hash^words[i],16777619);
+   key=canvas.width+':'+canvas.height+':'+(hash>>>0);
+   const palette=own.palette??=new Map();
+   bucket=palette.get(key)??[];
+   let rendered;
+   for(const {texture,config:previous} of bucket){
+     if(!scene.textures.includes(texture)||!config.every((value,i)=>Object.is(value,previous[i])))continue;
+     if(!Object.is(texture.hasAlpha,config[0])||texture.gammaSpace!==true||
+        paletteUvProps.some((key,i)=>config[i+1]!==undefined&&!Object.is(texture[key],config[i+1])))continue;
+     const existing=texture.getContext().getImageData(0,0,canvas.width,canvas.height).data;
+     rendered??=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+     if(existing.length===rendered.length&&existing.every((value,i)=>value===rendered[i]))return texture;
+   }
+ }
+ const texture=new B.DynamicTexture(name,canvas,scene,true,B.Texture.TRILINEAR_SAMPLINGMODE);
+ texture.update(false);
+ texture.gammaSpace=true;
+ texture.hasAlpha=original.hasAlpha;
+ for(const k of paletteUvProps)if(original[k]!==undefined)texture[k]=original[k];
+ if(own){bucket.push({texture,config});own.palette.set(key,bucket);}
+ return texture;
+}

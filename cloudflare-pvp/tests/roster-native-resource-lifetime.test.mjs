@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {importNativeParts,nativePaletteEdit,releaseDetachedNativeImports} from '../../assets/actors/native/native-resource-lifetime.mjs';
+import {ownNativeMaterial,importNativeParts,nativePaletteEdit,releaseDetachedNativeImports} from '../../assets/actors/native/native-resource-lifetime.mjs';
 
 const item=(list)=>{const o={dies:0,dispose(){this.dies++;list?.splice(list.indexOf(this),1);}};list?.push(o);return o;};
 test('palette replacements release only cloned textures no longer used by the material',()=>{
@@ -56,4 +56,28 @@ test('release detached native imports without touching disabled gear, other acto
  assert.equal(old.dies,1);assert.equal(abandoned.dies,1);
  for(const o of [sword,body,other,animated,shared,visibleTex,external,animTex])assert.equal(o.dies,0);
  assert.deepEqual(releaseDetachedNativeImports(root,scene),{materials:0,textures:0});
+});
+
+test('palette canvases share only identical pixels and UVs within one rig',async()=>{
+ const {createNativePaletteTexture}=await import('../../assets/actors/native/native-resource-lifetime.mjs');
+ const scene={textures:[],materials:[],meshes:[],animationGroups:[],skeletons:[]};
+ const B={Texture:{TRILINEAR_SAMPLINGMODE:3},DynamicTexture:class{
+  constructor(name,canvas){this.name=name;this.canvas=canvas;scene.textures.push(this);}
+  update(flip){this.flip=flip;}
+  getContext(){return this.canvas.getContext();}
+  dispose(){scene.textures.splice(scene.textures.indexOf(this),1);}
+ }};
+ const root=()=>({onDisposeObservable:{addOnce(cb){this.fire=cb;}}});
+ const a=root(),b=root();
+ for(const root of [a,b])ownNativeMaterial(root,scene,{});
+ const build=(parent,rgba,opt={wrapU:1,hasAlpha:false})=>{
+  let current;const canvas={width:1,height:1,getContext:()=>({putImageData(p){current=p;},getImageData(){return current;}})};
+  return createNativePaletteTexture(B,scene,{parent},'palette',canvas,{data:new Uint8ClampedArray(rgba)},opt);
+ };
+ const red=build(a,[255,0,0,255]);assert.equal(red,build(a,[255,0,0,255]));
+ assert.notEqual(red,build(a,[255,1,0,255]));
+ assert.notEqual(red,build(a,[255,0,0,255],{wrapU:0,hasAlpha:false}));
+ assert.notEqual(red,build(b,[255,0,0,255]));
+ assert.equal(scene.textures.length,4);
+ assert.equal(red.flip,false);
 });
