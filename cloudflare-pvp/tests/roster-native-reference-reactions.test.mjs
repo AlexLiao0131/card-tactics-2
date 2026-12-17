@@ -76,3 +76,24 @@ test('Reina shipped sword and parry clips move the correct hand and keep sword-s
   assert.equal(referenceWeapon(name,'sword','bow',true),'sword');
  }
 });
+
+
+test('Leon strike and line transit use his existing native poses with animation receipts',async()=>{
+ const base=new URL('../../assets/actors/native/leon/lab/',import.meta.url);
+ const {parseGLB,retarget}=await import(new URL('reference-model.js',base));
+ const read=name=>{const bytes=readFileSync(new URL('reference-assets/'+name+'.glb',base));return parseGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));};
+ const rig=retarget(read('motion'),read('head'));
+ const actor={id:'leon-fixture',characterId:'leon',visualId:'leon_default',verticalMode:'GROUND'};
+ UnitAnimationEngine.clear();
+ for(const [skill,clip,detail] of [['leon_strike','Strike',{}],['lion_flash','LionFlash',{transitCommitted:true,path:[{x:0,y:0,z:0},{x:2,y:0,z:1}]}]]){
+  const e=UnitAnimationEngine.emitAction(actor,{x:1,y:0},SkillDatabase.get(skill),detail);
+  assert.equal(e.state,'ATTACK');
+  assert.equal(selectMotion(NATIVE_ROUTES.leon,actor,'ATTACK',e),clip);
+  if(detail.path)assert.deepEqual(e.path,detail.path);
+  const duration=rig.clips[clip].duration;
+  const wrist=rig.tn.get('hand_l');
+  const a=rig.sample(clip,duration*.12).world[wrist].p,b=rig.sample(clip,duration*.53).world[wrist].p;
+  assert.ok(a.every(Number.isFinite)&&b.every(Number.isFinite));assert.notDeepEqual(a,b);
+ }
+ UnitAnimationEngine.clear();
+});
