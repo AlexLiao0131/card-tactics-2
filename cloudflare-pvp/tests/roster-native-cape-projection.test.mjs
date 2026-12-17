@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectedFaces, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
+import { projectedFaces, projectedFaceBounds, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
 
 // Independent, allocation-heavy triangle clipping oracle. Enumerate every
 // pair rather than using the fast path's XY grid or visited stamps.
@@ -60,4 +60,24 @@ test('cloth box pass preserves ordered displacement, pairing, static-frame uploa
  assert.equal(uploads,previous);
  const hidden=solveCapeBodyContact(B,[cape],world,body,[0,0,-1],[1,0,0],.125,{...ops,visible:()=>false});
  assert.deepEqual(hidden,[]);assert.equal(cape.changed,0);
+});
+
+test('quiver bounds discard only disjoint faces, preserving edge and point contact',()=>{
+ const a=f([[0,0,3],[1,0,3],[0,1,3]]);
+ const coords=[[0,1,2],[1,0,2],[1,1,2],[1,0,2],[2,0,2],[1,1,2],[1+1e-10,0,6],[2,0,6],[2,1,6],[-3,-3,6],[-2,-3,6],[-2,-2,6]];
+ const b=f(coords);
+ const filtered=projectedFaces(coords,coords.map((_,i)=>i),projectedFaceBounds(a));
+ assert.deepEqual(filtered,b.slice(0,2));
+ assert.deepEqual(capeLayerOffset(a,filtered,.02),capeLayerOffset(a,b,.02));
+ assert.equal(capeLayerOffset(a,filtered,.02).overlapPairs,2);
+});
+test('quiver bounds preserve broad-phase overlap counts and exact depths under varied poses',()=>{
+ let seed=11207;
+ const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ for(let i=0;i<40;i++){
+  const points=(count,s)=>Array.from({length:count*3},()=>[(rng()*2-1)*s,(rng()*2-1)*s,rng()*2-1]);
+  const a=f(points(24,.1+rng())),b=points(95,1+rng()*8),margin=.01+rng()*.07;
+  const filtered=projectedFaces(b,b.map((_,j)=>j),projectedFaceBounds(a));
+  assert.deepEqual(capeLayerOffset(a,filtered,margin),capeLayerOffset(a,f(b),margin));
+ }
 });
