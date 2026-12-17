@@ -112,7 +112,31 @@ function removeStorage(key){try{localStorage.removeItem(key);}catch(_){}}
 // New installations enable a small, bounded crash recorder automatically;
 // an explicit user choice of OFF continues to be respected.
 let enabled=readStorage(PREF_KEY)!=="0";
-let crashWindow=null,crashPrevious=null,crashIncident=null;
+let crashWindow=null,crashPrevious=null,crashIncident=null,battleRelease=null;
+function setRelease(value){
+  if(!/^[0-9a-f]{40}$/.test(value||""))return;
+  battleRelease=value;
+  if(enabled)writeCrashWindow();
+}
+function resourceBoundary(stage,detail={},persist=true){
+  if(!enabled)return;
+  const r=window.CardTacticsRenderer,scene=r?.scene,engine=r?.engine;
+  const age=r?.lastCompletedDrawAt;
+  crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  const entry={at:now(),stage,character:detail.character?shorten(detail.character,48):null,
+    round:lastGameRound,phase:r?.lastState?.phase??null,
+    drawAgeMs:Number.isFinite(age)?numeric(performance.now()-age):null,
+    meshes:scene?.meshes?.length??null,materials:scene?.materials?.length??null,
+    engineTextures:engine?.getLoadedTexturesCache?.()?.length??null,
+    skeletons:scene?.skeletons?.length??null,
+    queued:r?.units?.rosterPilot?.pending?.length??null,
+    loading:r?.units?.rosterPilot?.running??null};
+  const ring=stage.startsWith("WEBGL_")?(crashWindow.contextEvents??=[]):(crashWindow.assetEvents??=[]);
+  ring.push(entry);
+  const cap=stage.startsWith("WEBGL_")?4:8;
+  if(ring.length>cap)ring.shift();
+  if(persist)writeCrashWindow();
+}
 function readCrashRecord(key){
   try{const record=JSON.parse(readStorage(key)||"null");return record?.schema===1&&Array.isArray(record.steps)?record:null;}catch(_){return null;}
 }
@@ -175,13 +199,14 @@ function recordBattleResources(sample,visual){
 function writeCrashWindow(){
   if(!enabled)return;
   crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  crashWindow.release=battleRelease;
   crashWindow.lifecycle=lifecycle;
   crashWindow.navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type??null;
   crashWindow.updatedAt=now();
   const text=JSON.stringify(crashWindow);
   if(!writeStorage(CRASH_NOW,text)&&storageWarning==="QuotaExceededError"&&crashWindow.resources?.length){
     // Breadcrumbs and last resource observation take priority under low quota.
-    const slim={...crashWindow,resources:crashWindow.resources.slice(-1)};
+    const slim={...crashWindow,resources:crashWindow.resources.slice(-1),assetEvents:crashWindow.assetEvents?.slice(-2),contextEvents:crashWindow.contextEvents?.slice(-2)};
     if(!writeStorage(CRASH_NOW,JSON.stringify(slim))){
       const {resources,waterRebuild,...trace}=crashWindow;
       writeStorage(CRASH_NOW,JSON.stringify(trace));
@@ -204,6 +229,7 @@ function crashStep(stage,details={}){
 function recordCrashSignal(type,data){
   if(!enabled)return;
   crashWindow??={schema:1,sessionId,steps:[],signal:null};
+  if(type==="WEBGL_CONTEXT_LOST"||type==="WEBGL_CONTEXT_RESTORED")resourceBoundary(type,{},false);
   if(type==="WEBGL_CONTEXT_RESTORED"){
     if(crashWindow.signal?.type==="WEBGL_CONTEXT_LOST")crashWindow.signal=null;
   }else if(type==="WEBGL_CONTEXT_LOST"||crashWindow.signal?.type!=="WEBGL_CONTEXT_LOST"){
@@ -821,6 +847,6 @@ function mount(){
   refresh();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-window.CardTacticsDiagnostics={push,crashStep,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
+window.CardTacticsDiagnostics={push,crashStep,setRelease,resourceBoundary,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,clear,isEnabled:()=>enabled};
 if(enabled){writeCrashWindow();push("SESSION_START",{previousStatus:previousStatus||null});sample();store(true);}
 })();

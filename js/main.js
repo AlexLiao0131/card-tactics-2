@@ -35,6 +35,7 @@ try{
   // boot failures and the first card/environment events are not lost.
   loadingStep="diagnostics.js";
   await load("./diagnostics.js");
+  globalThis.CardTacticsDiagnostics?.setRelease?.(bootRelease);
   loadingStep="畫面模組";
   const [{BabylonRenderer},{BattleUI},{CardHandUI},{ShellUI},{UnitControlUI}]=await Promise.all([
     load("./babylon-renderer.js"),

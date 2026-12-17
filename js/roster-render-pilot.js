@@ -203,6 +203,7 @@ export class RosterRenderPilot{
    entry.deployModelPending=true;entry.deployModelStart=performance.now();
   }
   if(entry.deployModelPending)for(const m of marker.source)m.isVisible=false;
+  globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_REQUEST',{character:id});
   let promise;
   if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
   else{
@@ -269,9 +270,11 @@ export class RosterRenderPilot{
    marker.slot.setEnabled(false);
    marker.groups=groups;marker.geometry=geometry;marker.source=bodySourceMeshes(entry);
    marker.status='loaded';
+   globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_ATTACH_READY',{character:id});
   }).catch(error=>{
    if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
+   globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_FAILED',{character:id});
    const delay=ASSET_RETRY_DELAYS[attempt];
    const retry=!this.closed&&delay!=null&&isTransientAssetError(error);
    if(!retry)this.finishDeployRead(entry,'fallback');

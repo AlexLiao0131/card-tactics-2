@@ -158,3 +158,26 @@ test('menu, hidden tab and disabled diagnostics do not take battle resource samp
   const off=setup(false);attachBattle(off);off.setClock(5000);off.tick();
   assert.equal(off.report().crashTrace.current,null);
 });
+
+test('context events retain the affected build and instant resource counts after reload',()=>{
+  const prior=setup(),sha='a'.repeat(40);
+  prior.api.setRelease(sha);
+  prior.win.CardTacticsRenderer={lastCompletedDrawAt:96,scene:{meshes:[1,2],materials:[1],skeletons:[]},
+    engine:{getLoadedTexturesCache:()=>[1,2,3]},units:{rosterPilot:{pending:[],running:1}}};
+  prior.api.crashStep('SCENE_DRAW_END',{round:8});
+  for(let i=0;i<12;i++)prior.api.resourceBoundary('MODEL_LOAD_REQUEST',{character:'sea_siren'});
+  prior.api.push('WEBGL_CONTEXT_LOST',{canvas:'battleCanvas'});
+  prior.api.push('WEBGL_CONTEXT_RESTORED',{canvas:'battleCanvas'});
+  prior.api.push('WEBGL_CONTEXT_LOST',{canvas:'battleCanvas'});
+  const next=setup(true,null,null,prior.data);
+  next.api.setRelease('b'.repeat(40));
+  const t=next.report().crashTrace;
+  assert.equal(t.previous.release,sha);
+  assert.equal(t.current.release,'b'.repeat(40));
+  assert.equal(t.previous.assetEvents.length,8);
+  assert.equal(t.previous.contextEvents.length,3);
+  assert.equal(t.previous.contextEvents[0].engineTextures,3);
+  assert.equal(t.previous.contextEvents[0].drawAgeMs,4);
+  assert.equal(t.previous.contextEvents[2].loading,1);
+  assert.equal(t.previous.osTerminationReason,null);
+});
