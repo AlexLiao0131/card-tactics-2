@@ -130,3 +130,78 @@ export function createNativePaletteTexture(B,scene,mesh,name,canvas,pixels,origi
  if(own){bucket.push({texture,config});own.palette.set(key,bucket);}
  return texture;
 }
+
+// Only the GPU geometry is shared. Each mesh keeps its transform, material,
+// skeleton, bounds and pose. Babylon releases a shared Geometry when its last
+// mesh leaves; the scene lookup only holds weak references.
+const nativeGeometryPools=new WeakMap();
+
+function exactGeometrySnapshot(mesh){
+ const g=mesh.geometry;
+ if(!g?.isReady?.()||g.isDisposed?.()||mesh.morphTargetManager||mesh.hasInstances||
+    mesh.thinInstanceCount||mesh.hasThinInstances||mesh.isUnIndexed||
+    (mesh.skeleton&&mesh.computeBonesUsingShaders!==true))return null;
+ const verts=mesh.getTotalVertices(),idx=g.getIndices();
+ const part=mesh.subMeshes?.[0];
+ // Keep the default single full draw. Intentional per-material slices,
+ // alternate bounds and per-instance geometry stay outside this pool.
+ if(!verts||!idx?.length||mesh.subMeshes?.length!==1||part.materialIndex!==0||
+    part.verticesStart!==0||part.verticesCount!==verts||part.indexStart!==0||part.indexCount!==idx.length)return null;
+ const kinds=g.getVerticesDataKinds().sort();
+ const data=[],layout=[];
+ for(const kind of kinds){
+   const b=g.getVertexBuffer(kind);
+   if(!b||b.isUpdatable?.()!==false||b.getIsInstanced?.())return null;
+   const v=g.getVerticesData(kind);
+   if(!v?.length)return null;
+   data.push(v);
+   layout.push([kind,b.type,b.normalized,b.getSize(),b.byteStride,b.byteOffset,v.length]);
+ }
+ if(!kinds.includes('position'))return null;
+ data.push(idx);
+ const bias=g.boundingBias;
+ const index32=g.getIndexBuffer?.()?.is32Bits;
+ // The sample is a cheap lookup only; all elements must match to reuse.
+ const hints=data.map(v=>[v.length,v[0],v[v.length>>2],v[v.length>>1],v[v.length-1]]);
+ return {g,data,key:JSON.stringify([verts,index32,bias?.x,bias?.y,layout,hints])};
+}
+const sameNativeGeometry=(a,b)=>a.length===b.length&&a.every((v,i)=>
+ v.length===b[i].length&&v.every((value,j)=>Object.is(value,b[i][j])));
+
+export function shareNativeRigGeometry(root,scene){
+ if(typeof WeakRef!=='function'||!root?.getChildMeshes)return {shared:0,retired:0};
+ let pool=nativeGeometryPools.get(scene);
+ if(!pool){pool=new Map();nativeGeometryPools.set(scene,pool);}
+ let shared=0,retired=0;
+ for(const mesh of root.getChildMeshes(false)){
+   const next=exactGeometrySnapshot(mesh);
+   if(!next)continue;
+   const bucket=(pool.get(next.key)??[]).filter(ref=>{
+     const model=ref.deref();
+     return model?.geometry&&!model.geometry.isDisposed?.()&&!model.isDisposed?.();
+   });
+   pool.set(next.key,bucket);
+   let matched=false;
+   for(const ref of bucket){
+     const match=ref.deref();
+     if(!match)continue;
+     const previous=exactGeometrySnapshot(match);
+     if(!previous||previous.key!==next.key)continue;
+     if(previous.g===next.g){matched=true;break;}
+     if(!sameNativeGeometry(previous.data,next.data))continue;
+     const bounds=mesh.getBoundingInfo?.();
+     previous.g.applyToMesh(mesh);
+     if(mesh.geometry!==previous.g)continue;
+     if(bounds)mesh.setBoundingInfo(bounds);
+     shared++;matched=true;
+     if(next.g.meshes?.length===0&&!next.g.isDisposed?.()){
+       next.g.dispose();retired++;
+     }else if(next.g.isDisposed?.())retired++;
+     break;
+   }
+   // Index every live member so the cache survives the first actor's removal,
+   // without retaining any actor solely as a cache owner.
+   if(!matched||!bucket.some(ref=>ref.deref()===mesh))bucket.push(new WeakRef(mesh));
+ }
+ return {shared,retired};
+}
