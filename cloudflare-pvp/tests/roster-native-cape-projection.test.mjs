@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectCapeVertices, projectedFaces, projectedFaceBounds, overlapDepth, capeLayerOffset, solveCapeBodyContact } from '../../assets/actors/native/native-cape-projection.mjs';
+import { projectCapeVertices, projectedFaces, projectedFaceBounds, overlapDepth, capeLayerOffset, solveCapeBodyContact, bindFrozenBraid } from '../../assets/actors/native/native-cape-projection.mjs';
 
 // Independent, allocation-heavy triangle clipping oracle. Enumerate every
 // pair rather than using the fast path's XY grid or visited stamps.
@@ -134,4 +134,41 @@ test('disjoint vertices are not unresolved, but a zero exit direction still repo
  assert.equal(cape.unresolved,1,'inside strict box cannot escape a zero push direction');
  assert.equal(cape.changed,0);assert.deepEqual(cape.pos,original);
  assert.equal(box.length,1);assert.deepEqual(box[0].lo,[-3,-3,-3]);assert.deepEqual(box[0].hi,[3,3,3]);
+});
+
+test('a frozen braid binds immutable geometry once and only moves its local frame',()=>{
+ const writes=[],oldParent={name:'import-root'},scene={};
+ const vector=(...v)=>({v,set(...x){this.v=x},copyFrom(p){this.v=p.v.slice()}});
+ const quaternion=(...v)=>({...vector(...v),clone(){return quaternion(...this.v)}});
+ class TransformNode{
+  constructor(name,ownedScene){this.name=name;this.scene=ownedScene;this.position=vector();this.scaling=vector();this.rotation=vector()}
+ }
+ const B={TransformNode,Quaternion:class{constructor(){return quaternion(0,0,0,1)}},VertexBuffer:{PositionKind:'position',NormalKind:'normal'}};
+ const mesh={name:'braid',parent:oldParent,position:vector(2,3,4),scaling:vector(-1,1,1),rotation:vector(0,0,0),rotationQuaternion:quaternion(0,.5,0,.866),getScene:()=>scene,
+   setVerticesData:(...x)=>writes.push(x)};
+ const shape={pos:new Float32Array([1,2,3]),norm:new Float32Array([0,1,0])};
+ const move=bindFrozenBraid(B,mesh,shape);
+ assert.equal(mesh.parent.parent,oldParent);
+ assert.equal(mesh.parent.scene,scene);
+ assert.deepEqual(mesh.parent.position.v,[2,3,4]);
+ assert.deepEqual(mesh.parent.scaling.v,[-1,1,1]);
+ assert.deepEqual(mesh.parent.rotationQuaternion.v,[0,.5,0,.866]);
+ move([1,0,0],[0,0,0,1]);move([0,1,0],[0,.6,0,.8]);
+ assert.deepEqual(mesh.position.v,[0,1,0]);
+ assert.deepEqual(mesh.scaling.v,[1,1,1]);
+ assert.deepEqual(mesh.rotationQuaternion.v,[0,.6,0,.8]);
+ assert.deepEqual(writes,[['position',shape.pos,false],['normal',shape.norm,false]]);
+});
+
+test('the animation fast path preserves exact depth, shift and on-demand pair receipts',()=>{
+ let state=213431313;const random=()=>{state=(state*1664525+1013904223)>>>0;return state/2**32};
+ for(let k=0;k<360;k++){
+  const scale=k%9===0?1e-3:1;
+  const faces=()=>f(Array.from({length:45},()=>[(random()-.5)*scale,(random()-.5)*scale,random()-.5]));
+  const a=faces(),b=faces(),margin=0.08*random();
+  const exact=capeLayerOffset(a,b,margin),quick=capeLayerOffset(a,b,margin,{measurePairs:false});
+  assert.equal(quick.shift,exact.shift);
+  assert.equal(quick.maxDepth,exact.maxDepth);
+  assert.equal(quick.overlapPairs,exact.overlapPairs);
+ }
 });
