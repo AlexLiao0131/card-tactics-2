@@ -75,7 +75,8 @@ export function attachRosterImagePool(scene,pluginActivated){
     if(!active||typeof url!=='string'||!/^data:.*#image[0-9]+$/.test(url)||
        !(bytes instanceof Uint8Array)||tail.some(v=>v!=null))return keep();
     const webp=bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;
-    if(!webp)return keep(); // Do not alter codec/decoder selection for other formats.
+    const jpeg=this._mimeType==='image/jpeg'&&bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
+    if(!webp&&!jpeg)return keep(); // Only exact, recognised glTF images use this pool.
     const cache=engine.getLoadedTexturesCache?.();
     if(!Array.isArray(cache))return keep();
     const live=new Set(cache);
@@ -438,13 +439,22 @@ export class RosterRenderPilot{
    }
   }
  }
- drop(entry,deleted=true,keepHidden=false){
+ drop(entry,deleted=true,keepHidden=false,retireUnused=false){
   const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
   if(k.retryTimer!=null){clearTimeout(k.retryTimer);k.retryTimer=null;}
   k.active?.stop();if(!keepHidden&&k.source)for(const m of k.source)m.isVisible=true;
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
   k.slot?.dispose();k.slot=null;
-  if(k.cacheRec){k.cacheRec.users--;k.cacheRec=null;this.prune();}
+  const rec=k.cacheRec;
+  if(rec){
+   rec.users--;k.cacheRec=null;
+   // Once a committed death ends, stop holding an otherwise unused template.
+   // Visibility-only removals keep their warm template for fog/reveal.
+   if(retireUnused&&rec.users===0&&this.cache.get(k.id)===rec&&this.warming?.rec!==rec){
+    this.cache.delete(k.id);rec.promise.then(c=>c.dispose()).catch(()=>{});
+   }
+   this.prune();
+  }
  }
 }

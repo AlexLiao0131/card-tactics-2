@@ -907,14 +907,24 @@ export class UnitRenderer{
 
   instantiateFigureTemplate(unit,template,figureParts,root,materials,height,definition,kind="FIGURE"){
     const meshes=[];
+    const cache=this.figureTemplateGeometry??=new WeakMap();
+    let surfaces=cache.get(template);
+    if(!surfaces)cache.set(template,surfaces=[]);
     for(let i=0;i<template.surfaces.length;i++){
       const group=template.surfaces[i],pivot=figureParts[group.part]||root;
       const mesh=new BABYLON.Mesh(`unit-batch-${group.part}-${i}-${unit.id}`,this.scene);
-      const data=new BABYLON.VertexData();
-      data.positions=group.positions;data.normals=group.normals;
-      data.uvs=group.uvs;data.indices=group.indices;
-      if(group.tintClass)data.colors=group.colors;
-      data.applyToMesh(mesh);
+      const geometry=surfaces[i]?.deref();
+      if(geometry&&!geometry.isDisposed())geometry.applyToMesh(mesh);
+      else{
+        const data=new BABYLON.VertexData();
+        data.positions=group.positions;data.normals=group.normals;
+        data.uvs=group.uvs;data.indices=group.indices;
+        if(group.tintClass)data.colors=group.colors;
+        data.applyToMesh(mesh);
+        // Only the immutable buffers are shared. Articulated pivots, materials,
+        // and the separate, updatable bow-string line remain per mesh.
+        if(typeof WeakRef==='function')surfaces[i]=new WeakRef(mesh.geometry);
+      }
       mesh.parent=pivot;
       mesh.material=group.tintClass?this.figureTintMaterial(group.tintClass==="double")
         :materials[group.materialKey];
@@ -3007,7 +3017,7 @@ export class UnitRenderer{
     return entry;
   }
 
-  disposeEntry(id){
+  disposeEntry(id,{retireTemplate=false}={}){
     const morph=this.formMorphs.get(String(id));
     if(morph){morph.dispose();this.formMorphs.delete(String(id));}
     // Presentation ownership includes queued actions, even when the unit has
@@ -3017,7 +3027,7 @@ export class UnitRenderer{
     const entry=this.entries.get(id);
     if(!entry)return;
     if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.release(entry);
-    this.rosterPilot?.drop(entry);
+    this.rosterPilot?.drop(entry,true,false,retireTemplate);
     entry.dispose?.();
     entry.deployReadRing?.dispose();
     entry.animationBadge?.dispose?.();
@@ -4421,7 +4431,7 @@ export class UnitRenderer{
         this.rosterPilot?.captureBowRelease(entry,active,now);
         const wasDeath=active.event.state==="DEATH"&&!active.event.preview;
         this.activeAnimations.delete(id);
-        if(wasDeath){this.disposeEntry(id);continue;}
+        if(wasDeath){this.disposeEntry(id,{retireTemplate:Number.isSafeInteger(active.event.sequence)&&active.event.sequence>0});continue;}
         active=this.startNext(id,now);
       }
 
