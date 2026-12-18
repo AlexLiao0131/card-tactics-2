@@ -1,3 +1,4 @@
+import {kahnBackpiece} from './baked-backpiece.mjs';
 import {LOADOUTS} from './loadout-database.js';
 import {createReferenceLivia,handBindFrame,parseGLB} from './lab/reference-model.js';
 export function getOphiProfile(){
@@ -5,8 +6,8 @@ export function getOphiProfile(){
  if(kit.characterId!=='kahn'||kit.armorId!=='hunter_leather'||kit.weaponIds.kahn_hunter_bow!=='kahn_hunter_bow'||kit.weaponIds.hunting_knife!=='hunting_knife'||!kit.equipmentIds.includes('hunter_cloak')||!kit.equipmentIds.includes('hunter_bracers'))throw Error('Kahn loadout mismatch');
  return {kit,visual:{figure:{colors:{bow:'#704526',bowString:'#d9cbad',metal:'#727256'}}}};
 }
-export async function createOphi(scene,_progress,{hidden=false}={}){
- const {kit,visual}=getOphiProfile(),B=BABYLON,model=await createReferenceLivia(scene,undefined,{hidden,swordLead:'r',rangerProfile:{character:'kahn',figure:visual.figure,kit}});
+export async function createOphi(scene,_progress,{hidden=false,rigidBattleCape=false}={}){
+ const {kit,visual}=getOphiProfile(),B=BABYLON,model=await createReferenceLivia(scene,undefined,{hidden,bakedBackpiece:rigidBattleCape?kahnBackpiece():null,swordLead:'r',rangerProfile:{character:'kahn',figure:visual.figure,kit}});
  const r=await fetch(new URL('./lab/reference-assets/knife.glb',import.meta.url));if(!r.ok)throw Error('Knife asset missing');
  const buf=await r.arrayBuffer(), h=new TextEncoder().encode('blob '+buf.byteLength+'\0'), a=new Uint8Array(h.length+buf.byteLength);a.set(h);a.set(new Uint8Array(buf),h.length);
  const pin=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',a)),v=>v.toString(16).padStart(2,'0')).join('');

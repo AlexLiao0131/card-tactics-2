@@ -191,8 +191,25 @@ export function solveCapeBodyContact(B,capes,world,body,back,side,margin,{mul,in
 
 // One backpiece owner for the cape (outer/lining) and its mounted quiver.
 // Each actor passes its bind-fit geometry, material meshes, and joint adapters.
-export function createBackpiece({B,capes,quiver,profile,leather,indices,chest,margin,math,solvePinnedQuiver,setMount,profileScore}){
+export function createBackpiece({B,capes,quiver,profile,leather,indices,chest,margin,math,solvePinnedQuiver,setMount,profileScore,baked=null}){
  const {mul,inv,rot,toLocal,visible,add,scale}=math;
+ if(baked){
+  const parts=new Map(baked.parts.map(part=>[part.name,part]));
+  // This battle rig uses pre-authored static geometry. No triangle solve,
+  // cape projection, skin clearance or normal calculation during playback.
+  for(const c of capes)for(const m of [c.outer,c.inner]){
+   const part=parts.get(m.name);
+   if(!part||part.positions.length!==m.getTotalVertices()*3||part.normals.length!==part.positions.length)throw Error('Fixed backpiece topology '+m.name);
+   m.setVerticesData(B.VertexBuffer.PositionKind,part.positions,false);
+   m.setVerticesData(B.VertexBuffer.NormalKind,part.normals,false);
+   m.refreshBoundingInfo();
+  }
+  setMount(quiver,baked.q.q,baked.q.t);
+  return {update:(world)=>{
+   const w=world[chest],pose=fit=>({...fit,transform:p=>add(w.p,rot(w.q,add(rot(fit.q,p),fit.t)))});
+   return {baseQ:pose(baked.baseQ),q:pose(baked.q),capeBoxes:baked.boxes.map(({box,joint})=>({...box,w:world[joint]}))};
+  }};
+ }
  function facesFor(world,frame,bounds){
   const faces=[];
   for(const c of capes){

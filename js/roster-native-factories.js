@@ -21,8 +21,8 @@ export const NATIVE_ROUTES=Object.freeze({
 });
 const creators=Object.freeze({
  livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true}],
- leon:['leon/op-model.mjs','createLeon'],
- kahn:['kahn/op-model.mjs','createOphi'],
+ leon:['leon/op-model.mjs','createLeon',{rigidBattleCape:true}],
+ kahn:['kahn/op-model.mjs','createOphi',{rigidBattleCape:true}],
  reina:['reina/reference-model.js','createReferenceLivia',{battleGear:true}],
  ophi:['ophi-v2/op-model.mjs','createOphi'],
 });

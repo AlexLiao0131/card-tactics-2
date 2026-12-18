@@ -1,11 +1,12 @@
+import {leonBackpiece} from './baked-backpiece.mjs';
 import {installLeonV29} from './leon-v29-slash.mjs';
 import {LEON} from './loadout-source.js';
 import {VISUALS} from './visual-database.js';
 import {createReferenceLivia,handBindFrame,parseGLB} from './lab/reference-model.js';
-export async function createLeon(scene,_progress,{hidden=false}={}){
+export async function createLeon(scene,_progress,{hidden=false,rigidBattleCape=false}={}){
  const B=BABYLON,kit=LEON, figure=VISUALS.characters.leon_default.battle.figure;
  if(kit.characterId!=='leon'||kit.weaponIds.star_iron_sword!=='star_iron_sword'||kit.armorId!=='chainmail'||!kit.equipmentIds.includes('buckler')||!figure.twoHanded)throw Error('Leon official presentation missing or changed');
- const m=await createReferenceLivia(scene,undefined,{hidden,swordLead:'l',rangerProfile:{character:'leon',figure:{...figure,colors:{...figure.colors,bow:'#4c402f',bowString:'#c7c5b2'}}}});
+ const m=await createReferenceLivia(scene,undefined,{hidden,bakedBackpiece:rigidBattleCape?leonBackpiece():null,swordLead:'l',rangerProfile:{character:'leon',figure:{...figure,colors:{...figure.colors,bow:'#4c402f',bowString:'#c7c5b2'}}}});
  const raw=await (await fetch(new URL('./lab/reference-assets/star-iron-source.glb',import.meta.url))).arrayBuffer();
  const h=new TextEncoder().encode('blob '+raw.byteLength+'\0'),x=new Uint8Array(h.length+raw.byteLength);x.set(h);x.set(new Uint8Array(raw),h.length);
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',x)),v=>v.toString(16).padStart(2,'0')).join('');
