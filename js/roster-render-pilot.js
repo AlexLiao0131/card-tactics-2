@@ -348,7 +348,7 @@ export class RosterRenderPilot{
   // A late movement or death clip is still safe to sample at the correct phase.
   // Only combat contacts may skip an authored wind-up they did not display.
   if(active&&k.activeTicket!==active){
-   k.activeTicket=active;k.skipTicket=(state==='ATTACK'||state==='CAST')&&progress>.16;
+   k.activeTicket=active;k.skipTicket=(state==='ATTACK'||state==='CAST')&&progress>.16&&!(event?.preview===true&&name===k.spec.swim&&name!=null);
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
   let chosen=k.skipTicket?null:name;
@@ -390,7 +390,7 @@ export class RosterRenderPilot{
    // The original block-model bounce is already built into the skinned gait.
    // Use the renderer's interpolated ground marker rather than applying it twice.
    k.slot.position.y=entry.facingMarker.root.position.y+Number(entry.lift||0)-k.ground*entry.baseScale;
-  }else if(entry.kind==='AQUATIC_MONSTER'&&k.waterline!=null){
+  }else if(entry.kind==='AQUATIC_MONSTER'&&k.waterline!=null&&!unit?.aquaticStranded){
    // UnitRenderer's root is already on the interpolated water surface, not the
    // bottom. The mantle bisects that plane; dive follows the existing pose blend.
    k.slot.position.y-=(k.waterline+entry.height*entry.diveBlend)*entry.baseScale;

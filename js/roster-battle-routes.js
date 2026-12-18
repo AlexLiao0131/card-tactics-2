@@ -50,7 +50,7 @@ export const MODEL_ROUTES=Object.freeze({
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar'}},
  lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack'},death:'Die'},
  ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack'}},
- water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',waterlineMesh:'Octopus mesh'},
+ water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',stranded:'Idle',waterlineMesh:'Octopus mesh'},
  sea_merfolk_spearman:{attack:stab,skills:{sea_trident_thrust:stab}},
  sea_crab_guard:{attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
  sea_siren:{skills:{sea_water_bolt:cast,sea_siren_song:raise}},
@@ -222,7 +222,9 @@ export function mobilityMotion(spec,unit,state,event={},support=false){
 export function selectMotion(spec,unit,state,event={},gait=null){
  const mobility=mobilityMotion(spec,unit,state,event);
  if(mobility)return mobility;
- if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId||unit?.aquaticStranded)return null;
+ if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId)return null;
+ // A visual route only: canonical aquatic footing and ability restrictions still own the state.
+ if(unit?.aquaticStranded)return ['IDLE','HURT'].includes(state)?spec.stranded??null:null;
  const vertical=unit?.verticalMode;
  if(state==='IDLE'){
   if(vertical==='FLYING')return spec.fly??null;
@@ -241,6 +243,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(state==='BLOCK')return spec.block??null;
  if(state==='DEATH')return spec.death??null;
  if(state!=='CAST'&&state!=='ATTACK')return null;
+ const aquaticPreview=event.preview===true&&['DIVING','SINKING','SWIMMING'].includes(vertical)?spec.swim??null:null;
  const skill=event.skillId;
  // Do not borrow a visual for an unrelated skill or a later sub-hit of a baked combo.
  if(skill){
@@ -251,7 +254,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   // procedural weapon socket), not be masked by a ready pose. Preview-only
   // placeholders may still hold their own native ready pose.
   if(isCommittedCombatMotion(state,event))return null;
-  return !['FLYING','DIVING','SINKING','SWIMMING'].includes(vertical)?gait?.ready??null:null;
+  return aquaticPreview??(!['FLYING','DIVING','SINKING','SWIMMING'].includes(vertical)?gait?.ready??null:null);
  }
- return state==='ATTACK'&&event.preview?spec.attack??gait?.ready??null:null;
+ return aquaticPreview??(state==='ATTACK'&&event.preview?spec.attack??gait?.ready??null:null);
 }

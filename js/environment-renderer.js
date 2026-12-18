@@ -1735,14 +1735,49 @@ export class EnvironmentRenderer{
   syncTornadoClusters(state){
     const signature=this.tornadoSignature(state);
     if(signature!==this.tornadoClusterSignature){
-      const previous=[...this.tornadoClusters.values()].map(entry=>({position:entry.root?.position?.clone?.()||null})).filter(entry=>entry.position),used=new Set();
+      const previous=[...this.tornadoClusters.values()].map(entry=>({entry,position:entry.root?.position?.clone?.()||null})).filter(entry=>entry.position),used=new Set();
       const groups=this.tornadoGroups(state),starts=groups.map(group=>{
         const xs=group.map(tile=>Number(tile.x)),ys=group.map(tile=>Number(tile.y)),centerX=(Math.min(...xs)+Math.max(...xs))/2,centerY=(Math.min(...ys)+Math.max(...ys))/2,baseY=group.reduce((sum,tile)=>sum+surfaceOf(tile)*ELEVATION_HEIGHT,0)/group.length,target=new BABYLON.Vector3(centerX*TILE_SIZE,baseY,centerY*TILE_SIZE);
         let best=-1,bestDistance=Infinity;for(let i=0;i<previous.length;i++){if(used.has(i))continue;const distance=BABYLON.Vector3.DistanceSquared(previous[i].position,target);if(distance<bestDistance){best=i;bestDistance=distance;}}
-        if(best>=0){used.add(best);return previous[best].position;}return null;
+        if(best>=0){used.add(best);return previous[best];}return null;
       });
-      this.disposeTornadoClusters();
-      groups.forEach((group,index)=>{const entry=this.createTornadoCluster(group,index,{startPosition:starts[index]});if(entry)this.tornadoClusters.set(entry.key,entry);});
+      const identity=(group,index)=>JSON.stringify([index,group.map(tile=>[
+        tile.x,tile.y,this.tornadoTypeAt(tile),this.tornadoElementAt(tile),surfaceOf(tile),
+        this.tornadoDetailAt(tile)?.clusterSize??null,this.tornadoDetailAt(tile)?.clusterStrength??null,
+        this.tornadoDetailAt(tile)?.windStrength??null,this.tornadoDetailAt(tile)?.carriedLogs??null
+      ])]);
+      const keep=new Map(),wanted=groups.map(identity);
+      for(let i=0;i<groups.length;i++){
+        const entry=starts[i]?.entry;
+        if(entry?.clusterIdentity===wanted[i])keep.set(i,entry);
+      }
+      const kept=new Set(keep.values());
+      for(const [key,entry] of this.tornadoClusters){
+        if(kept.has(entry))continue;
+        this.animated.delete(key);entry.light?.dispose?.();entry.root?.dispose?.();
+      }
+      this.tornadoClusters.clear();
+      groups.forEach((group,index)=>{
+        const reused=keep.get(index),entry=reused??this.createTornadoCluster(group,index,{startPosition:starts[index]?.position??null});
+        if(!entry)return;
+        if(reused){
+          const target=entry.clusterTarget;
+          entry.animated.moveTarget=BABYLON.Vector3.DistanceSquared(entry.root.position,target)>.0004?target.clone():null;
+          entry.root.scaling.setAll(1);
+          // Restore the exact restart transforms of a recreated cluster.
+          for(const [mesh,position,rotation] of entry.clusterReset){mesh.position.copyFrom(position);mesh.rotation.copyFrom(rotation);}
+        }else{
+          entry.clusterTarget=(entry.animated.moveTarget??entry.root.position).clone();
+          if(!entry.animated.moveTarget&&starts[index]?.position){
+            const xs=group.map(tile=>Number(tile.x)),ys=group.map(tile=>Number(tile.y));
+            entry.clusterTarget.set((Math.min(...xs)+Math.max(...xs))*TILE_SIZE/2,
+              group.reduce((sum,tile)=>sum+surfaceOf(tile)*ELEVATION_HEIGHT,0)/group.length,
+              (Math.min(...ys)+Math.max(...ys))*TILE_SIZE/2);
+          }
+          entry.clusterReset=[...entry.animated.rings,...entry.animated.orbiters].map(mesh=>[mesh,mesh.position.clone(),mesh.rotation.clone()]);
+        }
+        entry.clusterIdentity=wanted[index];this.tornadoClusters.set(entry.key,entry);
+      });
       this.tornadoClusterSignature=signature;
     }
     const byKey=new Map((state?.map?.tiles||[]).map(tile=>[`${tile.x},${tile.y}`,tile]));
