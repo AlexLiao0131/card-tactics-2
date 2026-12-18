@@ -64,7 +64,7 @@ let rosterImagePoolSerial=0;
 export function attachRosterImagePool(scene,pluginActivated){
  if(!scene?.onDisposeObservable||!pluginActivated?.add||typeof WeakRef!=='function')return;
  const engine=scene.getEngine(),buckets=new Map(),plugins=new Map(),namespace=++rosterImagePoolSerial;
- const watching=new WeakSet();
+ const watching=new WeakSet(),stopWaiting=new Set();
  let sequence=0,active=true;
  const observe=loader=>{
   const loaded=loader?.onTextureLoadedObservable;
@@ -98,18 +98,56 @@ export function attachRosterImagePool(scene,pluginActivated){
     const settings=[this.noMipmap,this._noMipmap,this._invertY,this.samplingMode,
      this._useSRGBBuffer,this._format,this.wrapU,this.wrapV,this._mimeType];
     const key=JSON.stringify([bytes.length,hash>>>0,settings]),list=buckets.get(key)||[];
-    const match=list.find(x=>{
-     const image=x.bytes.deref(),internal=x.internal.deref();
-     return internal?.isReady&&image?.every((value,index)=>value===bytes[index]);
+    const matches=list.filter(x=>x.bytes.deref()?.every((value,index)=>value===bytes[index]));
+    const loaded=matches.find(x=>x.internal.deref()?.isReady);
+    const publish=(reuse)=>{
+     const canonical=reuse?.url??('data:ct2-roster-image/'+namespace+'/'+ ++sequence+'#image0');
+     const result=original.call(this,canonical,bytes,...tail);
+     const internal=this.getInternalTexture?.();
+     if(internal&&(!reuse||internal!==reuse.internal.deref())){
+      const record={url:canonical,bytes:new WeakRef(bytes),internal:new WeakRef(internal),pending:null};
+      if(!internal.isReady&&this.onLoadObservable?.addOnce&&this.onDisposeObservable?.addOnce){
+       // Wait for the first decode instead of sharing an unready Babylon cache entry.
+       // A failed, disposed or slow owner must never strand the other glTF loader.
+       let finish;
+       record.pending=new Promise(resolve=>{finish=resolve;});
+       let timer,readyObserver,disposeObserver,errorObserver;
+       const errors=this.constructor?.OnTextureLoadErrorObservable;
+       const settle=()=>{
+        if(!record.pending)return;
+        record.pending=null;stopWaiting.delete(settle);clearTimeout(timer);
+        this.onLoadObservable.remove(readyObserver);
+        this.onDisposeObservable.remove(disposeObserver);
+        if(errorObserver)errors.remove(errorObserver);
+        finish();
+       };
+       stopWaiting.add(settle);
+       readyObserver=this.onLoadObservable.addOnce(settle);
+       disposeObserver=this.onDisposeObservable.addOnce(settle);
+       if(errors?.add)errorObserver=errors.add(t=>{if(t===this)settle();});
+       timer=setTimeout(settle,1200);
+      }
+      const records=buckets.get(key)??[];
+      records.push(record);buckets.set(key,records);
+     }
+     return result;
+    };
+    if(loaded)return publish(loaded);
+    const pending=matches.find(x=>x.pending);
+    if(!pending||!this.onDisposeObservable?.addOnce)return publish(null);
+    let disposed=false;
+    const observer=this.onDisposeObservable.addOnce(()=>{disposed=true;});
+    pending.pending.then(()=>{
+     this.onDisposeObservable.remove(observer);
+     if(!active||disposed)return;
+     const internal=pending.internal.deref(),cache=engine.getLoadedTexturesCache?.();
+     try{publish(internal?.isReady&&cache?.includes(internal)?pending:null);}
+     catch(error){
+      // updateURL is void in Babylon; preserve its GLTF error path when replaying it.
+      if(typeof this._delayedOnError==='function')this._delayedOnError(error?.message,error);
+      else globalThis.reportError?.(error);
+     }
     });
-    const canonical=match?.url??('data:ct2-roster-image/'+namespace+'/'+ ++sequence+'#image0');
-    const result=original.call(this,canonical,bytes,...tail);
-    const internal=this.getInternalTexture?.();
-    if(internal&&(!match||internal!==match.internal.deref())){
-     list.push({url:canonical,bytes:new WeakRef(bytes),internal:new WeakRef(internal)});
-     buckets.set(key,list);
-    }
-    return result;
    };
   });
   plugins.set(loaded,watch);
@@ -117,7 +155,7 @@ export function attachRosterImagePool(scene,pluginActivated){
  };
  const activation=pluginActivated.add(observe);
  scene.onDisposeObservable.addOnce(()=>{
-  active=false;pluginActivated.remove(activation);
+  active=false;for(const stop of [...stopWaiting])stop();pluginActivated.remove(activation);
   for(const [loaded,watch] of plugins)loaded.remove(watch);
   plugins.clear();buckets.clear();
  });
