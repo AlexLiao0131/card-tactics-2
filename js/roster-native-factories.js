@@ -32,7 +32,7 @@ async function loadColin(scene){
  const motion=new URL('leon/lab/reference-assets/motion.glb',dir);
  const read=url=>fetch(url).then(r=>{if(!r.ok)throw Error('Colin animation HTTP '+r.status);return r.arrayBuffer()});
  const [source,ground]=await Promise.all([read(glb).then(core.parseGLB),read(motion).then(core.parseGLB)]);
- const rig=await male.loadMale(BABYLON,scene,{hidden:true});
+ const rig=await male.loadMale(BABYLON,scene,{hidden:true,sharePose:true});
  try{
   const battleGait=gaitReference.retarget(ground,rig.target);
   if(!battleGait.clips.Walk||!battleGait.clips.Idle)throw Error('Colin grounded clips missing');

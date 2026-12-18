@@ -18,6 +18,8 @@ const CLIFF_RUGGEDNESS=.13;
 const CLIFF_EDGE_SEGMENTS=3;
 const RELIEF_ELEVATION_STEP=.035;
 // All profiles retain five vertices / three triangles per blade.
+import {getSceneGraphicsProfile} from "./graphics-profile.js";
+
 const GRASS_PROFILES=Object.freeze([
   Object.freeze({height:.19,heightRange:.12,width:.040,widthRange:.020,waist:.72,mid:.48,curve:.035}),
   Object.freeze({height:.27,heightRange:.14,width:.025,widthRange:.016,waist:.46,mid:.61,curve:.065}),
@@ -230,7 +232,7 @@ export class TerrainRenderer{
       for(let i=0;i<clumps;i++)candidates.push({tile,i,rank:textureNoise(tile.x*7+i,tile.y*7,8192,701)});
     }
     candidates.sort((a,b)=>a.rank-b.rank);
-    const selected=candidates.slice(0,896);
+    const selected=candidates.slice(0,getSceneGraphicsProfile(this.scene).grassClumpBudget);
     const dependencies=new Set();
     for(const {tile} of selected){
       for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)

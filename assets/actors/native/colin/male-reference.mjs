@@ -1,13 +1,15 @@
-import {importNativeParts} from '../native-resource-lifetime.mjs';
-import {verifyBlob} from './lab/motion-library-core.mjs';
+import {importNativeParts,shareNativeActorSkeletons} from '../native-resource-lifetime.mjs';
+import {parseGLB,verifyBlob} from './lab/motion-library-core.mjs';
+import {getMobileChainmail} from '../chainmail-profile.mjs';
 export const MALE_ASSETS=Object.freeze({
  head:['head-male.glb','573a307866ad59b58d4127665a92d7306eb78fef'],
  outfit:['outfit-male.glb','d815b1e49cce65d4d09852fd78491d62b8d753dc'],
  hair:['hair-male.glb','526959a3a6f5ee8dae7ef48b7310dc2579a0ae21'],mail:['colin-mail.glb','2303cc4244dd3522e628ed3b5d5a64099c09e6d4']
 });
 const boneNames=j=>j.skins[0].joints.map(i=>j.nodes[i].name);
-export async function loadMale(B,scene,{hidden=false}={}){
+export async function loadMale(B,scene,{hidden=false,sharePose=false}={}){
  const glbs=Object.fromEntries(await Promise.all(Object.entries(MALE_ASSETS).map(async([id,[path,hash]])=>{
+  if(id==='mail'){const lighter=await getMobileChainmail(scene);if(lighter)return [id,parseGLB(lighter)];}
   const response=await fetch(new URL('./lab/reference-assets/'+path,import.meta.url));if(!response.ok)throw Error('Missing '+path);
   return [id,await verifyBlob(await response.arrayBuffer(),hash)];
  })));
@@ -43,5 +45,6 @@ export async function loadMale(B,scene,{hidden=false}={}){
  const failure=results.find(x=>x.status==='rejected');
  if(failure){root.dispose(false,true);throw failure.reason;}
  const loaded=results.map(x=>x.value);
- return {target,root,loaded,props:[],attachments:{update(){}}};
+ const poseSets=sharePose?shareNativeActorSkeletons(root,scene,loaded):loaded;
+ return {target,root,loaded,poseSets,props:[],attachments:{update(){}}};
 }

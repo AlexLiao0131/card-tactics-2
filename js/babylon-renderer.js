@@ -1,4 +1,5 @@
 import {PalaceScenery} from "./palace-scenery.js";
+import {setSceneGraphicsProfile} from "./graphics-profile.js";
 import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js?rev=20261207-classic-opening-v2";
 import { TerrainRenderer } from "./terrain-renderer.js";
@@ -124,6 +125,7 @@ export class BabylonRenderer{
     // presentation buffer on mobile GPUs; OS screenshots are unaffected.
     this.engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     this.scene=new BABYLON.Scene(this.engine);
+    this.graphicsProfile=setSceneGraphicsProfile(this.scene);
     this.scene.clearColor=new BABYLON.Color4(.035,.055,.08,1);
     this.subsystemErrors=new Map();
     this.skySignature="";
@@ -147,8 +149,9 @@ export class BabylonRenderer{
     this.fill.position=new BABYLON.Vector3(-10,14,-10);
 
     // One scene-wide directional shadow map follows the primary sun. Keep it at
-    // 1024px and low-cost filtering so iPhone/iPad WebGL stays practical.
-    this.shadowGenerator=new BABYLON.ShadowGenerator(1024,this.sun);
+    // The same casters and lighting with a device-specific shadow target.
+    const shadowSize=Math.min(this.graphicsProfile.shadowSize,this.engine.getCaps()?.maxTextureSize??1024);
+    this.shadowGenerator=new BABYLON.ShadowGenerator(shadowSize,this.sun);
     this.shadowGenerator.bias=.0008;
     this.shadowGenerator.normalBias=.025;
     // Closed 3D casters use their back faces for the depth map. Their lit front
@@ -162,7 +165,7 @@ export class BabylonRenderer{
     if(this.engine.webGLVersion>=2){
       this.shadowGenerator.usePercentageCloserFiltering=true;
       if(BABYLON.ShadowGenerator.QUALITY_LOW!=null){
-        this.shadowGenerator.filteringQuality=BABYLON.ShadowGenerator.QUALITY_LOW;
+        this.shadowGenerator.filteringQuality=this.graphicsProfile.id==="high"?(BABYLON.ShadowGenerator.QUALITY_MEDIUM??BABYLON.ShadowGenerator.QUALITY_LOW):BABYLON.ShadowGenerator.QUALITY_LOW;
       }
     }else{
       this.shadowGenerator.usePoissonSampling=true;
