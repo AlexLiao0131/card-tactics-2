@@ -2,6 +2,7 @@ import {bindCampaignOverworld} from "./campaign-overworld.js";
 import {bindCampaignTutorial} from "./campaign-tutorial-ui.js";
 import {focusRenderedEngagement} from './battle-camera.js';
 import {AudioManager} from "./audio-manager.js";
+import {bindGraphicsSettings} from "./graphics-profile.js";
 // Pages attaches its immutable build identifier to this entry point.
 const bootRelease=new URL(import.meta.url).searchParams.get("release");
 const BOOT_REVISION=/^[0-9a-f]{40}$/.test(bootRelease||"")?bootRelease:Date.now().toString(36);
@@ -248,6 +249,7 @@ try{
   loadingStep="shell-ui";
   AudioManager.bind(document);
   shell.bind();
+  bindGraphicsSettings(document.querySelector("#settingsScreen .settings-panel"));
   // Optional aggregate statistics may fail independently of the game shell.
   void load("./solo-usage.js").then(({bindSoloUsage})=>bindSoloUsage({
     screen:document.getElementById("battleScreen"),

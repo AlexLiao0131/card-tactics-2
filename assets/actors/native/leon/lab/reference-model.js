@@ -13,7 +13,10 @@ const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[
 function align(a,b){a=unit(a);b=unit(b);const d=dot(a,b);if(d<-.999999)return [...unit(cross(a,Math.abs(a[0])<.9?[1,0,0]:[0,1,0])),0];return unit([...cross(a,b),1+d]);}
 function slerp(a,b,t){let d=dot(a,b);if(d<0){b=scale(b,-1);d=-d;}if(d>.9995)return unit(a.map((x,i)=>x+(b[i]-x)*t));const w=Math.acos(Math.max(-1,Math.min(1,d))),s=Math.sin(w);return a.map((x,i)=>(Math.sin((1-t)*w)*x+Math.sin(t*w)*b[i])/s);}
 export function parseGLB(buf){const d=new DataView(buf);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==buf.byteLength)throw Error('GLB header invalid');const len=d.getUint32(12,true);return {j:JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len))),buf,bin:28+len};}
-async function asset(key){
+import {getMobileChainmail} from "../../chainmail-profile.mjs";
+
+async function asset(key,scene){
+ if(key==="mail"&&scene){const lighter=await getMobileChainmail(scene);if(lighter)return parseGLB(lighter);}
  const entry=EXTRA[key]||{path:FILES[key][0],sha:FILES[key][1],bases:BASES},errors=[];
  // A self-hosted identical asset is supported; otherwise use the two pinned mirrors.
  // Integrity checks remain identical for local and remote sources.
@@ -881,7 +884,7 @@ async function designElvenRanger(B,scene,loaded,assets,rig,profile){
 export async function createReferenceLivia(scene,progress=()=>{},{swordLead="l",reina=false,hiltTravel=0,rangerProfile=null,hidden:stageHidden=false,bakedBackpiece=null}={}){
  const B=globalThis.BABYLON;if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))throw Error('Babylon glTF loader 未載入');
  const look=new URLSearchParams(location.search).get('look'),design=look!=='v15'&&look!=='v16',custom=look==='v16';
- progress('下載及驗證 '+(design?'V22':'原版')+' GLB 資產');const [h,o,f,s,p,braid]=await Promise.all(['head','outfit','hair','motion','mail'].map(asset));progress('轉接共用骨架');const rig=retarget(s,h,{clearBowChamber:Boolean(rangerProfile)}),root=new B.TransformNode('Livia-V18-reference-root',scene),loaded=[];if(stageHidden){root.metadata={...(root.metadata||{}),ct2BuildRoot:true};root.setEnabled(false);}
+ progress('下載及驗證 '+(design?'V22':'原版')+' GLB 資產');const [h,o,f,s,p,braid]=await Promise.all(['head','outfit','hair','motion','mail'].map(key=>asset(key,scene)));progress('轉接共用骨架');const rig=retarget(s,h,{clearBowChamber:Boolean(rangerProfile)}),root=new B.TransformNode('Livia-V18-reference-root',scene),loaded=[];if(stageHidden){root.metadata={...(root.metadata||{}),ct2BuildRoot:true};root.setEnabled(false);}
  try{
   for(const [label,g] of [['臉部',h],['服裝',o],['頭髮',f],...(p?[['鎖子甲',p]]:[])]){progress('匯入 '+label+' GLB');try{loaded.push(await importModel(B,scene,g,root));}catch(e){throw Error('匯入 '+label+' GLB 失敗：'+e.message);}}
   const [head,clothes,hair,blouse]=loaded;

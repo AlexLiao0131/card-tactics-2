@@ -4476,8 +4476,21 @@ export class UnitRenderer{
         }
       }
       const shieldSupport=this.applyColinShieldPose(entry,unit,active,now);
-      if(entry.figureParts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
+      // Only a fully hidden legacy two-handed weapon is safe to skip.
+      // Bow, held/riding and shield-specific paths keep their original order.
+      const parts=entry.figureParts;
+      const twoHandOnly=entry.kind==='FIGURE'&&parts?.rightForearm&&parts.leftForearm&&
+        parts.weapon?.metadata?.secondaryGrip&&!entry.definition?.figure?.bow&&!entry.definition?.figure?.holyBow&&
+        !entry.definition?.figure?.fieldBow&&!shieldSupport&&
+        !unit.shieldRidingOn&&!unit.shieldPassengerId&&!unit.heldObjectType;
+      if(!twoHandOnly&&parts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
+      if(twoHandOnly){
+        const k=entry.rosterPilot;
+        const fullyHidden=k?.status==='loaded'&&k.show===true&&k.source?.length>0&&
+          k.source.every(m=>m.isVisible===false);
+        if(!fullyHidden)this.applyGripConstraints(entry,state,event,progress);
+      }
       if(entry.deployModelPending||entry.deployReadRing)this.updateDeployReadCue(entry);
       this.updateAnimationBadge(entry,unit,state);
     }

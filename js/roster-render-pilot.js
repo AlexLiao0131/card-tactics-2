@@ -1,3 +1,4 @@
+import {getSceneGraphicsProfile} from "./graphics-profile.js";
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
@@ -305,7 +306,7 @@ export const SCENE_OVERLAY_ROLE='SCENE_OVERLAY';
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
 export class RosterRenderPilot{
  constructor(owner){
-  this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
+  this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
@@ -360,6 +361,34 @@ export class RosterRenderPilot{
  async loadRosterAsset(id){
   if(this.closed)throw Error('Battle scene closed');
   const load=filename=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
+  const profile=this.graphicsProfile;
+  const caps=id==='viola'&&profile?.id==='performance'?this.scene.getEngine?.()?.getCaps?.():null;
+  if(id==='viola'&&profile?.id==='performance'&&(caps?.astc||caps?.bptc)&&!this.failedMobileGpuRoster?.has(id)){
+   let gpu=null;
+   try{
+    gpu=await load(id+'-mobile-uastc.glb');
+    if(this.closed){gpu.dispose();gpu=null;throw Error('Battle scene closed');}
+    if(!hasGpuCompressedRosterTextures(gpu))throw Error('Mobile texture not GPU compressed');
+    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_COMPRESSED_READY',{character:id});
+    return gpu;
+   }catch(error){
+    gpu?.dispose?.();if(this.closed)throw error;
+    (this.failedMobileGpuRoster??=new Set()).add(id);
+    // Prefer the same 1K source instead of retrying the larger compressed source.
+   }
+  }
+  if(id==='viola'&&profile?.id==='performance'&&!this.failedMobileSizedRoster?.has(id)){
+   let sized=null;
+   try{
+    sized=await load(id+'-mobile.glb');
+    if(this.closed){sized.dispose();sized=null;throw Error('Battle scene closed');}
+    return sized;
+   }catch(error){
+    sized?.dispose?.();if(this.closed)throw error;
+    (this.failedMobileSizedRoster??=new Set()).add(id);
+    globalThis.CardTacticsDiagnostics?.push?.('ROSTER_SMALL_TEXTURE_FALLBACK',{character:id});
+   }
+  }
   const candidate=this.failedCompressedRoster.has(id)?null:
    (this.compressedTexturePolicy==='mobile'||this.compressedTexturePolicy==='1')?
     chooseCompressedRoster(id,this.compressedTexturePolicy,this.scene.getEngine?.()?.getCaps?.()):null;

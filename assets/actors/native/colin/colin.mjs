@@ -1,3 +1,4 @@
+import {getSceneGraphicsProfile} from "../../../../js/graphics-profile.js";
 import {ownNativeMaterial} from '../native-resource-lifetime.mjs';
 import {VISUALS} from './visual-database.js';
 const scale=(a,s)=>a.map(v=>v*s),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),len=a=>Math.hypot(...a),unit=a=>scale(a,1/Math.max(1e-9,len(a))),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],inv=q=>[-q[0],-q[1],-q[2],q[3]],mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]],rot=(q,p)=>mul(mul(q,[...p,0]),inv(q)).slice(0,3);
@@ -72,8 +73,9 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
  const shMesh=plate('tower-shield-steel',shape,.047,.096,steel);
  const inset=shape.map(([x,y])=>[x*.88,y*.92+.006]);plate('tower-shield-forest-field',inset,.095,.109,green);
  const rib=box('shield-rib',[.018,1.02,.022],[0,-.058,.127],gold,shieldGuard);
+ const mobileOrnaments=Boolean(battleGait)&&getSceneGraphicsProfile(scene).id==='performance';
  for(const sign of [-1,1])for(let i=0;i<4;i++){
-   let y=-.22+i*.148,leaf=ell('shield-laurel', [.16,.033,.018],[sign*.118,y,.125],gold,shieldGuard,5);
+   let y=-.22+i*.148,leaf=ell('shield-laurel', [.16,.033,.018],[sign*.118,y,.125],gold,shieldGuard,mobileOrnaments?3:5);
    leaf.rotation.z=sign*.67;
  }
  ell('shield-boss',[.132,.132,.060],[0,.06,.134],steel,shieldGuard);
@@ -209,7 +211,7 @@ export function createColin(B,scene,r,src,target,{C,makeRetarget,fk,rest,hierarc
    if(assist)setShieldStepHand(out,context?.supportHeight,t);
    for(const [i,q] of fingerCorrections)out[i].q=q;
    const world=fk(out,motion.th);
-   for(const {map} of r.loaded)for(const i of ids){
+   for(const {map} of (r.poseSets??r.loaded))for(const i of ids){
     const n=map.get(target.j.nodes[i].name),j=out[i];n.position.set(...j.p);n.rotationQuaternion??=B.Quaternion.Identity();n.rotationQuaternion.set(...j.q);
    }
    r.attachments.update(world,'Slash',0);
