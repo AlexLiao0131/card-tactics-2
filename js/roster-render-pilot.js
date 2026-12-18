@@ -308,7 +308,7 @@ export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
-  this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
+  this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
   this.failedCompressedRoster=new Set();
