@@ -54,6 +54,117 @@ function enableNativeLoader(){
 }
 
 
+
+/**
+ * Limit overlapping decode/upload jobs only when mobile WebGL is recovering.
+ * Babylon owns the swap back to the original InternalTexture, so wrappers,
+ * material bindings, reference counts and every encoded asset stay intact.
+ * Check Babylon's InternalTexture URL rebuild arguments before changing versions.
+ */
+export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
+ if(version!=='9.40.0'||typeof scene?.onDisposeObservable?.addOnce!=='function')return;
+ const engine=scene.getEngine();
+ if(!engine.onContextLostObservable?.add||!engine.onContextRestoredObservable?.add||
+    typeof engine.getLoadedTexturesCache!=='function')return;
+ const prior=new WeakSet(),proxies=new WeakSet();
+ let generation=null;
+ const isLive=t=>engine.getLoadedTexturesCache().includes(t);
+ function stop(){
+  if(!generation)return;
+  const run=generation;generation=null;
+  clearTimeout(run.next);run.jobs.length=0;
+  for(const [texture,callback] of run.hooks){
+   if(texture.onRebuildCallback===callback)texture.onRebuildCallback=null;
+  }
+  run.hooks.clear();
+ }
+ function drain(run){
+  if(generation!==run||!run.resumed)return;
+  while(run.active<6&&run.jobs.length){
+   const {texture,resolve}=run.jobs.shift();
+   if(!isLive(texture))continue;
+   run.active++;
+   let tries=0;
+   function finish(){
+    run.active--;
+    if(run.jobs.length&&run.next==null){
+     run.next=setTimeout(()=>{run.next=null;drain(run);},0);
+    }
+   }
+   function load(){
+    if(generation!==run||!isLive(texture)){finish();return;}
+    tries++;
+    let settled=false;
+    function fail(){
+     if(settled)return;
+     settled=true;
+     if(tries===1&&generation===run&&isLive(texture)){
+      setTimeout(load,0);
+     }else{
+      // Do not block the battle or reject Babylon's async rebuild chain.
+      // The missing texture is reported rather than installed into a new scene.
+      if(generation===run&&isLive(texture))
+       globalThis.CardTacticsDiagnostics?.push?.('ROSTER_TEXTURE_REBUILD_FAILED',{subsystem:'rosterTextureRecovery'});
+      finish();
+     }
+    }
+    try{
+     const proxy=engine.createTexture(texture._originalUrl??texture.url,!texture.generateMipMaps,
+      texture.invertY,null,texture.samplingMode,result=>{
+       if(settled){result.dispose();return;}
+       settled=true;
+       if(generation===run&&isLive(texture))resolve(result);else result.dispose();
+       finish();
+      },fail,texture._buffer,undefined,texture.format,texture._extension,
+      undefined,undefined,undefined,texture._useSRGBBuffer);
+     if(proxy)proxies.add(proxy);
+    }catch(_){fail();}
+   }
+   load();
+  }
+ }
+ const lost=engine.onContextLostObservable.add(()=>{
+  stop();
+  const textures=engine.getLoadedTexturesCache();
+  const run=generation={hooks:new Map(),jobs:[],next:null,active:0,resumed:false,used:false,
+   hadBrdf:textures.some(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''))};
+  for(const texture of new Set(engine.getLoadedTexturesCache())){
+   if(texture.source!==1||texture.onRebuildCallback!==null||proxies.has(texture)||
+      (!texture.isReady&&!prior.has(texture))||
+      !(texture._buffer instanceof Uint8Array)||
+      !/^data:ct2-roster-image\/\d+\/\d+#image0$/.test(texture.url??''))continue;
+   const callback=self=>{
+    run.used=true;run.hooks.delete(self);self.onRebuildCallback=null;
+    const proxy=new Promise(resolve=>run.jobs.push({texture:self,resolve}));
+    return {proxy,isReady:true,isAsync:true};
+   };
+   prior.add(texture);run.hooks.set(texture,callback);texture.onRebuildCallback=callback;
+  }
+ });
+ // A late environment BRDF lookup can leave effects bound to their fallback
+ // even after the first restored frame. Rebind once, only when both the roster
+ // decode queue and the current lighting lookup are ready.
+ const beforeRender=scene.onBeforeRenderObservable?.add?.(()=>{
+  const run=generation;
+  if(!run?.resumed||!run.used||run.active||run.jobs.length||run.hooks.size)return;
+  const current=engine.getLoadedTexturesCache();
+  const brdf=current.filter(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''));
+  if(run.hadBrdf&&(!brdf.length||brdf.some(t=>!t.isReady||!t._hardwareTexture?.underlyingResource)))return;
+  stop();
+  if(Number.isFinite(textureDirtyFlag))scene.markAllMaterialsAsDirty(textureDirtyFlag);
+  scene.resetCachedMaterial?.();
+  engine.wipeCaches?.(true);
+ });
+ const restored=engine.onContextRestoredObservable.add(()=>{
+  if(generation){generation.resumed=true;drain(generation);}
+ });
+ scene.onDisposeObservable.addOnce(()=>{
+  stop();engine.onContextLostObservable.remove(lost);engine.onContextRestoredObservable.remove(restored);
+  if(beforeRender!=null)scene.onBeforeRenderObservable.remove(beforeRender);
+ });
+}
+
+
 let rosterImagePoolSerial=0;
 /**
  * Babylon gives embedded glTF images a new URL namespace on every import.
@@ -171,6 +282,7 @@ export class RosterRenderPilot{
   this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable);
+  if(this.enabled&&this.mobileFogCache)attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
   this.scene?.onDisposeObservable?.add?.(()=>{
    this.closed=true;clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
