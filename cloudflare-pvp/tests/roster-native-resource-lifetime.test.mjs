@@ -133,3 +133,32 @@ test('only equivalent actor-owned skin palettes share one pose, and detached ski
  assert.equal(compatible.skin.dies,1);
  assert.equal(foreign.skin.dies,0);
 });
+
+
+test('mobile fog cache reduces idle templates without disposing live or warming models',async()=>{
+ const {RosterRenderPilot}=await import('../../js/roster-render-pilot.js');
+ const pilot=new RosterRenderPilot({scene:{}});
+ pilot.mobileFogCache=true;
+ const record=(users,fogIdleAt)=>{
+  const asset=item();
+  return {users,fogIdleAt,asset,promise:Promise.resolve(asset)};
+ };
+ const oldest=record(0,1000),recent=record(0,2000),latest=record(0,3000);
+ const visible=record(1,500),warm=record(0,500);
+ pilot.cache=new Map(Object.entries({oldest,recent,latest,visible,warm}));
+ pilot.warming={rec:warm};
+ try{
+  pilot.pruneMobileFog(3100);
+  await Promise.resolve();
+  assert.deepEqual([...pilot.cache.keys()],['recent','latest','visible','warm']);
+  assert.equal(oldest.asset.dies,1);
+  recent.users=1;recent.fogIdleAt=null;
+  pilot.pruneMobileFog(7500);
+  await Promise.resolve();
+  assert.equal(latest.asset.dies,1);
+  assert.equal(recent.asset.dies,0);
+  assert.equal(visible.asset.dies,0);
+  assert.equal(warm.asset.dies,0);
+  assert.equal(pilot.retireTemplate('latest',latest),false);
+ }finally{clearTimeout(pilot.fogExpiryTimer);}
+});

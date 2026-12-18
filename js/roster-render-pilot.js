@@ -5,6 +5,12 @@ import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolve
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
+// Short fog/reveal reuse window for mobile. Never evict visible users or card warmups.
+const MOBILE_FOG_IDLE_LIMIT=2,MOBILE_FOG_IDLE_MS=4000;
+function useMobileFogCache(nav=globalThis.navigator){
+ return /Android|iPhone|iPad|iPod/i.test(nav?.userAgent??'')||
+  /Mac/i.test(nav?.platform??'')&&(nav?.maxTouchPoints??0)>1;
+}
 const ASSET_RETRY_DELAYS=[500,1600];
 class RosterAssetTransportError extends Error{}
 function isTransientAssetError(error){
@@ -123,11 +129,12 @@ const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m
 export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
+  this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable);
   this.scene?.onDisposeObservable?.add?.(()=>{
-   this.closed=true;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
+   this.closed=true;clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
   });
  }
@@ -142,6 +149,23 @@ export class RosterRenderPilot{
    const job=this.pending.shift();this.running++;
    Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{this.running--;this.flush();});
   }
+ }
+ retireTemplate(id,rec){
+  if(rec.users!==0||rec===this.warming?.rec||this.cache.get(id)!==rec)return false;
+  this.cache.delete(id);
+  rec.promise.then(asset=>asset.dispose()).catch(()=>{});
+  return true;
+ }
+ pruneMobileFog(now=performance.now()){
+  if(!this.mobileFogCache||this.closed)return;
+  clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;
+  const idle=[...this.cache].filter(([,rec])=>rec.users===0&&rec!==this.warming?.rec&&rec.fogIdleAt!=null);
+  idle.sort((a,b)=>a[1].fogIdleAt-b[1].fogIdleAt);
+  while(idle.length&&(idle.length>MOBILE_FOG_IDLE_LIMIT||now-idle[0][1].fogIdleAt>=MOBILE_FOG_IDLE_MS)){
+   this.retireTemplate(...idle.shift());
+  }
+  if(idle.length)this.fogExpiryTimer=setTimeout(()=>this.pruneMobileFog(),
+   Math.max(1,Math.ceil(idle[0][1].fogIdleAt+MOBILE_FOG_IDLE_MS-now)));
  }
  prune(){
   if(this.cache.size<=10)return;
@@ -209,7 +233,7 @@ export class RosterRenderPilot{
   let promise;
   if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
   else{
-   const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;marker.cacheRec=rec;promise=rec.promise;this.prune();
+   const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;rec.fogIdleAt=null;marker.cacheRec=rec;promise=rec.promise;this.prune();this.pruneMobileFog();
   }
   promise.then(asset=>{
    if(marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
@@ -470,12 +494,10 @@ export class RosterRenderPilot{
   const rec=k.cacheRec;
   if(rec){
    rec.users--;k.cacheRec=null;
-   // Once a committed death ends, stop holding an otherwise unused template.
-   // Visibility-only removals keep their warm template for fog/reveal.
-   if(retireUnused&&rec.users===0&&this.cache.get(k.id)===rec&&this.warming?.rec!==rec){
-    this.cache.delete(k.id);rec.promise.then(c=>c.dispose()).catch(()=>{});
-   }
-   this.prune();
+   // Death releases immediately; a visibility-only removal can briefly reuse its template.
+   if(retireUnused)this.retireTemplate(k.id,rec);
+   else if(deleted&&this.mobileFogCache&&rec.users===0)rec.fogIdleAt=performance.now();
+   this.prune();this.pruneMobileFog();
   }
  }
 }
