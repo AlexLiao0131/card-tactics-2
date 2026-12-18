@@ -165,6 +165,34 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
 }
 
 
+
+// Originals remain canonical. Optimize only validated variants and devices
+// with a supported GPU block format; other loads keep the normal path.
+const COMPRESSED_ROSTER_ROUTES=new Set(["cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
+function chooseCompressedRoster(id,policy,caps){
+ if(!COMPRESSED_ROSTER_ROUTES.has(id)||policy==='0')return null;
+ if(caps?.astc&&(policy==='1'||policy==='mobile')||caps?.bptc&&policy==='1')
+  return id+'-uastc.glb';
+ return null;
+}
+function isKtx2(t){
+ const b=t?._buffer;
+ return ArrayBuffer.isView(b)&&b[0]===171&&b[1]===75&&b[2]===84&&b[3]===88&&b[4]===32&&b[5]===50&&b[6]===48&&b[7]===187;
+}
+function hasGpuCompressedRosterTextures(asset){
+ let counted=0;
+ for(const texture of asset?.textures??[]){
+  const t=texture.getInternalTexture?.();
+  if(!t)continue;
+  const compressed=[0x8e8c,0x8e8d,0x93b0,0x93d0].includes(t._uploadedCompressedFormat);
+  if(isKtx2(t)&&(!t.isReady||!compressed))return false;
+  if(t.isReady&&compressed)counted++;
+ }
+ // Some authored variants are not instantiated in every form/pose.
+ // Never require an unloaded image, but all used KTX2 images must be compressed.
+ return counted>0;
+}
+
 let rosterImagePoolSerial=0;
 /**
  * Babylon gives embedded glTF images a new URL namespace on every import.
@@ -280,6 +308,9 @@ export class RosterRenderPilot{
   this.owner=owner;this.scene=owner.scene;this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   this.warmEnabled=typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
+  const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
+  this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
+  this.failedCompressedRoster=new Set();
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable);
   if(this.enabled&&this.mobileFogCache)attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
@@ -326,10 +357,35 @@ export class RosterRenderPilot{
    }
   }
  }
+ async loadRosterAsset(id){
+  if(this.closed)throw Error('Battle scene closed');
+  const load=filename=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
+  const candidate=this.failedCompressedRoster.has(id)?null:
+   (this.compressedTexturePolicy==='mobile'||this.compressedTexturePolicy==='1')?
+    chooseCompressedRoster(id,this.compressedTexturePolicy,this.scene.getEngine?.()?.getCaps?.()):null;
+  if(candidate){
+   let asset=null;
+   try{
+    asset=await load(candidate);
+    if(this.closed){asset.dispose();asset=null;throw Error('Battle scene closed');}
+    if(hasGpuCompressedRosterTextures(asset)){
+     globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_COMPRESSED_READY',{character:id});
+     return asset;
+    }
+    throw Error('GPU compressed texture not available');
+   }catch(error){
+    asset?.dispose?.();
+    if(this.closed)throw error;
+    this.failedCompressedRoster.add(id);
+    globalThis.CardTacticsDiagnostics?.push?.('ROSTER_COMPRESSED_FALLBACK',{character:id});
+   }
+  }
+  return load(id+'.glb');
+ }
  assetRecord(id){
    let rec=this.cache.get(id);
    if(!rec){
-    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}))};
+    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>this.loadRosterAsset(id)).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}))};
     // Remove only the failed generation; another entry may have replaced it.
     const pending=rec;
     rec.promise=rec.promise.catch(error=>{
