@@ -53,3 +53,10 @@ test('desktop normal route does not add a compressed request',async()=>{
  assert.equal(await a.run('cassandra'),a.second);
  assert.deepEqual(a.requests,['cassandra.glb']);
 });
+
+test('an original-path scene needs no GPU capabilities provider',async()=>{
+ const a=setup({policy:'desktop'});
+ delete a.home.scene.getEngine;
+ assert.equal(await a.run('cassandra'),a.second);
+ assert.deepEqual(a.requests,['cassandra.glb']);
+});

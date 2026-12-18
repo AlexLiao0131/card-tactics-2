@@ -361,7 +361,8 @@ export class RosterRenderPilot{
   if(this.closed)throw Error('Battle scene closed');
   const load=filename=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
   const candidate=this.failedCompressedRoster.has(id)?null:
-   chooseCompressedRoster(id,this.compressedTexturePolicy,this.scene.getEngine().getCaps?.());
+   (this.compressedTexturePolicy==='mobile'||this.compressedTexturePolicy==='1')?
+    chooseCompressedRoster(id,this.compressedTexturePolicy,this.scene.getEngine?.()?.getCaps?.()):null;
   if(candidate){
    let asset=null;
    try{
