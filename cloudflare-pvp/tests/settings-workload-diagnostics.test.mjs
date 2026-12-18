@@ -217,3 +217,26 @@ test('ground-only changes remain distinct, events are bounded, and disabled trac
   assert.equal(off.api.recordMapBatchTrace('BEGIN',data),null);
   assert.equal(off.report().crashTrace.current,null);
 });
+
+test('recognized float-array texture growth survives a reload without changing the legacy texture estimate',()=>{
+  const f=setup();
+  attachBattle(f);
+  const handle={source:11,isReady:true,is2DArray:true,width:4140,height:1,depth:21,format:5,type:1};
+  const unknown={...handle,generateMipMaps:true};
+  const pending={...handle,isReady:false};
+  const flat={source:1,isReady:true,width:32,height:16,format:5,type:0};
+  let handles=[flat,handle,handle,unknown,pending];
+  f.win.CardTacticsRenderer.engine.getLoadedTexturesCache=()=>handles;
+  f.api.setRelease('a'.repeat(40));
+  f.api.crashStep('SCENE_DRAW_END',{round:6});
+  f.setClock(5000);f.tick();
+  handles=[flat,unknown,pending];f.setClock(10000);f.tick();
+  const next=setup(true,null,null,f.data).report().crashTrace.previous;
+  assert.equal(next.textureArrayRGBA32FPeak.bytes,1391040);
+  assert.equal(next.textureArrayRGBA32FPeak.estimated,1);
+  assert.equal(next.textureArrayRGBA32FPeak.unknown,1);
+  assert.equal(next.textureArrayRGBA32FPeak.pending,1);
+  assert.equal(next.texture2DPeak.bytes,2048);
+  assert.equal(next.resources.at(-1).resourceEstimate.textureArrayRGBA32FEstimate.bytes,0);
+  assert.equal(next.osTerminationReason,null);
+});

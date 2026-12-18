@@ -120,7 +120,20 @@ function setRelease(value){
 }
 // Portable observations, not the browser process RSS or GPU's resident bytes.
 // Inspect existing metadata only: no WebGL sync, readbacks, or image decoding.
-function textureFootprint(engine){
+function recordReadyFloatArray(t,result){
+  if(t.source!==11||!t.is2DArray)return;
+  if(!t.isReady){result.pending++;return;}
+  // Count only exact base-level RGBA32F arrays. Other arrays stay unknown.
+  const dims=[t.width,t.height,t.depth];
+  if(t.format!==5||t.type!==1||t.isCube||t.is3D||t.generateMipMaps||
+    t._compression||t._uploadedCompressedFormat!=null||
+    !dims.every(v=>Number.isSafeInteger(v)&&v>=1&&v<=32768)){
+    result.unknown++;return;
+  }
+  result.bytes+=dims[0]*dims[1]*dims[2]*16;
+  result.estimated++;
+}
+function textureFootprint(engine,arrays=null){
   const textures=engine?.getLoadedTexturesCache?.();
   if(!Array.isArray(textures))return null;
   const visited=new Set();
@@ -128,6 +141,7 @@ function textureFootprint(engine){
   for(const t of textures){
     if(!t||visited.has(t))continue;
     visited.add(t);
+    if(arrays)recordReadyFloatArray(t,arrays);
     const w=t.width,h=t.height;
     if(!t.isReady){pending++;continue;}
     if(![1,3,4].includes(t.source)||t.isCube||t.is3D||t.is2DArray||
@@ -187,7 +201,9 @@ function geometryFootprint(scene){
 }
 function sampleResourceFootprint(visual,includeGeometry=false){
   try{
-    return {texture2DEstimate:textureFootprint(visual?.engine),
+    const arrays={bytes:0,estimated:0,pending:0,unknown:0};
+    const texture2D=textureFootprint(visual?.engine,arrays);
+    return {texture2DEstimate:texture2D,textureArrayRGBA32FEstimate:texture2D?arrays:null,
       geometryBufferEstimate:includeGeometry?geometryFootprint(visual?.scene):null};
   }catch(_){return null;}
 }
@@ -195,6 +211,9 @@ function saveTexturePeak(footprint,at,stage){
   const t=footprint?.texture2DEstimate;
   if(t&&(!crashWindow.texture2DPeak||t.bytes>crashWindow.texture2DPeak.bytes))
     crashWindow.texture2DPeak={at,stage,...t};
+  const a=footprint?.textureArrayRGBA32FEstimate;
+  if(a&&(!crashWindow.textureArrayRGBA32FPeak||a.bytes>crashWindow.textureArrayRGBA32FPeak.bytes))
+    crashWindow.textureArrayRGBA32FPeak={at,stage,...a};
 }
 
 
@@ -886,7 +905,7 @@ setInterval(()=>{sample();store();},5000);
 function report(){
   const data={generatedAt:now(),userAgent:navigator.userAgent,enabled,sessionId,
     uptimeSeconds:Math.round((performance.now()-started)/1000),fps,
-    runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready uncompressed or recognized BC7/ASTC 4x4 2D textures and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
+    runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready recognized 2D textures, separate base-level RGBA32F array payloads (legacy 2D unknown counts may include these), and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
     battleLog:{count:window.CardTacticsRuntime?.getBattleLog?.()?.entries?.length??null,max:window.BattleLog?.MAX_ENTRIES??null},
     presentation:audit(),storageWarning:storageWarning||null,diagnosticStorageMode:compactSessionStorage?"compact":"full",
