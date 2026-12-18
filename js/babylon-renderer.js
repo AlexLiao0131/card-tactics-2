@@ -176,7 +176,12 @@ export class BabylonRenderer{
     this.shadowPassCpuMs=0;
     this.shadowCache={dirty:true,lastRefreshAt:-Infinity,lastView:null,hasUnitCasters:false,hasWindCasters:false,
       scheduled:0,reused:0,actualPasses:0,fullRate:0,staticReuses:0,refreshReasons:{dirty:0,view:0,active:0,settled:0,idleCadence:0}};
-    this.engine.onContextRestoredObservable?.add(()=>{this.shadowCache.dirty=true;});
+    this.contextFirstDrawPending=false;
+    this.engine.onContextLostObservable?.add(()=>{this.contextFirstDrawPending=false;});
+    this.engine.onContextRestoredObservable?.add(()=>{
+      this.shadowCache.dirty=true;
+      this.contextFirstDrawPending=globalThis.CardTacticsDiagnostics?.isEnabled?.()===true;
+    });
     const shadowTarget=this.shadowGenerator.getShadowMap();
     shadowTarget?.onBeforeBindObservable?.add(()=>{this.shadowPassStart=performance.now();this.shadowCache.actualPasses++;});
     shadowTarget?.onAfterUnbindObservable?.add(()=>{
@@ -226,6 +231,11 @@ export class BabylonRenderer{
       // Title, deck preparation and other menu screens have no scene rendering,
       // GPU uploads or animation updates, including after returning from battle.
       if(!this.canvas.parentElement?.classList.contains("active"))return;
+      const traceContext=this.contextFirstDrawPending;
+      if(traceContext){
+        this.contextFirstDrawPending=false;
+        globalThis.CardTacticsDiagnostics?.resourceBoundary?.("WEBGL_RECOVERY_FIRST_FRAME_BEGIN");
+      }
       const frameStart=performance.now();
       // The one Babylon render clock also owns snapshot -> scene publication.
       // This prevents a separate UI requestAnimationFrame from drawing stale
@@ -250,6 +260,7 @@ export class BabylonRenderer{
         globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_END",trace);
       }
       this.lastCompletedDrawAt=performance.now();
+      if(traceContext)globalThis.CardTacticsDiagnostics?.resourceBoundary?.("WEBGL_RECOVERY_FIRST_FRAME_END");
       const renderMs=this.lastCompletedDrawAt-renderStart;
       this.performanceStats.renderMs=Math.round(renderMs*100)/100;
       this.performanceStats.shadowPassCpuMs=Math.round(this.shadowPassCpuMs*100)/100;
