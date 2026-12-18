@@ -253,9 +253,29 @@ export class RosterRenderPilot{
     const foot=joint('foot_l'),toe=joint('ball_l');
     foot?.computeWorldMatrix(true);toe?.computeWorldMatrix(true);
     if(!foot||!toe)throw new Error('Cannot establish gait model forward');
-    const z=toe.getAbsolutePosition().z-foot.getAbsolutePosition().z;
-    if(Math.abs(z)<.035)throw new Error('Gait forward does not match the grid axis');
-    marker.gaitYaw=z<0?Math.PI:0;
+    // Measure orientation in the actor's bind-space units. The battle
+    // presentation scale and a restored/parented world matrix are not the gait.
+    const inverse=marker.slot.computeWorldMatrix(true).clone().invert();
+    const p=BABYLON.Vector3.TransformCoordinates(foot.getAbsolutePosition(),inverse);
+    const q=BABYLON.Vector3.TransformCoordinates(toe.getAbsolutePosition(),inverse);
+    const dx=q.x-p.x,dz=q.z-p.z;
+    const length=Math.hypot(dx,dz),originalZ=toe.getAbsolutePosition().z-foot.getAbsolutePosition().z;
+    const originalAccepted=Number.isFinite(originalZ)&&Math.abs(originalZ)>=.035;
+    const scaleIndependent=Number.isFinite(length)&&length>=.035&&Math.abs(dz)/length>=.75;
+    const retainedYaw=marker.cacheRec?.verifiedGaitYaw;
+    if(originalAccepted||scaleIndependent){
+     marker.gaitYaw=(originalAccepted?originalZ:dz)<0?Math.PI:0;
+     if(marker.cacheRec)marker.cacheRec.verifiedGaitYaw=marker.gaitYaw;
+    }else if(retainedYaw===0||retainedYaw===Math.PI){
+     // A clone made right after graphics restore may not have refreshed its
+     // world transforms; immutable asset identity owns the verified basis.
+     marker.gaitYaw=retainedYaw;
+    }else{
+     // An unverified gait is not a model-load failure. Keep the native ready
+     // pose and let the existing committed path own movement and facing.
+     marker.gait={...marker.gait,walk:null};
+     globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_GAIT_UNVERIFIED',{character:id});
+    }
     marker.stepNodes=[...joints].filter(x=>/-(pelvis|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/.test(x.name));
    }
    if(marker.gait&&native){

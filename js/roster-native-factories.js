@@ -20,10 +20,10 @@ export const NATIVE_ROUTES=Object.freeze({
  colin:{idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
 });
 const creators=Object.freeze({
- livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true}],
+ livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true,rigidBattleCape:true}],
  leon:['leon/op-model.mjs','createLeon',{rigidBattleCape:true}],
  kahn:['kahn/op-model.mjs','createOphi',{rigidBattleCape:true}],
- reina:['reina/reference-model.js','createReferenceLivia',{battleGear:true}],
+ reina:['reina/reference-model.js','createReferenceLivia',{battleGear:true,rigidBattleCape:true}],
  ophi:['ophi-v2/op-model.mjs','createOphi',{rigidBattleCape:true}],
 });
 async function loadColin(scene){
