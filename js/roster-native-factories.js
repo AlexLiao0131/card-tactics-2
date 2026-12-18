@@ -24,7 +24,7 @@ const creators=Object.freeze({
  leon:['leon/op-model.mjs','createLeon',{rigidBattleCape:true}],
  kahn:['kahn/op-model.mjs','createOphi',{rigidBattleCape:true}],
  reina:['reina/reference-model.js','createReferenceLivia',{battleGear:true}],
- ophi:['ophi-v2/op-model.mjs','createOphi'],
+ ophi:['ophi-v2/op-model.mjs','createOphi',{rigidBattleCape:true}],
 });
 async function loadColin(scene){
  const [geometry,core,male,kit,gaitReference]=await Promise.all(['colin/lab/reference-model.js','colin/lab/motion-library-core.mjs','colin/male-reference.mjs','colin/colin.mjs','leon/lab/reference-model.js'].map(mod));
