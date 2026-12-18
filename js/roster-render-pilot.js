@@ -449,8 +449,13 @@ export class RosterRenderPilot{
     marker.native=asset;marker.slot.setEnabled(false);asset.root.parent=marker.slot;asset.root.setEnabled(true);
     groups=new Map(Object.entries(asset.clips).map(([name,c])=>[name,{from:0,to:c.duration,start(){},pause(){},stop(){},goToFrame(t,context){asset.sample(name,t,context);}}]));
    }else{
+    // Template managers and managers already present belong to other owners.
+    const originalMorphs=new Set([...(this.scene.morphTargetManagers??[]),...(asset.morphTargetManagers??[]),
+      ...(asset.meshes??[]).map(m=>m.morphTargetManager).filter(Boolean)]);
     const imported=asset.instantiateModelsToScene(n=>`roster-${unit.id}-${n}`,false,{doNotInstantiate:true});
     marker.imported=imported;for(const n of imported.rootNodes)n.parent=marker.slot;
+    const attachedMorphs=new Set(marker.slot.getChildMeshes(false).map(m=>m.morphTargetManager).filter(Boolean));
+    marker.ownedMorphs=[...(this.scene.morphTargetManagers??[])].filter(m=>!originalMorphs.has(m)&&attachedMorphs.has(m));
     groups=new Map(imported.animationGroups.map(g=>[g.name.replace(`roster-${unit.id}-`,''),g]));
     imported.animationGroups.forEach(g=>g.stop());
    }
@@ -697,6 +702,19 @@ export class RosterRenderPilot{
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
   k.slot?.dispose();k.slot=null;
+  // InstantiatedEntries disposes nodes, skeletons and groups, not morph managers.
+  // Retire only exact instance-owned managers after all owner meshes are gone.
+  const ownedMorphs=k.ownedMorphs??[];
+  k.ownedMorphs=null;
+  if(ownedMorphs.length&&!this.scene.isDisposed){
+   const stillBound=new Set(this.scene.meshes.map(m=>m.morphTargetManager).filter(Boolean));
+   const playing=new Set(this.scene.animationGroups.flatMap(g=>(g.targetedAnimations??[]).map(a=>a.target)));
+   for(const m of ownedMorphs){
+    if(stillBound.has(m)||!this.scene.morphTargetManagers.includes(m))continue;
+    if(Array.from({length:m.numTargets},(_,i)=>m.getTarget(i)).some(t=>playing.has(t)))continue;
+    m.dispose();
+   }
+  }
   const rec=k.cacheRec;
   if(rec){
    rec.users--;k.cacheRec=null;
@@ -707,3 +725,4 @@ export class RosterRenderPilot{
   }
  }
 }
+
