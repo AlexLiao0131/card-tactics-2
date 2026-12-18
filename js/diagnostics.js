@@ -118,6 +118,72 @@ function setRelease(value){
   battleRelease=value;
   if(enabled)writeCrashWindow();
 }
+// Portable observations, not the browser process RSS or GPU's resident bytes.
+// Inspect existing metadata only: no WebGL sync, readbacks, or image decoding.
+function textureFootprint(engine){
+  const textures=engine?.getLoadedTexturesCache?.();
+  if(!Array.isArray(textures))return null;
+  const visited=new Set();
+  let bytes=0,estimated=0,pending=0,unknown=0;
+  for(const t of textures){
+    if(!t||visited.has(t))continue;
+    visited.add(t);
+    const w=t.width,h=t.height;
+    if(!t.isReady){pending++;continue;}
+    const channels=[1,1,2,0,3,4,1,2][t.format];
+    const bpc=[1,4,2][t.type];
+    if(![1,3,4].includes(t.source)||t._compression||t.isCube||t.is3D||t.is2DArray||
+      !channels||!bpc||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||
+      w<1||h<1||w>32768||h>32768){unknown++;continue;}
+    let width=w,height=h,pixels=w*h;
+    if(t.generateMipMaps)while(width>1||height>1){
+      width=Math.max(1,Math.floor(width/2));height=Math.max(1,Math.floor(height/2));pixels+=width*height;
+    }
+    bytes+=pixels*channels*bpc;estimated++;
+  }
+  return {bytes,estimated,pending,unknown};
+}
+function geometryFootprint(scene){
+  if(!Array.isArray(scene?.geometries))return null;
+  const seen=new Set();let bytes=0,estimated=0,unknown=0;
+  function count(buffer,fallback){
+    if(!buffer||seen.has(buffer))return;
+    seen.add(buffer);
+    const n=buffer.capacity>0?buffer.capacity:fallback();
+    if(!Number.isFinite(n)||n<=0){unknown++;return;}
+    bytes+=n;estimated++;
+  }
+  for(const g of scene.geometries){
+    if(!g||g.isDisposed?.())continue;
+    const streams=g.getVertexBuffers?.();
+    if(streams)for(const key in streams){
+      const v=streams[key];
+      count(v?.getBuffer?.(),()=>{
+        const d=v.getWrapperBuffer?.()?.getData?.();
+        return d?.byteLength??(Array.isArray(d)?d.length*4:0);
+      });
+    }
+    const i=g.getIndexBuffer?.();
+    count(i,()=>{
+      const d=g.getIndices?.(false,false);
+      return d?.byteLength??(Array.isArray(d)?d.length*(i.is32Bits?4:2):0);
+    });
+  }
+  return {bytes,estimated,unknown};
+}
+function sampleResourceFootprint(visual,includeGeometry=false){
+  try{
+    return {texture2DEstimate:textureFootprint(visual?.engine),
+      geometryBufferEstimate:includeGeometry?geometryFootprint(visual?.scene):null};
+  }catch(_){return null;}
+}
+function saveTexturePeak(footprint,at,stage){
+  const t=footprint?.texture2DEstimate;
+  if(t&&(!crashWindow.texture2DPeak||t.bytes>crashWindow.texture2DPeak.bytes))
+    crashWindow.texture2DPeak={at,stage,...t};
+}
+
+
 function resourceBoundary(stage,detail={},persist=true){
   if(!enabled)return;
   const r=window.CardTacticsRenderer,scene=r?.scene,engine=r?.engine;
@@ -131,6 +197,10 @@ function resourceBoundary(stage,detail={},persist=true){
     skeletons:scene?.skeletons?.length??null,
     queued:r?.units?.rosterPilot?.pending?.length??null,
     loading:r?.units?.rosterPilot?.running??null};
+  if(stage.startsWith("WEBGL_")||stage==="MODEL_ATTACH_READY"){
+    entry.resourceEstimate=sampleResourceFootprint(r);
+    saveTexturePeak(entry.resourceEstimate,entry.at,stage);
+  }
   const ring=stage.startsWith("WEBGL_")?(crashWindow.contextEvents??=[]):(crashWindow.assetEvents??=[]);
   ring.push(entry);
   const cap=stage.startsWith("WEBGL_")?4:8;
@@ -217,6 +287,8 @@ function recordBattleResources(sample,visual){
   for(const key of ["meshes","materials","textures","engineTextures","skeletons","animationGroups"]){
     if(Number.isFinite(sample.scene[key]))entry[key]=sample.scene[key];
   }
+  entry.resourceEstimate=sampleResourceFootprint(visual,true);
+  saveTexturePeak(entry.resourceEstimate,entry.at,"CHECKPOINT");
   samples.push(entry);
   if(samples.length>CRASH_RESOURCE_SAMPLES)samples.shift();
   // These water timings belong to the renderer commit that rebuilt water,
@@ -800,7 +872,7 @@ setInterval(()=>{sample();store();},5000);
 function report(){
   const data={generatedAt:now(),userAgent:navigator.userAgent,enabled,sessionId,
     uptimeSeconds:Math.round((performance.now()-started)/1000),fps,
-    runtime:runtime(),renderer:renderer(),memory:memory(),gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
+    runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready uncompressed 2D textures and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
     battleLog:{count:window.CardTacticsRuntime?.getBattleLog?.()?.entries?.length??null,max:window.BattleLog?.MAX_ENTRIES??null},
     presentation:audit(),storageWarning:storageWarning||null,diagnosticStorageMode:compactSessionStorage?"compact":"full",
@@ -830,6 +902,14 @@ function mapBatchSummary(){
     ||crashIncident?.mapBatchPending||crashIncident?.mapBatchEvents?.at(-1);
   if(!event)return "";
   return `地圖物件診斷｜${event.timeOfDay||"-"}｜佔點 ${event.captures?.length??0}｜換燈 ${event.changedLightBindings??0}｜可見度 ${event.visibilityChanges??0}｜地表光 ${event.groundLightChanged?"變更":"未變"}｜${event.complete===true?`重建 ${event.rebuilds??"-"} 組｜${event.ms??"-"} ms`:"未記到完成"}`;
+}
+function footprintSummary(){
+  const sample=crashWindow?.resources?.at(-1)?.resourceEstimate;
+  if(!sample)return "";
+  const tex=sample.texture2DEstimate,geo=sample.geometryBufferEstimate;
+  const mib=bytes=>numeric(bytes/1048576);
+  return [tex?`貼圖估算 ${mib(tex.bytes)} MiB（待載 ${tex.pending}、未估 ${tex.unknown}）`:"",
+    geo?`網格資料估算 ${mib(geo.bytes)} MiB`:"","非手機總記憶體"].filter(Boolean).join("｜");
 }
 function mount(){
   const panel=document.querySelector("#settingsScreen .settings-panel");
@@ -875,6 +955,7 @@ function mount(){
       `鎖定取證 ${targetingHistory.length}/${TARGETING_MAX}｜認知污染 ${perceptionHistory.length}/${PERCEPTION_MAX}｜戰鬥紀錄 ${battleHistory.length}/${BATTLE_MAX}` ,
       lastEvidence?`視覺現場：${lastEvidence.at}（${lastEvidence.label}）`:"尚未手動擷取視覺現場",
       v?`Babylon｜Tiles ${v.tiles??"-"}｜Units ${v.units??"-"}｜Zoom ${v.zoom??"-"}`:"",
+      footprintSummary(),
       m?`JS Heap ${m.usedMB}/${m.totalMB} MB`:"iOS 無法提供 JS Heap 數值",
       storageWarning?`儲存警告：${storageWarning}`:""
     ].filter(Boolean).join("\n");

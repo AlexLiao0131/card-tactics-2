@@ -1,3 +1,4 @@
+import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
 import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
@@ -154,7 +155,7 @@ export class RosterRenderPilot{
  assetRecord(id){
    let rec=this.cache.get(id);
    if(!rec){
-    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)))};
+    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,id+'.glb',this.scene)).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}))};
     // Remove only the failed generation; another entry may have replaced it.
     const pending=rec;
     rec.promise=rec.promise.catch(error=>{

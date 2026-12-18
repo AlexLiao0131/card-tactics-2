@@ -135,6 +135,8 @@ export function createNativePaletteTexture(B,scene,mesh,name,canvas,pixels,origi
 // skeleton, bounds and pose. Babylon releases a shared Geometry when its last
 // mesh leaves; the scene lookup only holds weak references.
 const nativeGeometryPools=new WeakMap();
+const templateGeometryPools=new WeakMap();
+const meshOwnedTemplateGeometry=new WeakSet();
 
 function exactGeometrySnapshot(mesh){
  const g=mesh.geometry;
@@ -169,11 +171,36 @@ const sameNativeGeometry=(a,b)=>a.length===b.length&&a.every((v,i)=>
  v.length===b[i].length&&v.every((value,j)=>Object.is(value,b[i][j])));
 
 export function shareNativeRigGeometry(root,scene){
- if(typeof WeakRef!=='function'||!root?.getChildMeshes)return {shared:0,retired:0};
- let pool=nativeGeometryPools.get(scene);
- if(!pool){pool=new Map();nativeGeometryPools.set(scene,pool);}
+ if(!root?.getChildMeshes)return {shared:0,retired:0};
+ return shareExactGeometry(root.getChildMeshes(false),scene,nativeGeometryPools);
+}
+
+// AssetContainer.dispose also disposes every geometry on its ownership list,
+// even when another container still has a mesh using it. At the first share,
+// transfer geometry to Babylon's scene/mesh lifetime instead. applyToMesh
+// registers it with the scene so context restoration can still rebuild it.
+export function shareRosterTemplateGeometry(container,scene){
+ if(!Array.isArray(container?.meshes)||!Array.isArray(container.geometries)||
+    !scene?.pushGeometry||scene.isDisposed)return {shared:0,retired:0};
+ return shareExactGeometry(container.meshes.filter(m=>/^Ranger_(Feet|Bracers)(?:_primitive\d+)?$/.test(m.name)),scene,templateGeometryPools,geometry=>{
+   if(meshOwnedTemplateGeometry.has(geometry))return ()=>{};
+   const owner=geometry._parentContainer;
+   if(owner?.scene!==scene||!Array.isArray(owner?.geometries)||!owner.geometries.includes(geometry))return null;
+   return ()=>{
+     const i=owner.geometries.indexOf(geometry);
+     if(i!==-1)owner.geometries.splice(i,1);
+     geometry._parentContainer=null;
+     meshOwnedTemplateGeometry.add(geometry);
+   };
+ });
+}
+
+function shareExactGeometry(meshes,scene,pools,prepareTransfer){
+ if(typeof WeakRef!=='function')return {shared:0,retired:0};
+ let pool=pools.get(scene);
+ if(!pool){pool=new Map();pools.set(scene,pool);}
  let shared=0,retired=0;
- for(const mesh of root.getChildMeshes(false)){
+ for(const mesh of meshes){
    const next=exactGeometrySnapshot(mesh);
    if(!next)continue;
    const bucket=(pool.get(next.key)??[]).filter(ref=>{
@@ -189,9 +216,12 @@ export function shareNativeRigGeometry(root,scene){
      if(!previous||previous.key!==next.key)continue;
      if(previous.g===next.g){matched=true;break;}
      if(!sameNativeGeometry(previous.data,next.data))continue;
+     const transfer=prepareTransfer?.(previous.g);
+     if(prepareTransfer&&!transfer)continue;
      const bounds=mesh.getBoundingInfo?.();
      previous.g.applyToMesh(mesh);
      if(mesh.geometry!==previous.g)continue;
+     transfer?.();
      if(bounds)mesh.setBoundingInfo(bounds);
      shared++;matched=true;
      if(next.g.meshes?.length===0&&!next.g.isDisposed?.()){
