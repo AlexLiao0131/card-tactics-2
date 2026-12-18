@@ -124,24 +124,38 @@ function textureFootprint(engine){
   const textures=engine?.getLoadedTexturesCache?.();
   if(!Array.isArray(textures))return null;
   const visited=new Set();
-  let bytes=0,estimated=0,pending=0,unknown=0;
+  let bytes=0,estimated=0,pending=0,unknown=0,compressedBytes=0,compressedCount=0;
   for(const t of textures){
     if(!t||visited.has(t))continue;
     visited.add(t);
     const w=t.width,h=t.height;
     if(!t.isReady){pending++;continue;}
-    const channels=[1,1,2,0,3,4,1,2][t.format];
-    const bpc=[1,4,2][t.type];
-    if(![1,3,4].includes(t.source)||t._compression||t.isCube||t.is3D||t.is2DArray||
-      !channels||!bpc||!Number.isSafeInteger(w)||!Number.isSafeInteger(h)||
-      w<1||h<1||w>32768||h>32768){unknown++;continue;}
+    if(![1,3,4].includes(t.source)||t.isCube||t.is3D||t.is2DArray||
+      !Number.isSafeInteger(w)||!Number.isSafeInteger(h)||w<1||h<1||w>32768||h>32768){
+      unknown++;continue;
+    }
+    if(t._uploadedCompressedFormat!=null){
+      // Recognized 4×4 formats only. Other compression remains unknown.
+      if(![0x8e8c,0x8e8d,0x93b0,0x93d0].includes(t._uploadedCompressedFormat)){
+        unknown++;continue;
+      }
+      let width=w,height=h,total=0;
+      for(;;){
+        total+=Math.ceil(width/4)*Math.ceil(height/4)*16;
+        if(!t.generateMipMaps||width+height===2)break;
+        width=Math.max(1,Math.floor(width/2));height=Math.max(1,Math.floor(height/2));
+      }
+      bytes+=total;compressedBytes+=total;estimated++;compressedCount++;continue;
+    }
+    const channels=[1,1,2,0,3,4,1,2][t.format],bpc=[1,4,2][t.type];
+    if(t._compression||!channels||!bpc){unknown++;continue;}
     let width=w,height=h,pixels=w*h;
     if(t.generateMipMaps)while(width>1||height>1){
       width=Math.max(1,Math.floor(width/2));height=Math.max(1,Math.floor(height/2));pixels+=width*height;
     }
     bytes+=pixels*channels*bpc;estimated++;
   }
-  return {bytes,estimated,pending,unknown};
+  return {bytes,estimated,pending,unknown,compressedBytes,compressedCount};
 }
 function geometryFootprint(scene){
   if(!Array.isArray(scene?.geometries))return null;
@@ -872,7 +886,7 @@ setInterval(()=>{sample();store();},5000);
 function report(){
   const data={generatedAt:now(),userAgent:navigator.userAgent,enabled,sessionId,
     uptimeSeconds:Math.round((performance.now()-started)/1000),fps,
-    runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready uncompressed 2D textures and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
+    runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready uncompressed or recognized BC7/ASTC 4x4 2D textures and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
     roundHistory,perfPeaks,lastEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
     battleLog:{count:window.CardTacticsRuntime?.getBattleLog?.()?.entries?.length??null,max:window.BattleLog?.MAX_ENTRIES??null},
     presentation:audit(),storageWarning:storageWarning||null,diagnosticStorageMode:compactSessionStorage?"compact":"full",
