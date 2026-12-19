@@ -1,5 +1,5 @@
 import {projectCapeVertices,projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact,createBackpiece,bindFrozenBraid} from '../../native-cape-projection.mjs';
-import {shareNativeActorSkeletons,importNativeParts,verifiedMobileNativePart,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
+import {shareNativeActorSkeletons,importNativeParts,verifiedMobileNativePart,verifiedMobile512NativePart,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
 import {nativeSharedAsset,nativeLosslessTextureURL,loadNativeSharedTexture,loadNativeSharedImage} from "../../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
 /* V18 integrated V17 loader + source-mesh costume refit, based on V15. No regenerated body geometry.
@@ -18,7 +18,7 @@ async function asset(key,scene){
  // A self-hosted identical asset is supported; otherwise use the two pinned mirrors.
  // Integrity checks remain identical for local and remote sources.
  const urls=[new URL('./reference-assets/'+key+'.glb',import.meta.url).href,...entry.bases.map(base=>base+entry.path)];
- const mobile=await verifiedMobileNativePart(scene,urls[0]);
+ const mobile=await verifiedMobile512NativePart(scene,nativeSharedAsset('./reference-assets/'+key+'.glb',import.meta.url))||await verifiedMobileNativePart(scene,urls[0]);
  if(mobile)return {...parseGLB(mobile.buf),mobile,original:()=>asset(key,null)};
  for(const url of urls){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);try{
   const response=await fetch(url,{cache:'default',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);

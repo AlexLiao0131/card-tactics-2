@@ -1,4 +1,4 @@
-import {importNativeParts,shareNativeActorSkeletons} from '../native-resource-lifetime.mjs';
+import {importNativeParts,shareNativeActorSkeletons,verifiedMobile512NativePart} from '../native-resource-lifetime.mjs';
 import {parseGLB,verifyBlob} from './lab/motion-library-core.mjs';
 import {getMobileChainmail} from '../chainmail-profile.mjs';
 export const MALE_ASSETS=Object.freeze({
@@ -9,6 +9,13 @@ export const MALE_ASSETS=Object.freeze({
 const boneNames=j=>j.skins[0].joints.map(i=>j.nodes[i].name);
 export async function loadMale(B,scene,{hidden=false,sharePose=false}={}){
  const glbs=Object.fromEntries(await Promise.all(Object.entries(MALE_ASSETS).map(async([id,[path,hash]])=>{
+  const sized=await verifiedMobile512NativePart(scene,new URL('./lab/reference-assets/'+path,import.meta.url));
+  if(sized)return [id,{...parseGLB(sized.buf),mobile:sized,original:async()=>{
+   if(id==='mail'){const lighter=await getMobileChainmail(scene);if(lighter)return parseGLB(lighter);}
+   const response=await fetch(new URL('./lab/reference-assets/'+path,import.meta.url));
+   if(!response.ok)throw Error('Missing '+path);
+   return verifyBlob(await response.arrayBuffer(),hash);
+  }}];
   if(id==='mail'){const lighter=await getMobileChainmail(scene);if(lighter)return [id,parseGLB(lighter)];}
   const response=await fetch(new URL('./lab/reference-assets/'+path,import.meta.url));if(!response.ok)throw Error('Missing '+path);
   return [id,await verifyBlob(await response.arrayBuffer(),hash)];
@@ -29,7 +36,7 @@ export async function loadMale(B,scene,{hidden=false,sharePose=false}={}){
  async function load(a){
    const url=URL.createObjectURL(new Blob([a.buf],{type:'model/gltf-binary'}));
    try{
-    const r=await importNativeParts(B,scene,url,root),map=new Map();
+    const r=await importNativeParts(B,scene,url,root,a),map=new Map();
     for(const item of [...r.transformNodes,...r.meshes])if(!item.parent)item.parent=root;
     for(const skeleton of r.skeletons)for(const bone of skeleton.bones){const node=bone.getTransformNode?.();if(node)map.set(bone.name,node);}
     for(const name of base)if(!map.has(name))throw Error('Missing skeleton transform '+name);
