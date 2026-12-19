@@ -23,7 +23,9 @@ try{
       damage:100,type:skill.attackType==='INHERIT'?'SLASH':skill.attackType,
       el:'NONE',hc:85,cc:5,crit:false,guaranteedHit:false}})
   };globalThis.TacticalEngine=TacticalEngine;`);
-  writeFileSync(join(root,'skill-database.js'),`export const SkillDatabase={passiveList:()=>[],
+  renameSync(join(root,'skill-database.js'),join(root,'skill-database-official.js'));
+  writeFileSync(join(root,'skill-database.js'),`export {ALCHEMY_POISON_STATUS} from './skill-database-official.js';
+    export const SkillDatabase={passiveList:()=>[],
     passiveDefenseProfiles:()=>[],list:()=>[]};globalThis.SkillDatabase=SkillDatabase;`);
   const imp=async f=>import(pathToFileURL(join(root,f)).href);
   await imp('tactical-engine.js');await imp('skill-database.js');
