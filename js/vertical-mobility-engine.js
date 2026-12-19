@@ -101,7 +101,12 @@ export const VerticalMobilityEngine=(()=>{
     if(depth<=0)return MODE.GROUND;
     const state=String(unit?.waterInteraction?.state||"").toUpperCase(),traits=traitsOf(unit);
     if(state==="WATER_WALK"||traits.has("WATER_WALK"))return MODE.WATER_WALK;
-    if(state==="ICE")return MODE.ICE;
+    // A weather commit can publish newly load-bearing ice before the previous
+    // water-contact receipt is refreshed. Match the current ice contact rule,
+    // without overriding forced submersion or an aquatic actor's own footing.
+    const climate=globalThis.ClimateEngine;
+    const forced=Number(unit?.waterInteraction?.forcedSubmergeTurns||0)>0;
+    if(state==="ICE"||!forced&&!traits.has("AQUATIC")&&climate?.isFrozen?.(tile)&&climate.iceSupports?.(unit,tile))return MODE.ICE;
     if(state==="SINKING")return MODE.SINKING;
     return depth<wadingLimit(unit)?MODE.WADING:MODE.SWIMMING;
   }
