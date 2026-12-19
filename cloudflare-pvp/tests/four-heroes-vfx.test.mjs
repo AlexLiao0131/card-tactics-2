@@ -185,3 +185,26 @@ test('every entry in the four hero skill loadouts is covered exactly once includ
  }
  assert.equal(roleIds.size,behaviors.flatMap(([m])=>VfxDatabase.skillIds(m)).length+1);
 });
+
+test('missing authoritative sanctuary mode does not allocate a field anchor',()=>{
+ const handler=new HolyRitualVfx(scene());
+ const anchors=[],node=handler.node.bind(handler);
+ handler.node=(name,p)=>{if(name.startsWith('sanctuary-anchor-'))anchors.push(name);return node(name,p)};
+ handler.sync(snapshot(),[event('saint_sanctuary',1024)]);
+ assert.deepEqual(anchors,[]);
+ handler.sync(snapshot(),[event('saint_sanctuary',1025,{sanctuaryMode:'HEALING'})]);
+ assert.equal(anchors.length,1);
+ handler.dispose();
+});
+test('unused shared skill colors do not allocate Babylon materials', async()=>{
+ const {HeroCombatVfxBase}=await import(new URL('hero-combat-vfx-common.js',root));
+ const handler=new HeroCombatVfxBase(scene(),{name:'fixture',colors:{unused:[[1,0,0],.7],seen:[[0,1,0],.5]}});
+ assert.equal(handler.diagnostics().materials,0);
+ const rootNode=handler.node('root');
+ const one=handler.orb(rootNode,'one',1,'seen'),two=handler.orb(rootNode,'two',1,'seen');
+ assert.strictEqual(one.material,two.material);
+ assert.equal(handler.diagnostics().materials,1);
+ assert.equal(one.material.alpha,.5);
+ handler.dispose();
+ assert.equal(one.material.disposed,true);
+});

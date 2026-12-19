@@ -134,8 +134,8 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
   }
   addSanctuary(event,snapshot,now){
     const key=`${snapshot?.map?.id??''}:${event.sequence}:${event.unitId}`;
-    const root=this.node(`sanctuary-anchor-${key}`,this.point(snapshot,event.targetX,event.targetY,.11));
     if(!['HEALING','PUNISHMENT'].includes(event.sanctuaryMode))return;
+    const root=this.node(`sanctuary-anchor-${key}`,this.point(snapshot,event.targetX,event.targetY,.11));
     const isHeal=event.sanctuaryMode==='HEALING';
     // The mode comes from the authoritative cast; never infer from a stale
     // resource bar. PvP-safe event already passes the actor visibility gate.

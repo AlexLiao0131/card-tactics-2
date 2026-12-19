@@ -611,10 +611,26 @@ export const TacticalEngine=(()=>{
     while(queue.length){const node=queue.shift();out.push(node);for(const[dx,dy]of dirs){const key=K(node.x+dx,node.y+dy),next=byKey.get(key);if(next&&!visited.has(key)){visited.add(key);queue.push(next);}}}
     return{nodes:out,nodeVisionRange:Math.max(0,Number(rule.nodeVisionRange||0)+modifier.nodeVisionRangeBonus)};
   }
+  function projectedPlantObservation(network,target,rule){
+    const r=network.nodeVisionRange;
+    if(rule.nodeDistance!=="CHEBYSHEV"||String(rule.connectivity||"").toUpperCase()!=="INDEPENDENT"||
+      !Number.isSafeInteger(r)||r<0||r>2||!Number.isSafeInteger(target.x)||!Number.isSafeInteger(target.y)||
+      Math.abs(target.x)>Number.MAX_SAFE_INTEGER-r||Math.abs(target.y)>Number.MAX_SAFE_INTEGER-r||
+      network.nodes.length<=(2*r+1)**2)return null;
+    // This index belongs only to one read-only sight projection.
+    if(network.gridKeys===undefined){
+      network.gridKeys=network.nodes.every(node=>Number.isSafeInteger(node.x)&&Number.isSafeInteger(node.y))
+        ?new Set(network.nodes.map(node=>K(node.x,node.y))):null;
+    }
+    if(!network.gridKeys)return null;
+    for(let y=target.y-r;y<=target.y+r;y++)for(let x=target.x-r;x<=target.x+r;x++)
+      if(network.gridKeys.has(K(x,y)))return true;
+    return false;
+  }
   function observationNetworkCanObserve(m,observer,target,{revealStealth=false,tag=null}={},query=null){
     if(!m||!observer||!target)return false;
     const rules=query?query.profile(observer).rules:observationRules(observer);
-    for(const rule of rules){if(tag&&String(rule?.tag||"")!==String(tag))continue;if(revealStealth&&rule.revealStealth!==true)continue;const network=query?query.network(observer,rule):connectedObservationNodes(m,observer,rule);if(network.nodes.some(node=>(rule.nodeDistance==="CHEBYSHEV"?Math.max(Math.abs(node.x-target.x),Math.abs(node.y-target.y)):D(node,target))<=network.nodeVisionRange))return true;}
+    for(const rule of rules){if(tag&&String(rule?.tag||"")!==String(tag))continue;if(revealStealth&&rule.revealStealth!==true)continue;const network=query?query.network(observer,rule):connectedObservationNodes(m,observer,rule);const indexed=query?projectedPlantObservation(network,target,rule):null;if(indexed??network.nodes.some(node=>(rule.nodeDistance==="CHEBYSHEV"?Math.max(Math.abs(node.x-target.x),Math.abs(node.y-target.y)):D(node,target))<=network.nodeVisionRange))return true;}
     return false;
   }
   // Night sight is a data-driven passive property, never a character-name check.
