@@ -688,11 +688,11 @@ export class RosterRenderPilot{
  }
  canDeferLegacyBody(unit,kind){
   if(!this.enabled||this.closed||!this.mobileFogCache||this.graphicsProfile?.id!=='performance'||
-    unit.monsterId||!['CAPSULE','FIGURE'].includes(kind))return false;
+    unit.monsterId||!['CAPSULE','FIGURE','BIRD'].includes(kind))return false;
   const id=resolveActor(unit),spec=Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
     Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null;
   // Transport and actors without a supported idle keep all their original anchors.
-  return !!spec&&!spec.mobility&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
+  return !!spec&&!spec.mobility&&(kind!=='BIRD'||!!spec.fly)&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
  }
  revealLegacyBody(entry){
   if(entry.legacyBodyDeferred)this.owner.materializeDeferredBody(entry);

@@ -2793,10 +2793,10 @@ export class UnitRenderer{
     return{root,meshes,quadParts,kind:'QUADRUPED',height,lift:Number(definition.lift||0)};
   }
 
-  createBird(unit,definition,signature=this.visualSignature(unit,definition)){
+  createBird(unit,definition,signature=this.visualSignature(unit,definition),existingRoot=null){
     const bird=definition?.bird||{},colors=bird.colors||{};
     const height=Math.max(.35,Number(definition?.height||bird.height||.72)),scale=height/.72;
-    const root=new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
+    const root=existingRoot??new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
     root.metadata={kind:"unit",unitId:unit.id,visualKind:"BIRD"};
     const meshes=[],birdParts={};
     const makePart=(name,pivot)=>{
@@ -2994,9 +2994,10 @@ export class UnitRenderer{
     const root=new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
     root.metadata={kind:"unit",unitId:unit.id,visualKind:kind};
     const height=kind==="FIGURE"?Math.max(.8,Number(definition?.height||definition?.figure?.height||UNIT_VISUAL_HEIGHT)):
+      kind==="BIRD"?Math.max(.35,Number(definition?.height||definition?.bird?.height||.72)):
       Math.max(.35,Number(unit?.collisionHeight||UNIT_VISUAL_HEIGHT));
-    return {root,meshes:[],figureParts:kind==="FIGURE"?{}:undefined,kind,height,
-      lift:kind==="FIGURE"?Number(definition?.lift||0):0,legacyBodyDeferred:true};
+    return {root,meshes:[],figureParts:kind==="FIGURE"?{}:undefined,birdParts:kind==="BIRD"?{}:undefined,kind,height,
+      lift:kind!=="CAPSULE"?Number(definition?.lift||0):0,legacyBodyDeferred:true};
   }
 
   materializeDeferredBody(entry){
@@ -3005,6 +3006,8 @@ export class UnitRenderer{
     let visual;
     if(entry.kind==="FIGURE"){
       visual=this.createFigure(unit,entry.definition,entry.signature,entry.root);
+    }else if(entry.kind==="BIRD"){
+      visual=this.createBird(unit,entry.definition,entry.signature,entry.root);
     }else{
       visual=this.createCapsule(unit);
       const mesh=visual.root;

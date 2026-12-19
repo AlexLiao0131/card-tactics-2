@@ -26,15 +26,19 @@ export class HeroCombatVfxBase{
     this.lastRound=null;
     this.materials={};
     for(const [key,[rgb,alpha]] of Object.entries(colors||{})){
-      const material=new BABYLON.StandardMaterial(`${name}-${key}`,scene);
-      material.diffuseColor=new BABYLON.Color3(...rgb);
-      material.emissiveColor=new BABYLON.Color3(...rgb);
-      material.alpha=alpha;
-      material.disableLighting=true;
-      material.backFaceCulling=false;
-      material.disableDepthWrite=true;
-      if(BABYLON.Engine?.ALPHA_ADD!==undefined)material.alphaMode=BABYLON.Engine.ALPHA_ADD;
-      this.materials[key]=material;
+      // Keep dormant effects out of the scene until a visible effect first uses the color.
+      Object.defineProperty(this.materials,key,{configurable:true,get:()=>{
+        const material=new BABYLON.StandardMaterial(`${name}-${key}`,scene);
+        material.diffuseColor=new BABYLON.Color3(...rgb);
+        material.emissiveColor=new BABYLON.Color3(...rgb);
+        material.alpha=alpha;
+        material.disableLighting=true;
+        material.backFaceCulling=false;
+        material.disableDepthWrite=true;
+        if(BABYLON.Engine?.ALPHA_ADD!==undefined)material.alphaMode=BABYLON.Engine.ALPHA_ADD;
+        Object.defineProperty(this.materials,key,{value:material,enumerable:true,configurable:true});
+        return material;
+      }});
     }
     scene.onDisposeObservable?.addOnce?.(()=>this.dispose());
   }
