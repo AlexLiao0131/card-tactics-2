@@ -81,3 +81,73 @@ export function nativeSharedAsset(path,source){
  asset.search=original.search;asset.hash=original.hash;
  return asset;
 }
+
+// Only material maps with verified identical decoded pixels opt in. Keep the
+// PNG URLs for old clients, labs, and transport/decode failures.
+const losslessMaps = new Set([
+ ...['blue','darkleather','darksteel','feather','gold','leather','steel'].map(name=>'livia-babylon-2d-lab-20261116/native-assets/'+name+'.png'),
+ ...['livia-babylon-2d-lab-20261116','assets/actors/native/reina'].flatMap(folder=>
+   ['cape-navy.png','cape-lining.png'].map(file=>folder+'/reference-assets/'+file))
+]);
+const failedLosslessMaps = new WeakMap();
+export function nativeLosslessTextureURL(original) {
+ if(original.origin!==site.origin || !original.pathname.startsWith(site.pathname) ||
+    !losslessMaps.has(original.pathname.slice(site.pathname.length))) return null;
+ const result = new URL(original);
+ result.pathname = result.pathname.slice(0,-4)+'.webp';
+ result.search = '?ct2tex=lossless-v1';
+ return result;
+}
+
+export async function loadNativeSharedTexture(B,scene,original,owner,{invertY,samplingMode=B.Texture.TRILINEAR_SAMPLINGMODE}={}) {
+ const closed=()=>scene.isDisposed||owner?.isDisposed?.();
+ const load=url=>new Promise((resolve,reject)=>{
+  if(closed()) {reject(Error('Native texture owner closed'));return;}
+  let texture,sceneDispose,ownerDispose,settled=false;
+  const unsubscribe=()=>{
+   if(sceneDispose)scene.onDisposeObservable.remove(sceneDispose);
+   if(ownerDispose)owner.onDisposeObservable.remove(ownerDispose);
+  };
+  const finish=(error)=>{
+   if(settled)return;
+   settled=true;unsubscribe();
+   if(error||closed()){texture?.dispose();reject(error||Error('Native texture owner closed'));}
+   else resolve(texture);
+  };
+  const cancel=()=>finish(Error('Native texture owner closed'));
+  sceneDispose=scene.onDisposeObservable.addOnce(cancel);
+  ownerDispose=owner?.onDisposeObservable?.addOnce(cancel);
+  try{
+   texture=new B.Texture(url.href,scene,false,invertY,samplingMode,
+     ()=>queueMicrotask(()=>finish()),
+     (message,error)=>queueMicrotask(()=>finish(error||Error(message||'Native texture decode failed'))));
+  }catch(error){finish(error);}
+ });
+ return withLosslessMap(scene,original,owner,load);
+}
+
+export function loadNativeSharedImage(scene,original){
+ return withLosslessMap(scene,original,null,async url=>{
+  const image=new Image();
+  image.src=url.href;
+  await image.decode();
+  if(scene.isDisposed)throw Error('Native image scene closed');
+  return image;
+ });
+}
+
+async function withLosslessMap(scene,original,owner,load){
+ const compressed=nativeLosslessTextureURL(original);
+ if(compressed){
+  let failed=failedLosslessMaps.get(scene);
+  if(!failed){failed=new Set();failedLosslessMaps.set(scene,failed);}
+  if(!failed.has(compressed.pathname)){
+   try{return await load(compressed);}
+   catch(error){
+    if(scene.isDisposed||owner?.isDisposed?.())throw error;
+    failed.add(compressed.pathname);
+   }
+  }
+ }
+ return load(original);
+}
