@@ -175,7 +175,8 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
 
 // Originals remain canonical. Optimize only validated variants and devices
 // with a supported GPU block format; other loads keep the normal path.
-const COMPRESSED_ROSTER_ROUTES=new Set(["cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
+const COMPRESSED_ROSTER_ROUTES=new Set(["ophi_eagle","cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
+const MOBILE512_VARIANTS=new Set(["alchemist", "ancient_treant", "angel_archer_hero", "avreshi", "avreshi_seal", "cassandra", "cat_thief_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "demon_succubus", "demon_warrior", "elf_guard", "elf_priest", "elf_ranger", "elf_shapeshifter", "felguard", "imperial_archer", "imperial_cavalry", "imperial_hammer", "imperial_heavy_guard", "imperial_mage", "imperial_spearman", "imperial_swordsman", "magda", "nereia", "safiya", "sea_crab_guard", "sea_merfolk_spearman", "sea_siren", "sea_tide_mage", "seraphina", "velsa", "viola"]);
 function chooseCompressedRoster(id,policy,caps){
  if(!COMPRESSED_ROSTER_ROUTES.has(id)||policy==='0')return null;
  if(caps?.astc&&(policy==='1'||policy==='mobile')||caps?.bptc&&policy==='1')
@@ -579,6 +580,24 @@ export class RosterRenderPilot{
   if(this.closed)throw Error('Battle scene closed');
   const load=filename=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
   const profile=this.graphicsProfile;
+  if(profile?.id==='performance'&&this.mobileFogCache&&this.compressedTexturePolicy!=='0'&&MOBILE512_VARIANTS.has(id)&&!this.failed512Roster?.has(id)){
+   const caps=this.scene.getEngine?.()?.getCaps?.();
+   if(caps?.astc||caps?.bptc&&this.compressedTexturePolicy==='1'){
+    let candidate=null;
+    try{
+     candidate=await load(id+'-mobile512.glb');
+     if(this.closed)throw Error('Battle scene closed');
+     if(!hasGpuCompressedRosterTextures(candidate))throw Error('Mobile 512 did not stay GPU compressed');
+     globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_MOBILE_512_READY',{character:id});
+     return candidate;
+    }catch(error){
+     candidate?.dispose?.();
+     if(this.closed)throw error;
+     (this.failed512Roster??=new Set()).add(id);
+    }
+   }
+  }
+
   const caps=id==='viola'&&profile?.id==='performance'?this.scene.getEngine?.()?.getCaps?.():null;
   if(id==='viola'&&profile?.id==='performance'&&(caps?.astc||caps?.bptc)&&!this.failedMobileGpuRoster?.has(id)){
    let gpu=null;
@@ -606,7 +625,7 @@ export class RosterRenderPilot{
     globalThis.CardTacticsDiagnostics?.push?.('ROSTER_SMALL_TEXTURE_FALLBACK',{character:id});
    }
   }
-  const candidate=this.failedCompressedRoster.has(id)?null:
+  const candidate=this.failedCompressedRoster.has(id)||id==='ophi_eagle'&&!this.mobileFogCache?null:
    (this.compressedTexturePolicy==='mobile'||this.compressedTexturePolicy==='1')?
     chooseCompressedRoster(id,this.compressedTexturePolicy,this.scene.getEngine?.()?.getCaps?.()):null;
   if(candidate){

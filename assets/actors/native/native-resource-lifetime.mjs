@@ -1,4 +1,4 @@
-import {getSceneGraphicsProfile} from "../../../js/graphics-profile.js";
+import {getSceneGraphicsProfile,isMobileGraphicsDevice} from "../../../js/graphics-profile.js";
 // Native assets are assembled from separate glTF packs and recolored in place.
 // Track imported resources by ownership instead of sweeping the shared battle scene.
 const ledgers=new WeakMap();
@@ -58,7 +58,16 @@ export async function verifiedMobileNativePart(scene,original){
 export async function importNativeParts(B,scene,url,root,source=null){
  const load=(asset)=>B.SceneLoader.LoadAssetContainerAsync('',asset,scene,undefined,'.glb');
  let pack;
- if(source?.mobile){
+ if(source?.mobile?.plain512){
+  try{pack=await load(url);}
+  catch(error){
+   source.mobile.reject();
+   if(root.isDisposed()||scene.isDisposed)throw error;
+   const original=await source.original();
+   const retry=URL.createObjectURL(new Blob([original.buf],{type:'model/gltf-binary'}));
+   try{pack=await load(retry);}finally{URL.revokeObjectURL(retry);}
+  }
+ }else if(source?.mobile){
   try{
    pack=await load(url);
    const compressed=new Set(pack.textures.map(t=>t.getInternalTexture?.()).filter(t=>t?._uploadedCompressedFormat));
@@ -332,4 +341,27 @@ export function shareNativeActorSkeletons(root,scene,loaded){
   part.r.skeletons.length=0;
  }
  return kept;
+}
+
+const native512 = {"livia/reference-assets/head.glb":{"file":"livia/reference-assets/head-mobile512.glb","sha":"9f7a4e36c550eaecd790d4f3957c7d7935bc042ea159f7fe2bd8a0f231f42c5f"},"livia/reference-assets/outfit.glb":{"file":"livia/reference-assets/outfit-mobile512.glb","sha":"e591eb4914c0823d46c12f28017acb52afaf7bc618c12c051cbf8de8031a8462"},"livia/reference-assets/hair.glb":{"file":"livia/reference-assets/hair-mobile512.glb","sha":"b1e45b4dafe7afdf906e83f461c6000e8d115b995588904439a54af2fbb4059f"},"livia/reference-assets/blouse.glb":{"file":"livia/reference-assets/blouse-mobile512.glb","sha":"e56cf4e574c30580e0b7ff7bb67216e34a1602db9809e6e111827358de811be4"},"livia/reference-assets/braid.glb":{"file":"livia/reference-assets/braid-mobile512.glb","sha":"b1172c581ed15624e8d9834d3c08fe8466555ad5b73fa383cdd2477043b7b079"},"leon/lab/reference-assets/head.glb":{"file":"leon/lab/reference-assets/head-mobile512.glb","sha":"0959f2f7c69ee815e6d3defc175c8d553ea4870235fd64e6f7dadb65ac61b1f2"},"leon/lab/reference-assets/outfit.glb":{"file":"leon/lab/reference-assets/outfit-mobile512.glb","sha":"ca6ec4c8793810a35fb3107063ce573b8847b72bbe1eaa884129b575aff56475"},"leon/lab/reference-assets/hair.glb":{"file":"leon/lab/reference-assets/hair-mobile512.glb","sha":"8374cc7e343f5732aebbcc026e13832d45592a4aecb4e295ea0b1cda147347ed"},"kahn/lab/reference-assets/head.glb":{"file":"kahn/lab/reference-assets/head-mobile512.glb","sha":"0959f2f7c69ee815e6d3defc175c8d553ea4870235fd64e6f7dadb65ac61b1f2"},"kahn/lab/reference-assets/outfit.glb":{"file":"kahn/lab/reference-assets/outfit-mobile512.glb","sha":"ca6ec4c8793810a35fb3107063ce573b8847b72bbe1eaa884129b575aff56475"},"kahn/lab/reference-assets/hair.glb":{"file":"kahn/lab/reference-assets/hair-mobile512.glb","sha":"8374cc7e343f5732aebbcc026e13832d45592a4aecb4e295ea0b1cda147347ed"},"colin/lab/reference-assets/head-male.glb":{"file":"colin/lab/reference-assets/head-male-mobile512.glb","sha":"0959f2f7c69ee815e6d3defc175c8d553ea4870235fd64e6f7dadb65ac61b1f2"},"colin/lab/reference-assets/outfit-male.glb":{"file":"colin/lab/reference-assets/outfit-male-mobile512.glb","sha":"ca6ec4c8793810a35fb3107063ce573b8847b72bbe1eaa884129b575aff56475"},"colin/lab/reference-assets/hair-male.glb":{"file":"colin/lab/reference-assets/hair-male-mobile512.glb","sha":"8374cc7e343f5732aebbcc026e13832d45592a4aecb4e295ea0b1cda147347ed"},"colin/lab/reference-assets/colin-mail.glb":{"file":"colin/lab/reference-assets/colin-mail-mobile512.glb","sha":"afee880068b71694751358a426122cb0f313d4fdf1a7d5439701ffbf81a6f185"}};
+const failed512 = new WeakMap();
+export async function verifiedMobile512NativePart(scene,original){
+ if(!scene||!isMobileGraphicsDevice()||getSceneGraphicsProfile(scene).id!=='performance'||!globalThis.crypto?.subtle)return null;
+ const root=new URL('./',import.meta.url),url=new URL(original,root);
+ if(url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return null;
+ const key=url.pathname.slice(root.pathname.length),route=native512[key];
+ if(!Object.hasOwn(native512,key))return null;
+ let failures=failed512.get(scene);
+ if(!failures){failures=new Set();failed512.set(scene,failures);}
+ if(failures.has(key))return null;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);
+ try{
+  const response=await fetch(new URL(route.file,root),{cache:'default',signal:controller.signal});
+  if(!response.ok)throw Error('Native 512 HTTP '+response.status);
+  const buf=await response.arrayBuffer();
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buf)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(digest!==route.sha)throw Error('Native 512 asset mismatch');
+  return {buf,plain512:true,reject(){failures.add(key);}};
+ }catch(error){failures.add(key);return null;}
+ finally{clearTimeout(timer);}
 }
