@@ -35,7 +35,7 @@ const makeScene=()=>({nodes:new Set(),materials:new Set(),onDisposeObservable:{a
 const snapshot={map:{id:'alchemist-test',tiles:[{x:1,y:1,elevation:0},{x:2,y:2,elevation:0},{x:3,y:2,elevation:0},{x:4,y:2,elevation:0}]},round:1,units:[{id:'alchemist-1',x:1,y:1,alive:true,effects:[]}]};
 const event=(skillId,sequence=1,rest={})=>({type:'UNIT_ANIMATION',unitId:'alchemist-1',skillId,
   x:1,y:1,targetX:3,targetY:2,sequence,...rest});
-const base=['alchemy_mana_stone','alchemy_healing_potion','alchemy_power_potion','alchemy_hard_shell_potion','alchemy_explosion','alchemy_swiftness_potion','alchemy_underwater_breathing_potion'];
+const base=['alchemy_mana_stone','alchemy_healing_potion','alchemy_power_potion','alchemy_hard_shell_potion','alchemy_explosion','alchemy_swiftness_potion','alchemy_poison_potion'];
 const terrains=['WATER_TO_LAND','FLOOD','FREEZE','MUD','SHATTER','WALL','CLIFF'];
 const affinities=['NONE','NATURE','WATER','ICE','FIRE','THUNDER','HOLY','DARK','STONE'];
 
@@ -142,7 +142,7 @@ test('all seven basic alchemy recipes and rune-only ultimate are visually distin
     ['alchemy_healing_potion','alchemy-glass-vial','alchemy-healing-cross'],
     ['alchemy_power_potion','alchemy-glass-vial','alchemy-power-arrow'],
     ['alchemy_swiftness_potion','alchemy-glass-vial','alchemy-swiftness-sprint-arrow'],
-    ['alchemy_underwater_breathing_potion','alchemy-glass-vial','alchemy-underwater-breathing-bubble'],
+    ['alchemy_poison_potion','alchemy-glass-vial','alchemy-poison-mote'],
     ['alchemy_hard_shell_potion','alchemy-glass-vial','alchemy-shell-hex-facet'],
     ['alchemy_explosion','alchemy-glass-vial','alchemy-volumetric-explosion-core'],
     ['alchemy_world_transmutation','alchemy-world-transmutation-focus','alchemy-world-synthesis-ring']

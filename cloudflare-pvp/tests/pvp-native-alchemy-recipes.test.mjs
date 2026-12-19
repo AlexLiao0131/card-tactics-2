@@ -7,7 +7,7 @@ import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {createAuthoritySession,commitAuthorityCommand} from '../src/battle-authority.mjs';
 import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
 import {ResourceEngine} from '../../js/resource-engine.js';
-import {SkillDatabase} from '../../js/skill-database.js';
+import {SkillDatabase,POISON_STATUS} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 
 const deck=['alchemist_card',...Array(19).fill('imperial_swordsman_card')];
@@ -186,4 +186,94 @@ test('the real volcano lets a visible lava cell receive a blast but not the cast
  assert.equal(execute(game,{type:'CAST_MAP_SKILL',unitId:caster.id,skillId:skill.id,
    variantId:skill.variantId,x:target.x,y:target.y}).accepted,true);
  assert.equal(ResourceEngine.hasMaterial(caster,skill.materialCost),false);
+});
+
+test('Merlian uses one herb for either enemy poison or allied weapon coating',()=>{
+ for(const [variantId,targetId,status] of [['THROW','foe','POISON'],['COAT','wounded','ALCH_POISON_COATING']]){
+  const {game,caster,ally,enemy}=fixture();
+  ResourceEngine.changeMaterial(caster,material('HERB'));
+  assert.ok(!caster.character.skills.includes('alchemy_underwater_breathing_potion'));
+  assert.ok(caster.character.skills.includes('alchemy_poison_potion'));
+  const p=owned(game);
+  assert.ok(p.effectSkills.some(s=>s.id==='alchemy_poison_potion'&&s.variantId===variantId));
+  const cast=(id)=>({type:'CAST_EFFECT_SKILL',unitId:caster.id,targetId:id,skillId:'alchemy_poison_potion',variantId});
+  assert.throws(()=>execute(game,cast(variantId==='THROW'?'wounded':'foe')),{code:'ILLEGAL_EFFECT_TARGET'});
+  assert.equal(ResourceEngine.materialCount(caster,'HERB'),1);
+  const originalDefense=enemy.character.combat.def,originalMdef=enemy.character.combat.mdef;
+  execute(game,cast(targetId));
+  assert.equal(ResourceEngine.materialCount(caster,'HERB'),0);
+  assert.equal(ResourceEngine.value(caster,'alchemyRune'),1);
+  const e=(variantId==='THROW'?enemy:ally).effects.find(effect=>effect.id===status);
+  assert.ok(e);
+  if(variantId==='COAT')assert.equal(e.nextAttackPoison,true);
+  else {
+    assert.deepEqual(e.modifiers,{def:-12});
+    assert.equal(enemy.character.combat.def,originalDefense-12);
+    assert.equal(enemy.character.combat.mdef,originalMdef);
+    // Direct poison is one cleanseable status, not two unrelated effects.
+    withCanonicalEngines(game,({effect})=>{
+      effect.apply({source:ally,target:enemy,effect:{type:'DISPEL',classification:'NEGATIVE',statusIds:['POISON']}});
+      assert.equal(effect.state(enemy).some(x=>x.id==='POISON'),false);
+      assert.equal(enemy.character.combat.def,originalDefense);
+    });
+  }
+ }
+});
+
+test('weapon poison coating applies only to a damaging weapon hit, then is consumed once',async()=>{
+ const {weaponCoatingStatus}=await import('../../js/battle-resolution.js');
+ const {game,ally,enemy}=fixture();
+ withCanonicalEngines(game,({effect})=>{
+  const coat=SkillDatabase.resolveVariant('alchemy_poison_potion','COAT').effects[0];
+  effect.apply({source:ally,target:ally,effect:coat});
+  const skill=ally.character.skills.map(id=>SkillDatabase.get(id)).find(s=>s?.weapon&&s.category==='ATTACK');
+  assert.ok(skill);
+  const attack={actor:ally,target:enemy,skill,result:{hit:true,damage:1}};
+  for(const action of [{...attack,result:{hit:false,damage:0}}, {...attack,result:{hit:true,damage:0}}, {...attack,skill:{...skill,category:'MAGIC'}}]){
+   assert.equal(weaponCoatingStatus(action,effect),null);
+   assert.ok(effect.state(ally).find(e=>e.id===coat.id));
+  }
+  const status=weaponCoatingStatus(attack,effect);
+  assert.equal(status.id,'POISON');
+  assert.ok(effect.apply({source:ally,target:enemy,effect:status}).applied);
+  assert.equal(weaponCoatingStatus(attack,effect),null);
+  assert.equal(effect.state(enemy).filter(e=>e.id==='POISON').length,1);
+ });
+});
+
+test('Merlian coating uses real combat, replaces existing poison once, and expires with the final 6 HP tick',()=>{
+ const {game,caster,ally,enemy}=fixture();
+ enemy.x=7;enemy.y=4;enemy.z=0;
+ ally.facing='E';enemy.facing='E';
+ const defense=enemy.character.combat.def;
+ const mdef=enemy.character.combat.mdef;
+ withCanonicalEngines(game,({effect})=>{
+  assert.equal(POISON_STATUS.modifiers,undefined);
+  effect.apply({source:caster,target:enemy,effect:POISON_STATUS});
+  assert.equal(enemy.character.combat.def,defense);
+ });
+ ResourceEngine.changeMaterial(caster,material('HERB'));
+ execute(game,{type:'CAST_EFFECT_SKILL',unitId:caster.id,targetId:ally.id,skillId:'alchemy_poison_potion',variantId:'COAT'});
+ const weapon=ally.character.skills.map(id=>SkillDatabase.get(id)).find(s=>s?.weapon&&s.category==='ATTACK'&&TacticalEngine.canTarget(game.battlefield.map,ally,enemy,s,game.environmentState));
+ assert.ok(weapon);
+ ally.character.combat.accuracy=999;ally.character.modifiers.accuracy=999;
+ const hpBefore=enemy.hp;
+ execute(game,{type:'DECLARE_ATTACK',attackerId:ally.id,targetId:enemy.id,skillId:weapon.id});
+ assert.equal(game.phase,'PVP_REACTION_PENDING');
+ resolveCanonicalPlayerCommand(game,{type:'REACT_ATTACK',reaction:'ACCEPT'},1);
+ assert.ok(enemy.hp<hpBefore);
+ assert.equal(ally.effects.some(e=>e.id==='ALCH_POISON_COATING'),false);
+ assert.equal(enemy.effects.filter(e=>e.id==='POISON').length,1);
+ assert.equal(enemy.character.combat.def,defense-12);
+ assert.equal(enemy.character.combat.mdef,mdef);
+ withCanonicalEngines(game,({effect})=>{
+  for(let i=0;i<3;i++){
+   const hp=enemy.hp;
+   const ticks=effect.tick(enemy,{units:game.units}).filter(e=>e.effectId==='POISON');
+   assert.equal(ticks.length,1);assert.equal(ticks[0].amount,6);
+   assert.equal(enemy.hp,hp-6);
+  }
+  assert.equal(enemy.effects.some(e=>e.id==='POISON'),false);
+  assert.equal(enemy.character.combat.def,defense);
+ });
 });

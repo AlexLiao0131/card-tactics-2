@@ -1,5 +1,5 @@
 import {projectCapeVertices,projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact,createBackpiece,bindFrozenBraid} from '../../native-cape-projection.mjs';
-import {shareNativeActorSkeletons,importNativeParts,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
+import {shareNativeActorSkeletons,importNativeParts,verifiedMobileNativePart,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
 import {nativeSharedAsset} from "../../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
 /* V18 integrated V17 loader + source-mesh costume refit, based on V15. No regenerated body geometry.
@@ -13,11 +13,13 @@ const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[
 function align(a,b){a=unit(a);b=unit(b);const d=dot(a,b);if(d<-.999999)return [...unit(cross(a,Math.abs(a[0])<.9?[1,0,0]:[0,1,0])),0];return unit([...cross(a,b),1+d]);}
 function slerp(a,b,t){let d=dot(a,b);if(d<0){b=scale(b,-1);d=-d;}if(d>.9995)return unit(a.map((x,i)=>x+(b[i]-x)*t));const w=Math.acos(Math.max(-1,Math.min(1,d))),s=Math.sin(w);return a.map((x,i)=>(Math.sin((1-t)*w)*x+Math.sin(t*w)*b[i])/s);}
 export function parseGLB(buf){const d=new DataView(buf);if(d.getUint32(0,true)!==0x46546c67||d.getUint32(4,true)!==2||d.getUint32(8,true)!==buf.byteLength)throw Error('GLB header invalid');const len=d.getUint32(12,true);return {j:JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,len))),buf,bin:28+len};}
-async function asset(key){
+async function asset(key,scene){
  const entry=EXTRA[key]||{path:FILES[key][0],sha:FILES[key][1],bases:BASES},errors=[];
  // A self-hosted identical asset is supported; otherwise use the two pinned mirrors.
  // Integrity checks remain identical for local and remote sources.
  const urls=[new URL('./reference-assets/'+key+'.glb',import.meta.url).href,...entry.bases.map(base=>base+entry.path)];
+ const mobile=await verifiedMobileNativePart(scene,urls[0]);
+ if(mobile)return {...parseGLB(mobile.buf),mobile,original:()=>asset(key,null)};
  for(const url of urls){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);try{
   const response=await fetch(url,{cache:'default',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);
   const buf=await response.arrayBuffer();const head=new TextEncoder().encode('blob '+buf.byteLength+'\0'),bytes=new Uint8Array(head.length+buf.byteLength);bytes.set(head);bytes.set(new Uint8Array(buf),head.length);
@@ -358,7 +360,7 @@ export function retarget(source,target,{clearBowChamber=false}={}){const sj=sour
   return authoredPose(name,f,idle,ctx);
  }
  return {clips,sample,tw,tn,ids,mapped:mapping.size,setBowCalibration:value=>{bow=value;},setSwordCalibration:value=>{sword=value;}};}
-async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await importNativeParts(B,scene,url,root);for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
+async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await importNativeParts(B,scene,url,root,g);for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.
 // Keep the original normal/roughness/metallic maps and all skin weights.
 const clamp=(x,a=0,b=255)=>Math.min(b,Math.max(a,x));
@@ -881,7 +883,7 @@ async function designElvenRanger(B,scene,loaded,assets,rig,profile){
 export async function createReferenceLivia(scene,progress=()=>{},{swordLead="l",reina=false,hiltTravel=0,rangerProfile=null,hidden:stageHidden=false,bakedBackpiece=null}={}){
  const B=globalThis.BABYLON;if(!B.SceneLoader.IsPluginForExtensionAvailable('.glb'))throw Error('Babylon glTF loader 未載入');
  const look=new URLSearchParams(location.search).get('look'),design=look!=='v15'&&look!=='v16',custom=look==='v16';
- progress('下載及驗證 '+(design?'V22':'原版')+' GLB 資產');const [h,o,f,s,p,braid]=await Promise.all(['head','outfit','hair','motion',...(design&&rangerProfile?.character!=='kahn'?['blouse','braid']:[])].map(asset));progress('轉接共用骨架');const rig=retarget(s,h,{clearBowChamber:Boolean(rangerProfile)}),root=new B.TransformNode('Livia-V18-reference-root',scene),loaded=[];if(stageHidden){root.metadata={...(root.metadata||{}),ct2BuildRoot:true};root.setEnabled(false);}
+ progress('下載及驗證 '+(design?'V22':'原版')+' GLB 資產');const [h,o,f,s,p,braid]=await Promise.all(['head','outfit','hair','motion',...(design&&rangerProfile?.character!=='kahn'?['blouse','braid']:[])].map(key=>asset(key,scene)));progress('轉接共用骨架');const rig=retarget(s,h,{clearBowChamber:Boolean(rangerProfile)}),root=new B.TransformNode('Livia-V18-reference-root',scene),loaded=[];if(stageHidden){root.metadata={...(root.metadata||{}),ct2BuildRoot:true};root.setEnabled(false);}
  try{
   for(const [label,g] of [['臉部',h],['服裝',o],['頭髮',f],...(design&&p?[['襯衣',p]]:[])]){progress('匯入 '+label+' GLB');try{loaded.push(await importModel(B,scene,g,root));}catch(e){throw Error('匯入 '+label+' GLB 失敗：'+e.message);}}
   const [head,clothes,hair,blouse]=loaded;
