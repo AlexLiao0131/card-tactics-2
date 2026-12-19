@@ -258,6 +258,7 @@ export class BabylonRenderer{
       const trace=this.pendingCrashTrace;
       if(trace)globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_BEGIN",trace);
       this.scene.render();
+      if(!this.engine._gl?.isContextLost?.())this.units.rosterPilot?.finishWeatherModelFrame();
       if(trace){
         this.pendingCrashTrace=null;
         globalThis.CardTacticsDiagnostics?.crashStep?.("SCENE_DRAW_END",trace);
@@ -869,6 +870,9 @@ export class BabylonRenderer{
     const publish=(name,action)=>{
       if(!this.syncSubsystem(name,action))failedStages.push(name);
     };
+    const previousWeather=this.lastState?.presentation?.environment?.weather;
+    const weather=state?.presentation?.environment?.weather;
+    if(previousWeather&&weather&&previousWeather!==weather)this.units.rosterPilot?.beginWeatherModelBatch();
     this.lastState=state;
     this.syncVisualTimeTarget(state);
     publish("sky",()=>this.syncSky(state));
