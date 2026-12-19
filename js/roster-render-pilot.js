@@ -14,6 +14,7 @@ function useMobileFogCache(nav=globalThis.navigator){
 }
 const ASSET_RETRY_DELAYS=[500,1600];
 class RosterAssetTransportError extends Error{}
+class RosterLoadAbandoned extends Error{}
 function isTransientAssetError(error){
  for(let current=error,depth=0;current&&depth<5;current=current.innerError??current.cause,depth++){
   if(current instanceof RosterAssetTransportError)return true;
@@ -201,11 +202,23 @@ let rosterImagePoolSerial=0;
  * the internal GPU allocation. Each material keeps its own Texture wrapper,
  * UV transforms and disposal ownership. Never share canvases/render targets.
  */
-export function attachRosterImagePool(scene,pluginActivated){
+export function attachRosterImagePool(scene,pluginActivated,allowRecoveryReuse=false){
  if(!scene?.onDisposeObservable||!pluginActivated?.add||typeof WeakRef!=='function')return;
  const engine=scene.getEngine(),buckets=new Map(),plugins=new Map(),namespace=++rosterImagePoolSerial;
  const watching=new WeakSet(),stopWaiting=new Set();
  let sequence=0,active=true;
+ let repair=null;
+ const onLoss=allowRecoveryReuse&&engine.onContextLostObservable?.add?.(()=>{
+  const live=new Set(engine.getLoadedTexturesCache?.()??[]);
+  const originals=new WeakSet();
+  for(const list of buckets.values())for(const entry of list){
+   const t=entry.internal.deref();if(t&&live.has(t)&&t.isReady)originals.add(t);
+  }
+  repair={originals,deadline:Infinity};
+ });
+ const onResume=allowRecoveryReuse&&engine.onContextRestoredObservable?.add?.(()=>{
+  if(repair)repair.deadline=performance.now()+4000;
+ });
  const observe=loader=>{
   const loaded=loader?.onTextureLoadedObservable;
   if(!loaded?.add||plugins.has(loaded))return;
@@ -273,6 +286,34 @@ export function attachRosterImagePool(scene,pluginActivated){
      return result;
     };
     if(loaded)return publish(loaded);
+    // A previously shared owner may be rebuilding, not running its first
+    // decode. Let that exact compatible owner resume instead of needlessly
+    // uploading a second copy in the recovery burst.
+    const prior=repair&&performance.now()<repair.deadline&&matches.find(x=>{
+     const t=x.internal.deref();return t&&repair.originals.has(t)&&!t.isReady;
+    });
+    if(prior&&this.onDisposeObservable?.addOnce){
+     let timer=null;
+     const detach=()=>{
+      if(timer!==null){clearTimeout(timer);timer=null;}
+      this.onDisposeObservable.remove(dispose);
+      stopWaiting.delete(detach);
+     };
+     const dispose=this.onDisposeObservable.addOnce(detach);
+     const later=()=>{
+      timer=null;
+      if(!active){detach();return;}
+      const t=prior.internal.deref(),current=engine.getLoadedTexturesCache?.(),ready=t&&current?.includes(t)&&t.isReady;
+      if(!ready&&t&&current?.includes(t)&&repair&&performance.now()<repair.deadline){
+       timer=setTimeout(later,25);return;
+      }
+      detach();
+      const fallback=matches.find(m=>{const m0=m.internal.deref();return m0?.isReady&&current?.includes(m0);});
+      try{publish(ready?prior:fallback??null);}
+      catch(error){if(typeof this._delayedOnError==='function')this._delayedOnError(error?.message||error);else globalThis.reportError?.(error);}
+     };
+     stopWaiting.add(detach);timer=setTimeout(later,25);return;
+    }
     const pending=matches.find(x=>x.pending);
     if(!pending||!this.onDisposeObservable?.addOnce)return publish(null);
     let disposed=false;
@@ -296,6 +337,9 @@ export function attachRosterImagePool(scene,pluginActivated){
  const activation=pluginActivated.add(observe);
  scene.onDisposeObservable.addOnce(()=>{
   active=false;for(const stop of [...stopWaiting])stop();pluginActivated.remove(activation);
+  if(onLoss)engine.onContextLostObservable?.remove?.(onLoss);
+  if(onResume)engine.onContextRestoredObservable?.remove?.(onResume);
+  repair=null;
   for(const [loaded,watch] of plugins)loaded.remove(watch);
   plugins.clear();buckets.clear();
  });
@@ -304,6 +348,26 @@ export function attachRosterImagePool(scene,pluginActivated){
 // Scene interactions own their visibility separately from the body slot.
 export const SCENE_OVERLAY_ROLE='SCENE_OVERLAY';
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
+// Neither the context-restored event nor CPU loader completion proves that the
+// new graphics context has drawn a battle frame. Hold only queued model work.
+export function attachRosterLoadRecoveryBarrier(scene,setHeld){
+ const engine=scene?.getEngine?.(),lost=engine?.onContextLostObservable,restored=engine?.onContextRestoredObservable;
+ const after=scene?.onAfterRenderObservable,disposed=scene?.onDisposeObservable;
+ if(!lost?.add||!restored?.add||!after?.addOnce||!disposed?.addOnce)return;
+ let phase=0,afterFrame=null;
+ const disarm=()=>{if(afterFrame!==null){after.remove(afterFrame);afterFrame=null;}};
+ const lostObserver=lost.add(()=>{disarm();phase=1;setHeld(true);});
+ const restoredObserver=restored.add(()=>{
+  if(phase!==1)return;
+  phase=2;
+  afterFrame=after.addOnce(()=>{
+   afterFrame=null;
+   if(phase!==2)return;
+   phase=0;setHeld(false);
+  });
+ });
+ disposed.addOnce(()=>{phase=3;disarm();lost.remove(lostObserver);restored.remove(restoredObserver);});
+}
 export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
@@ -313,8 +377,14 @@ export class RosterRenderPilot{
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
   this.failedCompressedRoster=new Set();
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
-  if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable);
+  if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable,
+   this.mobileFogCache&&this.graphicsProfile?.id==='performance');
   if(this.enabled&&this.mobileFogCache)attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
+  if(this.enabled&&this.mobileFogCache&&this.graphicsProfile?.id==='performance')
+   attachRosterLoadRecoveryBarrier(this.scene,held=>{
+    this.holdingNewModelLoads=held;
+    if(!held)this.flush();
+   });
   this.scene?.onDisposeObservable?.add?.(()=>{
    this.closed=true;clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
@@ -327,7 +397,7 @@ export class RosterRenderPilot{
   });
  }
  flush(){
-  for(;!this.closed&&this.running<2&&this.pending.length;){
+  for(;!this.closed&&!this.holdingNewModelLoads&&this.running<2&&this.pending.length;){
    const job=this.pending.shift();this.running++;
    Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{this.running--;this.flush();});
   }
@@ -341,6 +411,13 @@ export class RosterRenderPilot{
  pruneMobileFog(now=performance.now()){
   if(!this.mobileFogCache||this.closed)return;
   clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;
+  if(this.graphicsProfile?.id==='performance'){
+   // Completed, unused templates need no mobile GPU lease.
+   // In-flight generations can still be joined by a new visible consumer.
+   for(const [id,rec] of this.cache)
+    if(rec.fogIdleAt!=null&&rec.settled)this.retireTemplate(id,rec);
+   return;
+  }
   const idle=[...this.cache].filter(([,rec])=>rec.users===0&&rec!==this.warming?.rec&&rec.fogIdleAt!=null);
   idle.sort((a,b)=>a[1].fogIdleAt-b[1].fogIdleAt);
   while(idle.length&&(idle.length>MOBILE_FOG_IDLE_LIMIT||now-idle[0][1].fogIdleAt>=MOBILE_FOG_IDLE_MS)){
@@ -352,7 +429,8 @@ export class RosterRenderPilot{
  prune(){
   if(this.cache.size<=10)return;
   for(const [id,rec] of this.cache){
-   if(rec.users===0&&rec!==this.warming?.rec){
+   if(rec.users===0&&rec!==this.warming?.rec&&
+      (this.graphicsProfile?.id!=='performance'||rec.settled)){
     this.cache.delete(id);rec.promise.then(c=>c.dispose()).catch(()=>{});
     if(this.cache.size<=10)break;
    }
@@ -414,11 +492,30 @@ export class RosterRenderPilot{
  assetRecord(id){
    let rec=this.cache.get(id);
    if(!rec){
-    rec={users:0,promise:this.schedule(()=>enableLoader().then(()=>this.loadRosterAsset(id)).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}))};
+    rec={users:0,promise:null};
+    const owners=rec;
+    // Desktop targeting may explicitly warm a template before a unit owns it.
+    const needed=()=>owners.users>0||(this.warming?.rec===owners&&!this.warming.canceled);
+    const load=()=>{
+     if(!needed())
+      throw new RosterLoadAbandoned('No current actor needs this model');
+     return enableLoader().then(()=>{
+      if(!needed())
+       throw new RosterLoadAbandoned('No current actor needs this model');
+      return this.loadRosterAsset(id);
+     });
+    };
+    rec.promise=this.schedule(()=>Promise.resolve().then(load).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}));
     // Remove only the failed generation; another entry may have replaced it.
     const pending=rec;
-    rec.promise=rec.promise.catch(error=>{
-     if(isTransientAssetError(error)&&this.cache.get(id)===pending)this.cache.delete(id);
+    const settle=()=>{
+     pending.settled=true;
+     if(!this.closed&&this.graphicsProfile?.id==='performance'&&pending.fogIdleAt!=null)
+      this.retireTemplate(id,pending);
+    };
+    rec.promise=rec.promise.then(asset=>{settle();return asset;}).catch(error=>{
+     settle();
+     if((error instanceof RosterLoadAbandoned||isTransientAssetError(error))&&this.cache.get(id)===pending)this.cache.delete(id);
      throw error;
     });
    }else this.cache.delete(id);
@@ -466,7 +563,12 @@ export class RosterRenderPilot{
   if(entry.deployModelPending)for(const m of marker.source)m.isVisible=false;
   globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_REQUEST',{character:id});
   let promise;
-  if(native){promise=this.schedule(()=>enableNativeLoader().then(()=>loadNativeActor(id,this.scene)));}
+  if(native){promise=this.schedule(()=>{
+   const mustExist=()=>{if(marker.disposed)
+    throw new RosterLoadAbandoned('Actor is no longer visible');};
+   mustExist();
+   return enableNativeLoader().then(()=>{mustExist();return loadNativeActor(id,this.scene);});
+  });}
   else{
    const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;rec.fogIdleAt=null;marker.cacheRec=rec;promise=rec.promise;this.prune();this.pruneMobileFog();
   }
