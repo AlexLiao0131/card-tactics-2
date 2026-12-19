@@ -1,9 +1,21 @@
+import {ALCHEMY_POISON_STATUS} from "./skill-database.js";
 import {attackWeaponFor} from './equipment-database.js';
 import {ColinShieldMobilityEngine} from "./colin-shield-mobility-engine.js";
 import {WeaponMaterialEngine} from "./weapon-material-engine.js";
 import {chooseAutonomousBattleReaction} from "./battle-reaction-decision-engine.js";
 import {CombatContactRules} from "./combat-contact-rules.js";
 import {UnitRuntimeEngine} from "./unit-runtime-engine.js";
+// A coating uses the canonical damage/contact receipt, never the aim preview
+// or visual weapon animation. A naturally poisoned hit upgrades the same status.
+export function weaponCoatingStatus(entry,effects){
+ const {actor,target,skill,result}=entry??{};
+ if(!actor||!target?.alive||actor.team===target.team||!result?.hit||!(Number(result.damage)>0)||
+    skill?.category!=="ATTACK"||!skill.weapon||!attackWeaponFor(actor,skill))return null;
+ const coating=effects?.state?.(actor)?.find(e=>e.id==="ALCH_POISON_COATING"&&e.nextAttackPoison===true);
+ if(!coating)return null;
+ effects.removeEffectById(actor,coating.id,{type:"BUFF"});
+ return ALCHEMY_POISON_STATUS;
+}
 export function createBattleResolution({random=()=>Math.random()}={}){
   const ACTIVE_EVADE_PENALTY=20,GRAZE_DAMAGE_MULTIPLIER=.5;
   const distance=(a,b)=>TacticalEngine.distanceBetween?.(a,b)??(Math.abs(a.x-b.x)+Math.abs(a.y-b.y));
@@ -220,7 +232,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   }
   function applyStatuses(entry){
     if(!entry?.target?.alive||!entry?.result?.hit||Number(entry.result.damage||0)<=0||!globalThis.EffectEngine)return[];const applied=[];
-    for(const status of entry.skill?.statusEffects||[]){
+    const coating=weaponCoatingStatus(entry,globalThis.EffectEngine);
+    const statuses=entry.skill?.statusEffects||[];
+    for(const status of coating?[...statuses.filter(status=>status.id!==coating.id),coating]:statuses){
       const chance=Math.max(0,Math.min(100,Number(status.chance??100)));
       const effect=normalizeStatus(status);
       if(random()*100>=chance){(entry.statusFailures??=[]).push({effect,reason:'CHANCE'});continue;}

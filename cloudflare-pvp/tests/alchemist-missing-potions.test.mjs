@@ -11,15 +11,17 @@ const effect=createEffectEngine({random:()=>.999});globalThis.EffectEngine=effec
 const unit=()=>({id:'friend',team:'P',alive:true,hp:120,x:2,y:2,
   character:{id:'test',combat:{hp:200,atk:14,matk:14,def:15,mdef:15,move:5},attributes:{},modifiers:{},passives:[]},effects:[]});
 const swift=SkillDatabase.get('alchemy_swiftness_potion');
-const breath=SkillDatabase.get('alchemy_underwater_breathing_potion');
-test('both real potions are in the canonical hero loadout (not hidden variants)',()=>{
- for(const s of [swift,breath]){
-  assert.ok(LOADOUTS.alchemist_default.skillIds.includes(s.id));
-  assert.equal(s.alchemyCast.mode,'BASIC');assert.equal(s.target,'ALLY');
-  assert.equal(s.manaCost,0);assert.equal(s.materialCost.amount,1);
-  assert.equal(s.variants,undefined);
- }
- assert.equal(swift.materialCost.kind,'WOOD');assert.equal(breath.materialCost.kind,'HERB');
+const poison=SkillDatabase.get('alchemy_poison_potion');
+const breath={effects:[{type:'BUFF',id:'TEST_WATER_BREATHING',name:'水下呼吸',
+ classification:'POSITIVE',duration:2,durationClock:'FULL_FUTURE_ROUNDS',waterRules:{breathing:true}}]};
+test('swiftness stays and the two-use poison replaces underwater potion in Merlian loadout',()=>{
+ assert.ok(LOADOUTS.alchemist_default.skillIds.includes(swift.id));
+ assert.ok(LOADOUTS.alchemist_default.skillIds.includes(poison.id));
+ assert.throws(()=>SkillDatabase.get('alchemy_underwater_breathing_potion'),/Unknown skill/);
+ assert.equal(poison.alchemyCast.mode,'BASIC');
+ assert.equal(poison.manaCost,0);assert.equal(poison.materialCost.amount,1);
+ assert.deepEqual(poison.variants.map(v=>v.target),['ENEMY','ALLY']);
+ assert.equal(swift.materialCost.kind,'WOOD');assert.equal(poison.materialCost.kind,'HERB');
 });
 test('same wood can make strength potion or swiftness, but not both',()=>{
  const u={};const cost=swift.materialCost;
@@ -29,8 +31,8 @@ test('same wood can make strength potion or swiftness, but not both',()=>{
  assert.ok(ResourceEngine.changeMaterial(u,{...cost,amount:-1}));
  assert.equal(ResourceEngine.hasMaterial(u,old),false);assert.equal(ResourceEngine.hasMaterial(u,cost),false);
 });
-test('same herb makes healing or underwater breathing; no additional water crystal',()=>{
- const u={};const cost=breath.materialCost;
+test('same herb makes healing or poison; no additional water crystal',()=>{
+ const u={};const cost=poison.materialCost;
  assert.deepEqual(cost,SkillDatabase.resolveVariant('alchemy_healing_potion','NORMAL').materialCost);
  assert.ok(ResourceEngine.changeMaterial(u,{...cost,amount:1}));
  assert.ok(ResourceEngine.changeMaterial(u,{...cost,amount:-1}));
@@ -60,23 +62,23 @@ test('underwater potion grants breathing, not water walking or absolute immunity
  u.waterInteraction.forcedSubmergeTurns=1;
  const wave=WaterInteractionEngine.resolve(u,tile,{trigger:'TICK'});
  assert.equal(wave.state,'SINKING');assert.equal(wave.damage,0);
- effect.removeEffectById(u,'ALCH_UNDERWATER_BREATHING_POTION');
+ effect.removeEffectById(u,'TEST_WATER_BREATHING');
  const after=WaterInteractionEngine.resolve(u,tile,{trigger:'TICK'});
  assert.equal(after.state,'SINKING');assert.ok(after.damage>0);
 });
 test('underwater expiration and dispel remove breathing; preview shows real rules',()=>{
  const u=unit();effect.apply({source:u,target:u,effect:breath.effects[0]});
  assert.match(SkillDatabase.inspect(swift).description,/移動力 \+2/);
- assert.match(SkillDatabase.inspect(breath).description,/水下呼吸/);
+ assert.match(SkillDatabase.inspect(SkillDatabase.resolveVariant(poison,'COAT')).description,/武器攻擊/);
  effect.tick(u);effect.tick(u);assert.equal(WaterInteractionEngine.activeWaterRules(u).breathing,true);
  effect.tick(u);assert.equal(WaterInteractionEngine.activeWaterRules(u).breathing,false);
 });
 test('existing shared Babylon dispatcher has distinct visible roles, no new engine',()=>{
  assert.equal(VfxDatabase.roleFor('arcane',swift.id),'ALCHEMY_SWIFT');
- assert.equal(VfxDatabase.roleFor('arcane',breath.id),'ALCHEMY_BREATH');
+ assert.equal(VfxDatabase.roleFor('arcane',poison.id),'ALCHEMY_POISON');
  assert.ok(VfxDatabase.routeSkill(swift.id).includes('arcane'));
- assert.ok(VfxDatabase.routeSkill(breath.id).includes('arcane'));
+ assert.ok(VfxDatabase.routeSkill(poison.id).includes('arcane'));
  const vfx=readFileSync(new URL('../../js/arcane-sigil-vfx.js',import.meta.url),'utf8');
  assert.match(vfx,/alchemy-swiftness-sprint-arrow/);
- assert.match(vfx,/alchemy-underwater-breathing-bubble/);
+ assert.match(vfx,/alchemy-poison-mote/);
 });

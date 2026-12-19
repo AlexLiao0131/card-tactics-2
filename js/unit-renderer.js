@@ -3878,7 +3878,7 @@ export class UnitRenderer{
       return;
     }
 
-    this.recordCapsuleWaterPose(entry,unit,local,true,performance.now());
+    if(entry.rosterPilot?.waterPose)this.recordCapsuleWaterPose(entry,unit,local,true,performance.now());
     const step=Math.sin(local*Math.PI*2);
     if(entry.kind==='QUADRUPED'){
       // WALK events contain real traveled positions. The visual gait is
@@ -4552,7 +4552,7 @@ export class UnitRenderer{
         !entry.definition?.figure?.fieldBow&&!shieldSupport&&
         !unit.shieldRidingOn&&!unit.shieldPassengerId&&!unit.heldObjectType;
       if(!twoHandOnly&&parts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
-      if(state!=="DEATH"&&!entry.rosterPilot?.waterPose?.mode)
+      if(state!=="DEATH"&&entry.rosterPilot?.waterPose&&!entry.rosterPilot.waterPose.mode)
         this.recordCapsuleWaterPose(entry,unit,progress,state==="WALK",now);
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
       if(twoHandOnly){

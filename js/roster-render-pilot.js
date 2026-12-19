@@ -241,7 +241,11 @@ export function attachRosterImagePool(scene,pluginActivated,allowRecoveryReuse=f
        !(bytes instanceof Uint8Array)||tail.some(v=>v!=null))return keep();
     const webp=bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;
     const jpeg=this._mimeType==='image/jpeg'&&bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
-    if(!webp&&!jpeg)return keep(); // Only exact, recognised glTF images use this pool.
+    const ktx2=this._mimeType==='image/ktx2'&&bytes.length>=68&&
+      bytes[0]===0xab&&bytes[1]===0x4b&&bytes[2]===0x54&&bytes[3]===0x58&&
+      bytes[4]===0x20&&bytes[5]===0x32&&bytes[6]===0x30&&bytes[7]===0xbb&&
+      bytes[8]===0x0d&&bytes[9]===0x0a&&bytes[10]===0x1a&&bytes[11]===0x0a;
+    if(!webp&&!jpeg&&!ktx2)return keep(); // Exact same image bytes and GPU settings only.
     const cache=engine.getLoadedTexturesCache?.();
     if(!Array.isArray(cache))return keep();
     const live=new Set(cache);
@@ -691,7 +695,7 @@ export class RosterRenderPilot{
   return !!spec&&!spec.mobility&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
  }
  revealLegacyBody(entry){
-  this.owner.materializeDeferredBody(entry);
+  if(entry.legacyBodyDeferred)this.owner.materializeDeferredBody(entry);
   const k=entry.rosterPilot;
   if(k)k.source=bodySourceMeshes(entry);
  }

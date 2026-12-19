@@ -127,7 +127,7 @@ export function canonicalAlchemyVariants(unit,engine,base){
 export function canonicalDirectEffectSkillOptions(unit,engine){
   if(!unit?.alive)return[];
   const ids=engine.effect.skillIds?.(unit)||unit.character?.skills||[];
-  return SkillDatabase.list(ids).flatMap(skill=>skill.alchemyCast&&isCanonicalDirectEffectSkill(skill)
+  return SkillDatabase.list(ids).flatMap(skill=>skill.alchemyCast?.mode==='BASIC'&&Array.isArray(skill.variants)
     ?canonicalAlchemyVariants(unit,engine,skill).filter(isCanonicalDirectEffectSkill):[skill]
   ).filter(skill=>isCanonicalDirectEffectSkill(skill)||isCanonicalSelfChannelSkill(skill)||isCanonicalSelfDanceSkill(skill)||isCanonicalSubmergeSkill(skill)||isCanonicalAllySwapSkill(skill));
 }

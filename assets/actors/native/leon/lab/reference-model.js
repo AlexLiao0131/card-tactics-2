@@ -1,5 +1,5 @@
 import {projectCapeVertices,projectedFaces,projectedFaceBounds,overlapDepth,capeLayerOffset,solveCapeBodyContact,createBackpiece,bindFrozenBraid} from '../../native-cape-projection.mjs';
-import {shareNativeActorSkeletons,importNativeParts,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
+import {shareNativeActorSkeletons,importNativeParts,verifiedMobileNativePart,nativePaletteEdit,ownNativeMaterial,createNativePaletteTexture} from '../../native-resource-lifetime.mjs';
 import {nativeSharedAsset} from "../../resolved-shared-assets.mjs";
 function actorPartEnabled(node){for(let n=node;n;n=n.parent){if(n.metadata?.ct2BuildRoot)return true;if(!n.isEnabled(false))return false;}return true;}
 /* V18 integrated V17 loader + source-mesh costume refit, based on V15. No regenerated body geometry.
@@ -21,6 +21,8 @@ async function asset(key,scene){
  // A self-hosted identical asset is supported; otherwise use the two pinned mirrors.
  // Integrity checks remain identical for local and remote sources.
  const urls=[new URL('./reference-assets/'+key+'.glb',import.meta.url).href,...entry.bases.map(base=>base+entry.path)];
+ const mobile=await verifiedMobileNativePart(scene,urls[0]);
+ if(mobile)return {...parseGLB(mobile.buf),mobile,original:()=>asset(key,null)};
  for(const url of urls){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);try{
   const response=await fetch(url,{cache:'default',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);
   const buf=await response.arrayBuffer();const head=new TextEncoder().encode('blob '+buf.byteLength+'\0'),bytes=new Uint8Array(head.length+buf.byteLength);bytes.set(head);bytes.set(new Uint8Array(buf),head.length);
@@ -361,7 +363,7 @@ export function retarget(source,target,{clearBowChamber=false}={}){const sj=sour
   return authoredPose(name,f,idle,ctx);
  }
  return {clips,sample,tw,tn,ids,mapped:mapping.size,setBowCalibration:value=>{bow=value;},setSwordCalibration:value=>{sword=value;}};}
-async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await importNativeParts(B,scene,url,root);for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
+async function importModel(B,scene,g,root){const url=URL.createObjectURL(new Blob([g.buf],{type:'model/gltf-binary'}));try{const r=await importNativeParts(B,scene,url,root,g);for(const a of r.animationGroups||[])a.stop();const imported=[...r.meshes,...r.transformNodes];for(const n of imported)if(!n.parent)n.parent=root;const map=new Map();for(const n of imported)if(!n.getTotalVertices||n.getTotalVertices()===0)map.set(n.name,n);for(const s of r.skeletons)for(const b of s.bones){const n=b.getTransformNode?.();if(n)map.set(b.name,n);}return {r,map};}finally{URL.revokeObjectURL(url);}}
 // V16: recolor the embedded SOURCE UV atlas, not the model geometry.
 // Keep the original normal/roughness/metallic maps and all skin weights.
 const clamp=(x,a=0,b=255)=>Math.min(b,Math.max(a,x));

@@ -224,7 +224,7 @@ export class ArcaneSigilVfx{
     const affinity=Object.hasOwn(ALCHEMY_COLORS,element)?element:'NONE';
     // Potion silhouettes carry a legible tint even when the actual inventory item is ordinary.
     const mat=kind==='ALCHEMY_SWIFT'&&affinity==='NONE'?'alchemyNATURE':
-      kind==='ALCHEMY_BREATH'&&affinity==='NONE'?'alchemyWATER':`alchemy${affinity}`;
+      kind==='ALCHEMY_POISON'&&affinity==='NONE'?'alchemyNATURE':`alchemy${affinity}`;
     const terrain=kind==='ALCHEMY_TERRAIN'&&ALCHEMY_TERRAIN.has(event.alchemyTerrain)
       ?event.alchemyTerrain:null;
     const source=this.position(snapshot,event.x,event.y,1.12);
@@ -339,10 +339,10 @@ export class ArcaneSigilVfx{
           {height:.49,diameterTop:0,diameterBottom:.19,tessellation:3},i%2?'alchemyWhite':'alchemyNATURE');
         fx.hitForms.push(arrow);
       }
-    }else if(kind==='ALCHEMY_BREATH'){
+    }else if(kind==='ALCHEMY_POISON'){
       for(let i=0;i<6;i++){
-        const bubble=this.sphere(impact,`alchemy-underwater-breathing-bubble-${i}`,i%2?.14:.23,
-          i%2?'alchemyWhite':'alchemyWATER');
+        const bubble=this.sphere(impact,`alchemy-poison-mote-${i}`,i%2?.14:.23,
+          i%2?'alchemyDARK':'alchemyNATURE');
         fx.hitForms.push(bubble);
       }
     }else if(kind==='ALCHEMY_SHELL'){
@@ -460,7 +460,7 @@ export class ArcaneSigilVfx{
       }else if(f.kind==='ALCHEMY_SWIFT'){
         m.position.set(Math.cos(a)*(.4+burst*.20),burst*(.07+i*.14),Math.sin(a)*(.4+burst*.20));
         m.rotation.y=a;
-      }else if(f.kind==='ALCHEMY_BREATH'){
+      }else if(f.kind==='ALCHEMY_POISON'){
         m.position.set(Math.cos(a)*(.25+burst*.24),burst*(.07+i*.18),Math.sin(a)*(.25+burst*.24));
         m.scaling.setAll(.65+burst*.60);
       }else if(f.kind==='ALCHEMY_SHELL'){
