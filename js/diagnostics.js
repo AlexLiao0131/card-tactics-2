@@ -235,6 +235,16 @@ function resourceBoundary(stage,detail={},persist=true){
     saveTexturePeak(entry.resourceEstimate,entry.at,stage);
   }
   const ring=stage.startsWith("WEBGL_")?(crashWindow.contextEvents??=[]):(crashWindow.assetEvents??=[]);
+  if(stage==="WEBGL_CONTEXT_LOST"){
+    // Keep the first interruption independently of the recent recovery ring.
+    // Subsequent losses can arrive before texture recovery has settled.
+    const state=r?.lastState;
+    entry.revision=state?.revision??null;
+    entry.weather=state?.presentation?.environment?.weather??null;
+    entry.mapTiles=state?.map?.tiles?.length??null;
+    entry.lossNumber=crashWindow.contextLossCount=(crashWindow.contextLossCount??0)+1;
+    crashWindow.firstContextLoss??=entry;
+  }
   ring.push(entry);
   const cap=stage.startsWith("WEBGL_")?4:8;
   if(ring.length>cap)ring.shift();
@@ -345,12 +355,15 @@ function writeCrashWindow(){
   crashWindow.navigationType=performance.getEntriesByType?.("navigation")?.[0]?.type??null;
   crashWindow.updatedAt=now();
   const text=JSON.stringify(crashWindow);
-  if(!writeStorage(CRASH_NOW,text)&&storageWarning==="QuotaExceededError"&&crashWindow.resources?.length){
+  if(!writeStorage(CRASH_NOW,text)&&storageWarning==="QuotaExceededError"){
     // Breadcrumbs and last resource observation take priority under low quota.
-    const slim={...crashWindow,resources:crashWindow.resources.slice(-1),assetEvents:crashWindow.assetEvents?.slice(-2),contextEvents:crashWindow.contextEvents?.slice(-2),mapBatchEvents:crashWindow.mapBatchEvents?.slice(-2)};
+    const slim={...crashWindow,resources:crashWindow.resources?.slice(-1),assetEvents:crashWindow.assetEvents?.slice(-2),contextEvents:crashWindow.contextEvents?.slice(-2),mapBatchEvents:crashWindow.mapBatchEvents?.slice(-2)};
     if(!writeStorage(CRASH_NOW,JSON.stringify(slim))){
-      const {resources,waterRebuild,...trace}=crashWindow;
-      writeStorage(CRASH_NOW,JSON.stringify(trace));
+      const {schema,sessionId,release,lifecycle,navigationType,updatedAt,signal,
+        firstContextLoss,contextLossCount}=crashWindow;
+      writeStorage(CRASH_NOW,JSON.stringify({schema,sessionId,release,lifecycle,navigationType,
+        updatedAt,signal,firstContextLoss,contextLossCount,
+        steps:crashWindow.steps.slice(-4),contextEvents:crashWindow.contextEvents?.slice(-1)}));
     }
   }
 }

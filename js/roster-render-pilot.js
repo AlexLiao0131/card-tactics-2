@@ -500,8 +500,14 @@ export class RosterRenderPilot{
    for(const run of this.weatherModelAttaches.splice(0))run();
   });
  }
+ configureMapLoadPressure(tileCount){
+  this.mobileLargeMapSerial=this.enabled&&this.mobileFogCache&&
+   this.graphicsProfile?.id==="performance"&&tileCount>=32*22;
+  return this.mobileLargeMapSerial;
+ }
  schedule(load){
   if(this.closed)return Promise.reject(new Error('Battle scene closed'));
+  if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   return new Promise((resolve,reject)=>{
    this.pending.push({load,resolve,reject});this.flush();
   });
@@ -536,10 +542,16 @@ export class RosterRenderPilot{
  }
  flush(){
   if(this.weatherModelDrawPending||this.weatherModelCooling||this.weatherModelAttaches.length)return;
-  const concurrency=this.weatherModelBatch?1:2;
+  const concurrency=this.weatherModelBatch||this.mobileLargeMapSerial?1:2;
   for(;!this.closed&&!this.holdingNewModelLoads&&this.running<concurrency&&this.pending.length;){
    const job=this.pending.shift();this.running++;
-   Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{this.running--;this.flush();});
+   Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{
+    this.running--;
+    // Even a failed import may have allocated temporary GPU resources.
+    // Continue at the existing completed-frame boundary, not this microtask.
+    if(this.mobileLargeMapSerial&&!this.closed)this.weatherModelCooling=true;
+    this.flush();
+   });
   }
  }
  retireTemplate(id,rec){
@@ -721,6 +733,7 @@ export class RosterRenderPilot{
  create(entry,unit,attempt=0){
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
+  if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
   const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.

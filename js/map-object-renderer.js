@@ -1,5 +1,6 @@
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
+import { getSceneGraphicsProfile,isMobileGraphicsDevice } from "./graphics-profile.js";
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 // The canonical row batch tracks which of its vertex buffers actually changed.
 // Mesh membership and lighting still belong solely to staticBatches.
@@ -926,6 +927,20 @@ export class MapObjectRenderer{
   syncStaticBatches(dirty,lightBindings=null){
     const groups=this.staticBatchMembers(lightBindings),allNames=new Set([...groups.keys(),...this.staticBatches.keys()]);
     let refreshed=0,rebuilds=0,removed=0,sourceMeshes=0;
+    const matches=(prior,group)=>prior&&group?.members.length&&prior.members.length===group.members.length&&
+      prior.members.every((member,i)=>member.mesh===group.members[i].mesh);
+    // On mobile XL, retire all obsolete GPU batches before constructing any
+    // replacements. Lighting can move one group into another name; an inline
+    // dispose otherwise keeps the old group resident while building the new one.
+    // Retain map entries for same-key replacement to preserve iteration order.
+    if(this.retireObsoleteBatchesFirst){
+      for(const [name,prior] of this.staticBatches){
+        const group=groups.get(name);
+        if(matches(prior,group))continue;
+        prior.mesh?.dispose();
+        if(!group?.members.length){this.staticBatches.delete(name);removed++;}
+      }
+    }
     for(const name of allNames){
       const group=groups.get(name),prior=this.staticBatches.get(name);
       if(!group?.members.length){if(prior){prior.mesh?.dispose();this.staticBatches.delete(name);removed++;}continue;}
@@ -933,7 +948,7 @@ export class MapObjectRenderer{
       const same=prior&&prior.members.length===group.members.length&&
         prior.members.every((member,i)=>member.mesh===group.members[i].mesh);
       if(!same){
-        prior?.mesh?.dispose();
+        if(!this.retireObsoleteBatchesFirst)prior?.mesh?.dispose();
         this.staticBatches.set(name,this.createStaticBatch(name,group));
         rebuilds++;continue;
       }
@@ -1129,6 +1144,8 @@ export class MapObjectRenderer{
     this.syncOpticalSilhouettes(state);
     this.vegetationWind=state?.presentation?.environment?.wind||null;
     const tiles=state?.map?.tiles||[],byKey=new Map(tiles.map(tile=>[tileKey(tile.x,tile.y),tile]));
+    this.retireObsoleteBatchesFirst=tiles.length>=32*22&&
+      getSceneGraphicsProfile(this.scene).id==="performance"&&isMobileGraphicsDevice();
     this.syncPassages(state,byKey);
     const objects=(state?.map?.objects||[]).filter(object=>!object.destroyed&&!object.carriedBy&&object.type!=="CORE");
     for(const tile of tiles)if(Number(tile.debrisMass||0)>.02)
