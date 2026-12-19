@@ -1026,11 +1026,11 @@ export class UnitRenderer{
     return entry;
   }
 
-  createFigure(unit,definition,signature=this.visualSignature(unit,definition)){
+  createFigure(unit,definition,signature=this.visualSignature(unit,definition),existingRoot=null){
     const figure=definition?.figure||{},colors=figure.colors||{};
     const height=Math.max(.8,Number(definition?.height||figure.height||UNIT_VISUAL_HEIGHT));
     const scale=height/1.74;
-    const root=new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
+    const root=existingRoot??new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
     root.metadata={kind:"unit",unitId:unit.id,visualKind:"FIGURE"};
     const meshes=[];
     const figureParts={};
@@ -2982,10 +2982,50 @@ export class UnitRenderer{
     entry.deployReadRing.position.set(root.x,root.y+.04,root.z);
   }
 
+  visualPoseResetParts(entry){
+    return [
+      ...Object.values(entry.figureParts||{}).map(node=>({node,base:node?.metadata?.figureBase})),
+      ...Object.values(entry.birdParts||{}).map(node=>({node,base:node?.metadata?.birdBase})),
+      ...Object.values(entry.quadParts||{}).map(node=>({node,base:node?.metadata?.quadBase}))
+    ].filter(item=>item.node&&item.base);
+  }
+
+  deferredBodyAnchor(unit,kind,definition){
+    const root=new BABYLON.TransformNode(`unit-${unit.id}`,this.scene);
+    root.metadata={kind:"unit",unitId:unit.id,visualKind:kind};
+    const height=kind==="FIGURE"?Math.max(.8,Number(definition?.height||definition?.figure?.height||UNIT_VISUAL_HEIGHT)):
+      Math.max(.35,Number(unit?.collisionHeight||UNIT_VISUAL_HEIGHT));
+    return {root,meshes:[],figureParts:kind==="FIGURE"?{}:undefined,kind,height,
+      lift:kind==="FIGURE"?Number(definition?.lift||0):0,legacyBodyDeferred:true};
+  }
+
+  materializeDeferredBody(entry){
+    if(!entry?.legacyBodyDeferred)return;
+    const unit=entry.lastUnit;
+    let visual;
+    if(entry.kind==="FIGURE"){
+      visual=this.createFigure(unit,entry.definition,entry.signature,entry.root);
+    }else{
+      visual=this.createCapsule(unit);
+      const mesh=visual.root;
+      mesh.name=`unit-fallback-${unit.id}`;
+      mesh.parent=entry.root;
+      mesh.material=this.materials[unit.team]??this.materials.NEUTRAL;
+      visual.root=entry.root;
+    }
+    Object.assign(entry,visual,{legacyBodyDeferred:false});
+    entry.poseResetParts=this.visualPoseResetParts(entry);
+    this.setVisibility(entry,entry.visualOpacity??1);
+    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LEGACY_BODY_BUILT',{character:unit.characterId});
+  }
+
   createEntry(unit,definition,signature){
     const entryStart=performance.now();
     const kind=String(definition?.kind||"CAPSULE").toUpperCase();
-    const visual=kind==="BILLBOARD"
+    const figure=definition?.figure;
+    const defer=!figure?.treeBark&&!figure?.stoneBody&&!unit.heldObjectType&&
+      this.rosterPilot?.canDeferLegacyBody(unit,kind);
+    const visual=defer?this.deferredBodyAnchor(unit,kind,definition):kind==="BILLBOARD"
       ?this.createBillboard(unit,definition)
       :kind==="FIGURE"
         ?this.createFigure(unit,definition,signature)
@@ -3004,11 +3044,7 @@ export class UnitRenderer{
     };
     // Pivot membership and bind poses are immutable for this visual entry.
     // Keep references on the existing entry; no secondary animation owner.
-    entry.poseResetParts=[
-      ...Object.values(entry.figureParts||{}).map(node=>({node,base:node?.metadata?.figureBase})),
-      ...Object.values(entry.birdParts||{}).map(node=>({node,base:node?.metadata?.birdBase})),
-      ...Object.values(entry.quadParts||{}).map(node=>({node,base:node?.metadata?.quadBase}))
-    ].filter(item=>item.node&&item.base);
+    entry.poseResetParts=this.visualPoseResetParts(entry);
     this.entries.set(unit.id,entry);
     this.rosterPilot?.create(entry,unit);
     this.meshes.set(unit.id,entry.root);
@@ -3040,6 +3076,7 @@ export class UnitRenderer{
   }
 
   setVisibility(entry,value){
+    if(entry)entry.visualOpacity=value;
     for(const mesh of entry?.meshes||[])mesh.visibility=value;
     for(const mesh of entry?.facingMarker?.meshes||[])mesh.visibility=value;
   }
@@ -3378,6 +3415,31 @@ export class UnitRenderer{
     return true;
   }
 
+  recordHumanoidWaterPose(entry,unit,mode,motion,wave,follow,deep,moving){
+    const waterPose=entry.rosterPilot?.waterPose;
+    if(waterPose){
+      const drowning=mode==="SINKING"&&unit?.waterBreathing!==true;
+      const kick=wave*Number(deep?motion.diveKick??.38:motion.surfaceKick??.26);
+      waterPose.mode=mode;
+      waterPose.pitch=Number(deep?motion.divePitch??-1.02:motion.surfacePitch??-.18);
+      waterPose.leftLegX=kick;waterPose.rightLegX=-kick;
+      waterPose.leftArmX=(deep?-.42:-.18)-(drowning?.42+wave*.30:moving?wave*.38:0);
+      waterPose.rightArmX=(deep?-.48:-.22)+(drowning?-.42+follow*.30:moving?wave*.38:0);
+      waterPose.leftArmZ=follow*(drowning?.31:.08);
+      waterPose.rightArmZ=-follow*.08-(drowning?wave*.23:0);
+      waterPose.headX=drowning?-.28:0;
+      waterPose.bodyZ=wave*Number(motion.bodyRoll??.035);
+    }
+  }
+
+  recordCapsuleWaterPose(entry,unit,phase,moving,now){
+    if(entry.kind!=="CAPSULE"||!entry.rosterPilot?.waterPose||entry.rosterPilot.waterRig?.stroke)return;
+    const mode=unit?.verticalMode;
+    if(mode!=="SWIMMING"&&mode!=="DIVING"&&mode!=="SINKING")return;
+    const cycle=(moving?phase:now/1000)*Math.PI*2,motion=entry.definition?.figure?.aquaticMotion||{};
+    this.recordHumanoidWaterPose(entry,unit,mode,motion,Math.sin(cycle),Math.sin(cycle-.85),mode!=="SWIMMING",moving);
+  }
+
   applyFigureAquaticPose(entry,unit,phase,{moving=false,now=performance.now()}={}){
     const parts=entry.figureParts;if(entry.kind!=="FIGURE"||!parts)return false;
     const mode=String(unit?.verticalMode||"").toUpperCase();
@@ -3400,6 +3462,7 @@ export class UnitRenderer{
       if(parts.leftArm)parts.leftArm.rotation.x-=wave*.38;
       if(parts.rightArm)parts.rightArm.rotation.x+=wave*.38;
     }
+    this.recordHumanoidWaterPose(entry,unit,mode,motion,wave,follow,deep,moving);
     if(parts.weapon){parts.weapon.rotation.x+=deep?-.36:-.12;parts.weapon.rotation.z+=wave*.035;}
     if(parts.hairBack){parts.hairBack.rotation.x+=Number(motion.hairFloat??.34)+follow*.16;parts.hairBack.rotation.z+=wave*.10;}
     if(parts.braid){parts.braid.rotation.x+=Number(motion.hairFloat??.34)+follow*.14;parts.braid.rotation.z-=wave*.08;}
@@ -3815,12 +3878,16 @@ export class UnitRenderer{
       return;
     }
 
+    this.recordCapsuleWaterPose(entry,unit,local,true,performance.now());
     const step=Math.sin(local*Math.PI*2);
     if(entry.kind==='QUADRUPED'){
       // WALK events contain real traveled positions. The visual gait is
       // evaluated from distance traveled within each tile, never wall clock,
       // so a frozen/canceled displacement cannot keep running in place.
-      this.applyQuadrupedGait(entry,local,{moving:true,leap:false});
+      const paddles=entry.rosterPilot?.waterRig?.stroke&&
+        !unit.heldObjectType&&!unit.shieldRidingOn&&!unit.shieldPassengerId&&!unit.aquaticStranded&&
+        ['SWIMMING','DIVING','SINKING'].includes(unit.verticalMode);
+      if(!paddles)this.applyQuadrupedGait(entry,local,{moving:true,leap:false});
       return;
     }
     if(entry.kind==="BIRD"){
@@ -4435,6 +4502,7 @@ export class UnitRenderer{
         active=this.startNext(id,now);
       }
 
+      if(entry.rosterPilot?.waterRig)entry.rosterPilot.waterPose.mode=null;
       this.resetPose(entry,unit);
       const state=active?.event?.state||"IDLE",duration=active?.duration||1200;
       const progress=active?clamp01((now-active.startedAt)/duration):((now%duration)/duration);
@@ -4484,6 +4552,8 @@ export class UnitRenderer{
         !entry.definition?.figure?.fieldBow&&!shieldSupport&&
         !unit.shieldRidingOn&&!unit.shieldPassengerId&&!unit.heldObjectType;
       if(!twoHandOnly&&parts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
+      if(state!=="DEATH"&&!entry.rosterPilot?.waterPose?.mode)
+        this.recordCapsuleWaterPose(entry,unit,progress,state==="WALK",now);
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
       if(twoHandOnly){
         const k=entry.rosterPilot;
@@ -4558,7 +4628,7 @@ export class UnitRenderer{
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.syncEntry(entry,unit);
       this.applyFacing(entry,unit,definition,null,"IDLE");
 
-      if(entry.kind==="CAPSULE")entry.root.material=this.materials[unit.team]??this.materials.NEUTRAL;
+      if(entry.kind==="CAPSULE"&&entry.meshes[0])entry.meshes[0].material=this.materials[unit.team]??this.materials.NEUTRAL;
 
       const verticalMode=String(unit.verticalMode||""),submerged=verticalMode==="DIVING"||verticalMode==="SINKING";
       const scale=(unit.selected?1.13:unit.finished?.92:1)*(submerged?.9:1);

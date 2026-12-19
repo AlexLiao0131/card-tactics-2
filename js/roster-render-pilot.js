@@ -20,8 +20,13 @@ function isTransientAssetError(error){
   if(current instanceof RosterAssetTransportError)return true;
   // Babylon wraps LoadFileError and exposes the failed XMLHttpRequest.
   // Do not retry missing files, invalid GLBs, animations, or renderer bugs.
-  const status=current.request?.status??current.status;
-  if(Number.isInteger(status)&&(status===0||status===408||status===429||status>=500&&status<=599))return true;
+  const status=current.request?.status??current.response?.status??current.status;
+  if(Number.isInteger(status))return status===0||status===408||status===429||status>=500&&status<=599;
+  // Native factories also use Fetch, which can reject without an XHR status.
+  const message=current.message;
+  if(current.name==='TypeError'&&/^(?:Load failed|Failed to fetch|NetworkError when attempting to fetch resource\.?|Network request failed)$/i.test(message))return true;
+  const declared=/^Colin animation HTTP (\d{3})$/.exec(message);
+  if(declared){const code=Number(declared[1]);return code===408||code===429||code>=500&&code<=599;}
  }
  return false;
 }
@@ -347,6 +352,103 @@ export function attachRosterImagePool(scene,pluginActivated,allowRecoveryReuse=f
 
 // Scene interactions own their visibility separately from the body slot.
 export const SCENE_OVERLAY_ROLE='SCENE_OVERLAY';
+const waterJoints=[
+ ['upperarm_l','leftArmX','leftArmZ'],['upperarm_r','rightArmX','rightArmZ'],
+ ['thigh_l','leftLegX'],['thigh_r','rightLegX'],['head','headX'],['spine_03',null,'bodyZ']
+];
+// These rigs have different names and joint chains. Four upper limbs and the
+// head are mandatory; lower limbs are included only when the rig has them.
+const fourLegWaterJoints={
+ cheetah:[['leg_f_l','fl'],['leg_f_r','fr'],['leg_b_l','hl'],['leg_b_r','hr'],['head','head']],
+ bear:[['front_upper_l','fl'],['front_upper_r','fr'],['hind_upper_l','hl'],['hind_upper_r','hr'],
+  ['front_lower_l','fll'],['front_lower_r','frr'],['hind_lower_l','hll'],['hind_lower_r','hrr'],['head','head']],
+};
+for(const role of ['hound','mount']){
+ const joints=[];
+ for(const side of ['l','r'])for(const [end,axis] of [['front','f'],['back','h']]){
+  joints.push([role+':'+end+'upperleg.'+side,axis+side],[role+':'+end+'lowerleg.'+side,axis+side+side]);
+ }
+ joints.push([role+':head','head']);
+ fourLegWaterJoints[role]=joints;
+}
+function bindWaterRig(marker,groups,unitId){
+ const B=BABYLON,prefix='roster-'+unitId+'-';
+ const ready=groups.get(marker.gait?.ready??marker.spec.idle);
+ const nodes=new Map();
+ if(marker.native||marker.spec.quadrupedWater){
+  // Only nodes referenced by the final meshes' *live* skin palettes.
+  // Native outfits can link separate or shared skeletons.
+  for(const mesh of marker.slot.getChildMeshes(false)){
+   if(mesh.getTotalVertices()===0||!mesh.isEnabled(false))continue;
+   for(const bone of mesh.skeleton?.bones??[]){
+    const node=bone.getTransformNode?.();
+    if(!node)continue;
+    const name=bone.name.toLowerCase();
+    if(!nodes.has(name))nodes.set(name,new Set());
+    nodes.get(name).add(node);
+   }
+  }
+ }else{
+  if(!ready?.targetedAnimations)return null;
+  for(const item of ready.targetedAnimations){
+   const node=item.target;
+   if(!node?.name?.startsWith(prefix))continue;
+   const name=node.name.slice(prefix.length).toLowerCase();
+   if(!nodes.has(name))nodes.set(name,new Set());
+   nodes.get(name).add(node);
+  }
+ }
+ const slotInv=marker.slot.computeWorldMatrix(true).clone().invert();
+ const bound=[],quad=marker.spec.quadrupedWater;
+ for(const [name,x,z] of quad?fourLegWaterJoints[quad]:waterJoints){
+  const match=nodes.get(name);
+  if(!match?.size||!marker.native&&match.size!==1)return null;
+  for(const node of match){
+   if(!node.rotationQuaternion||!node.parent?.computeWorldMatrix)return null;
+   const basis=node.parent.computeWorldMatrix(true).multiply(slotInv);
+   basis.setTranslationFromFloats(0,0,0);
+   const determinant=basis.determinant();
+   if(!Number.isFinite(determinant)||Math.abs(determinant)<1e-6)return null;
+   bound.push({node,x,z,basis,inverse:basis.clone().invert(),prior:B.Quaternion.Identity()});
+  }
+ }
+ return {bound,delta:B.Matrix.Identity(),temp:B.Matrix.Identity(),local:B.Matrix.Identity(),rotation:B.Quaternion.Identity(),
+  out:B.Quaternion.Identity(),stroke:quad?{}:null,applied:false};
+}
+function restoreWaterRig(rig){
+ if(!rig?.applied)return;
+ for(const part of rig.bound)part.node.rotationQuaternion.copyFrom(part.prior);
+ rig.applied=false;
+}
+function sampleFourLegWaterRig(rig,mode,phase,waterBreathing,backwards){
+ // Paddling has staggered recovery/power strokes and no ground contact or
+ // imported gallop translation. Mount rider stays on its authored saddle pose.
+ const p=rig.stroke,sinking=mode==='SINKING'&&!waterBreathing;
+ const dive=mode==='DIVING',t=phase*Math.PI*2;
+ for(const [key,offset] of fourLegStrokePhases){
+  const wave=Math.sin(t+offset),recovery=Math.max(0,Math.cos(t+offset));
+  const front=key[0]==='f',amplitude=sinking?.42:dive?.30:front?.47:.36;
+  p[key]=wave*amplitude+(front?-.18:.22);
+  p[key+key[1]]=-(front?.30:.22)*recovery;
+ }
+ p.head=(sinking?.29:dive?.09:-.12)+Math.sin(2*t)*.045;
+ sampleWaterRig(rig,p,backwards);
+}
+const fourLegStrokePhases=[['fl',0],['fr',Math.PI],['hl',Math.PI*1.30],['hr',Math.PI*.30]];
+function sampleWaterRig(rig,pose,backwards){
+ const sign=backwards?-1:1;
+ for(const part of rig.bound){
+  const target=part.node.rotationQuaternion;
+  part.prior.copyFrom(target);
+  BABYLON.Matrix.RotationYawPitchRollToRef(0,(pose[part.x]??0)*sign,(pose[part.z]??0)*sign,rig.delta);
+  part.basis.multiplyToRef(rig.delta,rig.temp);
+  rig.temp.multiplyToRef(part.inverse,rig.local);
+  BABYLON.Quaternion.FromRotationMatrixToRef(rig.local,rig.rotation);
+  rig.rotation.normalize().multiplyToRef(target,rig.out);
+  target.copyFrom(rig.out).normalize();
+ }
+ rig.applied=true;
+}
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
 // Neither the context-restored event nor CPU loader completion proves that the
 // new graphics context has drawn a battle frame. Hold only queued model work.
@@ -370,7 +472,7 @@ export function attachRosterLoadRecoveryBarrier(scene,setHeld){
 }
 export class RosterRenderPilot{
  constructor(owner){
-  this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;
+  this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;this.weatherModelAttaches=[];
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
@@ -388,6 +490,9 @@ export class RosterRenderPilot{
   this.scene?.onDisposeObservable?.add?.(()=>{
    this.closed=true;clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
+   // Deferred native imports have no template cache owner. Let their own
+   // attachment guard release them; never publish a slot after scene closure.
+   for(const run of this.weatherModelAttaches.splice(0))run();
   });
  }
  schedule(load){
@@ -402,12 +507,30 @@ export class RosterRenderPilot{
   }
  }
  finishWeatherModelFrame(){
-  if(!this.weatherModelDrawPending)return;
-  this.weatherModelDrawPending=false;this.flush();
+  if(!this.weatherModelBatch||this.closed||this.holdingNewModelLoads)return;
+  const firstDraw=this.weatherModelDrawPending;
+  this.weatherModelDrawPending=false;
+  this.weatherModelCooling=false;
+  if(this.weatherModelAttaches.length){
+   // A fog reveal may hit a warm template, skipping the import queue.
+   // Publish at most one waiting model after each completed battle draw.
+   this.weatherModelCooling=true;
+   this.weatherModelAttaches.shift()();
+   return;
+  }
+  if(!firstDraw&&!this.running&&!this.pending.length)this.weatherModelBatch=false;
+  this.flush();
+ }
+ stageWeatherModelAttach(attach){
+  if(!this.weatherModelBatch||this.closed)return attach();
+  return new Promise((resolve,reject)=>{
+   this.weatherModelAttaches.push(()=>{
+    try{resolve(attach());}catch(error){reject(error);}
+   });
+  });
  }
  flush(){
-  if(this.weatherModelDrawPending)return;
-  if(this.weatherModelBatch&&!this.running&&!this.pending.length)this.weatherModelBatch=false;
+  if(this.weatherModelDrawPending||this.weatherModelCooling||this.weatherModelAttaches.length)return;
   const concurrency=this.weatherModelBatch?1:2;
   for(;!this.closed&&!this.holdingNewModelLoads&&this.running<concurrency&&this.pending.length;){
    const job=this.pending.shift();this.running++;
@@ -559,6 +682,19 @@ export class RosterRenderPilot{
    this.cache.delete(warm.id);warm.rec.promise.then(asset=>asset.dispose()).catch(()=>{});
   }
  }
+ canDeferLegacyBody(unit,kind){
+  if(!this.enabled||this.closed||!this.mobileFogCache||this.graphicsProfile?.id!=='performance'||
+    unit.monsterId||!['CAPSULE','FIGURE'].includes(kind))return false;
+  const id=resolveActor(unit),spec=Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
+    Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null;
+  // Transport and actors without a supported idle keep all their original anchors.
+  return !!spec&&!spec.mobility&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
+ }
+ revealLegacyBody(entry){
+  this.owner.materializeDeferredBody(entry);
+  const k=entry.rosterPilot;
+  if(k)k.source=bodySourceMeshes(entry);
+ }
  create(entry,unit,attempt=0){
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
@@ -584,8 +720,8 @@ export class RosterRenderPilot{
   else{
    const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;rec.fogIdleAt=null;marker.cacheRec=rec;promise=rec.promise;this.prune();this.pruneMobileFog();
   }
-  promise.then(asset=>{
-   if(marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
+  promise.then(asset=>this.stageWeatherModelAttach(()=>{
+   if(this.closed||marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
    let groups;
    marker.slot=new BABYLON.TransformNode(`roster-skin-${unit.id}`,this.scene);
    if(native){
@@ -667,17 +803,22 @@ export class RosterRenderPilot{
     if(Math.abs(dz)>=.035)marker.nativeWalkYaw=dz<0?Math.PI:0;
     else marker.gait=null; // old authoritative locomotion stays available
    }
+   if(spec.proceduralHumanoidWater||spec.quadrupedWater){
+    marker.waterRig=bindWaterRig(marker,groups,unit.id);
+    if(marker.waterRig)marker.waterPose={mode:null};
+    else globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_WATER_RIG_UNVERIFIED',{character:id});
+   }
    marker.slot.setEnabled(false);
    marker.groups=groups;marker.geometry=geometry;marker.source=bodySourceMeshes(entry);
    marker.status='loaded';
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_ATTACH_READY',{character:id});
-  }).catch(error=>{
+  })).catch(error=>{
    if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_FAILED',{character:id});
    const delay=ASSET_RETRY_DELAYS[attempt];
    const retry=!this.closed&&delay!=null&&isTransientAssetError(error);
-   if(!retry)this.finishDeployRead(entry,'fallback');
+   if(!retry){this.revealLegacyBody(entry);this.finishDeployRead(entry,'fallback');}
    this.drop(entry,false,retry);
    if(!retry)globalThis.CardTacticsRenderer?.syncShadows?.();
    if(retry){
@@ -735,6 +876,7 @@ export class RosterRenderPilot{
  }
  tick(entry,unit,state,progress,event,active,now,shieldSupport=null){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
+  restoreWaterRig(k.waterRig);
   const authoredMobility=mobilityMotion(k.spec,unit,state,event,Boolean(shieldSupport));
   const name=authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
   const committed=event?.type==='UNIT_ANIMATION'&&event.state===state&&event.unitId===unit?.id&&
@@ -760,12 +902,19 @@ export class RosterRenderPilot{
   // also keeps the body and the existing fall/sink/disposal, not a borrowed Die.
   const fallback=committed&&eligible&&(state==='WALK'||state==='DEATH')&&!k.groups.has(chosen);
   if(fallback)chosen=selectMotion(k.spec,unit,'IDLE',{},k.gait);
+  // Reuse the existing aquatic pose, not a silent ground loop. Authored
+  // combat contacts and the non-humanoid waterline rig remain unchanged.
+  const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke;
+  const aquatic=k.waterRig&&eligible&&['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
+   (state==='IDLE'||state==='WALK'||state==='DEATH'||defense&&(quad||k.waterPose.mode)&&!k.groups.has(name));
+  if(aquatic)chosen=k.gait?.ready??k.spec.idle;
   // If the GLB arrives during an unsupported action, make its first appearance
   // in the authored idle pose, not as one frame of the old body.
   if(entry.deployModelPending&&!k.groups.has(chosen))chosen=entry.deployModelIdle;
   const clip=k.groups.get(chosen);
   if(clip)this.finishDeployRead(entry,'ready');
   const use=!!clip;
+  if(!use&&entry.legacyBodyDeferred&&!entry.deployModelPending)this.revealLegacyBody(entry);
   if(k.show!==use){
    k.show=use;k.slot.setEnabled(use);for(const m of k.source)m.isVisible=!use;
    globalThis.CardTacticsRenderer?.syncShadows?.();
@@ -796,18 +945,19 @@ export class RosterRenderPilot{
    if(state==='HURT')k.slot.position.y+=entry.waterRecoil??0;
   }else k.slot.position.y-=k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0);
   k.slot.rotation.copyFrom(entry.root.rotation);
+  if(aquatic&&!quad&&entry.kind==="CAPSULE"&&k.waterPose.mode)k.slot.rotation.x+=k.waterPose.pitch;
   k.slot.rotation.y+=k.gaitYaw??0;
-  if(authoredMobility||state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
+  if(aquatic||authoredMobility||state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
   if((fallback&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
    const s=entry.root.scaling;
    k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
   }else k.slot.scaling.setAll(k.scale*entry.baseScale);
-  const opacity=k.source[0]?.visibility??1;
+  const opacity=k.source[0]?.visibility??entry.visualOpacity??1;
   for(const mesh of k.geometry)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
   let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
-  if(fallback&&state==='DEATH')phase=0;
+  if(aquatic||fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
   if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -829,6 +979,14 @@ export class RosterRenderPilot{
    const contactY=via.z*ELEVATION_HEIGHT;
    clip.goToFrame(frame,{supportHeight:(contactY-k.slot.position.y)/k.slot.scaling.y});
   }else clip.goToFrame(frame);
+  if(aquatic){
+   const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;
+   if(quad){
+    const legs=Math.max(1,(event.path?.length??1)-1);
+    const cycle=state==='WALK'?p*legs:(now%1300)/1300;
+    sampleFourLegWaterRig(k.waterRig,waterMode,cycle,unit?.waterBreathing,backwards);
+   }else if(k.waterPose.mode)sampleWaterRig(k.waterRig,k.waterPose,backwards);
+  }
   k.lastPhase=phase;
   if(k.blend){
    const w=1-Math.max(0,Math.min(1,(k.blend.until-now)/100));
