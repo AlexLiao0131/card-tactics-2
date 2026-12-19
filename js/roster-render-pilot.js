@@ -396,8 +396,20 @@ export class RosterRenderPilot{
    this.pending.push({load,resolve,reject});this.flush();
   });
  }
+ beginWeatherModelBatch(){
+  if(this.enabled&&this.mobileFogCache&&this.graphicsProfile?.id==="performance"&&!this.closed){
+   this.weatherModelBatch=true;this.weatherModelDrawPending=true;
+  }
+ }
+ finishWeatherModelFrame(){
+  if(!this.weatherModelDrawPending)return;
+  this.weatherModelDrawPending=false;this.flush();
+ }
  flush(){
-  for(;!this.closed&&!this.holdingNewModelLoads&&this.running<2&&this.pending.length;){
+  if(this.weatherModelDrawPending)return;
+  if(this.weatherModelBatch&&!this.running&&!this.pending.length)this.weatherModelBatch=false;
+  const concurrency=this.weatherModelBatch?1:2;
+  for(;!this.closed&&!this.holdingNewModelLoads&&this.running<concurrency&&this.pending.length;){
    const job=this.pending.shift();this.running++;
    Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{this.running--;this.flush();});
   }

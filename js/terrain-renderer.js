@@ -18,7 +18,7 @@ const CLIFF_RUGGEDNESS=.13;
 const CLIFF_EDGE_SEGMENTS=3;
 const RELIEF_ELEVATION_STEP=.035;
 // All profiles retain five vertices / three triangles per blade.
-import {getSceneGraphicsProfile} from "./graphics-profile.js";
+import {getSceneGraphicsProfile,isMobileGraphicsDevice} from "./graphics-profile.js";
 
 const GRASS_PROFILES=Object.freeze([
   Object.freeze({height:.19,heightRange:.12,width:.040,widthRange:.020,waist:.72,mid:.48,curve:.035}),
@@ -454,13 +454,15 @@ export class TerrainRenderer{
     // RawTexture remains the one authoritative GPU owner. Full texture upload
     // preserves Babylon WebGL compatibility and exact previous pixels.
     const pixels=sameLayout?this.materialPixels.slice():new Uint8Array(width*height*4);
+    // One snapshot only: do not hold obsolete terrain tiles or bed materials.
+    const baseWeights=isMobileGraphicsDevice()&&getSceneGraphicsProfile(this.scene).id==="performance"?new Map():null;
     let evaluated=0;
     for(let py=0;py<height;py++)for(let px=0;px<width;px++){
       const gx=minX-.5+(px+.5)/4,gy=minY-.5+(py+.5)/4;
       const key=keyOf(Math.round(gx),Math.round(gy));
       if(dirty&&!dirty.has(key))continue;
       const tile=byKey.get(key);
-      const w=tile?this.surfaceResolver.materialWeightsAt(tile,byKey,gx-tile.x,gy-tile.y):[0,1,0,0];
+      const w=tile?this.surfaceResolver.materialWeightsAt(tile,byKey,gx-tile.x,gy-tile.y,baseWeights):[0,1,0,0];
       const offset=(py*width+px)*4,first=w[0]+w[1],firstThree=first+w[2];
       // MixMaterial's original sequential blend contract is unchanged.
       pixels[offset]=255;

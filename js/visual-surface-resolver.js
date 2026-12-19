@@ -1157,10 +1157,9 @@ export class VisualSurfaceResolver{
     return .5*smooth01(clamp01(Math.abs(Number(value||0))*2));
   }
 
-  materialWeightsAt(tile,byKey,ox=0,oz=0){
+  materialWeightsAt(tile,byKey,ox=0,oz=0,baseWeights=null){
     // Texture identity only; moisture/depth/fog tint remains in surfaceColorAt.
-    const weightsOf=value=>{
-      const bed=TerrainMaterial.bedComposition(value);
+    const computeWeights=(value,bed)=>{
       if(bed)return[0,(bed.SILT||0)+(bed.SOIL||0),(bed.ROCK||0)+(bed.GRAVEL||0),bed.SAND||0];
       const terrain=baseTerrainOf(value);
       if(terrain==="SAND")return[0,0,0,1];
@@ -1170,10 +1169,21 @@ export class VisualSurfaceResolver{
       return[1,0,0,0];
     };
     const mixWeights=(a,b,t)=>a.map((value,index)=>value+(b[index]-value)*t);
-    const local=weightsOf(tile);
+    const sample=value=>{
+      let entry=baseWeights?.get(value);
+      if(!entry){
+        const bed=TerrainMaterial.bedComposition(value);
+        entry={bed,weights:computeWeights(value,bed)};
+        baseWeights?.set(value,entry);
+      }
+      return entry;
+    };
+    const weightsOf=baseWeights?value=>sample(value).weights:value=>computeWeights(value,TerrainMaterial.bedComposition(value));
+    const bed=baseWeights?sample(tile).bed:TerrainMaterial.bedComposition(tile);
+    const local=baseWeights?weightsOf(tile):computeWeights(tile,bed);
 
     // Keep submerged beds independent of neighbouring dry materials.
-    if(TerrainMaterial.bedComposition(tile)||waterDepthOf(tile)>0)return local;
+    if(bed||waterDepthOf(tile)>0)return local;
 
     const px=Math.max(-.5,Math.min(.5,Number(ox||0)));
     const pz=Math.max(-.5,Math.min(.5,Number(oz||0)));
