@@ -4593,6 +4593,16 @@ export class UnitRenderer{
       {const amount=night?(moon==="NONE"?.20:.14):.08;entry.plane.material.emissiveColor.set(amount,amount,amount);}
   }
 
+  retireInvisibleEntries(visible){
+    for(const id of [...this.entries.keys()]){
+      if(visible.has(String(id)))continue;
+      // A previously visible death may still animate, but its locator must
+      // disappear as soon as the authoritative snapshot removes the unit.
+      if(this.hasDeathPending(id)){this.hideGroundMarker(this.entries.get(id));continue;}
+      this.disposeEntry(id);
+    }
+  }
+
   sync(state,events=[]){
     this.syncGroundMarkerSurface(state);
     this.aquaticMonsterRig?.restoreOffsets();
@@ -4602,6 +4612,7 @@ export class UnitRenderer{
     // Snapshot.units is already filtered by TacticalEngine's authoritative
     // viewer visibility. Never inspect the unfiltered game-state roster here.
     const visible=new Set((state?.units||[]).map(unit=>String(unit.id)));
+    const releaseFirst=this.rosterPilot?.configureMapLoadPressure?.(state?.map?.tiles?.length??0)===true;
     if(this.groundHealthTarget!==null&&!visible.has(this.groundHealthTarget))this.groundHealthTarget=null;
     const previouslyRendered=new Set([...this.entries.keys()].map(String));
     this.enqueueEvents(events,visible,previouslyRendered);
@@ -4614,6 +4625,9 @@ export class UnitRenderer{
       this.activeAnimations.delete(id);
     }
 
+    // The snapshot and queued death animation remain authoritative. Release
+    // only absent actors before allocating new visual entries on mobile XL.
+    if(releaseFirst)this.retireInvisibleEntries(visible);
     for(const unit of state?.units||[]){
       const definition=this.battleVisual(unit),signature=this.visualSignature(unit,definition);
       let entry=this.entries.get(unit.id);
@@ -4663,13 +4677,7 @@ export class UnitRenderer{
       this.updateVerticalCue(entry,unit);
     }
 
-    for(const id of [...this.entries.keys()]){
-      if(visible.has(String(id)))continue;
-      // A previously visible death may still animate, but its locator must
-      // disappear as soon as the authoritative snapshot removes the unit.
-      if(this.hasDeathPending(id)){this.hideGroundMarker(this.entries.get(id));continue;}
-      this.disposeEntry(id);
-    }
+    if(!releaseFirst)this.retireInvisibleEntries(visible);
     // The gameplay transition is already committed. Draw only one bounded
     // morph pulse on the NEW shape, never keep an old humanoid ghost behind.
     for(const event of events||[]){
