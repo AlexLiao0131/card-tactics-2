@@ -63,112 +63,180 @@ function enableNativeLoader(){
 
 
 /**
- * Limit overlapping decode/upload jobs only when mobile WebGL is recovering.
- * Babylon owns the swap back to the original InternalTexture, so wrappers,
- * material bindings, reference counts and every encoded asset stay intact.
- * Check Babylon's InternalTexture URL rebuild arguments before changing versions.
+ * Own every queued URL-texture rebuild through completion or cancellation.
+ * Babylon 9.40.0 InternalTexture._rebuild() accepts an async callback but
+ * attaches only a success handler. Rejecting or abandoning that promise is
+ * unsafe, and a late proxy could swap stale GPU hardware into a newer context.
+ * For these exact pooled URL textures use the same native URL-create/swap
+ * contract with an instance-scoped, one-shot rebuild hook and explicit jobs.
+ * All other textures and other Babylon versions use Babylon's native rebuild.
  */
 export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
  if(version!=='9.40.0'||typeof scene?.onDisposeObservable?.addOnce!=='function')return;
  const engine=scene.getEngine();
  if(!engine.onContextLostObservable?.add||!engine.onContextRestoredObservable?.add||
-    typeof engine.getLoadedTexturesCache!=='function')return;
- const prior=new WeakSet(),proxies=new WeakSet();
- let generation=null;
- const isLive=t=>engine.getLoadedTexturesCache().includes(t);
- function stop(){
-  if(!generation)return;
-  const run=generation;generation=null;
-  clearTimeout(run.next);run.jobs.length=0;
-  for(const [texture,callback] of run.hooks){
-   if(texture.onRebuildCallback===callback)texture.onRebuildCallback=null;
-  }
+    typeof engine.getLoadedTexturesCache!=='function'||typeof engine.createTexture!=='function')return;
+ const prior=new WeakSet(),proxies=new WeakSet(),released=new WeakSet();
+ let generation=null,sequence=0,disposed=false;
+ const isLive=t=>!!t&&engine.getLoadedTexturesCache().includes(t);
+ const lostContext=()=>engine._gl?.isContextLost?.()===true;
+ const diagnostics=(type,run,detail={})=>globalThis.CardTacticsDiagnostics?.push?.(type,{
+  subsystem:'rosterTextureRecovery',generation:run.id,queued:run.jobs.length,active:run.active.size,
+  completed:run.completed,failed:run.failed,canceled:run.canceled,...detail});
+ function releaseProxy(proxy){
+  // Native _swapAndDie removes a transferred proxy from the cache; disposing
+  // that object would destroy the original texture's newly owned hardware.
+  if(!proxy||released.has(proxy)||!isLive(proxy))return;
+  released.add(proxy);proxy.dispose();
+ }
+ function restoreHook(texture,hook){
+  if(texture._rebuild!==hook.wrapper)return;
+  if(hook.own)Object.defineProperty(texture,'_rebuild',hook.own);
+  else delete texture._rebuild;
+ }
+ function clearHooks(run){
+  for(const [texture,hook] of run.hooks)restoreHook(texture,hook);
   run.hooks.clear();
  }
- function drain(run){
-  if(generation!==run||!run.resumed)return;
-  while(run.active<6&&run.jobs.length){
-   const {texture,resolve}=run.jobs.shift();
-   if(!isLive(texture))continue;
-   run.active++;
-   let tries=0;
-   function finish(){
-    run.active--;
-    if(run.jobs.length&&run.next==null){
-     run.next=setTimeout(()=>{run.next=null;drain(run);},0);
-    }
+ function clearAttempt(job,disposeProxy){
+  const a=job.attempt;
+  if(!a)return;
+  job.attempt=null;a.closed=true;clearTimeout(a.watchdog);
+  if(disposeProxy)releaseProxy(a.proxy);
+ }
+ function stop(reason){
+  const run=generation;if(!run)return;
+  // Invalidate before disposal: disposal or a decoder may synchronously call
+  // back into the old attempt. It is never allowed to publish again.
+  generation=null;clearTimeout(run.next);run.next=null;
+  run.canceled+=run.hooks.size+run.jobs.length+run.active.size;
+  clearHooks(run);run.jobs.length=0;
+  for(const job of run.active){clearTimeout(job.retry);clearAttempt(job,true);}
+  run.active.clear();
+  if(reason)diagnostics('ROSTER_TEXTURE_RECOVERY_ABORTED',run,{reason});
+ }
+ function queueDrain(run){
+  if(generation!==run||!run.resumed||run.next!==null)return;
+  run.next=setTimeout(()=>{run.next=null;drain(run);},0);
+ }
+ function finish(run,job,status){
+  if(!run.active.delete(job))return;
+  clearTimeout(job.retry);job.retry=null;
+  if(status==='success')run.completed++;
+  else if(status==='failed')run.failed++;
+  else run.canceled++;
+  queueDrain(run);
+ }
+ function valid(run,job){return !disposed&&generation===run&&run.resumed&&!lostContext()&&isLive(job.texture);}
+ function load(run,job){
+  job.retry=null;
+  if(!valid(run,job)){finish(run,job,'canceled');return;}
+  const texture=job.texture,a={proxy:null,closed:false,watchdog:null};
+  job.attempt=a;job.tries++;
+  let creating=true,early=null;
+  function settle(ok,result,reason){
+   // Native createTexture can call back synchronously, before its return value.
+   if(creating){if(!early)early={ok,result,reason};return;}
+   if(a.closed){releaseProxy(result);return;}
+   if(job.attempt!==a||!valid(run,job)){
+    clearAttempt(job,true);releaseProxy(result);finish(run,job,'canceled');return;
    }
-   function load(){
-    if(generation!==run||!isLive(texture)){finish();return;}
-    tries++;
-    let settled=false;
-    function fail(){
-     if(settled)return;
-     settled=true;
-     if(tries===1&&generation===run&&isLive(texture)){
-      setTimeout(load,0);
-     }else{
-      // Do not block the battle or reject Babylon's async rebuild chain.
-      // The missing texture is reported rather than installed into a new scene.
-      if(generation===run&&isLive(texture))
-       globalThis.CardTacticsDiagnostics?.push?.('ROSTER_TEXTURE_REBUILD_FAILED',{subsystem:'rosterTextureRecovery'});
-      finish();
-     }
-    }
+   if(ok&&result&&isLive(result)&&typeof result._swapAndDie==='function'){
     try{
-     const proxy=engine.createTexture(texture._originalUrl??texture.url,!texture.generateMipMaps,
-      texture.invertY,null,texture.samplingMode,result=>{
-       if(settled){result.dispose();return;}
-       settled=true;
-       if(generation===run&&isLive(texture))resolve(result);else result.dispose();
-       finish();
-      },fail,texture._buffer,undefined,texture.format,texture._extension,
-      undefined,undefined,undefined,texture._useSRGBBuffer);
-     if(proxy)proxies.add(proxy);
-    }catch(_){fail();}
+     // Same transfer as Babylon 9.40.0's InternalTextureSource.Url branch.
+     result._swapAndDie(texture,false);texture.isReady=true;
+     clearAttempt(job,false);finish(run,job,'success');return;
+    }catch(error){reason=String(error?.message||error);}
    }
-   load();
+   clearAttempt(job,true);releaseProxy(result);
+   // Retry an explicit loader failure once, as before. A timed-out decoder
+   // may still be running underneath Babylon; do not start another copy.
+   if(reason!=='timeout'&&job.tries===1&&valid(run,job)){
+    job.retry=setTimeout(()=>load(run,job),0);return;
+   }
+   texture.isReady=false;
+   diagnostics('ROSTER_TEXTURE_REBUILD_FAILED',run,{url:texture.url,reason:reason||'invalid proxy'});
+   finish(run,job,'failed');
+  }
+  try{
+   a.proxy=engine.createTexture(texture._originalUrl??texture.url,!texture.generateMipMaps,
+    texture.invertY,null,texture.samplingMode,result=>settle(true,result),
+    (message,error)=>settle(false,null,String(message||error||'decoder error')),
+    texture._buffer,undefined,texture.format,texture._extension,
+    undefined,undefined,undefined,texture._useSRGBBuffer);
+   if(a.proxy)proxies.add(a.proxy);
+  }catch(error){early={ok:false,result:null,reason:String(error?.message||error)};}
+  creating=false;
+  if(a.closed||generation!==run){releaseProxy(a.proxy);releaseProxy(early?.result);return;}
+  if(early){settle(early.ok,early.result,early.reason);return;}
+  // A callback-less decoder must not strand the recovery queue indefinitely.
+  // This is a liveness watchdog, not a GPU size or frame-rate tuning value.
+  a.watchdog=setTimeout(()=>settle(false,null,'timeout'),10000);
+ }
+ function drain(run){
+  if(generation!==run||!run.resumed||lostContext())return;
+  while(run.active.size<6&&run.jobs.length){
+   const job=run.jobs.shift();
+   if(!isLive(job.texture)){run.canceled++;continue;}
+   run.active.add(job);load(run,job);
   }
  }
  const lost=engine.onContextLostObservable.add(()=>{
-  stop();
-  const textures=engine.getLoadedTexturesCache();
-  const run=generation={hooks:new Map(),jobs:[],next:null,active:0,resumed:false,used:false,
+  stop('new context loss');
+  if(disposed)return;
+  const textures=[...new Set(engine.getLoadedTexturesCache())];
+  const run=generation={id:++sequence,hooks:new Map(),jobs:[],active:new Set(),next:null,resumed:false,
+   completed:0,failed:0,canceled:0,used:false,reported:false,
    hadBrdf:textures.some(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''))};
-  for(const texture of new Set(engine.getLoadedTexturesCache())){
+  for(const texture of textures){
    if(texture.source!==1||texture.onRebuildCallback!==null||proxies.has(texture)||
-      (!texture.isReady&&!prior.has(texture))||
+      typeof texture._rebuild!=='function'||(!texture.isReady&&!prior.has(texture))||
       !(texture._buffer instanceof Uint8Array)||
       !/^data:ct2-roster-image\/\d+\/\d+#image0$/.test(texture.url??''))continue;
-   const callback=self=>{
-    run.used=true;run.hooks.delete(self);self.onRebuildCallback=null;
-    const proxy=new Promise(resolve=>run.jobs.push({texture:self,resolve}));
-    return {proxy,isReady:true,isAsync:true};
+   const hook={own:Object.getOwnPropertyDescriptor(texture,'_rebuild'),wrapper:null};
+   hook.wrapper=function(){
+    restoreHook(texture,hook);run.hooks.delete(texture);
+    if(generation!==run||!isLive(texture))return;
+    // Exact readiness/sampler invalidation from the version-pinned native
+    // InternalTexture._rebuild. Do not replace the original wrapper/material.
+    texture.isReady=false;texture._cachedCoordinatesMode=null;
+    texture._cachedWrapU=null;texture._cachedWrapV=null;texture._cachedWrapR=null;
+    texture._cachedAnisotropicFilteringLevel=null;
+    run.used=true;run.jobs.push({texture,tries:0,attempt:null,retry:null});
    };
-   prior.add(texture);run.hooks.set(texture,callback);texture.onRebuildCallback=callback;
+   try{texture._rebuild=hook.wrapper;}catch(_){continue;}
+   if(texture._rebuild!==hook.wrapper)continue;
+   prior.add(texture);run.hooks.set(texture,hook);
   }
+  diagnostics('ROSTER_TEXTURE_RECOVERY_BEGIN',run,{scheduled:run.hooks.size});
  });
- // A late environment BRDF lookup can leave effects bound to their fallback
- // even after the first restored frame. Rebind once, only when both the roster
- // decode queue and the current lighting lookup are ready.
+ const isBusy=()=>!!generation&&(!generation.resumed||generation.jobs.length>0||generation.active.size>0||generation.hooks.size>0);
  const beforeRender=scene.onBeforeRenderObservable?.add?.(()=>{
   const run=generation;
-  if(!run?.resumed||!run.used||run.active||run.jobs.length||run.hooks.size)return;
-  const current=engine.getLoadedTexturesCache();
-  const brdf=current.filter(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''));
+  if(!run?.resumed||isBusy()||lostContext())return;
+  if(!run.reported){
+   run.reported=true;diagnostics('ROSTER_TEXTURE_RECOVERY_END',run);
+  }
+  if(!run.used){stop();return;}
+  // Retain the existing material/lighting rebind boundary. Do not make the
+  // model-load gate wait forever for an unrelated BRDF texture to become ready.
+  const brdf=engine.getLoadedTexturesCache().filter(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''));
   if(run.hadBrdf&&(!brdf.length||brdf.some(t=>!t.isReady||!t._hardwareTexture?.underlyingResource)))return;
   stop();
   if(Number.isFinite(textureDirtyFlag))scene.markAllMaterialsAsDirty(textureDirtyFlag);
-  scene.resetCachedMaterial?.();
-  engine.wipeCaches?.(true);
+  scene.resetCachedMaterial?.();engine.wipeCaches?.(true);
  });
  const restored=engine.onContextRestoredObservable.add(()=>{
-  if(generation){generation.resumed=true;drain(generation);}
+  const run=generation;if(!run||lostContext())return;
+  // Babylon calls the observer after native rebuild but before clearing its
+  // internal context-lost flag. Start GPU uploads outside that callback.
+  clearHooks(run);run.resumed=true;queueDrain(run);
  });
  scene.onDisposeObservable.addOnce(()=>{
-  stop();engine.onContextLostObservable.remove(lost);engine.onContextRestoredObservable.remove(restored);
+  disposed=true;stop('scene disposed');engine.onContextLostObservable.remove(lost);engine.onContextRestoredObservable.remove(restored);
   if(beforeRender!=null)scene.onBeforeRenderObservable.remove(beforeRender);
  });
+ return Object.freeze({isBusy});
 }
 
 
@@ -455,25 +523,20 @@ function sampleWaterRig(rig,pose,backwards){
  rig.applied=true;
 }
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
-// Neither the context-restored event nor CPU loader completion proves that the
-// new graphics context has drawn a battle frame. Hold only queued model work.
-export function attachRosterLoadRecoveryBarrier(scene,setHeld){
+// Release model uploads/attachments only after the current context and the
+// roster texture queue have both recovered, and a scene draw has completed.
+export function attachRosterLoadRecoveryBarrier(scene,setHeld,recovery=null){
  const engine=scene?.getEngine?.(),lost=engine?.onContextLostObservable,restored=engine?.onContextRestoredObservable;
  const after=scene?.onAfterRenderObservable,disposed=scene?.onDisposeObservable;
- if(!lost?.add||!restored?.add||!after?.addOnce||!disposed?.addOnce)return;
- let phase=0,afterFrame=null;
- const disarm=()=>{if(afterFrame!==null){after.remove(afterFrame);afterFrame=null;}};
- const lostObserver=lost.add(()=>{disarm();phase=1;setHeld(true);});
- const restoredObserver=restored.add(()=>{
-  if(phase!==1)return;
-  phase=2;
-  afterFrame=after.addOnce(()=>{
-   afterFrame=null;
-   if(phase!==2)return;
-   phase=0;setHeld(false);
-  });
+ if(!lost?.add||!restored?.add||!after?.add||!disposed?.addOnce)return;
+ let phase=0;
+ const lostObserver=lost.add(()=>{phase=1;setHeld(true);});
+ const restoredObserver=restored.add(()=>{if(phase===1)phase=2;});
+ const afterFrame=after.add(()=>{
+  if(phase!==2||engine._gl?.isContextLost?.()||recovery?.isBusy())return;
+  phase=0;setHeld(false);
  });
- disposed.addOnce(()=>{phase=3;disarm();lost.remove(lostObserver);restored.remove(restoredObserver);});
+ disposed.addOnce(()=>{phase=3;after.remove(afterFrame);lost.remove(lostObserver);restored.remove(restoredObserver);});
 }
 export class RosterRenderPilot{
  constructor(owner){
@@ -486,15 +549,20 @@ export class RosterRenderPilot{
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable,
    this.mobileFogCache&&this.graphicsProfile?.id==='performance');
-  if(this.enabled&&this.mobileFogCache)attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
-  if(this.enabled&&this.mobileFogCache&&this.graphicsProfile?.id==='performance')
+  if(this.enabled&&this.mobileFogCache){
+   const recovery=attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
    attachRosterLoadRecoveryBarrier(this.scene,held=>{
     this.holdingNewModelLoads=held;
-    if(!held)this.flush();
-   });
+    if(!held){
+     for(const waiter of this.recoveryWaiters?.splice(0)??[])waiter.resolve();
+     this.flush();
+    }
+   },recovery);
+  }
   this.scene?.onDisposeObservable?.add?.(()=>{
    this.closed=true;clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;this.warming=null;for(const value of this.cache.values())value.promise.then(c=>c.dispose()).catch(()=>{});
    this.cache.clear();for(const job of this.pending.splice(0))job.reject(new Error('Battle scene closed'));
+   for(const waiter of this.recoveryWaiters?.splice(0)??[])waiter.reject(new Error('Battle scene closed'));
    // Deferred native imports have no template cache owner. Let their own
    // attachment guard release them; never publish a slot after scene closure.
    for(const run of this.weatherModelAttaches.splice(0))run();
@@ -509,7 +577,7 @@ export class RosterRenderPilot{
   if(this.closed)return Promise.reject(new Error('Battle scene closed'));
   if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   return new Promise((resolve,reject)=>{
-   this.pending.push({load,resolve,reject});this.flush();
+   this.pending.push({load,resolve,reject,order:this.nextLoadOrder=(this.nextLoadOrder??0)+1});this.flush();
   });
  }
  beginWeatherModelBatch(){
@@ -518,7 +586,8 @@ export class RosterRenderPilot{
   }
  }
  finishWeatherModelFrame(){
-  if(!this.weatherModelBatch||this.closed||this.holdingNewModelLoads)return;
+  if(this.closed||this.holdingNewModelLoads)return;
+  if(!this.weatherModelBatch&&!this.weatherModelAttaches.length&&!this.weatherModelCooling)return;
   const firstDraw=this.weatherModelDrawPending;
   this.weatherModelDrawPending=false;
   this.weatherModelCooling=false;
@@ -533,7 +602,7 @@ export class RosterRenderPilot{
   this.flush();
  }
  stageWeatherModelAttach(attach){
-  if(!this.weatherModelBatch||this.closed)return attach();
+  if(this.closed||(!this.weatherModelBatch&&!this.holdingNewModelLoads&&!this.weatherModelAttaches.length&&!this.weatherModelCooling))return attach();
   return new Promise((resolve,reject)=>{
    this.weatherModelAttaches.push(()=>{
     try{resolve(attach());}catch(error){reject(error);}
@@ -545,7 +614,12 @@ export class RosterRenderPilot{
   const concurrency=this.weatherModelBatch||this.mobileLargeMapSerial?1:2;
   for(;!this.closed&&!this.holdingNewModelLoads&&this.running<concurrency&&this.pending.length;){
    const job=this.pending.shift();this.running++;
-   Promise.resolve().then(job.load).then(job.resolve,job.reject).finally(()=>{
+   let deferred=false;
+   Promise.resolve().then(()=>{
+    if(this.closed)throw Error('Battle scene closed');
+    if(this.holdingNewModelLoads){deferred=true;this.pending.push(job);this.pending.sort((a,b)=>a.order-b.order);return;}
+    return job.load();
+   }).then(value=>{if(!deferred)job.resolve(value);},job.reject).finally(()=>{
     this.running--;
     // Even a failed import may have allocated temporary GPU resources.
     // Continue at the existing completed-frame boundary, not this microtask.
@@ -588,9 +662,20 @@ export class RosterRenderPilot{
    }
   }
  }
- async loadRosterAsset(id){
+ async waitForModelRecovery(){
+  while(this.holdingNewModelLoads&&!this.closed){
+   await new Promise((resolve,reject)=>(this.recoveryWaiters??=[]).push({resolve,reject}));
+  }
   if(this.closed)throw Error('Battle scene closed');
-  const load=filename=>BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
+ }
+ async loadRosterAsset(id,needed=()=>true){
+  if(this.closed)throw Error('Battle scene closed');
+  const load=async filename=>{
+   while(this.holdingNewModelLoads&&!this.closed)await this.waitForModelRecovery();
+   if(this.closed)throw Error('Battle scene closed');
+   if(!needed())throw new RosterLoadAbandoned('No current actor needs this model');
+   return BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
+  };
   const profile=this.graphicsProfile;
   if(profile?.id==='performance'&&this.mobileFogCache&&this.compressedTexturePolicy!=='0'&&MOBILE512_VARIANTS.has(id)&&!this.failed512Roster?.has(id)){
    const caps=this.scene.getEngine?.()?.getCaps?.();
@@ -604,7 +689,7 @@ export class RosterRenderPilot{
      return candidate;
     }catch(error){
      candidate?.dispose?.();
-     if(this.closed)throw error;
+     if(this.closed||error instanceof RosterLoadAbandoned)throw error;
      (this.failed512Roster??=new Set()).add(id);
     }
    }
@@ -620,7 +705,7 @@ export class RosterRenderPilot{
     globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_COMPRESSED_READY',{character:id});
     return gpu;
    }catch(error){
-    gpu?.dispose?.();if(this.closed)throw error;
+    gpu?.dispose?.();if(this.closed||error instanceof RosterLoadAbandoned)throw error;
     (this.failedMobileGpuRoster??=new Set()).add(id);
     // Prefer the same 1K source instead of retrying the larger compressed source.
    }
@@ -632,7 +717,7 @@ export class RosterRenderPilot{
     if(this.closed){sized.dispose();sized=null;throw Error('Battle scene closed');}
     return sized;
    }catch(error){
-    sized?.dispose?.();if(this.closed)throw error;
+    sized?.dispose?.();if(this.closed||error instanceof RosterLoadAbandoned)throw error;
     (this.failedMobileSizedRoster??=new Set()).add(id);
     globalThis.CardTacticsDiagnostics?.push?.('ROSTER_SMALL_TEXTURE_FALLBACK',{character:id});
    }
@@ -652,7 +737,7 @@ export class RosterRenderPilot{
     throw Error('GPU compressed texture not available');
    }catch(error){
     asset?.dispose?.();
-    if(this.closed)throw error;
+    if(this.closed||error instanceof RosterLoadAbandoned)throw error;
     this.failedCompressedRoster.add(id);
     globalThis.CardTacticsDiagnostics?.push?.('ROSTER_COMPRESSED_FALLBACK',{character:id});
    }
@@ -672,10 +757,15 @@ export class RosterRenderPilot{
      return enableLoader().then(()=>{
       if(!needed())
        throw new RosterLoadAbandoned('No current actor needs this model');
-      return this.loadRosterAsset(id);
+      return this.loadRosterAsset(id,needed);
      });
     };
-    rec.promise=this.schedule(()=>Promise.resolve().then(load).then(asset=>{if(!this.closed)shareRosterTemplateGeometry(asset,this.scene);return asset;}));
+    rec.promise=this.schedule(()=>Promise.resolve().then(load).then(asset=>{
+     try{
+      if(this.closed)throw Error('Battle scene closed');
+      shareRosterTemplateGeometry(asset,this.scene);return asset;
+     }catch(error){asset.dispose();throw error;}
+    }));
     // Remove only the failed generation; another entry may have replaced it.
     const pending=rec;
     const settle=()=>{
@@ -748,16 +838,20 @@ export class RosterRenderPilot{
   globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_REQUEST',{character:id});
   let promise;
   if(native){promise=this.schedule(()=>{
-   const mustExist=()=>{if(marker.disposed)
+   const mustExist=()=>{if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)
     throw new RosterLoadAbandoned('Actor is no longer visible');};
    mustExist();
-   return enableNativeLoader().then(()=>{mustExist();return loadNativeActor(id,this.scene);});
+   return enableNativeLoader().then(async()=>{
+    while(this.holdingNewModelLoads&&!this.closed)await this.waitForModelRecovery();
+    if(this.closed)throw Error('Battle scene closed');
+    mustExist();return loadNativeActor(id,this.scene);
+   });
   });}
   else{
    const rec=this.assetRecord(id);if(this.warming?.rec===rec)this.warming=null;rec.users++;rec.fogIdleAt=null;marker.cacheRec=rec;promise=rec.promise;this.prune();this.pruneMobileFog();
   }
   promise.then(asset=>this.stageWeatherModelAttach(()=>{
-   if(this.closed||marker.disposed||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
+   if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry){if(native)asset.dispose();return;}
    let groups;
    marker.slot=new BABYLON.TransformNode(`roster-skin-${unit.id}`,this.scene);
    if(native){
@@ -849,7 +943,7 @@ export class RosterRenderPilot{
    marker.status='loaded';
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_ATTACH_READY',{character:id});
   })).catch(error=>{
-   if(marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
+   if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_FAILED',{character:id});
    const delay=ASSET_RETRY_DELAYS[attempt];
@@ -1057,7 +1151,7 @@ export class RosterRenderPilot{
    rec.users--;k.cacheRec=null;
    // Death releases immediately; a visibility-only removal can briefly reuse its template.
    if(retireUnused)this.retireTemplate(k.id,rec);
-   else if(deleted&&this.mobileFogCache&&rec.users===0)rec.fogIdleAt=performance.now();
+   else if(this.mobileFogCache&&rec.users===0&&(deleted||this.graphicsProfile?.id==='performance'))rec.fogIdleAt=performance.now();
    this.prune();this.pruneMobileFog();
   }
  }

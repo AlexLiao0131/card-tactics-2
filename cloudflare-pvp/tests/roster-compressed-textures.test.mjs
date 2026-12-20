@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../../js/roster-render-pilot.js',import.meta.url),'utf8');
 const helper=src.slice(src.indexOf('const COMPRESSED_ROSTER_ROUTES='),src.indexOf('let rosterImagePoolSerial='));
-const load=src.slice(src.indexOf(' async loadRosterAsset(id){'),src.indexOf('\n assetRecord(id){'));
+const load=src.slice(src.search(/\n async loadRosterAsset\(/),src.indexOf('\n assetRecord(id){'));
 function setup({cap={astc:true},policy="mobile",fail=false,compress=true}={}){
  const requests=[],fallback=[],disposals=[];
  const home={compressedTexturePolicy:policy,failedCompressedRoster:new Set(),scene:{getEngine:()=>({getCaps:()=>cap})}};
@@ -15,7 +15,7 @@ function setup({cap={astc:true},policy="mobile",fail=false,compress=true}={}){
   if(file.endsWith('-uastc.glb')){if(fail)throw Error('missing');return first;}
   return second;
  }}};
- const run=vm.runInNewContext(helper+'\n({'+load+'}).loadRosterAsset',{base:{href:'fixture/'},BABYLON,CardTacticsDiagnostics:{push:(name)=>fallback.push(name)}});
+ const run=vm.runInNewContext(helper+'\n({'+load+'}).loadRosterAsset',{base:{href:'fixture/'},BABYLON,RosterLoadAbandoned:class extends Error {},CardTacticsDiagnostics:{push:(name)=>fallback.push(name)}});
  return {requests,fallback,disposals,home,first,second,run:id=>run.call(home,id)};
 }
 test('desktop opt-in needs supported capabilities and loads the compressed model only',async()=>{

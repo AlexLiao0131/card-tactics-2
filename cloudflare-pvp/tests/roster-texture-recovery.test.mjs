@@ -1,8 +1,8 @@
-
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachRosterTextureRecovery} from '../../js/roster-render-pilot.js';
-const nap=()=>new Promise(r=>setTimeout(r,10));
+import {attachRosterTextureRecovery,attachRosterLoadRecoveryBarrier,RosterRenderPilot} from '../../js/roster-render-pilot.js';
+const nap=()=>new Promise(r=>setTimeout(r,2));
+async function until(pred){for(let i=0;i<100&&!pred();i++)await nap();assert.ok(pred(),'condition did not settle');}
 class Obs{
  hooks=new Set();
  add(fn){this.hooks.add(fn);return fn;}
@@ -10,84 +10,184 @@ class Obs{
  remove(fn){this.hooks.delete(fn);}
  fire(){for(const f of [...this.hooks])f();}
 }
-function fixture(n=13,version='9.40.0'){
- const textures=Array.from({length:n},(_,i)=>({source:1, onRebuildCallback:null,isReady:true,_buffer:new Uint8Array([1]),url:'data:ct2-roster-image/1/'+i+'#image0',width:1024,height:1024}));
- const calls=[],engine={
-  onContextLostObservable:new Obs(),onContextRestoredObservable:new Obs(), getLoadedTexturesCache:()=>textures,
-  createTexture(...args){const proxy={disposed:false,dispose(){this.disposed=true;}};calls.push({load:args[5],err:args[6],proxy,url:args[0]});return proxy;}
- };
- const dirty=[];const scene={onDisposeObservable:new Obs(),onBeforeRenderObservable:new Obs(),getEngine:()=>engine,markAllMaterialsAsDirty:flag=>dirty.push(flag)};
- attachRosterTextureRecovery(scene,version,1);
- function rebuild(){
-  const requests=textures.map(t=>{
-   if(!t.onRebuildCallback)return null;
-   const x=t.onRebuildCallback(t);t.isReady=false;
-   x.proxy.then(result=>{t.isReady=x.isReady;t.proxy=result;});
-   return x;
-  });
-  engine.onContextRestoredObservable.fire();
-  return requests;
+// Model the relevant 9.40.0 contract: _rebuild() is invoked from a copy of
+// the engine cache, createTexture inserts an owned proxy, _swapAndDie
+// transfers its hardware and removes the proxy, and dispose releases once.
+function fixture(t,n=13,version='9.40.0',mode='async'){
+ const originals=[],cache=[],calls=[],dirty=[],events=[];
+ let contextLost=false,serial=0;
+ class Texture{
+  constructor(i){Object.assign(this,{source:1,onRebuildCallback:null,isReady:true,
+   _buffer:new Uint8Array([1]),url:'data:ct2-roster-image/1/'+i+'#image0',width:1024,height:1024,
+   _hardwareTexture:{underlyingResource:{id:++serial}},nativeRebuilds:0,disposals:0});}
+  _rebuild(){this.nativeRebuilds++;this.isReady=false;}
+  dispose(){this.disposals++;const i=cache.indexOf(this);if(i>=0)cache.splice(i,1);this._hardwareTexture=null;}
+  _swapAndDie(target,all){assert.equal(all,false);assert.equal(this.disposals,0);assert.ok(cache.includes(this));
+   target._hardwareTexture=this._hardwareTexture;target.proxy=this;
+   cache.splice(cache.indexOf(this),1);if(!cache.includes(target))cache.push(target);}
  }
- return {textures,calls,engine,scene,rebuild,dirty};
+ for(let i=0;i<n;i++){const texture=new Texture(i);originals.push(texture);cache.push(texture);}
+ const engine={_gl:{isContextLost:()=>contextLost},onContextLostObservable:new Obs(),onContextRestoredObservable:new Obs(),
+  getLoadedTexturesCache:()=>cache,
+  createTexture(...args){
+   const proxy=new Texture('proxy-'+calls.length);proxy.url=args[0];proxy.isReady=false;cache.push(proxy);
+   const call={load:()=>{proxy.isReady=true;args[5](proxy);},err:()=>args[6]('decoder error'),proxy,url:args[0]};calls.push(call);
+   if(mode==='sync')call.load();if(mode==='sync-error')call.err();return proxy;
+  },wipeCaches(){}};
+ const scene={onDisposeObservable:new Obs(),onBeforeRenderObservable:new Obs(),onAfterRenderObservable:new Obs(),getEngine:()=>engine,
+  markAllMaterialsAsDirty:flag=>dirty.push(flag)};
+ const previous=globalThis.CardTacticsDiagnostics;
+ globalThis.CardTacticsDiagnostics={push:(type,data)=>events.push({type,...data})};
+ t.after(()=>{scene.onDisposeObservable.fire();globalThis.CardTacticsDiagnostics=previous;});
+ const recovery=attachRosterTextureRecovery(scene,version,1);
+ function lose(){contextLost=true;engine.onContextLostObservable.fire();}
+ function rebuild(){for(const texture of [...cache])texture._rebuild();contextLost=false;engine.onContextRestoredObservable.fire();}
+ function draw(){scene.onBeforeRenderObservable.fire();scene.onAfterRenderObservable.fire();}
+ return {originals,cache,calls,dirty,events,scene,engine,recovery,lose,rebuild,draw,Texture};
 }
-test('warm paths untouched, backs six at a time, and resolves original wrappers',async()=>{
- const f=fixture();assert.equal(f.calls.length,0);
- assert.ok(f.textures.every(t=>t.onRebuildCallback===null));
- f.engine.onContextLostObservable.fire();const actions=f.rebuild();
- assert.equal(f.calls.length,6);
- for(let i=0;i<13;i++){
-  if(!f.calls[i])await nap();
-  f.calls[i].load(f.calls[i].proxy);
- }
- await Promise.all(actions.map(x=>x.proxy));
- assert.equal(f.calls.length,13);
- assert.ok(f.textures.every((t,i)=>t.isReady&&t.proxy===f.calls[i].proxy));
+test('normal paths untouched; six active uploads maximum and native ownership preserved',async t=>{
+ const f=fixture(t);assert.equal(f.calls.length,0);assert.ok(f.originals.every(x=>!Object.hasOwn(x,'_rebuild')));
+ f.lose();assert.equal(f.recovery.isBusy(),true);f.rebuild();assert.equal(f.calls.length,0);
+ await until(()=>f.calls.length===6);
+ for(let i=0;i<13;i++){await until(()=>f.calls.length>i);f.calls[i].load();}
+ await until(()=>!f.recovery.isBusy());f.draw();
+ assert.equal(f.cache.length,13);assert.ok(f.originals.every((x,i)=>x.isReady&&x.proxy===f.calls[i].proxy));
+ assert.ok(f.calls.every(c=>c.proxy.disposals===0));assert.deepEqual(f.dirty,[1]);
+ assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_END').completed,13);
 });
-test('ignores unrelated formats and hooks and unsupported engine versions',()=>{
- const f=fixture(3);
- f.textures[0].url='https://other.example/map.png';
- f.textures[1].source=4;
- const hook=()=>{};f.textures[2].onRebuildCallback=hook;
- f.engine.onContextLostObservable.fire();
- assert.deepEqual(f.textures.map(x=>x.onRebuildCallback),[null,null,hook]);
- const g=fixture(2,'future');g.engine.onContextLostObservable.fire();
- assert.ok(g.textures.every(t=>t.onRebuildCallback===null));
+test('unrelated texture formats, custom hooks and unsupported versions remain native',t=>{
+ const f=fixture(t,3);f.originals[0].url='https://other.example/map.png';f.originals[1].source=4;
+ const hook=()=>{};f.originals[2].onRebuildCallback=hook;f.lose();f.rebuild();
+ assert.ok(f.originals.every(x=>x.nativeRebuilds===1&&!Object.hasOwn(x,'_rebuild')));
+ assert.equal(f.originals[2].onRebuildCallback,hook);assert.equal(f.calls.length,0);
+ const g=fixture(t,2,'future');g.lose();g.rebuild();assert.equal(g.recovery,undefined);assert.ok(g.originals.every(x=>x.nativeRebuilds===1));
 });
-test('second loss never lets stale hardware swap into the new generation',async()=>{
- const f=fixture(1);
- f.engine.onContextLostObservable.fire();f.rebuild();
- const old=f.calls[0];
- f.engine.onContextLostObservable.fire();f.rebuild();
- old.load(old.proxy);await nap();
- assert.equal(old.proxy.disposed,true);assert.equal(f.textures[0].isReady,false);
- f.calls[1].load(f.calls[1].proxy);await nap();
- assert.equal(f.textures[0].proxy,f.calls[1].proxy);
+test('second context loss cancels six active and one queued job, releases old proxies and ignores late callbacks',async t=>{
+ const f=fixture(t,7);f.lose();f.rebuild();await until(()=>f.calls.length===6);
+ const old=[...f.calls];f.lose();assert.equal(f.cache.length,7);assert.ok(old.every(x=>x.proxy.disposals===1));
+ assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_ABORTED').canceled,7);
+ f.rebuild();await until(()=>f.calls.length===12);old.forEach(c=>c.load());
+ assert.ok(f.originals.every(x=>!x.isReady));assert.ok(old.every(x=>x.proxy.disposals===1));
+ for(let i=6;i<13;i++){await until(()=>f.calls.length>i);f.calls[i].load();}
+ await until(()=>!f.recovery.isBusy());assert.equal(f.cache.length,7);assert.ok(f.originals.every(x=>x.isReady));
+ assert.ok(f.originals.every(x=>!old.some(c=>c.proxy===x.proxy)));
 });
-test('scene disposal cancels pending work and disposes late hardware',async()=>{
- const f=fixture();
- f.engine.onContextLostObservable.fire();f.rebuild();f.scene.onDisposeObservable.fire();
- for(const call of f.calls)call.load(call.proxy);
- await nap();
- assert.equal(f.calls.length,6);assert.ok(f.calls.every(c=>c.proxy.disposed));
- assert.equal(f.engine.onContextRestoredObservable.hooks.size,0);
+test('loss before engine rebuild restores the original method; repeated loss does not stack wrappers',t=>{
+ const f=fixture(t,1),texture=f.originals[0],native=texture._rebuild;
+ f.lose();const first=texture._rebuild;f.lose();assert.notEqual(texture._rebuild,first);f.rebuild();assert.equal(texture._rebuild,native);
+ assert.equal(Object.hasOwn(texture,'_rebuild'),false);
 });
-test('transient decoder error retries exactly once before unblocking queue',async()=>{
- const f=fixture(1);f.engine.onContextLostObservable.fire();f.rebuild();
- f.calls[0].err('transient');await nap();
- assert.equal(f.calls.length,2);f.calls[1].load(f.calls[1].proxy);await nap();
- assert.equal(f.textures[0].isReady,true);
+test('scene disposal cancels all work, restores hooks, releases active proxies and unregisters observers',async t=>{
+ const f=fixture(t);f.lose();f.rebuild();await until(()=>f.calls.length===6);f.scene.onDisposeObservable.fire();
+ f.calls.forEach(c=>c.load());await nap();assert.equal(f.calls.length,6);assert.ok(f.calls.every(c=>c.proxy.disposals===1));
+ assert.equal(f.cache.length,13);assert.equal(f.recovery.isBusy(),false);assert.equal(f.engine.onContextRestoredObservable.hooks.size,0);
+ assert.equal(f.engine.onContextLostObservable.hooks.size,0);assert.equal(f.scene.onBeforeRenderObservable.hooks.size,0);
 });
-
-
-test('rebind waits for both actor uploads and the lighting lookup, then runs once',async()=>{
- const f=fixture(1);
- const light={source:1,isReady:true,onRebuildCallback:null,url:'data:EnvironmentBRDFTexture0',_hardwareTexture:{underlyingResource:{}}};
- f.textures.push(light);
- f.engine.onContextLostObservable.fire();f.rebuild();light.isReady=false;
- f.scene.onBeforeRenderObservable.fire();
- assert.deepEqual(f.dirty,[]);
- f.calls[0].load(f.calls[0].proxy);await nap();
- f.scene.onBeforeRenderObservable.fire();assert.deepEqual(f.dirty,[]);
- light.isReady=true;f.scene.onBeforeRenderObservable.fire();f.scene.onBeforeRenderObservable.fire();
- assert.deepEqual(f.dirty,[1]);
+test('decoder error retries once and failed proxy is disposed before retry',async t=>{
+ const f=fixture(t,1);f.lose();f.rebuild();await until(()=>f.calls.length===1);f.calls[0].err();
+ assert.equal(f.calls[0].proxy.disposals,1);await until(()=>f.calls.length===2);f.calls[1].load();
+ assert.equal(f.originals[0].isReady,true);assert.equal(f.cache.length,1);assert.equal(f.recovery.isBusy(),false);
+});
+test('two failures terminate the job, dispose both proxies, leave original unready, and release model gate',async t=>{
+ const f=fixture(t,1),held=[];attachRosterLoadRecoveryBarrier(f.scene,x=>held.push(x),f.recovery);
+ f.lose();f.rebuild();f.draw();assert.deepEqual(held,[true]);
+ await until(()=>f.calls.length===1);f.calls[0].err();await until(()=>f.calls.length===2);f.calls[1].err();
+ assert.equal(f.recovery.isBusy(),false);assert.equal(f.originals[0].isReady,false);assert.equal(f.cache.length,1);
+ assert.ok(f.calls.every(c=>c.proxy.disposals===1));assert.deepEqual(held,[true]);f.draw();assert.deepEqual(held,[true,false]);
+ assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_END').failed,1);
+});
+test('lost owner while upload is active cannot be resurrected',async t=>{
+ const f=fixture(t,1);f.lose();f.rebuild();await until(()=>f.calls.length===1);f.originals[0].dispose();f.calls[0].load();
+ assert.equal(f.cache.length,0);assert.equal(f.calls[0].proxy.disposals,1);assert.equal(f.recovery.isBusy(),false);
+});
+test('synchronous createTexture success does not leak or double-dispose',async t=>{
+ const f=fixture(t,2,'9.40.0','sync');f.lose();f.rebuild();await until(()=>!f.recovery.isBusy());
+ assert.equal(f.cache.length,2);assert.ok(f.originals.every(x=>x.isReady));assert.ok(f.calls.every(x=>x.proxy.disposals===0));
+});
+test('synchronous createTexture errors clean up the returned proxy',async t=>{
+ const f=fixture(t,1,'9.40.0','sync-error');f.lose();f.rebuild();await until(()=>!f.recovery.isBusy());
+ assert.equal(f.calls.length,2);assert.equal(f.cache.length,1);assert.ok(f.calls.every(x=>x.proxy.disposals===1));
+});
+test('callback-less decoder times out without starting another decode',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});const f=fixture(t,1);f.lose();f.rebuild();
+ t.mock.timers.tick(1);assert.equal(f.calls.length,1);t.mock.timers.tick(10000);
+ assert.equal(f.recovery.isBusy(),false);assert.equal(f.calls.length,1);assert.equal(f.cache.length,1);assert.equal(f.calls[0].proxy.disposals,1);
+ f.calls[0].load();assert.equal(f.calls[0].proxy.disposals,1);assert.equal(f.originals[0].isReady,false);
+});
+test('rebind waits for both actor uploads and the lighting lookup, then runs once',async t=>{
+ const f=fixture(t,1);const light=new f.Texture('BRDF');light.url='data:EnvironmentBRDFTexture0';f.cache.push(light);
+ f.lose();f.rebuild();light.isReady=false;f.draw();assert.deepEqual(f.dirty,[]);
+ await until(()=>f.calls.length===1);f.calls[0].load();f.draw();assert.deepEqual(f.dirty,[]);
+ light.isReady=true;f.draw();f.draw();assert.deepEqual(f.dirty,[1]);
+});
+test('model gate remains held until texture work drains and a later completed draw',async t=>{
+ const f=fixture(t,1),held=[];attachRosterLoadRecoveryBarrier(f.scene,x=>held.push(x),f.recovery);
+ f.lose();f.rebuild();f.draw();assert.deepEqual(held,[true]);await until(()=>f.calls.length===1);f.calls[0].load();
+ assert.deepEqual(held,[true]);f.draw();assert.deepEqual(held,[true,false]);f.draw();assert.deepEqual(held,[true,false]);
+});
+const makePilot=()=>Object.assign(Object.create(RosterRenderPilot.prototype),{enabled:true,mobileFogCache:true,graphicsProfile:{id:'performance'},
+ pending:[],running:0,weatherModelAttaches:[],cache:new Map(),holdingNewModelLoads:false});
+const tick=()=>new Promise(r=>setImmediate(r));
+test('non-XL pending model attachments never publish during recovery and resume one per draw',async()=>{
+ const p=makePilot(),seen=[];p.holdingNewModelLoads=true;
+ const a=p.stageWeatherModelAttach(()=>seen.push('a')),b=p.stageWeatherModelAttach(()=>seen.push('b'));
+ p.finishWeatherModelFrame();assert.deepEqual(seen,[]);p.holdingNewModelLoads=false;
+ p.finishWeatherModelFrame();await a;assert.deepEqual(seen,['a']);p.finishWeatherModelFrame();await b;assert.deepEqual(seen,['a','b']);
+ p.finishWeatherModelFrame();assert.equal(p.weatherModelCooling,false);
+});
+test('queued GPU job is not started when loss lands between scheduling and its microtask',async()=>{
+ const p=makePilot(),seen=[];const a=p.schedule(()=>seen.push('a')),b=p.schedule(()=>seen.push('b'));p.holdingNewModelLoads=true;
+ await tick();assert.deepEqual(seen,[]);assert.equal(p.running,0);assert.equal(p.pending.length,2);
+ p.holdingNewModelLoads=false;p.flush();await Promise.all([a,b]);assert.deepEqual(seen,['a','b']);
+});
+test('mobile failed model attach retires an unused template even below cache limit',async()=>{
+ const p=makePilot();let released=0;const rec={users:1,settled:true,promise:Promise.resolve({dispose(){released++;}})};
+ p.cache.set('hero',rec);p.drop({rosterPilot:{id:'hero',cacheRec:rec}},false);await tick();
+ assert.equal(rec.users,0);assert.equal(p.cache.size,0);assert.equal(released,1);
+});
+test('visible template remains leased while another unit drops',async()=>{
+ const p=makePilot();let released=0;const rec={users:2,settled:true,promise:Promise.resolve({dispose(){released++;}})};
+ p.cache.set('hero',rec);p.drop({rosterPilot:{id:'hero',cacheRec:rec}},false);await tick();assert.equal(rec.users,1);assert.equal(p.cache.size,1);assert.equal(released,0);
+});
+test('GPU upload retry waits for recovery rather than launching a second load',async()=>{
+ const p=makePilot();p.holdingNewModelLoads=true;let resumed=false;const waiting=p.waitForModelRecovery().then(()=>{resumed=true;});
+ await tick();assert.equal(resumed,false);p.holdingNewModelLoads=false;for(const w of p.recoveryWaiters.splice(0))w.resolve();await waiting;assert.equal(resumed,true);
+});
+test('scene closure rejects waiting model uploads instead of leaving a promise behind',async()=>{
+ const disposed=new Obs(),p=new RosterRenderPilot({scene:{onDisposeObservable:disposed}});
+ p.holdingNewModelLoads=true;const waiting=p.waitForModelRecovery();
+ const rejection=assert.rejects(waiting,/Battle scene closed/);disposed.fire();await rejection;
+ assert.equal(p.recoveryWaiters.length,0);assert.equal(p.closed,true);
+});
+test('geometry sharing failure releases the loaded container',async t=>{
+ const p=makePilot();let disposed=0;const previous=globalThis.document;
+ globalThis.document={createElement:()=>({}),head:{append:script=>queueMicrotask(()=>script.onload())}};
+ t.after(()=>{globalThis.document=previous;});
+ p.scene={};p.loadRosterAsset=async()=>({get meshes(){throw Error('geometry sharing failed');},dispose(){disposed++;}});
+ const rec=p.assetRecord('test-geometry');rec.users++;
+ await assert.rejects(rec.promise,/geometry sharing failed/);assert.equal(disposed,1);
+});
+test('canceled model owner does not begin a GLB load after the recovery barrier opens',async()=>{
+ const p=makePilot();p.holdingNewModelLoads=true;p.scene={getEngine:()=>({getCaps:()=>({astc:true})})};p.compressedTexturePolicy='mobile';
+ const before=globalThis.BABYLON;let uploads=0;globalThis.BABYLON={SceneLoader:{LoadAssetContainerAsync(){uploads++;return {};}}};
+ try{
+  let needed=true;const result=p.loadRosterAsset('magda',()=>needed);const rejection=assert.rejects(result,/No current actor/);
+  await tick();needed=false;p.holdingNewModelLoads=false;for(const w of p.recoveryWaiters.splice(0))w.resolve();
+  await rejection;assert.equal(uploads,0);assert.equal(p.failed512Roster,undefined);
+ }finally{globalThis.BABYLON=before;}
+});
+test('ordinary map loader retains two concurrent jobs outside recovery',async()=>{
+ const p=makePilot(),started=[],done=[];const jobs=Array.from({length:3},(_,i)=>p.schedule(()=>new Promise(r=>{started.push(i);done.push(r);} )));
+ await tick();assert.deepEqual(started,[0,1]);done.splice(0).forEach(r=>r());await tick();assert.deepEqual(started,[0,1,2]);
+ done.splice(0).forEach(r=>r());await Promise.all(jobs);
+});
+test('XL loader retains completed-frame and attachment ordering after normal failure',async()=>{
+ const p=makePilot(),seen=[];p.configureMapLoadPressure(704);
+ const a=p.schedule(()=>{seen.push('a');throw Error('test failure');}).catch(()=>{});
+ const b=p.schedule(()=>seen.push('b')).then(()=>p.stageWeatherModelAttach(()=>seen.push('attach b')));
+ const c=p.schedule(()=>seen.push('c'));await tick();assert.deepEqual(seen,[]);
+ p.finishWeatherModelFrame();await a;await tick();assert.deepEqual(seen,['a']);
+ p.finishWeatherModelFrame();await tick();assert.deepEqual(seen,['a','b']);
+ p.finishWeatherModelFrame();await b;await tick();assert.deepEqual(seen,['a','b','attach b']);
+ p.finishWeatherModelFrame();await c;assert.deepEqual(seen,['a','b','attach b','c']);
 });
