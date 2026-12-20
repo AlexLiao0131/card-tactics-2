@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachRosterTextureRecovery,attachRosterLoadRecoveryBarrier,RosterRenderPilot} from '../../js/roster-render-pilot.js';
+import {attachRosterTextureRecovery,attachRosterLoadRecoveryBarrier,attachRosterImagePool,RosterRenderPilot} from '../../js/roster-render-pilot.js';
 const nap=()=>new Promise(r=>setTimeout(r,2));
 async function until(pred){for(let i=0;i<100&&!pred();i++)await nap();assert.ok(pred(),'condition did not settle');}
 class Obs{
@@ -56,7 +56,7 @@ test('normal paths untouched; six active uploads maximum and native ownership pr
  assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_END').completed,13);
 });
 test('unrelated texture formats, custom hooks and unsupported versions remain native',t=>{
- const f=fixture(t,3);f.originals[0].url='https://other.example/map.png';f.originals[1].source=4;
+ const f=fixture(t,3);f.originals[0].url='data:EnvironmentBRDFTexture0';f.originals[1].source=4;
  const hook=()=>{};f.originals[2].onRebuildCallback=hook;f.lose();f.rebuild();
  assert.ok(f.originals.every(x=>x.nativeRebuilds===1&&!Object.hasOwn(x,'_rebuild')));
  assert.equal(f.originals[2].onRebuildCallback,hook);assert.equal(f.calls.length,0);
@@ -190,4 +190,72 @@ test('XL loader retains completed-frame and attachment ordering after normal fai
  p.finishWeatherModelFrame();await tick();assert.deepEqual(seen,['a','b']);
  p.finishWeatherModelFrame();await b;await tick();assert.deepEqual(seen,['a','b','attach b']);
  p.finishWeatherModelFrame();await c;assert.deepEqual(seen,['a','b','attach b','c']);
+});
+
+
+test('mixed ready URL textures share the same bounded queue, including external and unpooled GLB images',async t=>{
+ const f=fixture(t,90);
+ for(let i=0;i<f.originals.length;i++){
+  const x=f.originals[i];
+  if(i%3===0){x.url='https://assets.example/map-'+i+'.png';x._buffer=null;}
+  else if(i%3===1){x.url='data:some-model.glb#image'+i;x._buffer=new Uint8Array([i]);x._extension='.ktx2';}
+ }
+ f.lose();f.rebuild();await until(()=>f.calls.length===6);
+ assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_BEGIN').scheduled,90);
+ assert.equal(f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_BEGIN').otherURL,60);
+ assert.ok(f.originals.every(x=>x.nativeRebuilds===0));
+ for(let i=0;i<90;i++){
+  await until(()=>f.calls.length>i);assert.ok(f.cache.length<=96);f.calls[i].load();
+ }
+ await until(()=>!f.recovery.isBusy());f.draw();
+ assert.equal(f.cache.length,90);assert.ok(f.originals.every(x=>x.isReady));
+});
+test('unpooled URL and KTX2 proxies are disposed on a repeated loss; old callbacks cannot publish',async t=>{
+ const f=fixture(t,8);
+ for(let i=0;i<8;i++){const x=f.originals[i];x.url=i%2?'data:raw.glb#image'+i:'/map/'+i+'.png';if(i%2===0)x._buffer=null;else x._extension='.ktx2';}
+ f.lose();f.rebuild();await until(()=>f.calls.length===6);
+ const first=f.calls.slice();f.lose();assert.equal(f.cache.length,8);assert.ok(first.every(x=>x.proxy.disposals===1));
+ f.rebuild();await until(()=>f.calls.length===12);first.forEach(x=>x.load());assert.ok(f.originals.every(x=>!x.isReady));
+ for(let i=6;i<14;i++){await until(()=>f.calls.length>i);f.calls[i].load();}
+ await until(()=>!f.recovery.isBusy());assert.equal(f.cache.length,8);
+});
+test('unfinished and non-reproducible URL textures keep their original loading ownership',async t=>{
+ const f=fixture(t,4);f.originals[0].isReady=false;
+ f.originals[1].url='blob:expired';f.originals[1]._buffer=null;
+ f.originals[2].url='data:unbacked#image0';f.originals[2]._buffer=null;
+ f.originals[3].url='data:image/png;base64,AA==';f.originals[3]._buffer=null;
+ f.lose();f.rebuild();await until(()=>f.calls.length===1);
+ assert.deepEqual(f.originals.map(x=>x.nativeRebuilds),[1,1,1,0]);
+ const e=f.events.find(e=>e.type==='ROSTER_TEXTURE_RECOVERY_BEGIN');assert.equal(e.pendingURL,1);assert.equal(e.unmanagedURL,2);
+ f.calls[0].load();assert.equal(f.cache.length,4);
+});
+function imagePoolFixture(t){
+ const cache=[],activation=new Obs(),loaded=new Obs(),disposed=new Obs();
+ const engine={getLoadedTexturesCache:()=>cache};const scene={getEngine:()=>engine,onDisposeObservable:disposed};
+ const loader={onTextureLoadedObservable:loaded,onDisposeObservable:new Obs()};
+ attachRosterImagePool(scene,activation);activation.hooks.forEach(fn=>fn(loader));t.after(()=>disposed.fire());
+ function texture(mime){return {getScene:()=>scene,_mimeType:mime,updateURL(url,bytes){
+  this.url=url;this.bytes=bytes;this.internal=cache.find(x=>x.url===url);
+  if(!this.internal){this.internal={url,isReady:true,_buffer:bytes};cache.push(this.internal);}
+ },getInternalTexture(){return this.internal;}};}
+ const publish=(obj,url,bytes)=>{loaded.hooks.forEach(fn=>fn(obj));obj.updateURL(url,bytes);};
+ return {texture,publish,cache};
+}
+test('unpooled PNG GLB image retains only the exact image bytes, not its parent GLB allocation',t=>{
+ const f=imagePoolFixture(t),parent=new Uint8Array(1048576),view=parent.subarray(500,516);view.set([137,80,78,71]);
+ const x=f.texture('image/png');f.publish(x,'data:model.glb#image3',view);
+ assert.deepEqual(x.bytes,view);assert.equal(x.bytes.buffer.byteLength,16);assert.notEqual(x.bytes.buffer,parent.buffer);
+ assert.equal(x.internal._buffer,x.bytes);assert.equal(x.url,'data:model.glb#image3');
+});
+test('pooled KTX2 images share compact bytes and retain their exact encoded image',t=>{
+ const f=imagePoolFixture(t),parent=new Uint8Array(1048576),view=parent.subarray(100,180);
+ view.set([0xab,0x4b,0x54,0x58,0x20,0x32,0x30,0xbb,0x0d,0x0a,0x1a,0x0a]);
+ const x=f.texture('image/ktx2'),y=f.texture('image/ktx2');
+ f.publish(x,'data:first.glb#image1',view);f.publish(y,'data:second.glb#image2',new Uint8Array(view));
+ assert.deepEqual(x.bytes,view);assert.equal(x.bytes.buffer.byteLength,80);assert.notEqual(x.bytes.buffer,parent.buffer);
+ assert.equal(x.bytes,y.bytes);assert.equal(x.internal,y.internal);assert.equal(f.cache.length,1);
+});
+test('already independently owned image bytes are not copied',t=>{
+ const f=imagePoolFixture(t),bytes=new Uint8Array([137,80,78,71]);const x=f.texture('image/png');
+ f.publish(x,'data:model.glb#image4',bytes);assert.equal(x.bytes,bytes);
 });

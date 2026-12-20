@@ -423,6 +423,10 @@ export class CardHandUI{
     const renderer=globalThis.CardTacticsRenderer;
     if(!renderer)return false;
     if(renderer.engine?._gl?.isContextLost?.())return true;
+    // The first returned scene frame is not proof that the asynchronous URL
+    // texture recovery queue drained. Reuse the renderer's existing model-load
+    // barrier, which releases only after that work and a later rendered frame.
+    if(renderer.units?.rosterPilot?.holdingNewModelLoads===true)return true;
     if(this.contextRecoveryAt===null)return false;
     if(this.contextRecoveryAt===Infinity||!(renderer.lastCompletedDrawAt>this.contextRecoveryAt))return true;
     this.contextRecoveryAt=null;

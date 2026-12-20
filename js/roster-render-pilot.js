@@ -72,9 +72,11 @@ function enableNativeLoader(){
  * Babylon 9.40.0 InternalTexture._rebuild() accepts an async callback but
  * attaches only a success handler. Rejecting or abandoning that promise is
  * unsafe, and a late proxy could swap stale GPU hardware into a newer context.
- * For these exact pooled URL textures use the same native URL-create/swap
- * contract with an instance-scoped, one-shot rebuild hook and explicit jobs.
- * All other textures and other Babylon versions use Babylon's native rebuild.
+ * Use the same native URL-create/swap contract for ready, reproducible URL
+ * textures, not just the canonical roster pool. Non-pooled glTF images and
+ * map/UI-scene textures otherwise bypass the bounded queue during restoration.
+ * Non-URL, initially unfinished, special lighting and custom-owned textures
+ * retain Babylon's native rebuild. Other engine versions remain untouched.
  */
 export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
  if(version!=='9.40.0'||typeof scene?.onDisposeObservable?.addOnce!=='function')return;
@@ -193,11 +195,18 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
   const run=generation={id:++sequence,hooks:new Map(),jobs:[],active:new Set(),next:null,resumed:false,
    completed:0,failed:0,canceled:0,used:false,reported:false,
    hadBrdf:textures.some(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''))};
+  let pendingURL=0,unmanagedURL=0,pooledURL=0;
   for(const texture of textures){
-   if(texture.source!==1||texture.onRebuildCallback!==null||proxies.has(texture)||
-      typeof texture._rebuild!=='function'||(!texture.isReady&&!prior.has(texture))||
-      !(texture._buffer instanceof Uint8Array)||
-      !/^data:ct2-roster-image\/\d+\/\d+#image0$/.test(texture.url??''))continue;
+   if(texture.source!==1||proxies.has(texture))continue;
+   const url=texture._originalUrl??texture.url;
+   // A GLB image may have an arbitrary synthetic data: name and a retained
+   // ArrayBufferView; ordinary external URLs can be reloaded without a buffer.
+   // Do not take ownership of special generated BRDF or expired blob sources.
+   const reproducible=typeof url==='string'&&url.length>0&&
+    !/^data:EnvironmentBRDFTexture\d+$/.test(texture.url??'')&&
+    (texture._buffer!=null||!/^(?:data:|blob:)/i.test(url)||/^data:[^,]*,/i.test(url));
+   if(texture.onRebuildCallback!=null||typeof texture._rebuild!=='function'||!reproducible){unmanagedURL++;continue;}
+   if(!texture.isReady&&!prior.has(texture)){pendingURL++;continue;}
    const hook={own:Object.getOwnPropertyDescriptor(texture,'_rebuild'),wrapper:null};
    hook.wrapper=function(){
     restoreHook(texture,hook);run.hooks.delete(texture);
@@ -212,8 +221,10 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
    try{texture._rebuild=hook.wrapper;}catch(_){continue;}
    if(texture._rebuild!==hook.wrapper)continue;
    prior.add(texture);run.hooks.set(texture,hook);
+   if(/^data:ct2-roster-image\/\d+\/\d+#image0$/.test(texture.url??''))pooledURL++;
   }
-  diagnostics('ROSTER_TEXTURE_RECOVERY_BEGIN',run,{scheduled:run.hooks.size});
+  diagnostics('ROSTER_TEXTURE_RECOVERY_BEGIN',run,{scheduled:run.hooks.size,pooledURL,
+   otherURL:run.hooks.size-pooledURL,pendingURL,unmanagedURL});
  });
  const isBusy=()=>!!generation&&(!generation.resumed||generation.jobs.length>0||generation.active.size>0||generation.hooks.size>0);
  const beforeRender=scene.onBeforeRenderObservable?.add?.(()=>{
@@ -310,9 +321,14 @@ export function attachRosterImagePool(scene,pluginActivated,allowRecoveryReuse=f
    // upload. Restore the wrapper method before doing any Babylon work.
    texture.updateURL=function(url,bytes,...tail){
     if(own)Object.defineProperty(this,'updateURL',own);else delete this.updateURL;
-    const keep=()=>original.call(this,url,bytes,...tail);
     if(!active||typeof url!=='string'||!/^data:.*#image[0-9]+$/.test(url)||
-       !(bytes instanceof Uint8Array)||tail.some(v=>v!=null))return keep();
+       !(bytes instanceof Uint8Array)||tail.some(v=>v!=null))return original.call(this,url,bytes,...tail);
+    // Babylon glTF loadBufferViewAsync returns a view into the GLB binary.
+    // Texture.updateURL/createTexture retain that view for context recovery.
+    // An image must own only its encoded bytes, not the entire GLB allocation.
+    const compact=payload=>payload.byteOffset===0&&payload.byteLength===payload.buffer.byteLength?
+      payload:new Uint8Array(payload);
+    const keep=()=>original.call(this,url,compact(bytes),...tail);
     const webp=bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;
     const jpeg=this._mimeType==='image/jpeg'&&bytes.length>=4&&bytes[0]===255&&bytes[1]===216&&bytes[2]===255;
     const ktx2=this._mimeType==='image/ktx2'&&bytes.length>=68&&
@@ -338,10 +354,13 @@ export function attachRosterImagePool(scene,pluginActivated,allowRecoveryReuse=f
     const loaded=matches.find(x=>x.internal.deref()?.isReady);
     const publish=(reuse)=>{
      const canonical=reuse?.url??('data:ct2-roster-image/'+namespace+'/'+ ++sequence+'#image0');
-     const result=original.call(this,canonical,bytes,...tail);
+     // Exact byte/settings match was checked above. Use the canonical compact
+     // bytes when available, rather than retain another copy or GLB view.
+     const payload=compact(reuse?.bytes.deref()??bytes);
+     const result=original.call(this,canonical,payload,...tail);
      const internal=this.getInternalTexture?.();
      if(internal&&(!reuse||internal!==reuse.internal.deref())){
-      const record={url:canonical,bytes:new WeakRef(bytes),internal:new WeakRef(internal),pending:null};
+      const record={url:canonical,bytes:new WeakRef(payload),internal:new WeakRef(internal),pending:null};
       if(!internal.isReady&&this.onLoadObservable?.addOnce&&this.onDisposeObservable?.addOnce){
        // Wait for the first decode instead of sharing an unready Babylon cache entry.
        // A failed, disposed or slow owner must never strand the other glTF loader.
