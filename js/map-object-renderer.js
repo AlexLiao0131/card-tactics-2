@@ -7,6 +7,22 @@ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const BATCH_POSITION=1,BATCH_NORMAL=2,BATCH_COLOR=4;
 const BATCH_ALL=BATCH_POSITION|BATCH_NORMAL|BATCH_COLOR;
 
+// Compare the actual CPU source values; never quantize them for cache hits.
+// The complete source array is retained by Babylon for context restoration.
+function samePropValues(a,b){
+  if(!a||a.length!==b.length)return false;
+  for(let i=0;i<b.length;i++)if(a[i]!==b[i])return false;
+  return true;
+}
+function updatePropBuffer(mesh,kind,values,updateExtends=false){
+  const prior=mesh.getVerticesData(kind),buffer=mesh.getVertexBuffer?.(kind);
+  if(buffer&&samePropValues(prior,values))return false;
+  if(buffer?.isUpdatable?.()===true&&prior?.length===values.length)
+    mesh.updateVerticesData(kind,values,updateExtends,false);
+  else mesh.setVerticesData(kind,values,true);
+  return true;
+}
+
 const tileKey=(x,y)=>`${x},${y}`;
 function canonicalType(object){return globalThis.EnvironmentObjectEngine?.normalizeType?.(object?.type)||String(object?.type||"").toUpperCase();}
 function groundY(tile){return Number(tile?.elevation||0)*ELEVATION_HEIGHT;}
@@ -686,10 +702,10 @@ export class MapObjectRenderer{
     return color.map(value=>clamp(value,0,1));
   }
 
-  tintModel(entry,profile){
+  tintModel(entry,profile,onChanged=null){
     for(const mesh of entry.model.getChildMeshes()){
       mesh.computeWorldMatrix(true);
-      const positions=mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind)||[],normals=mesh.getVerticesData(BABYLON.VertexBuffer.NormalKind)||[],colors=[];
+      const positions=mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind)||[],normals=mesh.getVerticesData(BABYLON.VertexBuffer.NormalKind)||[],colors=new Array(positions.length/3*4);
       const base=mesh.metadata.baseColor,world=mesh.getWorldMatrix();
       for(let i=0;i<positions.length;i+=3){
         const localPoint=new BABYLON.Vector3(positions[i],positions[i+1],positions[i+2]);
@@ -704,15 +720,17 @@ export class MapObjectRenderer{
         if(profile.forest)color=mixColor(color,[.20,.32,.12],foot*.55);
         if(profile.mud)color=mixColor(color,[.30,.23,.14],foot*.72);
         color=mixColor(color,[.87,.92,.94],profile.snow*clamp((normal.y-.15)/.55,0,1));
-        colors.push(...color,1);
+        const offset=i/3*4;
+        colors[offset]=color[0];colors[offset+1]=color[1];colors[offset+2]=color[2];colors[offset+3]=1;
       }
-      mesh.setVerticesData(BABYLON.VertexBuffer.ColorKind,colors,true);
+      if(updatePropBuffer(mesh,BABYLON.VertexBuffer.ColorKind,colors))onChanged?.(mesh);
     }
   }
 
   updateGroundDetail(entry,object,tile,byKey,profile,floating){
     if(floating||!tile||canonicalType(object)==="RUBBLE"||canonicalType(object)==="HOLY_WING_BARRIER"){
-      entry.detail?.dispose();entry.detail=null;return;
+      const hadDetail=!!entry.detail;
+      entry.detail?.dispose();entry.detail=null;return hadDetail?BATCH_ALL:0;
     }
     // One low-poly, opaque mesh per prop: soft-coloured irregular contact region
     // and embedded chips/roots. It follows terrain, never changes gameplay tiles.
@@ -734,20 +752,30 @@ export class MapObjectRenderer{
       const v=[add(x-w,z-w,color),add(x+w,z-w,color),add(x+w,z+w,color),add(x-w,z+w,color),add(x,z,color,rock?.13:.07)];
       for(let j=0;j<4;j++)indices.push(v[j],v[(j+1)%4],v[4]);
     }
-    BABYLON.VertexData.ComputeNormals(positions,indices,normals);
-    // Ground contact keeps the same vertex/index topology while its terrain
-    // colour and height vary. Update existing Babylon buffers rather than
-    // creating and disposing one mesh for every rain/soil change.
-    if(entry.detail&&!entry.detail.isDisposed?.()&&entry.detail.getTotalVertices()===positions.length/3){
-      entry.detail.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,true,false);
-      entry.detail.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,false);
-      entry.detail.updateVerticesData(BABYLON.VertexBuffer.ColorKind,colors,false,false);
-      return;
+    // Ground contact keeps the same topology through wetness/tint changes.
+    // Test actual source positions and indices before recomputing normals.
+    // A colour-only change must not touch position, bounds or normal buffers.
+    const previous=entry.detail,positionKind=BABYLON.VertexBuffer.PositionKind,
+      normalKind=BABYLON.VertexBuffer.NormalKind,colorKind=BABYLON.VertexBuffer.ColorKind;
+    if(previous&&!previous.isDisposed?.()&&previous.getTotalVertices()===positions.length/3&&
+       samePropValues(previous.getIndices?.(),indices)){
+      let flags=0;
+      const positionChanged=updatePropBuffer(previous,positionKind,positions,true);
+      if(positionChanged)flags|=BATCH_POSITION;
+      const priorNormals=previous.getVerticesData(normalKind);
+      if(positionChanged||!previous.getVertexBuffer?.(normalKind)||priorNormals?.length!==positions.length){
+        BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+        if(updatePropBuffer(previous,normalKind,normals))flags|=BATCH_NORMAL;
+      }
+      if(updatePropBuffer(previous,colorKind,colors))flags|=BATCH_COLOR;
+      return flags;
     }
-    entry.detail?.dispose();
+    BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+    previous?.dispose();
     const mesh=new BABYLON.Mesh(`ground-contact-${object.id}`,this.scene),data=new BABYLON.VertexData();
     Object.assign(data,{positions,indices,colors,normals});data.applyToMesh(mesh,true);this.mesh(entry.node,mesh,this.surfaceMaterial);
     mesh.useVertexColors=true;mesh.metadata={castShadow:false,staticBatchSource:true};entry.detail=mesh;
+    return BATCH_ALL;
   }
 
   place(entry,object,tile,profile){
@@ -957,7 +985,9 @@ export class MapObjectRenderer{
       // Wind is handled independently by updateVegetationWind() (position only).
       let positionChanged=false,normalChanged=false,colorChanged=false;
       for(const member of prior.members){
-        const flags=dirty.get(member.owner)||0;
+        // Placement affects the owner; colour/contact changes may affect only
+        // one source mesh. Preserve owner-level flags for existing callers.
+        const flags=(dirty.get(member.owner)||0)|(dirty.get(member.mesh)||0);
         if(!flags)continue;
         if(flags&BATCH_POSITION){
           this.refreshBatchMemberTransform(member);
@@ -1172,8 +1202,6 @@ export class MapObjectRenderer{
       let detailMeshReplaced=false;
       if(positionChanged||tintChanged||detailChanged){
         if(positionChanged)markBatch(key,BATCH_POSITION|BATCH_NORMAL);
-        if(tintChanged)markBatch(key,BATCH_COLOR);
-        if(detailChanged)markBatch(key,BATCH_ALL);
         // Soil/shore colour changes do not change the published terrain
         // triangle normals. Reuse the same geometric placement sample until
         // that actual terrain or the object's own position changes.
@@ -1184,13 +1212,16 @@ export class MapObjectRenderer{
           entry.groundGeometry={height:profile.height,dx:profile.dx,dz:profile.dz};
           updates.placed++;
         }
-        if(tintChanged&&type!=='HOLY_WING_BARRIER'&&type!=='EXPEDITION_PORTAL'){this.tintModel(entry,profile);updates.tinted++;}
+        if(tintChanged&&type!=='HOLY_WING_BARRIER'&&type!=='EXPEDITION_PORTAL'){
+          this.tintModel(entry,profile,mesh=>markBatch(mesh,BATCH_COLOR));updates.tinted++;
+        }
         if(detailChanged&&type!=='EXPEDITION_PORTAL'){
           const floating=signature!=="SPRING"&&object.floatOnWater===true&&
             Number(tile?.waterDepth||0)>0&&tile?.waterSurfaceZ!=null;
           const previousDetailMesh=entry.detail;
-          this.updateGroundDetail(entry,object,tile,byKey,profile,floating);
+          const flags=this.updateGroundDetail(entry,object,tile,byKey,profile,floating);
           detailMeshReplaced=previousDetailMesh!==entry.detail;
+          if(flags&&entry.detail)markBatch(entry.detail,flags);
           updates.contact++;
         }
         entry.placementSignature=placement;

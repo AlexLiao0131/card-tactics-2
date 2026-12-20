@@ -1,0 +1,21 @@
+{
+  "baseCommit": "cfbe4203a1b9e665547455b2d3c0ee7ec3a6e2a2",
+  "files": [
+    {
+      "path": "js/map-object-renderer.js",
+      "beforeGitBlob": "7fffc8a251ba42cdcdcd361e80e7b63cf85f4c3a",
+      "afterGitBlob": "4fc6f5cc4e5f67c997ed6e5b53cbeb788f9c9b2c"
+    }
+  ],
+  "verifiedExistingFiles": {
+    "js/water-renderer.js": "2c9dd3558f30fe520fec1cf99fd9610deeb54a15",
+    "js/visual-surface-resolver.js": "87657f93a2c549357514eda9dc5e167f15295194",
+    "js/terrain-renderer.js": "2a831712a8361338a1c08c8588a3df2031065dcd"
+  },
+  "tests": {
+    "isolatedPassed": 40,
+    "newMapObjectPassed": 9,
+    "browserOrIphoneTested": false
+  },
+  "rollback": "Replace only js/map-object-renderer.js with rollback copy; retain V3."
+}

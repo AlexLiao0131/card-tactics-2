@@ -1,0 +1,253 @@
+TAP version 13
+# EDGE_COLOR {"uncached":20286,"cached":11264,"samples":11264}
+# XL_TERRAIN_MATCH {"tiles":704,"surfaceVertices":45372,"cliffVertices":10572}
+# Subtest: same topology and exact CPU payload keep existing Babylon buffers
+ok 1 - same topology and exact CPU payload keep existing Babylon buffers
+  ---
+  duration_ms: 17.636466
+  type: 'test'
+  ...
+# Subtest: preallocated terrain merge preserves fragment order, double precision and binding offsets
+ok 2 - preallocated terrain merge preserves fragment order, double precision and binding offsets
+  ---
+  duration_ms: 8.482382
+  type: 'test'
+  ...
+# Subtest: terrain material map computes changed signatures but skips byte-identical RawTexture uploads
+ok 3 - terrain material map computes changed signatures but skips byte-identical RawTexture uploads
+  ---
+  duration_ms: 478.104915
+  type: 'test'
+  ...
+# Subtest: one-publication shoreline edge cache returns exactly equal color results
+ok 4 - one-publication shoreline edge cache returns exactly equal color results
+  ---
+  duration_ms: 1821.224213
+  type: 'test'
+  ...
+# Subtest: obsolete water and runoff owners retire before any replacement allocation
+ok 5 - obsolete water and runoff owners retire before any replacement allocation
+  ---
+  duration_ms: 0.567322
+  type: 'test'
+  ...
+# Subtest: frozen water wave attributes skip unchanged uploads and retain full backing on freeze/thaw
+ok 6 - frozen water wave attributes skip unchanged uploads and retain full backing on freeze/thaw
+  ---
+  duration_ms: 1.449879
+  type: 'test'
+  ...
+# Subtest: XL terrain actual builders preserve all geometry, buffer and published triangle outputs vs original
+ok 7 - XL terrain actual builders preserve all geometry, buffer and published triangle outputs vs original
+  ---
+  duration_ms: 10426.761516
+  type: 'test'
+  ...
+# Subtest: actual WaterRenderer.sync retires obsolete components before the new surface and runoff builds
+ok 8 - actual WaterRenderer.sync retires obsolete components before the new surface and runoff builds
+  ---
+  duration_ms: 5.436907
+  type: 'test'
+  ...
+# Subtest: middle-only vertex changes retain full CPU backing and exact restored GPU data
+ok 9 - middle-only vertex changes retain full CPU backing and exact restored GPU data
+  ---
+  duration_ms: 3.635679
+  type: 'test'
+  ...
+# Subtest: prefix-only edit does not truncate Babylon CPU recovery data
+ok 10 - prefix-only edit does not truncate Babylon CPU recovery data
+  ---
+  duration_ms: 0.327813
+  type: 'test'
+  ...
+# Subtest: identical float32 payload skips upload even when original JS values differ below float32 precision
+ok 11 - identical float32 payload skips upload even when original JS values differ below float32 precision
+  ---
+  duration_ms: 2.03435
+  type: 'test'
+  ...
+# Subtest: successive same-size updates never replace owner or lose CPU data
+ok 12 - successive same-size updates never replace owner or lose CPU data
+  ---
+  duration_ms: 1.153144
+  type: 'test'
+  ...
+# Subtest: true layout change uses full replacement
+ok 13 - true layout change uses full replacement
+  ---
+  duration_ms: 1.658375
+  type: 'test'
+  ...
+# Subtest: non-updatable buffer is replaced rather than pretending upload succeeded
+ok 14 - non-updatable buffer is replaced rather than pretending upload succeeded
+  ---
+  duration_ms: 0.251078
+  type: 'test'
+  ...
+# Subtest: conforming no-alias geometry stays untouched
+ok 15 - conforming no-alias geometry stays untouched
+  ---
+  duration_ms: 2.056733
+  type: 'test'
+  ...
+# Subtest: exact coincident float32 XYZ welds and remaps polygons
+ok 16 - exact coincident float32 XYZ welds and remaps polygons
+  ---
+  duration_ms: 1.404713
+  type: 'test'
+  ...
+# Subtest: disconnected cliff levels are not welded at identical XZ
+ok 17 - disconnected cliff levels are not welded at identical XZ
+  ---
+  duration_ms: 1.809963
+  type: 'test'
+  ...
+# Subtest: continuous D/D aliases retain authoritative hydrology height
+ok 18 - continuous D/D aliases retain authoritative hydrology height
+  ---
+  duration_ms: 1.379045
+  type: 'test'
+  ...
+# Subtest: motion attributes omit only arrays not consumed by refresh or CPU waves
+ok 19 - motion attributes omit only arrays not consumed by refresh or CPU waves
+  ---
+  duration_ms: 0.573402
+  type: 'test'
+  ...
+# Subtest: precomputed component signature retains exact sample-cache identity
+ok 20 - precomputed component signature retains exact sample-cache identity
+  ---
+  duration_ms: 0.473693
+  type: 'test'
+  ...
+# Subtest: XL 704-cell map: every shoreline sample remains exactly equal to old implementation
+ok 21 - XL 704-cell map: every shoreline sample remains exactly equal to old implementation
+  ---
+  duration_ms: 211.7356
+  type: 'test'
+  ...
+# Subtest: XL 704-cell map: every material pixel remains equal with or without original base-weight cache
+ok 22 - XL 704-cell map: every material pixel remains equal with or without original base-weight cache
+  ---
+  duration_ms: 353.171454
+  type: 'test'
+  ...
+# Subtest: repeated environmental tint retains existing buffer and skips exact unchanged values
+ok 23 - repeated environmental tint retains existing buffer and skips exact unchanged values
+  ---
+  duration_ms: 20.961353
+  type: 'test'
+  ...
+# Subtest: missing or non-updatable color data takes safe full allocation path
+ok 24 - missing or non-updatable color data takes safe full allocation path
+  ---
+  duration_ms: 3.557371
+  type: 'test'
+  ...
+# Subtest: pure ground-contact tint uploads only color and does not recompute normals
+ok 25 - pure ground-contact tint uploads only color and does not recompute normals
+  ---
+  duration_ms: 7.358009
+  type: 'test'
+  ...
+# Subtest: changed ground height updates full positions and recomputes normals, unchanged colors stay resident
+ok 26 - changed ground height updates full positions and recomputes normals, unchanged colors stay resident
+  ---
+  duration_ms: 9.513762
+  type: 'test'
+  ...
+# Subtest: topology replacement and floating / grounded transitions retain existing owner lifecycle
+ok 27 - topology replacement and floating / grounded transitions retain existing owner lifecycle
+  ---
+  duration_ms: 4.22749
+  type: 'test'
+  ...
+# Subtest: row batch consumes per-source flags without rewriting other members
+ok 28 - row batch consumes per-source flags without rewriting other members
+  ---
+  duration_ms: 9.069304
+  type: 'test'
+  ...
+# Subtest: real sync tracks actual contact buffer changes and preserves owner placement flags
+ok 29 - real sync tracks actual contact buffer changes and preserves owner placement flags
+  ---
+  duration_ms: 11.437575
+  type: 'test'
+  ...
+# Subtest: all procedural material roles match original color output, including snow and wetness
+ok 30 - all procedural material roles match original color output, including snow and wetness
+  ---
+  duration_ms: 25.044136
+  type: 'test'
+  ...
+# Subtest: contact geometry, colors, topology match original across rain, terrain height, rock and bush changes
+ok 31 - contact geometry, colors, topology match original across rain, terrain height, rock and bush changes
+  ---
+  duration_ms: 24.916504
+  type: 'test'
+  ...
+# Subtest: XL terrain, exact 45,056 rendered samples including edge, cliff, and interior points
+ok 32 - XL terrain, exact 45,056 rendered samples including edge, cliff, and interior points
+  ---
+  duration_ms: 2950.981683
+  type: 'test'
+  ...
+# Subtest: one ring calculation and at most 16 barycentric vertex calculations for 64 points on one tile
+ok 33 - one ring calculation and at most 16 barycentric vertex calculations for 64 points on one tile
+  ---
+  duration_ms: 2.025413
+  type: 'test'
+  ...
+# Subtest: same mutable snapshot, changed neighbor elevation invalidates the exact ring
+ok 34 - same mutable snapshot, changed neighbor elevation invalidates the exact ring
+  ---
+  duration_ms: 0.686462
+  type: 'test'
+  ...
+# Subtest: center elevation, removed/added neighbor, and slope threshold all invalidate
+ok 35 - center elevation, removed/added neighbor, and slope threshold all invalidate
+  ---
+  duration_ms: 1.174545
+  type: 'test'
+  ...
+# Subtest: new neighbor objects with identical heights can safely reuse; altered heights do not
+ok 36 - new neighbor objects with identical heights can safely reuse; altered heights do not
+  ---
+  duration_ms: 0.805781
+  type: 'test'
+  ...
+# Subtest: no reuse for malformed neighbor coordinates
+ok 37 - no reuse for malformed neighbor coordinates
+  ---
+  duration_ms: 0.489335
+  type: 'test'
+  ...
+# Subtest: publication boundary releases the prior patch cache
+ok 38 - publication boundary releases the prior patch cache
+  ---
+  duration_ms: 0.559861
+  type: 'test'
+  ...
+# Subtest: generic height-only query matches old full-color ring but never asks for color
+ok 39 - generic height-only query matches old full-color ring but never asks for color
+  ---
+  duration_ms: 56.154832
+  type: 'test'
+  ...
+# Subtest: height cache stores no tile or map references in values
+ok 40 - height cache stores no tile or map references in values
+  ---
+  duration_ms: 2.151824
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 40
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13175.834229
+
