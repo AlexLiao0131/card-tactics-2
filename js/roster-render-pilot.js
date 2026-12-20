@@ -1,4 +1,4 @@
-import {getSceneGraphicsProfile} from "./graphics-profile.js";
+import {getSceneGraphicsProfile,getSceneMobileRenderBudget,quantizeIdlePhase} from "./graphics-profile.js";
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
@@ -657,6 +657,7 @@ export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;this.weatherModelAttaches=[];
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
+  getSceneMobileRenderBudget(this.scene)?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
@@ -671,6 +672,7 @@ export class RosterRenderPilot{
    const recovery=attachRosterTextureRecovery(this.scene,globalThis.BABYLON?.Engine?.Version,globalThis.BABYLON?.Material?.TextureDirtyFlag);
    attachRosterLoadRecoveryBarrier(this.scene,held=>{
     this.holdingNewModelLoads=held;
+    getSceneMobileRenderBudget(this.scene)?.setRecoveryHeld(held);
     if(!held){
      for(const waiter of this.recoveryWaiters?.splice(0)??[])waiter.resolve();
      this.flush();
@@ -1384,9 +1386,17 @@ export class RosterRenderPilot{
    if(k.native)clip.goToFrame(frame,{supportHeight:height});
    else{clip.goToFrame(frame);k.integratedSupport(height,phase);}
   }else{
-   const stableSample=this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
-   if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,frame))clip.goToFrame(frame);
-   k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?frame:null;
+   const budget=getSceneMobileRenderBudget(this.scene);
+   // Never quantize action contacts, water/flight, integrated weapon/support,
+   // procedural rig owners, previews or queued attacks.
+   const cheapIdle=!!budget&&state==='IDLE'&&!active&&!event?.preview&&eligible&&
+    !k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
+    !k.spec.mobility&&(!waterMode||waterMode==='GROUND'||waterMode==='GROUNDED')&&
+    !(this.owner?.animationQueues?.get(unit.id)?.length);
+   const sampleFrame=cheapIdle?clip.from+quantizeIdlePhase(phase,budget.idlePoseSteps)*(clip.to-clip.from):frame;
+   const stableSample=cheapIdle||this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
+   if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,sampleFrame))clip.goToFrame(sampleFrame);
+   k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;
   }
   if(aquatic){
    const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;

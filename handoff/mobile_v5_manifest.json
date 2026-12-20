@@ -1,0 +1,119 @@
+{
+  "base_commit": "25a4cb5f123773ec0c202ed0abf05c0d2a58537c",
+  "files": [
+    {
+      "path": "assets/actors/pilot/colin-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "fee6d24e62e56a6b0a8c1baa89f2f852d769f6ee",
+      "replacement_blob_sha1": "4eacbedcb6664e2291d97e7d41c3a8997bbc6667"
+    },
+    {
+      "path": "assets/actors/pilot/colin-integrated-mobile512.glb",
+      "base_blob_sha1": "a5c135a890943d08ec9d6c099d4386237896a603",
+      "replacement_blob_sha1": "6b54d1b894fb71ac29dfaacbaeb834d67013cd24"
+    },
+    {
+      "path": "assets/actors/pilot/kahn-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "abbed7a8e79df823cc0a15553e47f2d2c9e0fa69",
+      "replacement_blob_sha1": "8ad55a11750d15d81e618c6614852ac8ed3db5cf"
+    },
+    {
+      "path": "assets/actors/pilot/kahn-integrated-mobile512.glb",
+      "base_blob_sha1": "b84f8f146dee3eb9be6aff2baf2789877bb37c1e",
+      "replacement_blob_sha1": "a6ee1c1bbf58c2aa883b65048def822f666a5461"
+    },
+    {
+      "path": "assets/actors/pilot/leon-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "0cb8cf3af5c26efdfb3aeb3bb129fe8f01ba64ea",
+      "replacement_blob_sha1": "fba975b3407412df5760b84c7712ecf03a2539ec"
+    },
+    {
+      "path": "assets/actors/pilot/leon-integrated-mobile512.glb",
+      "base_blob_sha1": "0a57550a2bc6d80c0297e0202ba57343427f735f",
+      "replacement_blob_sha1": "510182402ceb6011f4e22c31569d1a01d5e5321e"
+    },
+    {
+      "path": "assets/actors/pilot/livia-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "6c048e2ca9719b7e18c5c0914e4b3b8a73a543f7",
+      "replacement_blob_sha1": "b949b76af0eda2d925964b4d22c33f08a6288753"
+    },
+    {
+      "path": "assets/actors/pilot/livia-integrated-mobile512.glb",
+      "base_blob_sha1": "41f05991bfde067d9162a12e13710d631b2e0928",
+      "replacement_blob_sha1": "25f385dbb7bc1f4ef03be41dc4021cacf1249ec1"
+    },
+    {
+      "path": "assets/actors/pilot/ophi-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "99e149dd2310a2082b35812cd8d2adcc29020496",
+      "replacement_blob_sha1": "8df675cf8abd96ddde26222968449b5d222dbc84"
+    },
+    {
+      "path": "assets/actors/pilot/ophi-integrated-mobile512.glb",
+      "base_blob_sha1": "357c1fbb7c697d0423d6dd2738aad036b07bff02",
+      "replacement_blob_sha1": "b842a76c26b0212daac812b91dd5cf17d5986dc9"
+    },
+    {
+      "path": "assets/actors/pilot/reina-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "605e66ff18dfa13d62b1fe84da386f92b4cecb00",
+      "replacement_blob_sha1": "83ebc35eb558f8f67847945e19e5acd958a236e7"
+    },
+    {
+      "path": "assets/actors/pilot/reina-integrated-mobile512.glb",
+      "base_blob_sha1": "ea85484e1630ae3eacc71d7eec987c17116e9804",
+      "replacement_blob_sha1": "600504e78e6e2ca07fd1b1b8d6bc6c1c8303f89d"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v5-assets.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "33bfdd9591bb9ae2f83306d5d764e149ffd39864"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v5-budget.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "fe38dae184a7e2aefd2a4d8bf0473c49efaeab3e"
+    },
+    {
+      "path": "handoff/20261221_mobile_v5.md",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "7f1e609dee456a815fe8be2f1dfc768503c07418"
+    },
+    {
+      "path": "handoff/mobile_v5_asset_report.json",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "5e3de8befbcd301f3344968bb8ecafd278671b58"
+    },
+    {
+      "path": "handoff/mobile_v5_asset_verify.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "b0321982f3e05c429d7d39ef71b8183870e75638"
+    },
+    {
+      "path": "handoff/mobile_v5_tests.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "2bee811ed403cdc827031da28e8441d409ed6a5c"
+    },
+    {
+      "path": "js/graphics-profile.js",
+      "base_blob_sha1": "bbed24c1524171045e0dedf801a2afd1f2285bb3",
+      "replacement_blob_sha1": "a91f09f511af6148ffa9cd00d7f20fd445c90910"
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "8b5791a0212cb245aaea0975c926091b79c5602d",
+      "replacement_blob_sha1": "0f5c1bb448846e04d49d0c97aa4dd63f29b87dc8"
+    }
+  ],
+  "rollback_remove": [
+    "cloudflare-pvp/tests/roster-mobile-v5-assets.test.mjs",
+    "cloudflare-pvp/tests/roster-mobile-v5-budget.test.mjs",
+    "handoff/20261221_mobile_v5.md",
+    "handoff/mobile_v5_asset_report.json",
+    "handoff/mobile_v5_asset_verify.log",
+    "handoff/mobile_v5_tests.log",
+    "handoff/mobile_v5_manifest.json"
+  ],
+  "verification": {
+    "isolated_and_asset_tests": 21,
+    "device_test": false,
+    "full_repo_test": false
+  }
+}

@@ -1,0 +1,1270 @@
+[
+  {
+    "asset": "colin-integrated-mobile512-rgba.glb",
+    "base_sha": "fee6d24e62e56a6b0a8c1baa89f2f852d769f6ee",
+    "replacement_sha": "4eacbedcb6664e2291d97e7d41c3a8997bbc6667",
+    "before_bytes": 7446484,
+    "after_bytes": 3688052,
+    "before": {
+      "accessors": 16647,
+      "views": 457,
+      "samplers": 8256,
+      "channels": 8256,
+      "keys": 27166,
+      "rgba_pixels": 3076096,
+      "vertices": 25116,
+      "joints": 130,
+      "primitives": 43
+    },
+    "after": {
+      "accessors": 464,
+      "views": 457,
+      "samplers": 1872,
+      "channels": 8256,
+      "keys": 9827,
+      "rgba_pixels": 1699840,
+      "vertices": 24684,
+      "joints": 130,
+      "primitives": 43
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 1,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 5,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 7,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 8,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 10,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 11,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 13,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; every indexed corner tuple and unique vertex tuple preserved after exact weld",
+    "welded_primitives": [
+      [
+        18,
+        0,
+        1070,
+        888
+      ],
+      [
+        20,
+        0,
+        2502,
+        2328
+      ],
+      [
+        23,
+        0,
+        6777,
+        6701
+      ]
+    ]
+  },
+  {
+    "asset": "colin-integrated-mobile512.glb",
+    "base_sha": "a5c135a890943d08ec9d6c099d4386237896a603",
+    "replacement_sha": "6b54d1b894fb71ac29dfaacbaeb834d67013cd24",
+    "before_bytes": 6625932,
+    "after_bytes": 4732892,
+    "before": {
+      "accessors": 16647,
+      "views": 457,
+      "samplers": 8256,
+      "channels": 8256,
+      "keys": 27166,
+      "rgba_pixels": 0,
+      "vertices": 25116,
+      "joints": 130,
+      "primitives": 43
+    },
+    "after": {
+      "accessors": 464,
+      "views": 457,
+      "samplers": 1872,
+      "channels": 8256,
+      "keys": 9827,
+      "rgba_pixels": 0,
+      "vertices": 24684,
+      "joints": 130,
+      "primitives": 43
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; every indexed corner tuple and unique vertex tuple preserved after exact weld",
+    "welded_primitives": [
+      [
+        18,
+        0,
+        1070,
+        888
+      ],
+      [
+        20,
+        0,
+        2502,
+        2328
+      ],
+      [
+        23,
+        0,
+        6777,
+        6701
+      ]
+    ]
+  },
+  {
+    "asset": "kahn-integrated-mobile512-rgba.glb",
+    "base_sha": "abbed7a8e79df823cc0a15553e47f2d2c9e0fa69",
+    "replacement_sha": "8ad55a11750d15d81e618c6614852ac8ed3db5cf",
+    "before_bytes": 6520864,
+    "after_bytes": 3815372,
+    "before": {
+      "accessors": 6312,
+      "views": 591,
+      "samplers": 3076,
+      "channels": 3076,
+      "keys": 21176,
+      "rgba_pixels": 4150272,
+      "vertices": 20115,
+      "joints": 65,
+      "primitives": 20
+    },
+    "after": {
+      "accessors": 574,
+      "views": 591,
+      "samplers": 781,
+      "channels": 3076,
+      "keys": 16586,
+      "rgba_pixels": 2380800,
+      "vertices": 20112,
+      "joints": 65,
+      "primitives": 20
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 0,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 2,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 5,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 7,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 8,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 12,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 14,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 15,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 17,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [],
+    "weld": {
+      "verticesRemoved": 3,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 3818236,
+      "bytesAfterWeld": 3815372,
+      "newSHA": "8ad55a11750d15d81e618c6614852ac8ed3db5cf",
+      "accessors": 574,
+      "views": 591
+    }
+  },
+  {
+    "asset": "kahn-integrated-mobile512.glb",
+    "base_sha": "b84f8f146dee3eb9be6aff2baf2789877bb37c1e",
+    "replacement_sha": "a6ee1c1bbf58c2aa883b65048def822f666a5461",
+    "before_bytes": 6181332,
+    "after_bytes": 5500336,
+    "before": {
+      "accessors": 6312,
+      "views": 591,
+      "samplers": 3076,
+      "channels": 3076,
+      "keys": 21176,
+      "rgba_pixels": 0,
+      "vertices": 20115,
+      "joints": 65,
+      "primitives": 20
+    },
+    "after": {
+      "accessors": 574,
+      "views": 591,
+      "samplers": 781,
+      "channels": 3076,
+      "keys": 16586,
+      "rgba_pixels": 0,
+      "vertices": 20112,
+      "joints": 65,
+      "primitives": 20
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [],
+    "weld": {
+      "verticesRemoved": 3,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 5503200,
+      "bytesAfterWeld": 5500336,
+      "newSHA": "a6ee1c1bbf58c2aa883b65048def822f666a5461",
+      "accessors": 574,
+      "views": 591
+    }
+  },
+  {
+    "asset": "leon-integrated-mobile512-rgba.glb",
+    "base_sha": "0cb8cf3af5c26efdfb3aeb3bb129fe8f01ba64ea",
+    "replacement_sha": "fba975b3407412df5760b84c7712ecf03a2539ec",
+    "before_bytes": 8003976,
+    "after_bytes": 4537856,
+    "before": {
+      "accessors": 11838,
+      "views": 547,
+      "samplers": 5868,
+      "channels": 5868,
+      "keys": 38030,
+      "rgba_pixels": 4150272,
+      "vertices": 28259,
+      "joints": 130,
+      "primitives": 20
+    },
+    "after": {
+      "accessors": 530,
+      "views": 547,
+      "samplers": 1340,
+      "channels": 5868,
+      "keys": 16252,
+      "rgba_pixels": 2380800,
+      "vertices": 27487,
+      "joints": 130,
+      "primitives": 20
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 0,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 2,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 5,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 7,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 8,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 12,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 14,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 15,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 17,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; every indexed corner tuple and unique vertex tuple preserved after exact weld; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [
+      [
+        9,
+        0,
+        1070,
+        888
+      ],
+      [
+        10,
+        0,
+        717,
+        569
+      ],
+      [
+        11,
+        0,
+        2502,
+        2328
+      ],
+      [
+        12,
+        0,
+        1725,
+        1603
+      ],
+      [
+        15,
+        0,
+        6777,
+        6701
+      ],
+      [
+        16,
+        0,
+        463,
+        417
+      ]
+    ],
+    "weld": {
+      "verticesRemoved": 24,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 4538468,
+      "bytesAfterWeld": 4537856,
+      "newSHA": "fba975b3407412df5760b84c7712ecf03a2539ec",
+      "accessors": 530,
+      "views": 547
+    }
+  },
+  {
+    "asset": "leon-integrated-mobile512.glb",
+    "base_sha": "0a57550a2bc6d80c0297e0202ba57343427f735f",
+    "replacement_sha": "510182402ceb6011f4e22c31569d1a01d5e5321e",
+    "before_bytes": 7097344,
+    "after_bytes": 5693012,
+    "before": {
+      "accessors": 11838,
+      "views": 547,
+      "samplers": 5868,
+      "channels": 5868,
+      "keys": 38030,
+      "rgba_pixels": 0,
+      "vertices": 28259,
+      "joints": 130,
+      "primitives": 20
+    },
+    "after": {
+      "accessors": 530,
+      "views": 547,
+      "samplers": 1340,
+      "channels": 5868,
+      "keys": 16252,
+      "rgba_pixels": 0,
+      "vertices": 27487,
+      "joints": 130,
+      "primitives": 20
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; every indexed corner tuple and unique vertex tuple preserved after exact weld; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [
+      [
+        9,
+        0,
+        1070,
+        888
+      ],
+      [
+        10,
+        0,
+        717,
+        569
+      ],
+      [
+        11,
+        0,
+        2502,
+        2328
+      ],
+      [
+        12,
+        0,
+        1725,
+        1603
+      ],
+      [
+        15,
+        0,
+        6777,
+        6701
+      ],
+      [
+        16,
+        0,
+        463,
+        417
+      ]
+    ],
+    "weld": {
+      "verticesRemoved": 24,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 5693624,
+      "bytesAfterWeld": 5693012,
+      "newSHA": "510182402ceb6011f4e22c31569d1a01d5e5321e",
+      "accessors": 530,
+      "views": 547
+    }
+  },
+  {
+    "asset": "livia-integrated-mobile512-rgba.glb",
+    "base_sha": "6c048e2ca9719b7e18c5c0914e4b3b8a73a543f7",
+    "replacement_sha": "b949b76af0eda2d925964b4d22c33f08a6288753",
+    "before_bytes": 11424112,
+    "after_bytes": 6355436,
+    "before": {
+      "accessors": 26624,
+      "views": 828,
+      "samplers": 13195,
+      "channels": 13195,
+      "keys": 69787,
+      "rgba_pixels": 5395456,
+      "vertices": 31021,
+      "joints": 65,
+      "primitives": 38
+    },
+    "after": {
+      "accessors": 811,
+      "views": 828,
+      "samplers": 2574,
+      "channels": 13195,
+      "keys": 48545,
+      "rgba_pixels": 3822592,
+      "vertices": 31021,
+      "joints": 65,
+      "primitives": 38
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 9,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 10,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 12,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 13,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 15,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 21,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 22,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 26,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact",
+    "welded_primitives": []
+  },
+  {
+    "asset": "livia-integrated-mobile512.glb",
+    "base_sha": "41f05991bfde067d9162a12e13710d631b2e0928",
+    "replacement_sha": "25f385dbb7bc1f4ef03be41dc4021cacf1249ec1",
+    "before_bytes": 11124324,
+    "after_bytes": 8038316,
+    "before": {
+      "accessors": 26624,
+      "views": 828,
+      "samplers": 13195,
+      "channels": 13195,
+      "keys": 69787,
+      "rgba_pixels": 0,
+      "vertices": 31021,
+      "joints": 65,
+      "primitives": 38
+    },
+    "after": {
+      "accessors": 811,
+      "views": 828,
+      "samplers": 2574,
+      "channels": 13195,
+      "keys": 48545,
+      "rgba_pixels": 0,
+      "vertices": 31021,
+      "joints": 65,
+      "primitives": 38
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact",
+    "welded_primitives": []
+  },
+  {
+    "asset": "ophi-integrated-mobile512-rgba.glb",
+    "base_sha": "99e149dd2310a2082b35812cd8d2adcc29020496",
+    "replacement_sha": "8df675cf8abd96ddde26222968449b5d222dbc84",
+    "before_bytes": 8411076,
+    "after_bytes": 5577648,
+    "before": {
+      "accessors": 6183,
+      "views": 551,
+      "samplers": 3000,
+      "channels": 3000,
+      "keys": 16528,
+      "rgba_pixels": 5657600,
+      "vertices": 25651,
+      "joints": 65,
+      "primitives": 26
+    },
+    "after": {
+      "accessors": 534,
+      "views": 551,
+      "samplers": 603,
+      "channels": 3000,
+      "keys": 11734,
+      "rgba_pixels": 3888128,
+      "vertices": 25648,
+      "joints": 65,
+      "primitives": 26
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 5,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 6,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 8,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 12,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 13,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 15,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 16,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 23,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 24,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [],
+    "weld": {
+      "verticesRemoved": 3,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 5580516,
+      "bytesAfterWeld": 5577648,
+      "newSHA": "8df675cf8abd96ddde26222968449b5d222dbc84",
+      "accessors": 534,
+      "views": 551
+    }
+  },
+  {
+    "asset": "ophi-integrated-mobile512.glb",
+    "base_sha": "357c1fbb7c697d0423d6dd2738aad036b07bff02",
+    "replacement_sha": "b842a76c26b0212daac812b91dd5cf17d5986dc9",
+    "before_bytes": 8132704,
+    "after_bytes": 7448028,
+    "before": {
+      "accessors": 6183,
+      "views": 551,
+      "samplers": 3000,
+      "channels": 3000,
+      "keys": 16528,
+      "rgba_pixels": 0,
+      "vertices": 25651,
+      "joints": 65,
+      "primitives": 26
+    },
+    "after": {
+      "accessors": 534,
+      "views": 551,
+      "samplers": 603,
+      "channels": 3000,
+      "keys": 11734,
+      "rgba_pixels": 0,
+      "vertices": 25648,
+      "joints": 65,
+      "primitives": 26
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact; exact ordered indexed triangle attribute/morph bytes after weld",
+    "welded_primitives": [],
+    "weld": {
+      "verticesRemoved": 3,
+      "primitivesWelded": 1,
+      "bytesBeforeWeld": 7450896,
+      "bytesAfterWeld": 7448028,
+      "newSHA": "b842a76c26b0212daac812b91dd5cf17d5986dc9",
+      "accessors": 534,
+      "views": 551
+    }
+  },
+  {
+    "asset": "reina-integrated-mobile512-rgba.glb",
+    "base_sha": "605e66ff18dfa13d62b1fe84da386f92b4cecb00",
+    "replacement_sha": "83ebc35eb558f8f67847945e19e5acd958a236e7",
+    "before_bytes": 11787832,
+    "after_bytes": 6249428,
+    "before": {
+      "accessors": 30482,
+      "views": 883,
+      "samplers": 15092,
+      "channels": 15092,
+      "keys": 72126,
+      "rgba_pixels": 5149696,
+      "vertices": 30875,
+      "joints": 65,
+      "primitives": 59
+    },
+    "after": {
+      "accessors": 882,
+      "views": 883,
+      "samplers": 2758,
+      "channels": 15092,
+      "keys": 47458,
+      "rgba_pixels": 3576832,
+      "vertices": 30875,
+      "joints": 65,
+      "primitives": 59
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [
+      {
+        "image": 9,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 10,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 13,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 14,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 16,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 21,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      },
+      {
+        "image": 22,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "metallicRoughnessTexture"
+        ]
+      },
+      {
+        "image": 26,
+        "from": [
+          512,
+          512
+        ],
+        "to": [
+          256,
+          256
+        ],
+        "roles": [
+          "normalTexture"
+        ]
+      }
+    ],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact",
+    "welded_primitives": []
+  },
+  {
+    "asset": "reina-integrated-mobile512.glb",
+    "base_sha": "ea85484e1630ae3eacc71d7eec987c17116e9804",
+    "replacement_sha": "600504e78e6e2ca07fd1b1b8d6bc6c1c8303f89d",
+    "before_bytes": 11473308,
+    "after_bytes": 7917572,
+    "before": {
+      "accessors": 30482,
+      "views": 883,
+      "samplers": 15092,
+      "channels": 15092,
+      "keys": 72126,
+      "rgba_pixels": 0,
+      "vertices": 30875,
+      "joints": 65,
+      "primitives": 59
+    },
+    "after": {
+      "accessors": 882,
+      "views": 883,
+      "samplers": 2758,
+      "channels": 15092,
+      "keys": 47458,
+      "rgba_pixels": 0,
+      "vertices": 30875,
+      "joints": 65,
+      "primitives": 59
+    },
+    "removed_constant_keys": 0,
+    "downsized_secondary_maps": [],
+    "verification": "all geometry/skin accessor bytes; all channel targets, times and retained keys; unchanged images exact",
+    "welded_primitives": []
+  }
+]
