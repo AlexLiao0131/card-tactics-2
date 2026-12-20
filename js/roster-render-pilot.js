@@ -833,6 +833,20 @@ export class RosterRenderPilot{
    }
   }
 
+  // Keep the same model and lower texture ceiling when KTX2 is unavailable.
+  // Only an actual failure of the RGBA asset may reach the legacy fallback.
+  if(profile?.id==='performance'&&this.mobileFogCache&&MOBILE512_VARIANTS.has(id)){
+   try{
+    const asset=await load(id+'-mobile512-rgba.glb');
+    if(this.closed){asset.dispose();throw Error('Battle scene closed');}
+    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_MOBILE_512_RGBA_READY',{character:id});
+    return asset;
+   }catch(error){
+    if(this.closed||error instanceof RosterLoadAbandoned)throw error;
+    globalThis.CardTacticsDiagnostics?.push?.('ROSTER_MOBILE_512_RGBA_FAILED',{character:id});
+   }
+  }
+
   const caps=id==='viola'&&profile?.id==='performance'?this.scene.getEngine?.()?.getCaps?.():null;
   if(id==='viola'&&profile?.id==='performance'&&(caps?.astc||caps?.bptc)&&!this.failedMobileGpuRoster?.has(id)){
    let gpu=null;

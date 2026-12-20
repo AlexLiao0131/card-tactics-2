@@ -1,5 +1,6 @@
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
+import {isMobileGraphicsDevice} from "./graphics-profile.js";
 
 const clamp01=value=>Math.max(0,Math.min(1,Number(value||0)));
 // Temporary semantic pictograms. The status owner remains EffectEngine /
@@ -205,6 +206,8 @@ export class UnitHudOverlay{
     this.hudUnitId=null;
     this.floats=[];
     this.floatMapId=null;
+    this.mobileComposition=typeof navigator!=="undefined"&&isMobileGraphicsDevice();
+    this.lastFloatBatch=null;
     this.inspectorUnitId=null;
     this.failedIcons=new Set();
     const battleScreen=document.getElementById("battleScreen");
@@ -222,6 +225,7 @@ export class UnitHudOverlay{
 
   createHud(unit){
     const node=createElement("div","unit-hud");
+    node.hidden=true;
     const row=createElement("div","unit-hud-row");
     const name=createElement("strong","unit-hud-name");
     const hpRow=createElement("div","unit-hud-vital-row unit-hud-hp-row");
@@ -261,7 +265,6 @@ export class UnitHudOverlay{
     statusSection.append(statusLabel,statuses);
     details.append(row,hpRow,track,manaRow,manaTrack,resourceBox,equipment,statusSection);
     node.append(portrait,details);
-    this.root.appendChild(node);
     const hud={node,name,hp,fill,manaRow,mana,manaTrack,manaFill,resourceBox,equipment,statuses,statusSection,image,fallback,portraitPath:undefined,key:""};
     this.nodes.set(unit.id,hud);
     return hud;
@@ -298,7 +301,7 @@ export class UnitHudOverlay{
     const maxHp=Math.max(1,Number(unit.maxHp||hp||1));
     const pct=clamp01(hp/maxHp);
     const mana=Math.max(0,Number(unit.mana||0)),maxMana=Math.max(0,Number(unit.maxMana||0)),manaPct=maxMana>0?clamp01(mana/maxMana):0;
-    const resources=unit.resources||{},resourceKey=Object.entries(resources).map(([id,r])=>`${id}:${r.value}/${r.max}:${r.berserk?1:0}`).join("|");
+    const resources=unit.resources||{},resourceKey=JSON.stringify(Object.entries(resources).map(([id,r])=>[id,r.value,r.max,!!r.berserk,r.label]));
     const materials=unit.materials||{},materialKey=Object.entries(materials).filter(([,n])=>Number(n)>0)
       .sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k}:${v}`).join('|');
     const picture=globalThis.VisualDatabase?.characterHudPortrait?.(unit.characterId||unit.character?.id)||null;
@@ -316,171 +319,181 @@ export class UnitHudOverlay{
     const indicators=globalThis.UnitAnimationEngine?.statusIndicators?.(unit)||[];
     const statusKey=indicators.map(effect=>`${effect.id}:${effect.classification}:${effect.name}:${effect.remaining??""}`).join("|");
     const equipped=equipmentIcons(unit);
-    const equipKey=equipped.map(item=>`${item.group}:${item.key}:${item.name}`).join("|");
+    const equipKey=JSON.stringify(equipped.map(item=>[item.group,item.key,item.name,item.label,item.typeLabel]));
     const moon=unit.characterId==='avreshi'?(this.environmentState||globalThis.CardTacticsRuntime?.getEnvironmentState?.()):null;
     const moonState=moon?.timeOfDay==='NIGHT'?String(moon.moonlight||'NONE'):'DAY';
-    const key=`${unit.name}|${hp}|${maxHp}|${mana}|${maxMana}|${resourceKey}|${materialKey}|${equipKey}|${statusKey}|${unit.team}|${unit.finished?1:0}|${moonState}`;
+    const resourceSignature=JSON.stringify([unit.characterId,resourceKey,materialKey,moonState]);
+    const key=JSON.stringify([unit.name,hp,maxHp,mana,maxMana,resourceSignature,equipKey,statusKey,unit.team,!!unit.finished]);
     if(hud.key===key)return;
-    hud.key=key;
     hud.name.textContent=String(unit.name||unit.id||"UNIT");
     hud.hp.textContent=`${hp}/${maxHp}`;
     hud.fill.style.width=`${Math.round(pct*10000)/100}%`;
     const showMana=maxMana>0;
     hud.manaRow.hidden=!showMana;hud.manaTrack.hidden=!showMana;
     if(showMana){hud.mana.textContent=`${Math.round(mana)}/${Math.round(maxMana)}`;hud.manaFill.style.width=`${Math.round(manaPct*10000)/100}%`;}
-    hud.resourceBox.replaceChildren();
-    if(unit.characterId==='avreshi'){
-      const moon=this.environmentState||globalThis.CardTacticsRuntime?.getEnvironmentState?.();
-      const phase=moon?.timeOfDay!=='NIGHT'?'白天':moon?.moonlight==='FULL'?'滿月':moon?.moonlight==='PARTIAL'?'半月':'無月';
-      const lunar=createElement('div','unit-hud-resource');
-      lunar.dataset.resource='moon-phase';
-      lunar.textContent=`☾ 月神祝福｜${phase}`;
-      lunar.style.color='#e7edf5';
-      lunar.style.textShadow='0 0 4px #cbd7eb';
-      hud.resourceBox.appendChild(lunar);
-    }
-    for(const[id,resource]of Object.entries(resources)){
-      const value=Math.max(0,Number(resource?.value||0)),max=Math.max(0,Number(resource?.max||0));if(max<=0)continue;
-      const wrap=createElement("div","unit-hud-resource"),label=createElement("div","unit-hud-mana-row"),track=createElement("div","unit-hud-track unit-hud-mana-track"),fill=createElement("i","unit-hud-fill unit-hud-mana-fill");
-      label.textContent=`${resourceDisplayLabel(id,resource?.label)} ${Math.round(value)}/${Math.round(max)}`;
-      wrap.dataset.resource=id;
-      const appearance=resourceAppearance(id);
-      wrap.style.setProperty("--resource-color",appearance.color);
-      if(appearance.trackColor)wrap.style.setProperty("--resource-track-color",appearance.trackColor);
-      if(id==="ferality"){
-        const berserk=resource?.berserk===true;
-        label.textContent=berserk?`獸化程度｜野性暴走`:
-          `獸化程度 ${Math.round(value)}/${Math.round(max)}`;
-        label.style.color=berserk?'#f27f71':'#f4be74';
-        wrap.title=berserk?'野性暴走：自主攻擊一次後，下次我方回合恢復控制':
-          '獸性越高近戰傷害越強；滿值可施放獵食狂舞，施放後會失去理智';
-        const fangs=feralityFangs(value,max,berserk);
-        wrap.dataset.feralityStage=berserk?'berserk':value>=max?'awakened':
-          value>=max*.8?'predatory':value>=max*.5?'rising':'calm';
-        wrap.append(label,fangs);
-      }else if(id==="alchemyRune"){
-        // ONE abdominal rune. The same picture is clipped from left to right
-        // at 0%, 1/3, 2/3 and 100%, never rendered as three separate icons.
-        const outer=createElement('div','unit-hud-alchemy-rune');
-        outer.setAttribute('role','img');
-        outer.setAttribute('aria-label',`單一煉成符文由左至右充能 ${value}/${max}`);
-        outer.style.cssText='width:124px;height:80px;position:relative;overflow:hidden;';
-        const uri=new URL('assets/ui/alchemy_rune.png',document.baseURI).href;
-        const picture=()=>{
-          const img=createElement('img','unit-hud-alchemy-rune-image');
-          img.src=uri;img.alt='';img.setAttribute('aria-hidden','true');
-          img.style.cssText='position:absolute;top:0;left:0;width:124px;height:80px;object-fit:contain;pointer-events:none;';
-          return img;
-        };
-        const dim=picture();dim.style.opacity='.2';dim.style.filter='grayscale(.8)';
-        const revealed=createElement('div','unit-hud-alchemy-rune-charged');
-        revealed.style.cssText=`position:absolute;left:0;top:0;height:80px;overflow:hidden;width:${Math.round(clamp01(value/max)*100)}%;`;
-        const lit=picture();lit.style.filter='drop-shadow(0 0 3px #ef72b8)';
-        revealed.appendChild(lit);outer.append(dim,revealed);wrap.append(label,outer);
-      }else if(id==="soulStone"){
-        const gems=createElement("div","unit-hud-holy-orbs");
-        for(let i=0;i<max;i++){
-          const gem=createElement("span","unit-hud-soul-stone");
-          gem.style.cssText=`display:inline-block;width:16px;height:24px;clip-path:polygon(50% 0,95% 28%,82% 75%,50% 100%,18% 75%,5% 28%);background:${i<value?'linear-gradient(135deg,#e0c7ff,#9158db 50%,#49227e)':'#494454'};opacity:${i<value?1:.45}`;
-          gem.setAttribute("aria-label",`靈魂石 ${i+1} ${i<value?"已充能":"未充能"}`);gems.appendChild(gem);
-        }wrap.append(label,gems);
-      }else if(id==="holyPower"){
-        const orbs=createElement("div","unit-hud-holy-orbs");
-        for(let i=0;i<max;i++){
-          const orb=createElement("span",`unit-hud-holy-orb${i<value?" is-charged":""}`);
-          orb.setAttribute("aria-label",`聖能第 ${i+1} 顆${i<value?"已充能":"未充能"}`);
-          orbs.appendChild(orb);
+    if(hud.resourceSignature!==resourceSignature){
+      hud.resourceBox.replaceChildren();
+      if(unit.characterId==='avreshi'){
+        const moon=this.environmentState||globalThis.CardTacticsRuntime?.getEnvironmentState?.();
+        const phase=moon?.timeOfDay!=='NIGHT'?'白天':moon?.moonlight==='FULL'?'滿月':moon?.moonlight==='PARTIAL'?'半月':'無月';
+        const lunar=createElement('div','unit-hud-resource');
+        lunar.dataset.resource='moon-phase';
+        lunar.textContent=`☾ 月神祝福｜${phase}`;
+        lunar.style.color='#e7edf5';
+        lunar.style.textShadow='0 0 4px #cbd7eb';
+        hud.resourceBox.appendChild(lunar);
+      }
+      for(const[id,resource]of Object.entries(resources)){
+        const value=Math.max(0,Number(resource?.value||0)),max=Math.max(0,Number(resource?.max||0));if(max<=0)continue;
+        const wrap=createElement("div","unit-hud-resource"),label=createElement("div","unit-hud-mana-row"),track=createElement("div","unit-hud-track unit-hud-mana-track"),fill=createElement("i","unit-hud-fill unit-hud-mana-fill");
+        label.textContent=`${resourceDisplayLabel(id,resource?.label)} ${Math.round(value)}/${Math.round(max)}`;
+        wrap.dataset.resource=id;
+        const appearance=resourceAppearance(id);
+        wrap.style.setProperty("--resource-color",appearance.color);
+        if(appearance.trackColor)wrap.style.setProperty("--resource-track-color",appearance.trackColor);
+        if(id==="ferality"){
+          const berserk=resource?.berserk===true;
+          label.textContent=berserk?`獸化程度｜野性暴走`:
+            `獸化程度 ${Math.round(value)}/${Math.round(max)}`;
+          label.style.color=berserk?'#f27f71':'#f4be74';
+          wrap.title=berserk?'野性暴走：自主攻擊一次後，下次我方回合恢復控制':
+            '獸性越高近戰傷害越強；滿值可施放獵食狂舞，施放後會失去理智';
+          const fangs=feralityFangs(value,max,berserk);
+          wrap.dataset.feralityStage=berserk?'berserk':value>=max?'awakened':
+            value>=max*.8?'predatory':value>=max*.5?'rising':'calm';
+          wrap.append(label,fangs);
+        }else if(id==="alchemyRune"){
+          // ONE abdominal rune. The same picture is clipped from left to right
+          // at 0%, 1/3, 2/3 and 100%, never rendered as three separate icons.
+          const outer=createElement('div','unit-hud-alchemy-rune');
+          outer.setAttribute('role','img');
+          outer.setAttribute('aria-label',`單一煉成符文由左至右充能 ${value}/${max}`);
+          outer.style.cssText='width:124px;height:80px;position:relative;overflow:hidden;';
+          const uri=new URL('assets/ui/alchemy_rune.png',document.baseURI).href;
+          const picture=()=>{
+            const img=createElement('img','unit-hud-alchemy-rune-image');
+            img.src=uri;img.alt='';img.setAttribute('aria-hidden','true');
+            img.style.cssText='position:absolute;top:0;left:0;width:124px;height:80px;object-fit:contain;pointer-events:none;';
+            return img;
+          };
+          const dim=picture();dim.style.opacity='.2';dim.style.filter='grayscale(.8)';
+          const revealed=createElement('div','unit-hud-alchemy-rune-charged');
+          revealed.style.cssText=`position:absolute;left:0;top:0;height:80px;overflow:hidden;width:${Math.round(clamp01(value/max)*100)}%;`;
+          const lit=picture();lit.style.filter='drop-shadow(0 0 3px #ef72b8)';
+          revealed.appendChild(lit);outer.append(dim,revealed);wrap.append(label,outer);
+        }else if(id==="soulStone"){
+          const gems=createElement("div","unit-hud-holy-orbs");
+          for(let i=0;i<max;i++){
+            const gem=createElement("span","unit-hud-soul-stone");
+            gem.style.cssText=`display:inline-block;width:16px;height:24px;clip-path:polygon(50% 0,95% 28%,82% 75%,50% 100%,18% 75%,5% 28%);background:${i<value?'linear-gradient(135deg,#e0c7ff,#9158db 50%,#49227e)':'#494454'};opacity:${i<value?1:.45}`;
+            gem.setAttribute("aria-label",`靈魂石 ${i+1} ${i<value?"已充能":"未充能"}`);gems.appendChild(gem);
+          }wrap.append(label,gems);
+        }else if(id==="holyPower"){
+          const orbs=createElement("div","unit-hud-holy-orbs");
+          for(let i=0;i<max;i++){
+            const orb=createElement("span",`unit-hud-holy-orb${i<value?" is-charged":""}`);
+            orb.setAttribute("aria-label",`聖能第 ${i+1} 顆${i<value?"已充能":"未充能"}`);
+            orbs.appendChild(orb);
+          }
+          wrap.append(label,orbs);
+        }else{
+          if(appearance.glow)fill.style.boxShadow=`0 0 7px ${appearance.color}`;
+          const fillPercentage=Math.round(clamp01(value/max)*10000)/100;
+          fill.style.width=`${fillPercentage}%`;
+          if(id==="duality"){
+            wrap.dataset.dualityLevel=fillPercentage<=0?"blue":fillPercentage>=100?"purple":"mixed";
+            const liquid=createElement("div","unit-hud-duality-liquid");
+            liquid.appendChild(fill);
+            track.appendChild(liquid);
+            track.setAttribute("aria-hidden","true"); // The original visible label still exposes the exact value.
+          }else track.appendChild(fill);
+          wrap.append(label,track);
         }
-        wrap.append(label,orbs);
-      }else{
-        if(appearance.glow)fill.style.boxShadow=`0 0 7px ${appearance.color}`;
-        const fillPercentage=Math.round(clamp01(value/max)*10000)/100;
-        fill.style.width=`${fillPercentage}%`;
-        if(id==="duality"){
-          wrap.dataset.dualityLevel=fillPercentage<=0?"blue":fillPercentage>=100?"purple":"mixed";
-          const liquid=createElement("div","unit-hud-duality-liquid");
-          liquid.appendChild(fill);
-          track.appendChild(liquid);
-          track.setAttribute("aria-hidden","true"); // The original visible label still exposes the exact value.
-        }else track.appendChild(fill);
-        wrap.append(label,track);
+        hud.resourceBox.appendChild(wrap);
       }
-      hud.resourceBox.appendChild(wrap);
-    }
-    // Material stock is NOT a scalar resource bar. A live, read-only inventory
-    // comes from the same authoritative snapshot used by offline and PvP HUDs.
-    // Never use ItemDatabase consumables or assume empty inventory is full.
-    if(unit.characterId==='alchemist'){
-      const names={HERB:'草本',WOOD:'木質',MINERAL:'礦質',CRYSTAL_SAND:'晶砂'},
-        affinityNames={NATURE:'自然',WATER:'水',ICE:'冰',FIRE:'火',THUNDER:'雷',HOLY:'神聖',DARK:'闇',STONE:'岩'};
-      const box=createElement('div','unit-hud-alchemy-materials');
-      box.dataset.resource='alchemy-materials';
-      box.style.cssText='display:grid;gap:3px;min-width:0;padding:6px 0;font-size:12px;line-height:1.4;';
-      const heading=createElement('strong','unit-hud-alchemy-materials-title');
-      heading.textContent='採集素材庫';box.appendChild(heading);
-      for(const kind of Object.keys(names)){
-        const normal=Math.max(0,Number(materials[`${kind}:NORMAL:NONE`]||0));
-        const highs=Object.entries(materials).filter(([key,n])=>key.startsWith(`${kind}:HIGH:`)&&Number(n)>0)
-          .sort(([a],[b])=>a.localeCompare(b));
-        const line=createElement('div','unit-hud-alchemy-material-row');
-        const detail=highs.map(([key,n])=>`${affinityNames[key.split(':')[2]]||key.split(':')[2]} ${Number(n)}`).join('、');
-        line.textContent=`${names[kind]}｜普通 ${normal}${detail?`｜高品質 ${detail}`:''}`;
-        if(highs.length)line.style.color='#b6e4ba';
-        box.appendChild(line);
-      }
-      hud.resourceBox.appendChild(box);
-    }
-    hud.equipment.replaceChildren();
-    for(const [group,label] of [["weapon","武器"],["armor","護甲"],["other","裝備"]]){
-      const items=equipped.filter(item=>item.group===group);
-      if(!items.length)continue;
-      const row=createElement("section","unit-hud-equipment-row");
-      const heading=createElement("span","unit-hud-equipment-label");heading.textContent=label;
-      const icons=createElement("div","unit-hud-equipment-icons");
-      for(const item of items){
-        const slot=this.makeIcon(item.key,item.label,item.name);
-        if(group==="armor"){
-          const type=createElement("span","unit-hud-armor-label");type.textContent=item.typeLabel;
-          slot.appendChild(type);
+      // Material stock is NOT a scalar resource bar. A live, read-only inventory
+      // comes from the same authoritative snapshot used by offline and PvP HUDs.
+      // Never use ItemDatabase consumables or assume empty inventory is full.
+      if(unit.characterId==='alchemist'){
+        const names={HERB:'草本',WOOD:'木質',MINERAL:'礦質',CRYSTAL_SAND:'晶砂'},
+          affinityNames={NATURE:'自然',WATER:'水',ICE:'冰',FIRE:'火',THUNDER:'雷',HOLY:'神聖',DARK:'闇',STONE:'岩'};
+        const box=createElement('div','unit-hud-alchemy-materials');
+        box.dataset.resource='alchemy-materials';
+        box.style.cssText='display:grid;gap:3px;min-width:0;padding:6px 0;font-size:12px;line-height:1.4;';
+        const heading=createElement('strong','unit-hud-alchemy-materials-title');
+        heading.textContent='採集素材庫';box.appendChild(heading);
+        for(const kind of Object.keys(names)){
+          const normal=Math.max(0,Number(materials[`${kind}:NORMAL:NONE`]||0));
+          const highs=Object.entries(materials).filter(([key,n])=>key.startsWith(`${kind}:HIGH:`)&&Number(n)>0)
+            .sort(([a],[b])=>a.localeCompare(b));
+          const line=createElement('div','unit-hud-alchemy-material-row');
+          const detail=highs.map(([key,n])=>`${affinityNames[key.split(':')[2]]||key.split(':')[2]} ${Number(n)}`).join('、');
+          line.textContent=`${names[kind]}｜普通 ${normal}${detail?`｜高品質 ${detail}`:''}`;
+          if(highs.length)line.style.color='#b6e4ba';
+          box.appendChild(line);
         }
-        icons.appendChild(slot);
+        hud.resourceBox.appendChild(box);
       }
-      row.append(heading,icons);hud.equipment.appendChild(row);
+      hud.resourceSignature=resourceSignature;
     }
-    hud.statuses.replaceChildren();
-    for(const effect of indicators){
-      const graphic=statusPictogram(effect);
-      const detail=effect.remaining==null?effect.name:`${effect.name}｜剩餘 ${effect.remaining} 回合`;
-      const chip=this.makeIcon(graphic.kind,graphic.symbol,detail,"status");
-      chip.dataset.statusKind=graphic.kind;
-      const item=createElement("span","unit-hud-status-detail");
-      const label=createElement("span","unit-hud-status-name");
-      label.textContent=detail;
-      chip.setAttribute("aria-hidden","true");
-      item.append(chip,label);
-      hud.statuses.appendChild(item);
+    if(hud.equipmentSignature!==equipKey){
+      hud.equipment.replaceChildren();
+      for(const [group,label] of [["weapon","武器"],["armor","護甲"],["other","裝備"]]){
+        const items=equipped.filter(item=>item.group===group);
+        if(!items.length)continue;
+        const row=createElement("section","unit-hud-equipment-row");
+        const heading=createElement("span","unit-hud-equipment-label");heading.textContent=label;
+        const icons=createElement("div","unit-hud-equipment-icons");
+        for(const item of items){
+          const slot=this.makeIcon(item.key,item.label,item.name);
+          if(group==="armor"){
+            const type=createElement("span","unit-hud-armor-label");type.textContent=item.typeLabel;
+            slot.appendChild(type);
+          }
+          icons.appendChild(slot);
+        }
+        row.append(heading,icons);hud.equipment.appendChild(row);
+      }
+      hud.equipmentSignature=equipKey;
     }
-    hud.statusSection.hidden=indicators.length===0;
+    if(hud.statusSignature!==statusKey){
+      hud.statuses.replaceChildren();
+      for(const effect of indicators){
+        const graphic=statusPictogram(effect);
+        const detail=effect.remaining==null?effect.name:`${effect.name}｜剩餘 ${effect.remaining} 回合`;
+        const chip=this.makeIcon(graphic.kind,graphic.symbol,detail,"status");
+        chip.dataset.statusKind=graphic.kind;
+        const item=createElement("span","unit-hud-status-detail");
+        const label=createElement("span","unit-hud-status-name");
+        label.textContent=detail;
+        chip.setAttribute("aria-hidden","true");
+        item.append(chip,label);
+        hud.statuses.appendChild(item);
+      }
+      hud.statusSection.hidden=indicators.length===0;
+      hud.statusSignature=statusKey;
+    }
     hud.node.dataset.team=String(unit.team||"NEUTRAL");
     hud.node.classList.toggle("finished",!!unit.finished);
     hud.fill.classList.toggle("warn",pct<=.5&&pct>.25);
     hud.fill.classList.toggle("danger",pct<=.25);
+    hud.key=key;
   }
 
-  // A single physical HUD node moves between its dormant float layer and the
-  // canonical inspector. No cloned portrait, bars or effects can diverge.
+  // Only the canonical inspector needs detailed HUD DOM. Closed and never
+  // inspected units have no portrait/resource/equipment/status tree to update.
   mountInInspector(unitId,host){
-    this.releaseInspectorHud();
-    if(!host)return false;
     const unit=this.units.find(candidate=>candidate.id===unitId);
-    if(!unit)return false;
+    if(!host||!unit){this.releaseInspectorHud();return false;}
+    const reopening=this.inspectorUnitId!==unitId;
+    if(reopening)this.releaseInspectorHud();
     const hud=this.nodes.get(unitId)||this.createHud(unit);
     this.updateContent(hud,unit);
-    host.appendChild(hud.node);
+    if(hud.node.parentNode!==host)host.appendChild(hud.node);
     hud.node.style.removeProperty("transform");
     // A terminal load failure may be transient. Reopening the inspector can
     // request the same registered portrait once more; per-frame sync never does.
-    if(hud.portraitFailed&&hud.portraitAttempts===1){
+    if(reopening&&hud.portraitFailed&&hud.portraitAttempts===1){
       hud.image.removeAttribute("src");
       hud.requestedPortraitPath=null;
       hud.portraitFailed=false;
@@ -490,13 +503,18 @@ export class UnitHudOverlay{
     this.applyVisibility();
     return true;
   }
-  releaseInspectorHud(){
-    const hud=this.nodes.get(this.inspectorUnitId);
-    if(hud){
-      hud.node.hidden=true;
-      hud.node.style.removeProperty("transform");
-      if(this.root.isConnected)this.root.appendChild(hud.node);
+  discardHud(id,hud){
+    if(!hud)return;
+    hud.node.remove();
+    // A detached image with a registered callback is not useful to the battle.
+    for(const image of hud.node.querySelectorAll("img")){
+      image.onload=null;image.onerror=null;image.removeAttribute("src");
     }
+    this.nodes.delete(id);
+  }
+  releaseInspectorHud(){
+    const id=this.inspectorUnitId;
+    this.discardHud(id,this.nodes.get(id));
     this.inspectorUnitId=null;
     this.hudUnitId=null;
     this.applyVisibility();
@@ -516,7 +534,16 @@ export class UnitHudOverlay{
   }
 
   presentEvents(events){
+    if(!events?.some(event=>event?.type==="UNIT_FLOAT_TEXT"))return;
     const now=performance.now();
+    // Stage descriptors, not DOM nodes. Apply the existing 40-float budget
+    // before attaching anything; large skill/DOT batches cannot briefly
+    // allocate a compositor surface for each result.
+    const next=this.floats.slice(),previousCount=next.length;
+    const stackCounts=new Map();
+    for(const item of next)if(item.start!=null&&now-item.start<260)
+      stackCounts.set(item.unitId,(stackCounts.get(item.unitId)||0)+1);
+    let received=0,dotCount=0;
     const living=new Set(this.units.map(unit=>String(unit.id)));
     // The authoritative event stream is ordered. Link an actual result to the
     // committed attacking/casting action, NOT to an invented impact timer.
@@ -539,9 +566,8 @@ export class UnitHudOverlay{
         (kind==="heal"||kind==="heal-critical")?`+${Math.round(Number(event.value)||0)}`:
         kind==="status"?String(event.value||""):`-${Math.round(Number(event.value)||0)}`;
       if(!text||text==="+0"||text==="-0")continue;
-      const node=createElement("span",`unit-float-text unit-float-${kind}`);
-      node.textContent=text;
-      this.root.appendChild(node);
+      received++;
+      if(kind==="dot")dotCount++;
       // DoT and autonomous environment changes are not part of a fresh cast;
       // leave them immediate. Single-hit, ranged and AoE results share the
       // official caster animation/VFX sequence from this same drain batch.
@@ -555,18 +581,40 @@ export class UnitHudOverlay{
           candidate.targetId!=null&&String(candidate.targetId)===String(event.unitId))
           .sort((a,b)=>Math.abs(Number(a.sequence)-Number(event.sequence))-
             Math.abs(Number(b.sequence)-Number(event.sequence)))[0]||null):null;
-      const stack=Math.min(3,this.floats.filter(item=>item.unitId===event.unitId&&
-        item.start!=null&&now-item.start<260).length);
-      node.hidden=!!action;
-      this.floats.push({node,kind,unitId:event.unitId,x:event.x,y:event.y,
+      const stack=Math.min(3,stackCounts.get(event.unitId)||0);
+      if(!action)stackCounts.set(event.unitId,(stackCounts.get(event.unitId)||0)+1);
+      next.push({node:null,text,kind,unitId:event.unitId,x:event.x,y:event.y,
         renderZ:event.renderZ,afterDeath:!!event.afterDeath,start:action?null:now,
         pendingAction:action||null,
         contactIndex:Number.isSafeInteger(event.contactIndex)?event.contactIndex:0,
         contactCount:Number.isSafeInteger(event.contactCount)&&event.contactCount>0?event.contactCount:1,
         stack,lifetime:kind==="status"?1400:kind==="critical"?1250:kind==="dot"?1350:1100});
+      if(next.length>40)next.shift();
     }
-    // Bound DOM work under AoE and mass-status effects; never retain old nodes.
-    while(this.floats.length>40)this.floats.shift().node.remove();
+    // Keep exactly the same last-40 retention rule; evict old attached nodes
+    // first and mount only the survivors in this bounded synchronous batch.
+    const retained=next,keep=new Set(retained);
+    for(const item of this.floats)if(!keep.has(item))item.node.remove();
+    let created=0;
+    for(const item of retained){
+      if(item.node)continue;
+      const node=createElement("span",`unit-float-text unit-float-${item.kind}`);
+      node.textContent=item.text;
+      // Position in updateFrame before becoming visible (including immediate DOT).
+      node.hidden=true;
+      if(this.mobileComposition)node.style.willChange="auto";
+      item.node=node;
+      delete item.text;
+      this.root.appendChild(node);created++;
+    }
+    this.floats=retained;
+    const ms=Math.round((performance.now()-now)*100)/100;
+    this.lastFloatBatch={received,dotCount,created,dropped:previousCount+received-retained.length,active:retained.length,ms};
+    const diag=globalThis.CardTacticsDiagnostics;
+    if(diag?.isEnabled?.()){
+      diag.recordPerf?.("hud.floatBatch",ms);
+      if(dotCount)diag.push?.("HUD_DOT_FLOAT_BATCH",this.lastFloatBatch);
+    }
   }
 
   sync(state){
@@ -574,6 +622,8 @@ export class UnitHudOverlay{
     if(this.floatMapId!==null&&this.floatMapId!==state?.map?.id){
       for(const item of this.floats)item.node.remove();
       this.floats=[];
+      this.lastFloatBatch=null;
+      this.releaseInspectorHud();
     }
     this.floatMapId=state?.map?.id??null;
     this.environmentState=state?.presentation?.environment||globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
@@ -582,12 +632,14 @@ export class UnitHudOverlay{
     const alive=new Set();
     for(const unit of this.units){
       alive.add(unit.id);
-      const hud=this.nodes.get(unit.id)||this.createHud(unit);
-      this.updateContent(hud,unit);
+      if(unit.id===this.inspectorUnitId){
+        const hud=this.nodes.get(unit.id);
+        if(hud)this.updateContent(hud,unit);
+      }
     }
     for(const[id,hud]of this.nodes){
       if(alive.has(id))continue;
-      hud.node.remove();this.nodes.delete(id);
+      this.discardHud(id,hud);
       if(this.inspectorUnitId===id){this.inspectorUnitId=null;this.hudUnitId=null;}
     }
     const living=new Set(this.units.map(unit=>String(unit.id)));
@@ -714,19 +766,26 @@ export class UnitHudOverlay{
       if(projected.z<0||projected.z>1){item.node.hidden=true;retained.push(item);continue;}
       const lateral=item.kind==="magic-damage"||item.kind==="magic-critical"?18:item.kind==="physical-damage"||item.kind==="physical-critical"?-18:0;const x=offsetX+projected.x*scaleX+lateral,y=offsetY+projected.y*scaleY;
       item.node.hidden=x<-100||x>rootRect.width+100||y<-100||y>rootRect.height+100;
-      item.node.style.opacity=String(Math.min(1,(1-progress)*2));
-      item.node.style.transform=`translate3d(${Math.round(x)}px,${Math.round(y-12-48*progress-item.stack*16)}px,0) translate(-50%,-100%)`;
+      if(!item.node.hidden){
+        const opacity=String(Math.min(1,(1-progress)*2));
+        const xy=`${Math.round(x)}px,${Math.round(y-12-48*progress-item.stack*16)}px`;
+        const transform=(this.mobileComposition?`translate(${xy})`:`translate3d(${xy},0)`)+" translate(-50%,-100%)";
+        if(item.node.style.opacity!==opacity)item.node.style.opacity=opacity;
+        if(item.node.style.transform!==transform)item.node.style.transform=transform;
+      }
       retained.push(item);
     }
     this.floats=retained;
   }
 
-  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,visualOwnerConnected:this.visualManager?.scene===this.scene&&!this.visualManager?.disposed};}
+  diagnostics(){return{count:this.nodes.size,expandedUnitId:this.hudUnitId,activeFloats:this.floats.length,lastFloatBatch:this.lastFloatBatch,visualOwnerConnected:this.visualManager?.scene===this.scene&&!this.visualManager?.disposed};}
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
     for(const item of this.floats)item.node.remove();
     this.releaseInspectorHud();
+    for(const [id,hud] of this.nodes)this.discardHud(id,hud);
+    this.lastFloatBatch=null;
     this.visualManager=null;this.root.remove();this.craterMarkers.clear();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
   }
 }

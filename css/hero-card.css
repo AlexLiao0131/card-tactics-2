@@ -362,3 +362,15 @@
 
 /* Author display rules must not override the failed IMG hidden flag. */
 .hero-card__figure[hidden]{display:none}
+
+/* Mobile live-battle composition: avoid per-card filter intermediate surfaces
+   while the WebGL battlefield is resident. Preserve the PNG, size, crop and
+   labels. Desktop and non-battle collection artwork keep their authored shadows. */
+.card-phase-panel.ct2-mobile-composition .hero-card__figure,
+.card-phase-panel.ct2-mobile-composition .hero-card__frame { filter: none; }
+.card-phase-panel.ct2-mobile-composition .hero-card__frame { clip-path: none; }
+.card-phase-panel.ct2-mobile-composition .fan-sheen { display: none; }
+.card-phase-panel.ct2-mobile-composition .hero-info-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
