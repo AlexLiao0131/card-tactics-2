@@ -3,7 +3,12 @@ import { shareRosterTemplateGeometry } from '../assets/actors/native/native-reso
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
 import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
+import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
+const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
+// Exact native battle frame: [height, floor] read before any pose sampling.
+// GLB export includes zero-scale inactive equipment in bind bounding boxes.
+const INTEGRATED_NATIVE_FRAME=Object.freeze({"livia":[1.7811965965665877,-0.003967168275266886],"reina":[1.871381247992768,-0.003967168275266886],"ophi":[1.7811964773572981,-0.003967168275266886],"leon":[1.8436888451687992,-0.0039674038998782635],"kahn":[1.8436888451687992,-0.0039674038998782635],"colin":[1.8436888451687992,-0.0039674038998782635]});
 const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
 // Short fog/reveal reuse window for mobile. Never evict visible users or card warmups.
@@ -448,7 +453,7 @@ function bindWaterRig(marker,groups,unitId){
  const B=BABYLON,prefix='roster-'+unitId+'-';
  const ready=groups.get(marker.gait?.ready??marker.spec.idle);
  const nodes=new Map();
- if(marker.native||marker.spec.quadrupedWater){
+ if(marker.native||marker.integrated||marker.spec.quadrupedWater){
   // Only nodes referenced by the final meshes' *live* skin palettes.
   // Native outfits can link separate or shared skeletons.
   for(const mesh of marker.slot.getChildMeshes(false)){
@@ -456,7 +461,7 @@ function bindWaterRig(marker,groups,unitId){
    for(const bone of mesh.skeleton?.bones??[]){
     const node=bone.getTransformNode?.();
     if(!node)continue;
-    const name=bone.name.toLowerCase();
+    const name=(marker.integrated?bone.name.replace(/^ct2-\w+-\d+-/,''):bone.name).toLowerCase();
     if(!nodes.has(name))nodes.set(name,new Set());
     nodes.get(name).add(node);
    }
@@ -475,7 +480,7 @@ function bindWaterRig(marker,groups,unitId){
  const bound=[],quad=marker.spec.quadrupedWater;
  for(const [name,x,z] of quad?fourLegWaterJoints[quad]:waterJoints){
   const match=nodes.get(name);
-  if(!match?.size||!marker.native&&match.size!==1)return null;
+  if(!match?.size||!marker.native&&!marker.integrated&&match.size!==1)return null;
   for(const node of match){
    if(!node.rotationQuaternion||!node.parent?.computeWorldMatrix)return null;
    const basis=node.parent.computeWorldMatrix(true).multiply(slotInv);
@@ -546,6 +551,9 @@ export class RosterRenderPilot{
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
   this.failedCompressedRoster=new Set();
+  // Original factories remain available for deliberate emergency rollback.
+  // Normal play uses the integrated assets without needing a URL flag.
+  this.bakedNative=typeof location!=='undefined'&&new URLSearchParams(location.search).get('integratedSix')!=='0';
   this.enabled=typeof location!=='undefined'&&location.pathname.endsWith('/battletestindex.html')&&new URLSearchParams(location.search).get('rosterPilot')==='1'||typeof location!=='undefined'&&(/\/(?:index\.html|multiplayer\.html)?$/.test(location.pathname));
   if(this.enabled)attachRosterImagePool(this.scene,globalThis.BABYLON?.SceneLoader?.OnPluginActivatedObservable,
    this.mobileFogCache&&this.graphicsProfile?.id==='performance');
@@ -677,6 +685,26 @@ export class RosterRenderPilot{
    return BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
   };
   const profile=this.graphicsProfile;
+  const integrated=this.bakedNative&&BAKED_NATIVE_IDS.has(id);
+  if(integrated){
+   if(profile?.id!=='performance')return load(id+'-integrated.glb');
+   const caps=this.scene.getEngine().getCaps();
+   if(this.compressedTexturePolicy!=='0'&&(caps.astc||caps.bptc&&this.compressedTexturePolicy==='1')&&!this.failed512Roster?.has(id)){
+    let asset=null;
+    try{
+     asset=await load(id+'-integrated-mobile512.glb');
+     if(this.closed||!hasGpuCompressedRosterTextures(asset))throw Error('Integrated mobile texture validation failed');
+     return asset;
+    }catch(error){
+     asset?.dispose();
+     if(this.closed||error instanceof RosterLoadAbandoned)throw error;
+     (this.failed512Roster??=new Set()).add(id);
+    }
+   }
+   // Browsers without the verified GPU format still get the same new model, at
+   // 512 pixels, instead of the desktop textures or the obsolete actor.
+   return load(id+'-integrated-mobile512-rgba.glb');
+  }
   if(profile?.id==='performance'&&this.mobileFogCache&&this.compressedTexturePolicy!=='0'&&MOBILE512_VARIANTS.has(id)&&!this.failed512Roster?.has(id)){
    const caps=this.scene.getEngine?.()?.getCaps?.();
    if(caps?.astc||caps?.bptc&&this.compressedTexturePolicy==='1'){
@@ -763,6 +791,12 @@ export class RosterRenderPilot{
     rec.promise=this.schedule(()=>Promise.resolve().then(load).then(asset=>{
      try{
       if(this.closed)throw Error('Battle scene closed');
+      if(this.bakedNative&&id==='colin'){
+       // Generated glTF doubleSided also enables two-sided normals. Preserve the
+       // original Babylon lighting for the authored shield, cloth and skin.
+       const oneSidedLighting=new Set(['colin-skin','colin-ear-ridge','colin-forged-steel','colin-forest-lacquer','colin-pine-weave']);
+       for(const mat of asset.materials)if(oneSidedLighting.has(mat.name))mat.twoSidedLighting=false;
+      }
       shareRosterTemplateGeometry(asset,this.scene);return asset;
      }catch(error){asset.dispose();throw error;}
     }));
@@ -824,8 +858,9 @@ export class RosterRenderPilot{
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
-  const native=Object.hasOwn(NATIVE_ROUTES,id),spec=native?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
-  const marker=entry.rosterPilot={id,spec,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
+  const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
+  const native=fromNative&&!integrated,spec=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.
   marker.source=bodySourceMeshes(entry);
@@ -875,9 +910,11 @@ export class RosterRenderPilot{
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
    const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
-   const ht=max.y-min.y;if(!Number.isFinite(ht)||ht<.25||ht>12)throw new Error('GLB bounds invalid');
+   const measured=max.y-min.y;
+   if(!Number.isFinite(measured)||measured<.25||measured>12)throw new Error('GLB bounds invalid');
+   const [ht,floor]=integrated?INTEGRATED_NATIVE_FRAME[id]:[measured,min.y];
    // Preserve the existing entry height and ground point, independent of GLB export dimensions.
-   marker.scale=(entry.height||ht)/ht;marker.ground=min.y*marker.scale;
+   marker.scale=(entry.height||ht)/ht;marker.ground=floor*marker.scale;
    if(spec.waterlineMesh){
     // GLTFLoader splits the authored head by material. Measure all of those
     // primitives together, not the legs or the floor of the full model.
@@ -892,7 +929,7 @@ export class RosterRenderPilot{
    marker.slot.scaling.setAll(marker.scale);
    // The GLB right-handed axis conversion can reverse model-forward in the game scene.
    // Measure the toe direction from the actual cloned bind transforms, never from a camera.
-   if(marker.gait&&!native){
+   if(marker.gait&&!native&&!integrated){
     const joints=new Set([...groups.values()].flatMap(g=>(g.targetedAnimations||[]).map(a=>a.target)));
     const joint=n=>[...joints].find(x=>x.name?.endsWith('-'+n));
     const foot=joint('foot_l'),toe=joint('ball_l');
@@ -923,15 +960,31 @@ export class RosterRenderPilot{
     }
     marker.stepNodes=[...joints].filter(x=>/-(pelvis|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/.test(x.name));
    }
-   if(marker.gait&&native){
+   if(marker.gait&&fromNative){
     // Native factories expose the actual linked feet, not Babylon
     // AnimationGroups. Do not alter the accepted attack's world facing.
-    const joints=asset.loaded?.[0]?.map;
+    const joints=integrated?new Map(marker.slot.getDescendants(false).map(node=>[
+     node.name.match(/-ct2-[a-z]+-\d+-(.+)$/)?.[1],node
+    ]).filter(([name])=>name)):asset.loaded?.[0]?.map;
     const foot=joints?.get('foot_l'),toe=joints?.get('ball_l');
     foot?.computeWorldMatrix(true);toe?.computeWorldMatrix(true);
     const dz=toe&&foot?toe.getAbsolutePosition().z-foot.getAbsolutePosition().z:0;
     if(Math.abs(dz)>=.035)marker.nativeWalkYaw=dz<0?Math.PI:0;
     else marker.gait=null; // old authoritative locomotion stays available
+   }
+   if(integrated&&spec.mobility?.support){
+    marker.integratedSupport=bindIntegratedColin(marker.slot);
+    if(!marker.integratedSupport)throw Error('Integrated shield support bind failed');
+   }
+   if(integrated&&spec.bowRelease){
+    const string=geometry.find(mesh=>mesh.name.endsWith('-Livia-bow-string'));
+    if(!string)throw Error('Integrated bow release socket missing');
+    // Ophi's authored Shot at phase .63. glTF mirrors the local X basis.
+    const nock=new BABYLON.Vector3(-.03341768280118249,-.5706769678885836,.04783283538404392);
+    marker.integratedBowSocket=()=>{
+     const world=string.computeWorldMatrix(true);
+     return BABYLON.Vector3.TransformCoordinates(nock,world);
+    };
    }
    if(spec.proceduralHumanoidWater||spec.quadrupedWater){
     marker.waterRig=bindWaterRig(marker,groups,unit.id);
@@ -965,7 +1018,7 @@ export class RosterRenderPilot{
  // shots keep the established projectile route, including visibility filtering.
  bowReleaseRoute(entry,event){
   const k=entry?.rosterPilot,r=k?.spec?.bowRelease;
-  return k?.status==='loaded'&&k.native?.bowNock&&r?.skillId===event.skillId&&
+  return k?.status==='loaded'&&(k.native?.bowNock||k.integratedBowSocket)&&r?.skillId===event.skillId&&
    Number.isSafeInteger(event.sequence)&&!event.preview?r:null;
  }
  bowReleaseCapture(entry,shot){
@@ -983,13 +1036,16 @@ export class RosterRenderPilot{
   const clip=k.activeTicket===active&&k.clipName===release.clip?k.active:null;
   if(clip){
    clip.goToFrame(clip.from+release.phase*(clip.to-clip.from));
-   const string=k.native.props.find(p=>p.bow&&p.updateString)?.mesh;
-   const nock=k.native.bowNock();
-   if(string&&Array.isArray(nock)&&nock.length===3&&nock.every(Number.isFinite)){
-    string.computeWorldMatrix(true);
-    point=BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(...nock),string.getWorldMatrix());
-    if(![point.x,point.y,point.z].every(Number.isFinite))point=null;
+   if(k.integratedBowSocket)point=k.integratedBowSocket();
+   else{
+    const string=k.native.props.find(p=>p.bow&&p.updateString)?.mesh;
+    const nock=k.native.bowNock();
+    if(string&&Array.isArray(nock)&&nock.length===3&&nock.every(Number.isFinite)){
+     string.computeWorldMatrix(true);
+     point=BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(...nock),string.getWorldMatrix());
+    }
    }
+   if(point&&![point.x,point.y,point.z].every(Number.isFinite))point=null;
   }
   k.bowReleaseSample={sequence:event.sequence,point,time:point?active.startedAt+active.duration/2:now};
  }
@@ -1023,6 +1079,10 @@ export class RosterRenderPilot{
   }
   if(!active){k.activeTicket=null;k.skipTicket=false;}
   let chosen=k.skipTicket?null:name;
+  if(k.integrated&&['livia','reina'].includes(k.id)){
+   const variant=chosen+'__'+(k.integratedWeapon??'bow');
+   if(k.groups.has(variant))chosen=variant;
+  }
   const holdingPrevious=committed&&eligible&&(defense||combat)&&!k.groups.has(chosen)&&
     k.show&&k.active&&k.groups.get(k.clipName)===k.active;
   if(holdingPrevious)chosen=k.clipName;
@@ -1041,6 +1101,11 @@ export class RosterRenderPilot{
   // If the GLB arrives during an unsupported action, make its first appearance
   // in the authored idle pose, not as one frame of the old body.
   if(entry.deployModelPending&&!k.groups.has(chosen))chosen=entry.deployModelIdle;
+  // Unsupported gestures keep their existing authoritative transform and VFX.
+  // A migrated actor with valid geometry does not flash the legacy body just
+  // because there is no dedicated animation for that one event.
+  const neutralIntegrated=k.integrated&&!k.groups.has(chosen);
+  if(neutralIntegrated)chosen=k.gait?.ready??k.spec.idle;
   const clip=k.groups.get(chosen);
   if(clip)this.finishDeployRead(entry,'ready');
   const use=!!clip;
@@ -1062,6 +1127,8 @@ export class RosterRenderPilot{
    k.active?.stop();k.active=clip;clip.start(false);clip.pause();
   }
   k.clipName=chosen;
+  if(k.integrated&&['livia','reina'].includes(k.id)&&!chosen.includes('__'))
+   k.integratedWeapon=['Slash','Parry','Block'].includes(chosen)?'sword':'bow';
   // No parallel timer: the live UnitRenderer owns phase, facing and ground motion.
   const sourcePoint=entry.root.position;k.slot.position.copyFrom(sourcePoint);
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -1078,7 +1145,7 @@ export class RosterRenderPilot{
   if(aquatic&&!quad&&entry.kind==="CAPSULE"&&k.waterPose.mode)k.slot.rotation.x+=k.waterPose.pitch;
   k.slot.rotation.y+=k.gaitYaw??0;
   if(aquatic||authoredMobility||state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
-  if((fallback&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
+  if(((fallback||neutralIntegrated)&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
    const s=entry.root.scaling;
    k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
   }else k.slot.scaling.setAll(k.scale*entry.baseScale);
@@ -1087,7 +1154,7 @@ export class RosterRenderPilot{
   const p=Math.min(1,Math.max(0,progress));
   let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
-  if(aquatic||fallback&&state==='DEATH')phase=0;
+  if(aquatic||neutralIntegrated||fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
   if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -1105,9 +1172,11 @@ export class RosterRenderPilot{
   }
   const frame=clip.from+phase*(clip.to-clip.from);
   const via=shieldSupport?.event?.path?.[1];
-  if(k.native&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&via&&Number.isFinite(via.z)){
+  if((k.native||k.integratedSupport)&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&via&&Number.isFinite(via.z)){
    const contactY=via.z*ELEVATION_HEIGHT;
-   clip.goToFrame(frame,{supportHeight:(contactY-k.slot.position.y)/k.slot.scaling.y});
+   const height=(contactY-k.slot.position.y)/k.slot.scaling.y;
+   if(k.native)clip.goToFrame(frame,{supportHeight:height});
+   else{clip.goToFrame(frame);k.integratedSupport(height,phase);}
   }else clip.goToFrame(frame);
   if(aquatic){
    const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;
