@@ -124,6 +124,7 @@ export class VisualSurfaceResolver{
     // The registered terrain triangles remain the single height authority.
     this.publishedSurfaceSamples=new WeakMap();
     this.publishedSurfaceSampleStats={hits:0,misses:0};
+    this.renderedHeightPatchCache=new WeakMap();
     // Directed routes over unchanged immutable terrain triangles remain valid
     // across D/Q solves. Cliff seams can depend on stored water, so bypass.
     this.transportRouteCache=new WeakMap();this.transportRouteStats={hits:0,misses:0,cliffBypasses:0};
@@ -132,6 +133,7 @@ export class VisualSurfaceResolver{
   beginPublishedSurfaceSampling(){
     this.publishedSurfaceSamples=new WeakMap();
     this.publishedSurfaceSampleStats={hits:0,misses:0};
+    this.renderedHeightPatchCache=new WeakMap();
   }
 
 
@@ -1168,7 +1170,6 @@ export class VisualSurfaceResolver{
       if(terrain==="FOREST")return[.72,.28,0,0];
       return[1,0,0,0];
     };
-    const mixWeights=(a,b,t)=>a.map((value,index)=>value+(b[index]-value)*t);
     const sample=value=>{
       let entry=baseWeights?.get(value);
       if(!entry){
@@ -1206,9 +1207,14 @@ export class VisualSurfaceResolver{
       else if(zTile!==tile)diagonal=zTile;
     }
 
-    const nearRow=mixWeights(local,weightsOf(xTile),tx);
-    const farRow=mixWeights(weightsOf(zTile),weightsOf(diagonal),tx);
-    return mixWeights(nearRow,farRow,tz);
+    // Same sequential bilinear operations in the same order, but the two
+    // intermediate four-element arrays are not retained or allocated.
+    const xWeights=weightsOf(xTile),zWeights=weightsOf(zTile),diagonalWeights=weightsOf(diagonal);
+    return local.map((value,i)=>{
+      const near=value+(xWeights[i]-value)*tx;
+      const far=zWeights[i]+(diagonalWeights[i]-zWeights[i])*tx;
+      return near+(far-near)*tz;
+    });
   }
 
   moistureAmount(tile){
@@ -1381,26 +1387,54 @@ export class VisualSurfaceResolver{
     const px=Math.max(-.5,Math.min(.5,Number(ox||0)));
     const pz=Math.max(-.5,Math.min(.5,Number(oz||0)));
     if(Math.abs(px)<=EPSILON&&Math.abs(pz)<=EPSILON)return Number(centerHeight||0);
-    const center={x:0,z:0,height:Number(centerHeight||0)};
+    const center=Number(centerHeight||0);
     for(let i=0;i<ring.length;i++){
-      const b={x:Number(ring[i].ox),z:Number(ring[i].oz),height:Number(ring[i].height)};
-      const next=ring[(i+1)%ring.length];
-      const c={x:Number(next.ox),z:Number(next.oz),height:Number(next.height)};
-      const denom=(b.z-c.z)*(center.x-c.x)+(c.x-b.x)*(center.z-c.z);
+      const b=ring[i],c=ring[(i+1)%ring.length];
+      const bx=Number(b.ox),bz=Number(b.oz),cx=Number(c.ox),cz=Number(c.oz);
+      const denom=(bz-cz)*(0-cx)+(cx-bx)*(0-cz);
       if(Math.abs(denom)<=EPSILON)continue;
-      const wa=((b.z-c.z)*(px-c.x)+(c.x-b.x)*(pz-c.z))/denom;
-      const wb=((c.z-center.z)*(px-c.x)+(center.x-c.x)*(pz-c.z))/denom;
+      const wa=((bz-cz)*(px-cx)+(cx-bx)*(pz-cz))/denom;
+      const wb=((cz-0)*(px-cx)+(0-cx)*(pz-cz))/denom;
       const wc=1-wa-wb;
       if(wa>=-1e-6&&wb>=-1e-6&&wc>=-1e-6){
-        return wa*center.height+wb*b.height+wc*c.height;
+        return wa*center+wb*Number(b.height)+wc*Number(c.height);
       }
     }
-    return center.height;
+    return center;
   }
 
   sampleHeight(tile,byKey,ox,oz){
     if(!tile)return null;
-    return this.sampleHeightFromRing(elevationOf(tile),this.ringSamples(tile,byKey),ox,oz);
+    return this.sampleHeightFromRing(elevationOf(tile),this.ringSamples(tile,byKey,true),ox,oz);
+  }
+
+  // The height-only ring depends solely on the local 3x3 elevations and
+  // maxVisualSlopeDelta. Cache one exact patch per live tile, not per sample.
+  // Never assume that a byKey Map or tile object is immutable: check the
+  // actual neighborhood, including added/removed cells, before reuse.
+  // The WeakMap is also replaced at the existing surface-sampling boundary.
+  heightPatchFor(tile,byKey){
+    const center=elevationOf(tile),x=tile.x,y=tile.y;
+    const fresh=()=>({center,ring:this.ringSamples(tile,byKey,true),heights:new Array(16)});
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(center))return fresh();
+    const previous=this.renderedHeightPatchCache.get(tile);
+    let same=previous?.x===x&&previous?.y===y&&
+      Object.is(previous.slope,this.maxVisualSlopeDelta)&&Object.is(previous.center,center);
+    const levels=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;
+      const n=this.tileAt(byKey,x+dx,y+dy);
+      // A noncanonical grid is not eligible for height-only reuse. The
+      // original ring remains authoritative for such callers.
+      if(n&&(n.x!==x+dx||n.y!==y+dy||!Number.isFinite(elevationOf(n))))return fresh();
+      const level=n?elevationOf(n):null;
+      if(same&&!Object.is(previous.levels[levels.length],level))same=false;
+      levels.push(level);
+    }
+    if(same)return previous;
+    const patch={...fresh(),x,y,slope:this.maxVisualSlopeDelta,levels};
+    this.renderedHeightPatchCache.set(tile,patch);
+    return patch;
   }
 
   // Sample the exact alternating triangles emitted by TerrainRenderer's 4x4 grid.
@@ -1411,8 +1445,14 @@ export class VisualSurfaceResolver{
     const col=Math.min(2,Math.floor((x+.5)*3)),row=Math.min(2,Math.floor((z+.5)*3));
     // Grass roots and shoreline contact only need elevations. Reuse exactly
     // the same slope joins and triangles without mixing unused surface colors.
-    const u=(x-PATCH_OFFSETS[col])*3,v=(z-PATCH_OFFSETS[row])*3,ring=this.ringSamples(tile,byKey,true);
-    const height=(c,r)=>this.sampleHeightFromRing(elevationOf(tile),ring,PATCH_OFFSETS[c],PATCH_OFFSETS[r]);
+    const u=(x-PATCH_OFFSETS[col])*3,v=(z-PATCH_OFFSETS[row])*3;
+    const patch=this.heightPatchFor(tile,byKey);
+    const height=(c,r)=>{
+      const i=r*4+c;
+      if(patch.heights[i]===undefined)
+        patch.heights[i]=this.sampleHeightFromRing(patch.center,patch.ring,PATCH_OFFSETS[c],PATCH_OFFSETS[r]);
+      return patch.heights[i];
+    };
     const nw=height(col,row),ne=height(col+1,row),sw=height(col,row+1),se=height(col+1,row+1);
     if(((Number(tile.x)+Number(tile.y)+row+col)&1)===0)
       return u>=v?nw*(1-u)+ne*(u-v)+se*v:nw*(1-v)+se*u+sw*(v-u);
@@ -1464,7 +1504,6 @@ export class VisualSurfaceResolver{
     const pz=Math.max(-.5,Math.min(.5,Number(oz||0)));
     let ground=null;
     const sampleGround=()=>ground==null?(ground=this.sampleRenderedHeight(tile,byKey,px,pz)):ground;
-    const edgeContacts=new Map();
     const contactFor=(water,distance)=>{
       const level=this.waterSurfaceOf(water);
       if(level==null)return 0;
@@ -1475,26 +1514,31 @@ export class VisualSurfaceResolver{
       return clamp01(edge*height*depth);
     };
 
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    // The four cardinal slots are fixed. Avoid a Map, four key strings, and
+    // the temporary directions array for every terrain colour sample.
+    const side=(dx,dy)=>{
       const water=this.tileAt(byKey,tile.x+dx,tile.y+dy);
       const distance=.5-px*dx-pz*dy;
-      const contact=contactFor(water,distance);
-      if(contact>0)edgeContacts.set(`${dx},${dy}`,contact);
-    }
+      const amount=contactFor(water,distance);
+      return amount>0?amount:0;
+    };
+    const east=side(1,0),west=side(-1,0),south=side(0,1),north=side(0,-1);
+    if(!east&&!west&&!south&&!north)return 0;
 
-    // Probabilistic union gives the two edge bands a rounded, continuous join
-    // instead of max()'s square/L-shaped isolines. It is still driven entirely
-    // by actual cardinal water contacts.
+    // Same probabilistic union and original E/W/S/N multiplication order.
     let dry=1;
-    for(const contact of edgeContacts.values())dry*=1-contact;
+    if(east>0)dry*=1-east;
+    if(west>0)dry*=1-west;
+    if(south>0)dry*=1-south;
+    if(north>0)dry*=1-north;
     let contact=1-dry;
 
     // At a connected shoreline turn, use the real diagonal water level only to
     // round the outer decoration around the shared corner. Requiring at least one
     // adjacent cardinal wet edge prevents diagonal shortcuts across dry land.
     for(const sx of [-1,1])for(const sz of [-1,1]){
-      const sideX=edgeContacts.get(`${sx},0`)||0;
-      const sideZ=edgeContacts.get(`0,${sz}`)||0;
+      const sideX=sx===-1?west:east;
+      const sideZ=sz===-1?north:south;
       if(sideX<=0&&sideZ<=0)continue;
       const diagonal=this.tileAt(byKey,tile.x+sx,tile.y+sz);
       if(this.waterSurfaceOf(diagonal)==null)continue;
@@ -1570,30 +1614,44 @@ export class VisualSurfaceResolver{
     return color;
   }
 
-  surfaceColorAt(tile,byKey,ox=0,oz=0){
+  surfaceColorAt(tile,byKey,ox=0,oz=0,edgeCache=null){
     const px=Math.max(-.5,Math.min(.5,Number(ox||0)));
     const pz=Math.max(-.5,Math.min(.5,Number(oz||0)));
-    const colors=[this.transitionColorAt(tile,byKey,px,pz)];
     const edgeX=Math.abs(Math.abs(px)-.5)<=1e-6?Math.sign(px):0;
     const edgeZ=Math.abs(Math.abs(pz)-.5)<=1e-6?Math.sign(pz):0;
+    // The same edge sample contributes to both neighboring tiles.
+    // Use a caller-owned, one-publication cache for deterministic transition color.
+    const colors=[edgeX||edgeZ
+      ?this.edgeTransitionColor(tile,byKey,px,pz,edgeCache)
+      :this.transitionColorAt(tile,byKey,px,pz)];
 
     if(edgeX){
       const neighbor=this.tileAt(byKey,tile.x+edgeX,tile.y);
-      if(neighbor&&this.canSlope(tile,neighbor))colors.push(this.transitionColorAt(neighbor,byKey,-edgeX*.5,pz));
+      if(neighbor&&this.canSlope(tile,neighbor))colors.push(this.edgeTransitionColor(neighbor,byKey,-edgeX*.5,pz,edgeCache));
     }
     if(edgeZ){
       const neighbor=this.tileAt(byKey,tile.x,tile.y+edgeZ);
-      if(neighbor&&this.canSlope(tile,neighbor))colors.push(this.transitionColorAt(neighbor,byKey,px,-edgeZ*.5));
+      if(neighbor&&this.canSlope(tile,neighbor))colors.push(this.edgeTransitionColor(neighbor,byKey,px,-edgeZ*.5,edgeCache));
     }
     if(edgeX&&edgeZ){
       const diagonal=this.tileAt(byKey,tile.x+edgeX,tile.y+edgeZ);
       const sideX=this.tileAt(byKey,tile.x+edgeX,tile.y);
       const sideZ=this.tileAt(byKey,tile.x,tile.y+edgeZ);
       if(diagonal&&((sideX&&this.canSlope(sideX,diagonal))||(sideZ&&this.canSlope(sideZ,diagonal)))){
-        colors.push(this.transitionColorAt(diagonal,byKey,-edgeX*.5,-edgeZ*.5));
+        colors.push(this.edgeTransitionColor(diagonal,byKey,-edgeX*.5,-edgeZ*.5,edgeCache));
       }
     }
     return averageColors(colors);
+  }
+
+  edgeTransitionColor(tile,byKey,px,pz,cache){
+    if(!cache||!tile)return this.transitionColorAt(tile,byKey,px,pz);
+    let samples=cache.get(tile);
+    if(!samples)cache.set(tile,samples=new Map());
+    const key=px+":"+pz;
+    let color=samples.get(key);
+    if(!color){color=this.transitionColorAt(tile,byKey,px,pz);samples.set(key,color);}
+    return color;
   }
 
   sampleColorAtWorld(worldX,worldZ,byKey){

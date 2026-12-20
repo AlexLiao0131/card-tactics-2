@@ -1,0 +1,38 @@
+{
+  "baseCommit": "bd37eec2793827efef9b4a319477037f9409368d",
+  "files": [
+    {
+      "path": "js/water-renderer.js",
+      "beforeGitBlob": "4406d932c93f61706628ea02db16af172dcf2e8c",
+      "afterGitBlob": "2c9dd3558f30fe520fec1cf99fd9610deeb54a15"
+    },
+    {
+      "path": "js/visual-surface-resolver.js",
+      "beforeGitBlob": "b66133b34cad5cf1d87c8313a8f1e8c6d23a2053",
+      "afterGitBlob": "87657f93a2c549357514eda9dc5e167f15295194"
+    },
+    {
+      "path": "js/terrain-renderer.js",
+      "beforeGitBlob": "b919b405ea1451fc49d616c16dd94b89b2fe0eef",
+      "afterGitBlob": "2a831712a8361338a1c08c8588a3df2031065dcd"
+    }
+  ],
+  "newFiles": [
+    "cloudflare-pvp/tests/environment-buffer-backing.test.mjs",
+    "handoff/20261221_Environment_Buffer_Recovery.md",
+    "handoff/20261221_Environment_Buffer_Recovery_TEST.log",
+    "handoff/20261221_Environment_Buffer_Recovery_MANIFEST.json",
+    "cloudflare-pvp/tests/terrain-height-patch-cache.test.mjs",
+    "cloudflare-pvp/tests/environment-allocation-lifecycle.test.mjs"
+  ],
+  "tests": {
+    "isolatedPassed": 31,
+    "isolatedFailed": 0,
+    "baselineRegressionFailures": 3,
+    "browserOrIphoneTested": false
+  },
+  "supersedes": [
+    "CT2_Environment_Buffer_Recovery_FIX_20261221.zip",
+    "CT2_Environment_Optimization_V2_20261221.zip"
+  ]
+}

@@ -437,15 +437,16 @@ export class TerrainRenderer{
   }
 
   syncMaterialMap(tiles,byKey){
-    const signature=tiles.map(tile=>[tile.x,tile.y,tile.terrain,tile.dryTerrain,tile.material,TerrainMaterial.bedSignature(tile),this.surfaceResolver.elevationOf(tile),Number(tile.waterDepth||0)>0?1:0].join(":")).join("|");
+    const materialEntries=tiles.map(tile=>[keyOf(tile.x,tile.y),[
+      tile.x,tile.y,tile.terrain,tile.dryTerrain,tile.material,TerrainMaterial.bedSignature(tile),
+      this.surfaceResolver.elevationOf(tile),Number(tile.waterDepth||0)>0?1:0
+    ].join(":" )]);
+    const nextMaterialInputs=new Map(materialEntries);
+    const signature=materialEntries.map(entry=>entry[1]).join("|");
     if(signature===this.textureSignature)return;
     const minX=Math.min(...tiles.map(t=>Number(t.x))),minY=Math.min(...tiles.map(t=>Number(t.y)));
     const spanX=Math.max(...tiles.map(t=>Number(t.x)))-minX+1,spanY=Math.max(...tiles.map(t=>Number(t.y)))-minY+1;
     const width=spanX*4,height=spanY*4;
-    const nextMaterialInputs=new Map(tiles.map(tile=>[keyOf(tile.x,tile.y),[
-      tile.x,tile.y,tile.terrain,tile.dryTerrain,tile.material,TerrainMaterial.bedSignature(tile),
-      this.surfaceResolver.elevationOf(tile),Number(tile.waterDepth||0)>0?1:0
-    ].join(":" )]));
     const sameLayout=this.materialPixels?.length===width*height*4&&
       this.materialMapBounds?.minX===minX&&this.materialMapBounds?.minY===minY&&
       this.materialMapBounds?.spanX===spanX&&this.materialMapBounds?.spanY===spanY;
@@ -471,12 +472,15 @@ export class TerrainRenderer{
       pixels[offset+3]=Math.round(255*(1-w[3]));
       evaluated++;
     }
-    this.materialPixels=pixels;
+    const pixelsChanged=!sameLayout||pixels.some((value,i)=>value!==this.materialPixels[i]);
+    this.materialPixels=pixelsChanged?pixels:this.materialPixels;
     this.materialTileSignatures=nextMaterialInputs;
     this.materialMapBounds={minX,minY,spanX,spanY};
     this.colorInvalidationAudit.mixPixels=evaluated;
     const previous=this.surfaceMaterial.mixTexture1,dimensions=previous.getSize();
-    if(dimensions.width===width&&dimensions.height===height)previous.update(pixels);
+    if(dimensions.width===width&&dimensions.height===height){
+      if(pixelsChanged)previous.update(pixels);
+    }
     else{
       const texture=BABYLON.RawTexture.CreateRGBATexture(pixels,width,height,this.scene,false,false,BABYLON.Texture.BILINEAR_SAMPLINGMODE);
       texture.name="terrain-material-mix";texture.wrapU=texture.wrapV=BABYLON.Texture.CLAMP_ADDRESSMODE;
@@ -609,17 +613,23 @@ export class TerrainRenderer{
 
   updateSurfaceColors(byKey,dirty=null){
     let updated=0;
+    // Shared edge samples are deterministic within this snapshot only.
+    // Do not retain any tile or moisture value across publications.
+    const edgeColors=new Map();
     for(const binding of this.surfaceColorBindings){
       if(dirty&&!dirty.has(binding.key))continue;
       updated++;
       const tile=byKey.get(binding.key),fog=tile.fogged?.62:1;
       const colors=binding.samples.map(sample=>shade(
-        this.surfaceResolver.surfaceColorAt(tile,byKey,sample.ox,sample.oz),
+        this.surfaceResolver.surfaceColorAt(tile,byKey,sample.ox,sample.oz,edgeColors),
         fog*elevationShade(sample.height)
       ));
       for(const vertex of binding.vertices){
-        const color=shade(colors[vertex.sample],vertex.lightFactor);
-        this.surfaceColors.set([...color,1],vertex.offset);
+        const color=colors[vertex.sample],factor=vertex.lightFactor,i=vertex.offset;
+        this.surfaceColors[i]=Math.max(0,Math.min(1,color[0]*factor));
+        this.surfaceColors[i+1]=Math.max(0,Math.min(1,color[1]*factor));
+        this.surfaceColors[i+2]=Math.max(0,Math.min(1,color[2]*factor));
+        this.surfaceColors[i+3]=1;
       }
     }
     if(updated)this.meshes.get("surface").updateVerticesData(BABYLON.VertexBuffer.ColorKind,this.surfaceColors);
@@ -657,10 +667,14 @@ export class TerrainRenderer{
       const palette=this.cliffPalette(tile,neighbor,binding.dir,byKey,binding.drop);
       const contact=this.surfaceResolver.cliffWaterContact(tile,neighbor);
       for(const range of binding.ranges){
-        const color=palette[range.kind];
+        const color=palette[range.kind],level=contact.level*ELEVATION_HEIGHT;
         for(let i=range.start;i<range.end;i+=4){
-          this.cliffColors.set([...color,1],i);
-          this.cliffWaterData.set([contact.level*ELEVATION_HEIGHT,contact.strength],i/2);
+          this.cliffColors[i]=color[0];
+          this.cliffColors[i+1]=color[1];
+          this.cliffColors[i+2]=color[2];
+          this.cliffColors[i+3]=1;
+          this.cliffWaterData[i/2]=level;
+          this.cliffWaterData[i/2+1]=contact.strength;
         }
       }
     }
@@ -711,11 +725,27 @@ export class TerrainRenderer{
     return JSON.stringify([this.surfaceResolver.maxVisualSlopeDelta,boundary?boundaryBase:null,boundary&&tile.basalt===true,this.textureBounds,inputs]);
   }
 
-  appendLandformFragment(target,fragment,kind){
-    const vertex=target.positions.length/3,color=target.colors.length;
-    for(const name of ["positions","normals","colors",kind==="surface"?"uvs":"waterContacts"])
-      for(const value of fragment.out[name])target[name].push(value);
-    for(const i of fragment.out.indices)target.indices.push(vertex+i);
+  // Keep the same fragment order and double-precision CPU values. Allocate
+  // exact merged lengths once instead of growing large boxed-number arrays
+  // for every changed tile. Binding offsets use the same canonical ordering.
+  mergeLandformFragments(fragments,kind){
+    const names=["positions","normals","colors",kind==="surface"?"uvs":"waterContacts","indices"];
+    const sizes=Object.fromEntries(names.map(name=>[name,0]));
+    for(const fragment of fragments.values())for(const name of names)sizes[name]+=fragment.out[name].length;
+    const target=Object.fromEntries(names.map(name=>[name,new Array(sizes[name])]));
+    const offsets=Object.fromEntries(names.map(name=>[name,0]));
+    for(const fragment of fragments.values())this.appendLandformFragment(target,fragment,kind,offsets);
+    return target;
+  }
+
+  appendLandformFragment(target,fragment,kind,offsets){
+    const vertex=offsets.positions/3,color=offsets.colors;
+    for(const name of ["positions","normals","colors",kind==="surface"?"uvs":"waterContacts"]){
+      const values=fragment.out[name],offset=offsets[name];
+      for(let i=0;i<values.length;i++)target[name][offset+i]=values[i];
+      offsets[name]+=values.length;
+    }
+    for(const i of fragment.out.indices)target.indices[offsets.indices++]=vertex+i;
     if(kind==="surface"){
       const b=fragment.binding;
       if(fragment.bindingOffset!==color||!fragment.committedBinding){
@@ -751,6 +781,17 @@ export class TerrainRenderer{
     return JSON.stringify(values);
   }
 
+  // Compare the complete CPU payload, not a rounded position hash. An
+  // unchanged buffer keeps its original recovery data and Babylon owner.
+  sameLandformBuffer(mesh,kind,values){
+    const previous=mesh.getVerticesData?.(kind);
+    if(!previous||previous.length!==values.length)return false;
+    for(let i=0;i<values.length;i++){
+      if(previous[i]!==values[i])return false;
+    }
+    return true;
+  }
+
   commitLandformMesh(mesh,previousMesh,out,kind){
     const data=new BABYLON.VertexData();
     data.positions=out.positions;data.indices=out.indices;data.normals=out.normals;
@@ -760,8 +801,10 @@ export class TerrainRenderer{
     if(same){
       // Keep the index buffer and existing mesh owner. Position/normal data
       // stay CPU-readable for Babylon bounds, lights and diagnostics.
-      mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,out.positions,true,false);
-      mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,out.normals,false,false);
+      if(!this.sameLandformBuffer(mesh,BABYLON.VertexBuffer.PositionKind,out.positions))
+        mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,out.positions,true,false);
+      if(!this.sameLandformBuffer(mesh,BABYLON.VertexBuffer.NormalKind,out.normals))
+        mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,out.normals,false,false);
       if(kind==="surface"){
         const before=mesh.getVerticesData?.(BABYLON.VertexBuffer.UVKind);
         if(!before||before.length!==out.uvs.length||out.uvs.some((v,i)=>Math.fround(v)!==Math.fround(before[i])))
@@ -776,8 +819,7 @@ export class TerrainRenderer{
     this.surfaceResolver.clearRenderedSurfaceGeometry();
     this.surfaceColorBindings=[];
     this.updateCounts.surfaceBuilds++;
-    const merged={positions:[],indices:[],normals:[],colors:[],uvs:[]};
-    let out=merged;const previous=this.landformFragments.surface,next=new Map();
+    let out;const previous=this.landformFragments.surface,next=new Map();
     const colorInputs=new Map(tiles.map(t=>[keyOf(t.x,t.y),this.tileColorSignature(t)]));
     const minElevation=tiles.length?Math.min(...tiles.map(tile=>this.surfaceResolver.elevationOf(tile))):0;
     const boundaryBase=minElevation-this.surfaceResolver.maxVisualSlopeDelta-.75-(tiles.some(t=>t.basalt)?VOLCANO.geology.basementDepth:0);
@@ -810,7 +852,6 @@ export class TerrainRenderer{
         if(fragment.colorKey!==colorKey)this.recolorLandformFragment(fragment,tile,byKey,"surface");
         fragment.colorKey=colorKey;next.set(key,fragment);
         this.surfaceResolver.renderedSurfaceGeometry.set(key,fragment.published);
-        this.appendLandformFragment(merged,fragment,"surface");
         ruggedSurfaceEdges+=fragment.ruggedSurfaceEdges;skippedDegenerate+=fragment.skippedDegenerate;minNormalY=Math.min(minNormalY,fragment.minNormalY);
         this.landformWork.surfaceReused++;continue;
       }
@@ -889,16 +930,18 @@ export class TerrainRenderer{
       const published=this.surfaceResolver.registerRenderedSurfaceGeometry(tile,{triangles:currentTileTriangles});
       let localMinNormalY=1;for(let i=1;i<out.normals.length;i+=3)localMinNormalY=Math.min(localMinNormalY,out.normals[i]);
       fragment={geometryKey,colorKey,out,binding:out.binding,published,ruggedSurfaceEdges:ruggedSurfaceEdges-edgeStart,skippedDegenerate:skippedDegenerate-skipStart,minNormalY:localMinNormalY};
-      next.set(key,fragment);this.appendLandformFragment(merged,fragment,"surface");this.landformWork.surfaceRebuilt++;
+      next.set(key,fragment);this.landformWork.surfaceRebuilt++;
     }
-    this.landformFragments.surface=next;out=merged;
+    this.landformFragments.surface=next;out=this.mergeLandformFragments(next,"surface");
     currentTileTriangles=null;
 
     const mesh=previousMesh||new BABYLON.Mesh("terrain-surface",this.scene);
     const same=this.commitLandformMesh(mesh,previousMesh,out,"surface");
     this.surfaceColors=new Float32Array(out.colors);
-    if(same)mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,this.surfaceColors,false,false);
-    else mesh.setVerticesData(BABYLON.VertexBuffer.ColorKind,this.surfaceColors,true);
+    if(same){
+      if(!this.sameLandformBuffer(mesh,BABYLON.VertexBuffer.ColorKind,this.surfaceColors))
+        mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,this.surfaceColors,false,false);
+    }else mesh.setVerticesData(BABYLON.VertexBuffer.ColorKind,this.surfaceColors,true);
 
     mesh.material=this.surfaceMaterial;
     mesh.useVertexColors=true;
@@ -979,8 +1022,7 @@ export class TerrainRenderer{
     this.cliffColors=null;
     this.cliffWaterData=null;
     this.updateCounts.cliffBuilds++;
-    const merged={positions:[],indices:[],normals:[],colors:[],waterContacts:[]};
-    let out=merged;const previous=this.landformFragments.cliffs,next=new Map();
+    let out;const previous=this.landformFragments.cliffs,next=new Map();
     const colorInputs=new Map(tiles.map(t=>[keyOf(t.x,t.y),this.tileColorSignature(t)]));
     // One region per authored cliff edge. This is geometry metadata for the
     // existing spatial light allocator, not another mesh or lighting pass.
@@ -1002,7 +1044,7 @@ export class TerrainRenderer{
         if(fragment.colorKey!==colorKey)this.recolorLandformFragment(fragment,tile,byKey,"cliffs");
         fragment.colorKey=colorKey;next.set(key,fragment);
         for(const published of fragment.published)this.surfaceResolver.renderedCliffGeometry.set(published.key,published);
-        this.appendLandformFragment(merged,fragment,"cliffs");lightRegions.push(...fragment.lightRegions);ruggedEdges+=fragment.published.length;
+        lightRegions.push(...fragment.lightRegions);ruggedEdges+=fragment.published.length;
         this.landformWork.cliffReused++;continue;
       }
       out={positions:[],indices:[],normals:[],colors:[],waterContacts:[]};
@@ -1133,16 +1175,21 @@ export class TerrainRenderer{
         ruggedEdges++;
       }
       fragment={geometryKey,colorKey,out,bindings,published,lightRegions:lightRegions.slice(regionStart)};
-      next.set(key,fragment);this.appendLandformFragment(merged,fragment,"cliffs");this.landformWork.cliffRebuilt++;
+      next.set(key,fragment);this.landformWork.cliffRebuilt++;
     }
-    this.landformFragments.cliffs=next;out=merged;
+    this.landformFragments.cliffs=next;out=this.mergeLandformFragments(next,"cliffs");
 
     if(!out.positions.length)return null;
     const mesh=previousMesh||new BABYLON.Mesh("terrain-cliffs",this.scene);
     const same=this.commitLandformMesh(mesh,previousMesh,out,"cliffs");
     this.cliffColors=new Float32Array(out.colors);
     this.cliffWaterData=new Float32Array(out.waterContacts);
-    if(same){mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,this.cliffColors,false,false);mesh.updateVerticesData("cliffWaterContact",this.cliffWaterData,false,false);}
+    if(same){
+      if(!this.sameLandformBuffer(mesh,BABYLON.VertexBuffer.ColorKind,this.cliffColors))
+        mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,this.cliffColors,false,false);
+      if(!this.sameLandformBuffer(mesh,"cliffWaterContact",this.cliffWaterData))
+        mesh.updateVerticesData("cliffWaterContact",this.cliffWaterData,false,false);
+    }
     else{mesh.setVerticesData(BABYLON.VertexBuffer.ColorKind,this.cliffColors,true);mesh.setVerticesData("cliffWaterContact",this.cliffWaterData,true,2);}
 
     mesh.material=this.cliffMaterial;

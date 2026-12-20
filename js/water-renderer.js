@@ -1338,7 +1338,10 @@ export class WaterRenderer{
     const n=out.positions.length/3;
     const parent=Array.from({length:n},(_,i)=>i);
     const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
-    const join=(a,b)=>{a=find(a);b=find(b);if(a!==b)parent[Math.max(a,b)]=Math.min(a,b);};
+    let merged=0;
+    const join=(a,b)=>{a=find(a);b=find(b);if(a!==b){
+      parent[Math.max(a,b)]=Math.min(a,b);merged++;
+    }};
     // Earlier addVertex() picked the FIRST contact record. When a third tile
     // connected two existing records, the aliases remained separate forever.
     // Resolve the entire contact graph at each position before publishing ANY
@@ -1347,17 +1350,23 @@ export class WaterRenderer{
     for(const records of cache.values()){
       for(let a=0;a<records.length;a++)for(let b=a+1;b<records.length;b++){
         const left=records[a],right=records[b],i=left.index,j=right.index;
-        const exact=[0,1,2].every(k=>Math.fround(out.positions[i*3+k])===Math.fround(out.positions[j*3+k]));
+        const ia=i*3,ja=j*3;
+        const exact=Math.fround(out.positions[ia])===Math.fround(out.positions[ja])&&
+          Math.fround(out.positions[ia+1])===Math.fround(out.positions[ja+1])&&
+          Math.fround(out.positions[ia+2])===Math.fround(out.positions[ja+2]);
         if(exact||left.tiles.some(t=>right.tiles.some(u=>this.surfaceEdgeContinuous(t,u))))join(i,j);
       }
     }
     const exactPoints=new Map();
     for(let i=0;i<n;i++){
-      const key=out.positions.slice(i*3,i*3+3).map(Math.fround).join(":");
+      const at=i*3;
+      const key=`${Math.fround(out.positions[at])}:${Math.fround(out.positions[at+1])}:${Math.fround(out.positions[at+2])}`;
       if(exactPoints.has(key))join(i,exactPoints.get(key));else exactPoints.set(key,i);
     }
+    // Normal conforming components already have no aliases. Do not allocate
+    // a group Map and one array for every vertex just to return zero.
+    if(!merged)return 0;
     const groups=new Map();for(let i=0;i<n;i++){const r=find(i),list=groups.get(r)||[];list.push(i);groups.set(r,list);}
-    if(groups.size===n)return 0;
     const next=this.createSurfaceVertexAccumulator(),remap=new Array(n);
     for(const list of groups.values()){
       const index=next.positions.length/3;
@@ -1930,10 +1939,11 @@ export class WaterRenderer{
   // geometry, vertex indices, or a second water owner: every published mesh is
   // still assembled by addVertex in one canonical D/Q order. Reusing samples
   // cannot change the stored-D precedence at a shared vertex.
-  preparedSurfaceTileSamples(component,tile,polygons,allMap,sources,cliffSeams,reuse){
+  preparedSurfaceTileSamples(component,tile,polygons,allMap,sources,cliffSeams,reuse,
+    sourcesSignature=null){
     if(!reuse)return null;
     const start=performance.now(),key=keyOf(tile.x,tile.y);
-    const sourcesSignature=JSON.stringify(sources.map(source=>[source.x,source.z,source.rate]));
+    sourcesSignature??=JSON.stringify(sources.map(source=>[source.x,source.z,source.rate]));
     const previous=reuse.previous.get(key)?.vertexSamples,stored=hasAnyWater(tile);
     if(previous?.componentId===component.id&&previous.polygons===polygons&&
       previous.stored===stored&&
@@ -1959,31 +1969,29 @@ export class WaterRenderer{
     return samples;
   }
 
-  // Preserve a single Babylon Mesh per component while uploading the exact
-  // changed float32 span. The fallback writes the full buffer on Babylon builds
-  // without direct-range updates. No epsilon, rate limit, or rounded value is
-  // allowed to hide a geometry change. One contiguous range = one GPU call.
+  // Babylon 9.40.0 Buffer.updateDirectly discards its CPU backing at nonzero
+  // offsets, or retains ONLY the supplied prefix at offset zero. The next
+  // geometry read/context restoration then cannot reconstruct the full buffer.
+  // Keep exact float32 data in the existing updatable buffer owner instead.
+  // An unchanged GPU payload still costs no upload; a changed payload uses one
+  // complete update (more bytes than a partial span, but no loss of backing).
   uploadSurfaceVertexData(mesh,kind,values,stride=0){
     const prior=mesh.getVerticesData?.(kind);
-    let first=0,last=values.length-1;
     if(prior?.length===values.length){
-      while(first<values.length&&prior[first]===Math.fround(values[first]))first++;
-      if(first===values.length)return{bytes:0,changed:false};
-      while(last>first&&prior[last]===Math.fround(values[last]))last--;
+      let i=0;
+      while(i<values.length&&Math.fround(prior[i])===Math.fround(values[i]))i++;
+      if(i===values.length)return{bytes:0,changed:false};
     }
     const oldBuffer=mesh.getVertexBuffer?.(kind);
     const updatable=oldBuffer?.isUpdatable?.()!==false;
-    let bytes=0;
-    if(prior?.length===values.length&&updatable&&typeof mesh.updateVerticesDataDirectly==="function"){
-      const span=Float32Array.from(values.slice(first,last+1));
-      mesh.updateVerticesDataDirectly(kind,span,first,false);
-      bytes=span.byteLength;
-    }else if(prior?.length===values.length&&updatable){
-      mesh.updateVerticesData(kind,values,false,false);
-      bytes=values.length*4;
+    // Babylon receives the same complete float32 array for upload and recovery,
+    // avoiding an additional conversion of a normal JS Array in the GL engine.
+    const payload=Float32Array.from(values);
+    const bytes=payload.byteLength;
+    if(prior?.length===payload.length&&updatable&&oldBuffer){
+      mesh.updateVerticesData(kind,payload,false,false);
     }else{
-      mesh.setVerticesData(kind,values,true,stride||undefined);
-      bytes=values.length*4;
+      mesh.setVerticesData(kind,payload,true,stride||undefined);
     }
     this.surfaceMeshUpdate.estimatedUploadBytes+=bytes;
     this.surfaceMeshUpdate.vertexBufferUploads=(this.surfaceMeshUpdate.vertexBufferUploads||0)+1;
@@ -2004,7 +2012,7 @@ export class WaterRenderer{
 
   // Derive the exact shader and CPU-animation inputs from the existing canonical
   // vertex accumulator. The builder and attribute refresh share this one path.
-  surfaceMotionAttributes(out){
+  surfaceMotionAttributes(out,includeGpuAttributes=true){
     const vertexFlowX=[],vertexFlowZ=[],vertexFlowSpeeds=[];
     const waterAnim=[],waterBaseXZ=[],waterSource=[];
     for(let i=0;i<out.positions.length/3;i++){
@@ -2013,9 +2021,11 @@ export class WaterRenderer{
       const speed=Number(out.flowSpeedSum[i]||0)/count,length=Math.hypot(vx,vz);
       if(length>EPSILON){vx/=length;vz/=length;}else{vx=0;vz=0;}
       vertexFlowX.push(vx);vertexFlowZ.push(vz);vertexFlowSpeeds.push(speed);
-      waterAnim.push(vx,vz,speed,Number(out.waveWeights[i]||0));
-      waterBaseXZ.push(Number(out.positions[i*3]||0),Number(out.positions[i*3+2]||0));
-      waterSource.push(Number(out.sourceWeights[i]||0),Number(out.sourcePhases[i]||0));
+      if(includeGpuAttributes){
+        waterAnim.push(vx,vz,speed,Number(out.waveWeights[i]||0));
+        waterBaseXZ.push(Number(out.positions[i*3]||0),Number(out.positions[i*3+2]||0));
+        waterSource.push(Number(out.sourceWeights[i]||0),Number(out.sourcePhases[i]||0));
+      }
     }
     return{vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZ,waterSource};
   }
@@ -2033,9 +2043,10 @@ export class WaterRenderer{
     const baseTiles=component.tiles.some(hasAnyWater)
       ?component.tiles.filter(hasAnyWater):component.tiles;
     const turbidity=average(baseTiles.map(tile=>this.turbidity(tile)));
+    const sourcesSignature=vertexReuse?JSON.stringify(sources.map(source=>[source.x,source.z,source.rate])):null;
     for(const {tile,polygons,motion} of resolved.tiles){
       const samples=this.preparedSurfaceTileSamples(component,tile,polygons,allMap,
-        sources,cliffSeams,vertexReuse);
+        sources,cliffSeams,vertexReuse,sourcesSignature);
       for(let pi=0;pi<polygons.length;pi++)for(let vi=0;vi<polygons[pi].length;vi++)
         this.addVertex(out,cache,polygons[pi][vi],allMap,tile,sources,motion,
           cliffSeams,samples?.[pi]?.[vi]);
@@ -2046,16 +2057,18 @@ export class WaterRenderer{
     if(out.positions.length!==rest.length)return false;
     for(let i=0;i<out.positions.length;i++)
       if(Math.fround(out.positions[i])!==rest[i])return false;
-    const attrs=this.surfaceMotionAttributes(out);
+    // This path only consumes CPU flow arrays; syncFrozenSurfaceWaves owns
+    // the actual GPU wave update after the authoritative frozen mask.
+    const attrs=this.surfaceMotionAttributes(out,false);
     // Update colours only if GPU vertex colours actually changed.
     const prior=mesh.getVerticesData(BABYLON.VertexBuffer.ColorKind)||[];
     if(prior.length!==out.colors.length)return false;
     let colorChanged=false;
-    for(let i=0;i<prior.length;i++)if(prior[i]!==Math.fround(out.colors[i])){
+    for(let i=0;i<prior.length;i++)if(Math.fround(prior[i])!==Math.fround(out.colors[i])){
       colorChanged=true;break;
     }
     if(colorChanged){
-      mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,out.colors,false,false);
+      mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,Float32Array.from(out.colors),false,false);
       this.surfaceMeshUpdate.colorUploads++;
       this.surfaceMeshUpdate.estimatedUploadBytes+=out.colors.length*4;
     }
@@ -2087,11 +2100,12 @@ export class WaterRenderer{
     const exclusiveSubmergedShoulders=resolved.excludedSubmergedShoulders;
     const clippedSubmergedShoulders=resolved.clippedSubmergedShoulders;
     const wetPolygons=[],polygonOwners=[];
+    const sourcesSignature=vertexReuse?JSON.stringify(sources.map(source=>[source.x,source.z,source.rate])):null;
     for(const {tile,polygons,motion} of resolved.tiles){
       const geometry=this.surfaceResolver.getRenderedSurfaceGeometry(tile);
       terrainTriangles+=geometry?.triangles?.length||0;
       const samples=this.preparedSurfaceTileSamples(component,tile,polygons,tileMap,
-        sources,localCliffSeams,vertexReuse);
+        sources,localCliffSeams,vertexReuse,sourcesSignature);
       for(let pi=0;pi<polygons.length;pi++){
         const polygon=polygons[pi];
         waterPolygons++;clippedPoints+=polygon.filter(point=>point.clipped).length;
@@ -2187,7 +2201,7 @@ export class WaterRenderer{
       exclusiveSubmergedShoulders,clippedSubmergedShoulders,ownershipOverlapCuts:resolved.overlapCuts,ownershipOverlapRemoved:resolved.overlapRemoved,weldedAliases};
     const flow=this.componentFlow(component);
     const {vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZ,waterSource}=
-      this.surfaceMotionAttributes(out);
+      this.surfaceMotionAttributes(out,this.gpuSurfaceWaves);
     if(this.gpuSurfaceWaves){
       // Only freeze/unfreeze modifies the existing per-vertex wave attributes;
       // the mesh positions, wet footprint and triangulation never rebuild.
@@ -2238,19 +2252,28 @@ export class WaterRenderer{
         const range=ranges.get(key);
         for(let i=range.startIndex;i<range.startIndex+range.indexCount;i++)masked.add(indices[i]);
       }
-      const count=entry.basePositions.length/3,animation=[],sources=[];
+      const count=entry.basePositions.length/3;
+      const animation=this.gpuSurfaceWaves?new Float32Array(count*4):null;
+      const sources=this.gpuSurfaceWaves?new Float32Array(count*2):null;
       for(let i=0;i<count;i++){
         const weight=masked.has(i)?0:entry.authoredWaveWeights[i];
         const source=masked.has(i)?0:entry.authoredSourceWeights[i];
         entry.waveWeights[i]=weight;entry.sourceWeights[i]=source;
-        animation.push(entry.flowX[i],entry.flowZ[i],entry.flowSpeeds[i],weight);
-        sources.push(source,entry.sourcePhases[i]);
+        if(animation){
+          const a=i*4,b=i*2;
+          animation[a]=entry.flowX[i];animation[a+1]=entry.flowZ[i];
+          animation[a+2]=entry.flowSpeeds[i];animation[a+3]=weight;
+          sources[b]=source;sources[b+1]=entry.sourcePhases[i];
+        }
       }
-      if(this.gpuSurfaceWaves){
-        entry.mesh.updateVerticesData("waterAnim",animation,false,false);
-        entry.mesh.updateVerticesData("waterSource",sources,false,false);
-        this.surfaceMeshUpdate.attributeUploads+=2;
-        this.surfaceMeshUpdate.estimatedUploadBytes+=animation.length*4+sources.length*4;
+      if(animation){
+        // Attribute refresh may invalidate the frozen signature even when
+        // the GPU float payload is unchanged. Use the same complete-buffer
+        // owner as geometry; it already records the actual uploaded bytes.
+        if(this.uploadSurfaceVertexData(entry.mesh,"waterAnim",animation,4).changed)
+          this.surfaceMeshUpdate.attributeUploads++;
+        if(this.uploadSurfaceVertexData(entry.mesh,"waterSource",sources,2).changed)
+          this.surfaceMeshUpdate.attributeUploads++;
       }
       entry.mesh.metadata.frozenWaveTiles=keys.length;
     }
@@ -3429,6 +3452,19 @@ export class WaterRenderer{
     this.moltenMesh=mesh;this.moltenSignature=signature;
   }
 
+  // A retired component can never contribute to the next authoritative mesh.
+  // Release it before replacements are allocated. Keep retained component
+  // identities and their seam records intact; late null builds still retire
+  // through the final sweep.
+  retireObsoleteWaterMeshes(previous,retained,metrics){
+    for(const [id,mesh] of previous){
+      if(retained.has(id))continue;
+      if(!mesh.isDisposed?.())mesh.dispose();
+      previous.delete(id);
+      metrics.disposed++;
+    }
+  }
+
   sync(state,presentationEvents=[]){
     this.syncMolten(state);
     const signatureStart=performance.now();
@@ -3581,6 +3617,12 @@ export class WaterRenderer{
         colorUploads:0,attributeUploads:0,indexUploads:0,
         vertexBufferUploads:0,vertexBufferUploadBytes:0,estimatedUploadBytes:0};
       meshReasons.reused=retained.size;
+      // Components absent from the exact plan cannot be reused. The old
+      // code waited until after all new allocations, despite its comment.
+      // A component still in the plan must stay alive for in-place updates.
+      const plannedIds=new Set(planned.map(item=>item.component.id));
+      this.retireObsoleteWaterMeshes(previousMeshes,plannedIds,meshReasons);
+      this.surfaceMeshUpdate.disposed=meshReasons.disposed;
       this.surfaceMeshes=new Map();
       this.surfaceAnimations=new Map();
       this.surfaceMeshSignatures=new Map();
@@ -3605,7 +3647,7 @@ export class WaterRenderer{
         for(let i=0;i<positions.length;i+=3)
           this.canonicalWaterPoint({x:positions[i],y:positions[i+1],z:positions[i+2]});
       }
-      let geometryChanged=false;
+      let geometryChanged=meshReasons.disposed>0;
       for(const item of planned){
         const {component,resolved,signature,geometrySignature}=item;
         const previous=item.mesh,animation=previousAnimations.get(component.id);
@@ -3627,7 +3669,8 @@ export class WaterRenderer{
               this.surfaceMeshUpdate.verticesUpdated++;
           }else{
             if(mesh)this.surfaceMeshUpdate.built++;
-            if(previous){meshReasons.disposed++;this.surfaceMeshUpdate.disposed++;}
+            // The old owner is retired by the final sweep if buildSurface
+            // returns null. Do not report a disposal twice.
           }
           if(previous)meshReasons.changedGeometryOrShader++;
           else meshReasons.newComponent++;
@@ -3655,10 +3698,10 @@ export class WaterRenderer{
           if(this.sheetFlowSurfaces.has(key))this.sheetFlowMeshes.set(key,mesh);
         }
       }
-      for(const [id,mesh] of previousMeshes)if(!this.surfaceMeshes.has(id)){
-        mesh.dispose();meshReasons.disposed++;this.surfaceMeshUpdate.disposed++;
-        geometryChanged=true;
-      }
+      const disposedBeforeSweep=meshReasons.disposed;
+      this.retireObsoleteWaterMeshes(previousMeshes,new Set(this.surfaceMeshes.keys()),meshReasons);
+      this.surfaceMeshUpdate.disposed+=meshReasons.disposed-disposedBeforeSweep;
+      geometryChanged ||= meshReasons.disposed!==disposedBeforeSweep;
       // Prune the exact topology of removed components as soon as their
       // Babylon mesh owner is disposed. Unchanged components retain identity.
       for(const id of this.surfaceTopologyLayouts.keys())
@@ -3787,14 +3830,17 @@ export class WaterRenderer{
     const runoffPlans=runoffs.filter(edge=>(edge.runoffSegments||[])
       .some(segment=>Number(segment.end)-Number(segment.start)>EPSILON))
       .map(edge=>({edge,signature:this.runoffMeshSignatureFor(edge)}));
-    const runoffIds=new Set(runoffPlans.map(plan=>plan.edge.id));
     this.runoffs=new Map();
     this.runoffMeshSignatures=new Map();
     this.runoffMeshUpdate={reused:0,built:0,disposed:0};
+    const retainedRunoffs=new Set(runoffPlans.filter(({edge,signature})=>
+      priorRunoffSignatures.get(edge.id)===signature&&
+      !priorRunoffs.get(edge.id)?.isDisposed?.()).map(({edge})=>edge.id));
+    this.retireObsoleteWaterMeshes(priorRunoffs,retainedRunoffs,this.runoffMeshUpdate);
     for(const {edge,signature} of runoffPlans){
       this.runoffMeshSignatures.set(edge.id,signature);
       const old=priorRunoffs.get(edge.id);
-      if(priorRunoffSignatures.get(edge.id)===signature&&(!old||!old.isDisposed?.())){
+      if(retainedRunoffs.has(edge.id)){
         if(old){
           this.runoffs.set(edge.id,old);
           this.runoffMeshUpdate.reused++;
@@ -3803,12 +3849,8 @@ export class WaterRenderer{
         // drawable Mesh; do not repeat its geometry clipping every sync.
         continue;
       }
-      if(old){old.dispose();this.runoffMeshUpdate.disposed++;}
       const built=this.buildRunoff(edge,state);
       if(built){this.runoffs.set(edge.id,built);this.runoffMeshUpdate.built++;}
-    }
-    for(const [id,mesh] of priorRunoffs)if(!runoffIds.has(id)){
-      mesh.dispose();this.runoffMeshUpdate.disposed++;
     }
     globalThis.CardTacticsDiagnostics?.recordPerf?.("waterSync.runoffs",performance.now()-runoffStart);
     if(this.sourceFootprints.size)this.disposeMap(this.sourceFootprints);
