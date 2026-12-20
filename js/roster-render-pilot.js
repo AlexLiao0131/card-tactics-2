@@ -1,4 +1,4 @@
-import {getSceneGraphicsProfile,getSceneMobileRenderBudget,quantizeIdlePhase} from "./graphics-profile.js";
+import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from "./graphics-profile.js";
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
@@ -657,7 +657,9 @@ export class RosterRenderPilot{
  constructor(owner){
   this.owner=owner;this.scene=owner.scene;this.graphicsProfile=getSceneGraphicsProfile(this.scene);this.cache=new Map();this.pending=[];this.running=0;this.warming=null;this.weatherModelAttaches=[];
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
-  getSceneMobileRenderBudget(this.scene)?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
+  const budget=getSceneMobileRenderBudget(this.scene);
+  budget?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
+  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,actors:this.owner.entries?.size??null}));
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
@@ -693,9 +695,15 @@ export class RosterRenderPilot{
    this.graphicsProfile?.id==="performance"&&tileCount>=32*22;
   return this.mobileLargeMapSerial;
  }
+ // Mobile performance admits at most one model import and one attachment
+ // at a completed-draw boundary, on ALL map sizes, not just XL. Tests and
+ // desktop profiles without an installed budget retain their original route.
+ serialModelBudget(){
+  return !!(this.mobileLargeMapSerial||(this.enabled&&this.mobileFogCache&&getSceneMobileRenderBudget(this.scene)?.maxConcurrentLoads===1));
+ }
  schedule(load){
   if(this.closed)return Promise.reject(new Error('Battle scene closed'));
-  if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
+  if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   return new Promise((resolve,reject)=>{
    this.pending.push({load,resolve,reject,order:this.nextLoadOrder=(this.nextLoadOrder??0)+1});this.flush();
   });
@@ -731,7 +739,7 @@ export class RosterRenderPilot{
  }
  flush(){
   if(this.weatherModelDrawPending||this.weatherModelCooling||this.weatherModelAttaches.length)return;
-  const concurrency=this.weatherModelBatch||this.mobileLargeMapSerial?1:2;
+  const concurrency=this.weatherModelBatch||this.serialModelBudget()?1:2;
   for(;!this.closed&&!this.holdingNewModelLoads&&this.running<concurrency&&this.pending.length;){
    const job=this.pending.shift();this.running++;
    let deferred=false;
@@ -743,7 +751,7 @@ export class RosterRenderPilot{
     this.running--;
     // Even a failed import may have allocated temporary GPU resources.
     // Continue at the existing completed-frame boundary, not this microtask.
-    if(this.mobileLargeMapSerial&&!this.closed)this.weatherModelCooling=true;
+    if(this.serialModelBudget()&&!this.closed)this.weatherModelCooling=true;
     this.flush();
    });
   }
@@ -773,6 +781,12 @@ export class RosterRenderPilot{
    Math.max(1,Math.ceil(idle[0][1].fogIdleAt+MOBILE_FOG_IDLE_MS-now)));
  }
  prune(){
+  if(this.enabled&&this.mobileFogCache&&getSceneMobileRenderBudget(this.scene)?.maxConcurrentLoads===1){
+   // All settled unowned mobile templates are reclaimable; never evict a
+   // visible unit, a pending import or the explicitly owned warm template.
+   for(const [id,rec] of this.cache)if(rec.settled&&rec.users===0)this.retireTemplate(id,rec);
+   return;
+  }
   if(this.cache.size<=10)return;
   for(const [id,rec] of this.cache){
    if(rec.users===0&&rec!==this.warming?.rec&&
@@ -800,7 +814,7 @@ export class RosterRenderPilot{
   // flight. Reuse the existing completed-draw queue before the next variant.
   // No timer, guessed memory ceiling, or second rendering clock.
   const afterRejectedCandidate=async()=>{
-   if(this.mobileLargeMapSerial)await this.stageWeatherModelAttach(()=>{});
+   if(this.serialModelBudget())await this.stageWeatherModelAttach(()=>{});
    if(this.closed)throw Error('Battle scene closed');
    if(!needed())throw new RosterLoadAbandoned('No current actor needs this model');
   };
@@ -1033,7 +1047,7 @@ export class RosterRenderPilot{
  create(entry,unit,attempt=0){
   const id=resolveActor(unit);
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
-  if(this.mobileLargeMapSerial&&!this.weatherModelBatch)this.beginWeatherModelBatch();
+  if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
   const native=fromNative&&!integrated,spec=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
   const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
@@ -1188,7 +1202,7 @@ export class RosterRenderPilot{
      globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LEGACY_LOAD_FALLBACK',{character:id});
      globalThis.CardTacticsRenderer?.syncShadows?.();
     };
-    if(this.mobileLargeMapSerial||this.holdingNewModelLoads){
+    if(this.serialModelBudget()||this.holdingNewModelLoads){
      Promise.resolve().then(()=>this.stageWeatherModelAttach(fallback)).catch(error=>{
       globalThis.CardTacticsDiagnostics?.push?.('ROSTER_LEGACY_BUILD_ERROR',{character:id,reason:String(error?.message||error).slice(0,180)});
      });
@@ -1387,13 +1401,14 @@ export class RosterRenderPilot{
    else{clip.goToFrame(frame);k.integratedSupport(height,phase);}
   }else{
    const budget=getSceneMobileRenderBudget(this.scene);
-   // Never quantize action contacts, water/flight, integrated weapon/support,
-   // procedural rig owners, previews or queued attacks.
+   // Idle holds only ordinary grounded imported rigs. Integrated weapon
+   // variant changes invalidate sampledClip; support, water, flight, preview,
+   // blending, committed contacts and queued actions never enter this path.
    const cheapIdle=!!budget&&state==='IDLE'&&!active&&!event?.preview&&eligible&&
-    !k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
-    !k.spec.mobility&&(!waterMode||waterMode==='GROUND'||waterMode==='GROUNDED')&&
+    !k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
+    !k.spec.mobility&&!k.spec.flightCycleMs&&(!waterMode||['GROUND','GROUNDED','LAND'].includes(waterMode))&&
     !(this.owner?.animationQueues?.get(unit.id)?.length);
-   const sampleFrame=cheapIdle?clip.from+quantizeIdlePhase(phase,budget.idlePoseSteps)*(clip.to-clip.from):frame;
+   const sampleFrame=cheapIdle?clip.from+mobileIdlePhase(phase,budget)*(clip.to-clip.from):frame;
    const stableSample=cheapIdle||this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
    if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,sampleFrame))clip.goToFrame(sampleFrame);
    k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;

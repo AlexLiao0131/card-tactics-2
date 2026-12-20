@@ -7,7 +7,7 @@ function fixture(t,{caps={},profile='performance',mobile=true,policy='mobile',fa
  const old=globalThis.BABYLON, diag=globalThis.CardTacticsDiagnostics;
  t.after(()=>{globalThis.BABYLON=old;globalThis.CardTacticsDiagnostics=diag;});
  globalThis.CardTacticsDiagnostics={resourceBoundary:(e)=>events.push(e),push:(e)=>events.push(e)};
- const roster={graphicsProfile:{id:profile},mobileFogCache:mobile,scene:{getEngine:()=>({getCaps:()=>caps})},failedCompressedRoster:new Set(),bakedNative:true,compressedTexturePolicy:policy};
+ const roster={serialModelBudget:RosterRenderPilot.prototype.serialModelBudget,graphicsProfile:{id:profile},mobileFogCache:mobile,scene:{getEngine:()=>({getCaps:()=>caps})},failedCompressedRoster:new Set(),bakedNative:true,compressedTexturePolicy:policy};
  globalThis.BABYLON={SceneLoader:{async LoadAssetContainerAsync(base,file){
   calls.push(file);
   if(fail.includes(file))throw Error('fixture failure');

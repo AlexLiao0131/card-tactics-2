@@ -1,0 +1,2032 @@
+[
+  {
+    "asset": "colin-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 30205,
+      "vertices": 24684,
+      "draw_primitives": 43,
+      "palette_joints": 130,
+      "skins": 2,
+      "rgba_pixels": 1699840
+    },
+    "after": {
+      "triangles": 30171,
+      "vertices": 24667,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "skins": 2,
+      "rgba_pixels": 1088000
+    },
+    "bytes_before": 3688052,
+    "bytes_after": 2885760,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-colin-177-Ranger_Bracers",
+          "ct2-colin-181-Ranger_Feet"
+        ],
+        "saved_draws": 1
+      },
+      {
+        "nodes": [
+          "ct2-colin-179-Ranger_Belt_1",
+          "ct2-colin-180-Ranger_Belt_2",
+          "ct2-colin-183-Ranger_Legs"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-colin-33-pinky_04_leaf_l",
+          "ct2-colin-41-thumb_04_leaf_l",
+          "ct2-colin-57-pinky_04_leaf_r",
+          "ct2-colin-65-thumb_04_leaf_r"
+        ]
+      },
+      {
+        "skin": 1,
+        "before": 65,
+        "after": 21,
+        "removed": [
+          "ct2-colin-277-index_01_l",
+          "ct2-colin-278-index_02_l",
+          "ct2-colin-279-index_03_l",
+          "ct2-colin-280-index_04_leaf_l",
+          "ct2-colin-281-middle_01_l",
+          "ct2-colin-282-middle_02_l",
+          "ct2-colin-283-middle_03_l",
+          "ct2-colin-284-middle_04_leaf_l",
+          "ct2-colin-285-pinky_01_l",
+          "ct2-colin-286-pinky_02_l",
+          "ct2-colin-287-pinky_03_l",
+          "ct2-colin-288-pinky_04_leaf_l",
+          "ct2-colin-289-ring_01_l",
+          "ct2-colin-290-ring_02_l",
+          "ct2-colin-291-ring_03_l",
+          "ct2-colin-292-ring_04_leaf_l",
+          "ct2-colin-293-thumb_01_l",
+          "ct2-colin-294-thumb_02_l",
+          "ct2-colin-295-thumb_03_l",
+          "ct2-colin-296-thumb_04_leaf_l",
+          "ct2-colin-301-index_01_r",
+          "ct2-colin-302-index_02_r",
+          "ct2-colin-303-index_03_r",
+          "ct2-colin-304-index_04_leaf_r",
+          "ct2-colin-305-middle_01_r",
+          "ct2-colin-306-middle_02_r",
+          "ct2-colin-307-middle_03_r",
+          "ct2-colin-308-middle_04_leaf_r",
+          "ct2-colin-309-pinky_01_r",
+          "ct2-colin-310-pinky_02_r",
+          "ct2-colin-311-pinky_03_r",
+          "ct2-colin-312-pinky_04_leaf_r",
+          "ct2-colin-313-ring_01_r",
+          "ct2-colin-314-ring_02_r",
+          "ct2-colin-315-ring_03_r",
+          "ct2-colin-316-ring_04_leaf_r",
+          "ct2-colin-317-thumb_01_r",
+          "ct2-colin-318-thumb_02_r",
+          "ct2-colin-319-thumb_03_r",
+          "ct2-colin-320-thumb_04_leaf_r",
+          "ct2-colin-324-ball_l",
+          "ct2-colin-325-ball_leaf_l",
+          "ct2-colin-329-ball_r",
+          "ct2-colin-330-ball_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-colin-175-Ranger_Arms_primitive0",
+        "triangles_before": 1676,
+        "triangles_after": 1672,
+        "collapses": 2,
+        "max_edge_candidate": 0.025077502727508545
+      },
+      {
+        "node": "ct2-colin-177-Ranger_Bracers",
+        "triangles_before": 7042,
+        "triangles_after": 7012,
+        "collapses": 15,
+        "max_edge_candidate": 0.03251406669616699
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 0,
+        "before": [
+          192,
+          320
+        ],
+        "after": [
+          154,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "colin-pine-weave",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 8,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 9,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 10,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 11,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 12,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 13,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "798e319c453bf7fb24b245f8962e41dfc350629e"
+  },
+  {
+    "asset": "colin-integrated-mobile512.glb",
+    "before": {
+      "triangles": 30205,
+      "vertices": 24684,
+      "draw_primitives": 43,
+      "palette_joints": 130,
+      "skins": 2,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 30171,
+      "vertices": 24667,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "skins": 2,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 4732892,
+    "bytes_after": 4721572,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-colin-177-Ranger_Bracers",
+          "ct2-colin-181-Ranger_Feet"
+        ],
+        "saved_draws": 1
+      },
+      {
+        "nodes": [
+          "ct2-colin-179-Ranger_Belt_1",
+          "ct2-colin-180-Ranger_Belt_2",
+          "ct2-colin-183-Ranger_Legs"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-colin-33-pinky_04_leaf_l",
+          "ct2-colin-41-thumb_04_leaf_l",
+          "ct2-colin-57-pinky_04_leaf_r",
+          "ct2-colin-65-thumb_04_leaf_r"
+        ]
+      },
+      {
+        "skin": 1,
+        "before": 65,
+        "after": 21,
+        "removed": [
+          "ct2-colin-277-index_01_l",
+          "ct2-colin-278-index_02_l",
+          "ct2-colin-279-index_03_l",
+          "ct2-colin-280-index_04_leaf_l",
+          "ct2-colin-281-middle_01_l",
+          "ct2-colin-282-middle_02_l",
+          "ct2-colin-283-middle_03_l",
+          "ct2-colin-284-middle_04_leaf_l",
+          "ct2-colin-285-pinky_01_l",
+          "ct2-colin-286-pinky_02_l",
+          "ct2-colin-287-pinky_03_l",
+          "ct2-colin-288-pinky_04_leaf_l",
+          "ct2-colin-289-ring_01_l",
+          "ct2-colin-290-ring_02_l",
+          "ct2-colin-291-ring_03_l",
+          "ct2-colin-292-ring_04_leaf_l",
+          "ct2-colin-293-thumb_01_l",
+          "ct2-colin-294-thumb_02_l",
+          "ct2-colin-295-thumb_03_l",
+          "ct2-colin-296-thumb_04_leaf_l",
+          "ct2-colin-301-index_01_r",
+          "ct2-colin-302-index_02_r",
+          "ct2-colin-303-index_03_r",
+          "ct2-colin-304-index_04_leaf_r",
+          "ct2-colin-305-middle_01_r",
+          "ct2-colin-306-middle_02_r",
+          "ct2-colin-307-middle_03_r",
+          "ct2-colin-308-middle_04_leaf_r",
+          "ct2-colin-309-pinky_01_r",
+          "ct2-colin-310-pinky_02_r",
+          "ct2-colin-311-pinky_03_r",
+          "ct2-colin-312-pinky_04_leaf_r",
+          "ct2-colin-313-ring_01_r",
+          "ct2-colin-314-ring_02_r",
+          "ct2-colin-315-ring_03_r",
+          "ct2-colin-316-ring_04_leaf_r",
+          "ct2-colin-317-thumb_01_r",
+          "ct2-colin-318-thumb_02_r",
+          "ct2-colin-319-thumb_03_r",
+          "ct2-colin-320-thumb_04_leaf_r",
+          "ct2-colin-324-ball_l",
+          "ct2-colin-325-ball_leaf_l",
+          "ct2-colin-329-ball_r",
+          "ct2-colin-330-ball_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-colin-175-Ranger_Arms_primitive0",
+        "triangles_before": 1676,
+        "triangles_after": 1672,
+        "collapses": 2,
+        "max_edge_candidate": 0.025077502727508545
+      },
+      {
+        "node": "ct2-colin-177-Ranger_Bracers",
+        "triangles_before": 7042,
+        "triangles_after": 7012,
+        "collapses": 15,
+        "max_edge_candidate": 0.03251406669616699
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "78a150d263c86a6565a0d1b9ae9d8239048d3cf2"
+  },
+  {
+    "asset": "kahn-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 22821,
+      "vertices": 20112,
+      "draw_primitives": 20,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 2380800
+    },
+    "after": {
+      "triangles": 22781,
+      "vertices": 20092,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "skins": 1,
+      "rgba_pixels": 1528832
+    },
+    "bytes_before": 3815372,
+    "bytes_after": 2931324,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-kahn-188-Ranger_Bracers",
+          "ct2-kahn-189-Ranger_Body",
+          "ct2-kahn-190-Ranger_Belt_1",
+          "ct2-kahn-191-Ranger_Belt_2",
+          "ct2-kahn-192-Ranger_Feet",
+          "ct2-kahn-194-Ranger_Legs"
+        ],
+        "saved_draws": 5
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-kahn-26-pinky_04_leaf_l",
+          "ct2-kahn-34-thumb_04_leaf_l",
+          "ct2-kahn-58-pinky_04_leaf_r",
+          "ct2-kahn-66-thumb_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-kahn-186-Ranger_Arms_primitive0",
+        "triangles_before": 1676,
+        "triangles_after": 1672,
+        "collapses": 2,
+        "max_edge_candidate": 0.025077502727508545
+      },
+      {
+        "node": "ct2-kahn-188-Ranger_Bracers",
+        "triangles_before": 10242,
+        "triangles_after": 10206,
+        "collapses": 18,
+        "max_edge_candidate": 0.03357197284698486
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 0,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Material.00030a",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 1,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Material.00030a",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 2,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "Material.00030a",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 3,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Navy-cloth",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 4,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Cream-lining",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 12,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 13,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 14,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "f699aac3f88ca7775bc88f0ff44b3a45c334c110"
+  },
+  {
+    "asset": "kahn-integrated-mobile512.glb",
+    "before": {
+      "triangles": 22821,
+      "vertices": 20112,
+      "draw_primitives": 20,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 22781,
+      "vertices": 20092,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 5500336,
+    "bytes_after": 5464872,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-kahn-188-Ranger_Bracers",
+          "ct2-kahn-189-Ranger_Body",
+          "ct2-kahn-190-Ranger_Belt_1",
+          "ct2-kahn-191-Ranger_Belt_2",
+          "ct2-kahn-192-Ranger_Feet",
+          "ct2-kahn-194-Ranger_Legs"
+        ],
+        "saved_draws": 5
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-kahn-26-pinky_04_leaf_l",
+          "ct2-kahn-34-thumb_04_leaf_l",
+          "ct2-kahn-58-pinky_04_leaf_r",
+          "ct2-kahn-66-thumb_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-kahn-186-Ranger_Arms_primitive0",
+        "triangles_before": 1676,
+        "triangles_after": 1672,
+        "collapses": 2,
+        "max_edge_candidate": 0.025077502727508545
+      },
+      {
+        "node": "ct2-kahn-188-Ranger_Bracers",
+        "triangles_before": 10242,
+        "triangles_after": 10206,
+        "collapses": 18,
+        "max_edge_candidate": 0.03357197284698486
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "e98f35d2f9195a1dbc8fa86af1b96d2f4ec52d9f"
+  },
+  {
+    "asset": "leon-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 34143,
+      "vertices": 27487,
+      "draw_primitives": 20,
+      "palette_joints": 130,
+      "skins": 2,
+      "rgba_pixels": 2380800
+    },
+    "after": {
+      "triangles": 34077,
+      "vertices": 27454,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "skins": 2,
+      "rgba_pixels": 1233920
+    },
+    "bytes_before": 4537856,
+    "bytes_after": 3218596,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-leon-188-Ranger_Pauldron",
+          "ct2-leon-192-Ranger_Bracers",
+          "ct2-leon-193-Ranger_Body",
+          "ct2-leon-196-Ranger_Feet"
+        ],
+        "saved_draws": 3
+      },
+      {
+        "nodes": [
+          "ct2-leon-190-Ranger_Arms_primitive0",
+          "ct2-leon-191-Ranger_Arms_primitive1"
+        ],
+        "saved_draws": 1
+      },
+      {
+        "nodes": [
+          "ct2-leon-194-Ranger_Belt_1",
+          "ct2-leon-195-Ranger_Belt_2"
+        ],
+        "saved_draws": 1
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-leon-26-pinky_04_leaf_l",
+          "ct2-leon-34-thumb_04_leaf_l",
+          "ct2-leon-68-pinky_04_leaf_r",
+          "ct2-leon-76-thumb_04_leaf_r"
+        ]
+      },
+      {
+        "skin": 1,
+        "before": 65,
+        "after": 21,
+        "removed": [
+          "ct2-leon-292-index_01_l",
+          "ct2-leon-293-index_02_l",
+          "ct2-leon-294-index_03_l",
+          "ct2-leon-295-index_04_leaf_l",
+          "ct2-leon-296-middle_01_l",
+          "ct2-leon-297-middle_02_l",
+          "ct2-leon-298-middle_03_l",
+          "ct2-leon-299-middle_04_leaf_l",
+          "ct2-leon-300-pinky_01_l",
+          "ct2-leon-301-pinky_02_l",
+          "ct2-leon-302-pinky_03_l",
+          "ct2-leon-303-pinky_04_leaf_l",
+          "ct2-leon-304-ring_01_l",
+          "ct2-leon-305-ring_02_l",
+          "ct2-leon-306-ring_03_l",
+          "ct2-leon-307-ring_04_leaf_l",
+          "ct2-leon-308-thumb_01_l",
+          "ct2-leon-309-thumb_02_l",
+          "ct2-leon-310-thumb_03_l",
+          "ct2-leon-311-thumb_04_leaf_l",
+          "ct2-leon-316-index_01_r",
+          "ct2-leon-317-index_02_r",
+          "ct2-leon-318-index_03_r",
+          "ct2-leon-319-index_04_leaf_r",
+          "ct2-leon-320-middle_01_r",
+          "ct2-leon-321-middle_02_r",
+          "ct2-leon-322-middle_03_r",
+          "ct2-leon-323-middle_04_leaf_r",
+          "ct2-leon-324-pinky_01_r",
+          "ct2-leon-325-pinky_02_r",
+          "ct2-leon-326-pinky_03_r",
+          "ct2-leon-327-pinky_04_leaf_r",
+          "ct2-leon-328-ring_01_r",
+          "ct2-leon-329-ring_02_r",
+          "ct2-leon-330-ring_03_r",
+          "ct2-leon-331-ring_04_leaf_r",
+          "ct2-leon-332-thumb_01_r",
+          "ct2-leon-333-thumb_02_r",
+          "ct2-leon-334-thumb_03_r",
+          "ct2-leon-335-thumb_04_leaf_r",
+          "ct2-leon-339-ball_l",
+          "ct2-leon-340-ball_leaf_l",
+          "ct2-leon-344-ball_r",
+          "ct2-leon-345-ball_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-leon-188-Ranger_Pauldron",
+        "triangles_before": 9446,
+        "triangles_after": 9384,
+        "collapses": 31,
+        "max_edge_candidate": 0.03357197284698486
+      },
+      {
+        "node": "ct2-leon-190-Ranger_Arms_primitive0",
+        "triangles_before": 2710,
+        "triangles_after": 2706,
+        "collapses": 2,
+        "max_edge_candidate": 0.027200379967689512
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 0,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "01___Default",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 1,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "01___Default",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 2,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "01___Default",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 3,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Navy-cloth",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 4,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Cream-lining",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 12,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 13,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 14,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "MI_Ranger",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 15,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 16,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 17,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "chainmail_body_pbr",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "86b6ab2880aac551c1a8597ae7e240eb03145e97"
+  },
+  {
+    "asset": "leon-integrated-mobile512.glb",
+    "before": {
+      "triangles": 34143,
+      "vertices": 27487,
+      "draw_primitives": 20,
+      "palette_joints": 130,
+      "skins": 2,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 34077,
+      "vertices": 27454,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "skins": 2,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 5693012,
+    "bytes_after": 5678952,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-leon-188-Ranger_Pauldron",
+          "ct2-leon-192-Ranger_Bracers",
+          "ct2-leon-193-Ranger_Body",
+          "ct2-leon-196-Ranger_Feet"
+        ],
+        "saved_draws": 3
+      },
+      {
+        "nodes": [
+          "ct2-leon-190-Ranger_Arms_primitive0",
+          "ct2-leon-191-Ranger_Arms_primitive1"
+        ],
+        "saved_draws": 1
+      },
+      {
+        "nodes": [
+          "ct2-leon-194-Ranger_Belt_1",
+          "ct2-leon-195-Ranger_Belt_2"
+        ],
+        "saved_draws": 1
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 61,
+        "removed": [
+          "ct2-leon-26-pinky_04_leaf_l",
+          "ct2-leon-34-thumb_04_leaf_l",
+          "ct2-leon-68-pinky_04_leaf_r",
+          "ct2-leon-76-thumb_04_leaf_r"
+        ]
+      },
+      {
+        "skin": 1,
+        "before": 65,
+        "after": 21,
+        "removed": [
+          "ct2-leon-292-index_01_l",
+          "ct2-leon-293-index_02_l",
+          "ct2-leon-294-index_03_l",
+          "ct2-leon-295-index_04_leaf_l",
+          "ct2-leon-296-middle_01_l",
+          "ct2-leon-297-middle_02_l",
+          "ct2-leon-298-middle_03_l",
+          "ct2-leon-299-middle_04_leaf_l",
+          "ct2-leon-300-pinky_01_l",
+          "ct2-leon-301-pinky_02_l",
+          "ct2-leon-302-pinky_03_l",
+          "ct2-leon-303-pinky_04_leaf_l",
+          "ct2-leon-304-ring_01_l",
+          "ct2-leon-305-ring_02_l",
+          "ct2-leon-306-ring_03_l",
+          "ct2-leon-307-ring_04_leaf_l",
+          "ct2-leon-308-thumb_01_l",
+          "ct2-leon-309-thumb_02_l",
+          "ct2-leon-310-thumb_03_l",
+          "ct2-leon-311-thumb_04_leaf_l",
+          "ct2-leon-316-index_01_r",
+          "ct2-leon-317-index_02_r",
+          "ct2-leon-318-index_03_r",
+          "ct2-leon-319-index_04_leaf_r",
+          "ct2-leon-320-middle_01_r",
+          "ct2-leon-321-middle_02_r",
+          "ct2-leon-322-middle_03_r",
+          "ct2-leon-323-middle_04_leaf_r",
+          "ct2-leon-324-pinky_01_r",
+          "ct2-leon-325-pinky_02_r",
+          "ct2-leon-326-pinky_03_r",
+          "ct2-leon-327-pinky_04_leaf_r",
+          "ct2-leon-328-ring_01_r",
+          "ct2-leon-329-ring_02_r",
+          "ct2-leon-330-ring_03_r",
+          "ct2-leon-331-ring_04_leaf_r",
+          "ct2-leon-332-thumb_01_r",
+          "ct2-leon-333-thumb_02_r",
+          "ct2-leon-334-thumb_03_r",
+          "ct2-leon-335-thumb_04_leaf_r",
+          "ct2-leon-339-ball_l",
+          "ct2-leon-340-ball_leaf_l",
+          "ct2-leon-344-ball_r",
+          "ct2-leon-345-ball_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-leon-188-Ranger_Pauldron",
+        "triangles_before": 9446,
+        "triangles_after": 9384,
+        "collapses": 31,
+        "max_edge_candidate": 0.03357197284698486
+      },
+      {
+        "node": "ct2-leon-190-Ranger_Arms_primitive0",
+        "triangles_before": 2710,
+        "triangles_after": 2706,
+        "collapses": 2,
+        "max_edge_candidate": 0.027200379967689512
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "18b251a624113dbd18871fe40fb8d541f1f60d7a"
+  },
+  {
+    "asset": "livia-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 35642,
+      "vertices": 31021,
+      "draw_primitives": 38,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 3822592
+    },
+    "after": {
+      "triangles": 35606,
+      "vertices": 31003,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 2626560
+    },
+    "bytes_before": 6355436,
+    "bytes_after": 5350652,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-livia-187-Ranger_Bracers",
+          "ct2-livia-189-Ranger_Belt_1",
+          "ct2-livia-191-Ranger_Feet"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-livia-18-index_04_leaf_l",
+          "ct2-livia-51-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-livia-187-Ranger_Bracers",
+        "triangles_before": 7484,
+        "triangles_after": 7448,
+        "collapses": 18,
+        "max_edge_candidate": 0.03073226451873779
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 6,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Navy-cloth",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 7,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Cream-lining",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 9,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-ivory",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-graphite",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 10,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 11,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 20,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-ivory",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 24,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-graphite",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 26,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Livia-V20-MI_Peasant-ivory",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 27,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Peasant-ivory",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "658d047eff35c0dd2c53b5609318363c3cf978a0"
+  },
+  {
+    "asset": "livia-integrated-mobile512.glb",
+    "before": {
+      "triangles": 35642,
+      "vertices": 31021,
+      "draw_primitives": 38,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 35606,
+      "vertices": 31003,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 8038316,
+    "bytes_after": 8014628,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-livia-187-Ranger_Bracers",
+          "ct2-livia-189-Ranger_Belt_1",
+          "ct2-livia-191-Ranger_Feet"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-livia-18-index_04_leaf_l",
+          "ct2-livia-51-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-livia-187-Ranger_Bracers",
+        "triangles_before": 7484,
+        "triangles_after": 7448,
+        "collapses": 18,
+        "max_edge_candidate": 0.03073226451873779
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "04163ac76ee9e1645eab08e79a33b31f56450acf"
+  },
+  {
+    "asset": "ophi-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 29448,
+      "vertices": 25648,
+      "draw_primitives": 26,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 3888128
+    },
+    "after": {
+      "triangles": 29434,
+      "vertices": 25641,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 2249728
+    },
+    "bytes_before": 5577648,
+    "bytes_after": 3973496,
+    "merged": [],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-ophi-18-index_04_leaf_l",
+          "ct2-ophi-57-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-ophi-191-Ranger_Bracers",
+        "triangles_before": 1998,
+        "triangles_after": 1984,
+        "collapses": 7,
+        "max_edge_candidate": 0.020853259563446046
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 0,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Navy-cloth",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 1,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Cream-lining",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 12,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Arms",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Bracers",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Body",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_1",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_2",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Feet",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Ophi-MI_Ranger-Ranger_Legs",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 13,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Arms",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Bracers",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Body",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_1",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_2",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Feet",
+            "OPAQUE"
+          ],
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Ranger-Ranger_Legs",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 14,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Arms",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 18,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Bracers",
+            "OPAQUE"
+          ],
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_1",
+            "OPAQUE"
+          ],
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Belt_2",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 19,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Body",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 20,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Feet",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 21,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Ranger-Ranger_Legs",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 23,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Ophi-MI_Peasant-Peasant_Body",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 24,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "Ophi-MI_Peasant-Peasant_Body",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 25,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Ophi-MI_Peasant-Peasant_Body",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "cb2ae6d3dcbf22cb5ef400919ad0303d551ba9e0"
+  },
+  {
+    "asset": "ophi-integrated-mobile512.glb",
+    "before": {
+      "triangles": 29448,
+      "vertices": 25648,
+      "draw_primitives": 26,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 29434,
+      "vertices": 25641,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 7448028,
+    "bytes_after": 7442040,
+    "merged": [],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-ophi-18-index_04_leaf_l",
+          "ct2-ophi-57-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-ophi-191-Ranger_Bracers",
+        "triangles_before": 1998,
+        "triangles_after": 1984,
+        "collapses": 7,
+        "max_edge_candidate": 0.020853259563446046
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "e5bd8d747d2ee2f7f3269c89b4a2a3adac1aab4c"
+  },
+  {
+    "asset": "reina-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 37244,
+      "vertices": 30875,
+      "draw_primitives": 59,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 3576832
+    },
+    "after": {
+      "triangles": 37208,
+      "vertices": 30857,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 2380800
+    },
+    "bytes_before": 6249428,
+    "bytes_after": 5206476,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-reina-209-Ranger_Bracers",
+          "ct2-reina-211-Ranger_Belt_1",
+          "ct2-reina-213-Ranger_Feet"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-reina-35-index_04_leaf_l",
+          "ct2-reina-68-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-reina-209-Ranger_Bracers",
+        "triangles_before": 7484,
+        "triangles_after": 7448,
+        "collapses": 18,
+        "max_edge_candidate": 0.03073226451873779
+      }
+    ],
+    "texture_reductions": [
+      {
+        "image": 6,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Navy-cloth",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 7,
+        "before": [
+          341,
+          512
+        ],
+        "after": [
+          170,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V19-Cream-lining",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 9,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-ivory",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Livia-V20-MI_Ranger-graphite",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 10,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "metallicRoughnessTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 11,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-leather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 20,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-ivory",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 24,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Ranger-graphite",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 26,
+        "before": [
+          256,
+          256
+        ],
+        "after": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Livia-V20-MI_Peasant-ivory",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": 27,
+        "before": [
+          512,
+          512
+        ],
+        "after": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Livia-V20-MI_Peasant-ivory",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "sha1": "58c1962a822a8e0266b9047b6d2afb161df54748"
+  },
+  {
+    "asset": "reina-integrated-mobile512.glb",
+    "before": {
+      "triangles": 37244,
+      "vertices": 30875,
+      "draw_primitives": 59,
+      "palette_joints": 65,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 37208,
+      "vertices": 30857,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "skins": 1,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 7917572,
+    "bytes_after": 7893884,
+    "merged": [
+      {
+        "nodes": [
+          "ct2-reina-209-Ranger_Bracers",
+          "ct2-reina-211-Ranger_Belt_1",
+          "ct2-reina-213-Ranger_Feet"
+        ],
+        "saved_draws": 2
+      }
+    ],
+    "bone_reductions": [
+      {
+        "skin": 0,
+        "before": 65,
+        "after": 63,
+        "removed": [
+          "ct2-reina-35-index_04_leaf_l",
+          "ct2-reina-68-index_04_leaf_r"
+        ]
+      }
+    ],
+    "edge_reductions": [
+      {
+        "node": "ct2-reina-209-Ranger_Bracers",
+        "triangles_before": 7484,
+        "triangles_after": 7448,
+        "collapses": 18,
+        "max_edge_candidate": 0.03073226451873779
+      }
+    ],
+    "texture_reductions": [],
+    "sha1": "dd36958f90eecee1d9a9887360d5ccd56012a363"
+  }
+]

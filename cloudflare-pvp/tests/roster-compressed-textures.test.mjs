@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {RosterRenderPilot} from '../../js/roster-render-pilot.js';
 const src=readFileSync(new URL('../../js/roster-render-pilot.js',import.meta.url),'utf8');
 const helper=src.slice(src.indexOf('const COMPRESSED_ROSTER_ROUTES='),src.indexOf('let rosterImagePoolSerial='));
 const load=src.slice(src.search(/\n async loadRosterAsset\(/),src.indexOf('\n assetRecord(id){'));
 function setup({cap={astc:true},policy="mobile",fail=false,compress=true}={}){
  const requests=[],fallback=[],disposals=[];
- const home={compressedTexturePolicy:policy,failedCompressedRoster:new Set(),scene:{getEngine:()=>({getCaps:()=>cap})}};
+ const home={serialModelBudget:RosterRenderPilot.prototype.serialModelBudget,compressedTexturePolicy:policy,failedCompressedRoster:new Set(),scene:{getEngine:()=>({getCaps:()=>cap})}};
  const first={textures:[1].map(()=>{const data={isReady:true,width:1024,height:1024,_buffer:new Uint8Array([171,75,84,88,32,50,48,187]),_uploadedCompressedFormat:compress?0x93d0:null};return {getInternalTexture:()=>data};}),dispose(){disposals.push('candidate');}};
  const second={original:true};
  const BABYLON={SceneLoader:{async LoadAssetContainerAsync(_base,file){

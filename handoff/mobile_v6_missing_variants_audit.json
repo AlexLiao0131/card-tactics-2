@@ -1,0 +1,17 @@
+{
+  "base_commit":"790c3e1a878d92e0af79ca84c2341871b5058feb",
+  "source":"GitHub actual GLB JSON headers at 25a4cb5; 790c3e1 changes only integrated six assets and runtime/test/handoff files",
+  "records":[
+    {"id":"demon_imp","source_sha":"8de06e4f2707418b2811c8386fe35f9c0d03ac61","vertices":37136,"triangles":60465,"primitives":6,"joints":49,"skins":1,"animations":6,"textures":5},
+    {"id":"demon_hellhound","source_sha":"5442e8d34ddc196b518197eff998e358534f2ae1","vertices":3994,"triangles":1962,"primitives":4,"joints":51,"skins":1,"animations":3,"textures":0},
+    {"id":"forest_beast","source_sha":"112a75fffe4d943b6ebdd0fc6f0e4f237aab3438","vertices":89389,"triangles":110312,"primitives":6,"joints":49,"skins":1,"animations":6,"textures":3},
+    {"id":"avreshi_cheetah","source_sha":"f31a832d8ab2a5c515178403072b391d8c6f0b7f","vertices":996,"triangles":1499,"primitives":1,"joints":12,"skins":1,"animations":6,"textures":0},
+    {"id":"avreshi_raven","source_sha":"49f0b9e573d7f8a3ca1079c33e168549cdbe4f8b","vertices":33939,"triangles":52495,"primitives":7,"joints":52,"skins":1,"animations":6,"textures":7},
+    {"id":"elf_shapeshifter_bear","source_sha":"7a219f63f3f9390cd61381d389d2050d9ce8411c","vertices":37967,"triangles":64611,"primitives":6,"joints":29,"skins":1,"animations":6,"textures":5},
+    {"id":"ophi_eagle","source_sha":"0a2c43b1675e27b5fd57a052c5e9706a2b438f73","vertices":41329,"triangles":62095,"primitives":7,"joints":52,"skins":1,"animations":6,"textures":7},
+    {"id":"ancient_red_dragon","source_sha":"cdd2d03de9bc5ffbc2c66a6b0091fa78cee5765b","vertices":44470,"triangles":68041,"primitives":9,"joints":55,"skins":1,"animations":5,"textures":9},
+    {"id":"lava_stone_giant","source_sha":"48fbd88b7a56fd519ec7dffb833fae452bffbde4","vertices":38698,"triangles":61724,"primitives":5,"joints":39,"skins":1,"animations":6,"textures":4},
+    {"id":"water_lurker","source_sha":"33c23b21886b347855770b9e605c6ee3ad7b2332","vertices":10676,"triangles":13192,"primitives":51,"joints":25,"skins":1,"animations":3,"textures":2}
+  ],
+  "status":"METADATA_VERIFIED_NOT_GENERATED"
+}

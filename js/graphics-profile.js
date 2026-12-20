@@ -47,7 +47,8 @@ export function createMobileRenderBudget(){
  let level=0,slowWindows=0,blocked=()=>false;
  return {
   get level(){return level;},get scale(){return MOBILE_SCALES[level];},
-  get idlePoseSteps(){return level===0?12:6;},
+  get idlePoseSteps(){return level===0?12:level===1?6:1;},
+  get maxConcurrentLoads(){return 1;},
   resetWindow(){slowWindows=0;},
   setRecoveryGuard(fn){blocked=typeof fn==="function"?fn:()=>false;},
   isRecoveryBlocked(){return blocked();},
@@ -63,6 +64,36 @@ export function quantizeIdlePhase(phase,steps){
  if(!Number.isFinite(phase)||!Number.isInteger(steps)||steps<1)return phase;
  return Math.floor(Math.max(0,Math.min(1,phase))*steps)/steps;
 }
+// Residency counters describe the scene, not the driver's free memory. A shared
+// geometry/texture is counted once; per-instance drawing/skinning stays separate.
+export function measureMobileSceneResources(scene){
+ const geometry=new Set(),skeletons=new Set(),textures=new Set();
+ let residentVertices=0,drawVertices=0,drawPrimitives=0,skinnedVertices=0,bones=0,textureRGBA8Bytes=0,unknownTextureSizes=0;
+ for(const m of scene?.meshes??[]){
+  if(m?.isDisposed?.())continue;
+  const v=Math.max(0,Number(m.getTotalVertices?.()??0)||0),g=m.geometry;
+  if(g&&!geometry.has(g)){geometry.add(g);residentVertices+=v;}
+  const visible=m.isVisible!==false&&m.isEnabled?.()!==false&&Number(m.visibility??1)>0;
+  if(visible&&v){drawVertices+=v;drawPrimitives+=Math.max(1,m.subMeshes?.length??1);if(m.skeleton)skinnedVertices+=v;}
+  if(m.skeleton&&!skeletons.has(m.skeleton)){skeletons.add(m.skeleton);bones+=m.skeleton.bones?.length??0;}
+ }
+ for(const t of scene?.skeletons??[]){if(!skeletons.has(t)){skeletons.add(t);bones+=t.bones?.length??0;}}
+ const cached=scene?.getEngine?.()?.getLoadedTexturesCache?.()??[];
+ for(const t of [...cached,...(scene?.textures??[]).map(t=>t.getInternalTexture?.()??t)]){
+  if(!t||textures.has(t))continue;textures.add(t);
+  const w=Number(t.width??t.getSize?.()?.width),h=Number(t.height??t.getSize?.()?.height);
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0){unknownTextureSizes++;continue;}
+  const faces=t.isCube?6:1,depth=Math.max(1,Number(t.depth)||1);
+  // RGBA8-equivalent only; compressed/depth/float allocation, driver overhead
+  // and real mipmap residence may differ. No pretend GPU memory ceiling.
+  let pixels=w*h;if(t.generateMipMaps!==false){let x=w,y=h;while(x>1||y>1){x=Math.max(1,Math.floor(x/2));y=Math.max(1,Math.floor(y/2));pixels+=x*y;}}
+  textureRGBA8Bytes+=pixels*4*faces*depth;
+ }
+ return {geometries:geometry.size,residentVertices,drawVertices,drawPrimitives,skinnedVertices,skeletons:skeletons.size,bones,textures:textures.size,textureRGBA8Bytes,unknownTextureSizes,animationGroups:scene?.animationGroups?.length??0};
+}
+export function mobileIdlePhase(phase,budget){
+ return budget?.level>=2?0:quantizeIdlePhase(phase,budget?.idlePoseSteps);
+}
 export function attachMobileRenderBudget(scene,{now=()=>performance.now(),doc=globalThis.document}={}){
  const existing=mobileBudgets.get(scene);if(existing)return existing;
  const engine=scene?.getEngine?.();
@@ -71,11 +102,14 @@ export function attachMobileRenderBudget(scene,{now=()=>performance.now(),doc=gl
     !engine?.onEndFrameObservable?.add||!engine?.onContextLostObservable?.add||!engine?.onContextRestoredObservable?.add)return null;
  const base=engine.getHardwareScalingLevel();if(!Number.isFinite(base)||base<=0)return null;
  const budget=createMobileRenderBudget();let lost=false,held=false,disposed=false,drawn=false,start=null,last=null,count=0;
+ let rosterWorkload=()=>null,lastResources=null;
  const handles=[];
  const add=(obs,fn)=>{const h=obs.add(fn);handles.push([obs,h]);};
  const reset=()=>{start=last=null;count=0;drawn=false;budget.resetWindow();};
  const apply=()=>engine.setHardwareScalingLevel(base/budget.scale);
- const state={get level(){return budget.level;},get scale(){return budget.scale;},get idlePoseSteps(){return budget.idlePoseSteps;},
+ const state={get level(){return budget.level;},get scale(){return budget.scale;},get idlePoseSteps(){return budget.idlePoseSteps;},get maxConcurrentLoads(){return budget.maxConcurrentLoads;},
+  get lastResources(){return lastResources;},
+  setRosterWorkload(fn){rosterWorkload=typeof fn==='function'?fn:()=>null;},
   setRecoveryHeld(value){const next=!!value;if(held!==next){held=next;reset();}},
   setRecoveryGuard(fn){budget.setRecoveryGuard(fn);},
   dispose(){if(disposed)return;disposed=true;for(const [o,h] of handles)o.remove(h);doc?.removeEventListener?.('visibilitychange',reset);mobileBudgets.delete(scene);}};
@@ -91,6 +125,13 @@ export function attachMobileRenderBudget(scene,{now=()=>performance.now(),doc=gl
   if(last!==null&&t-last>1000){reset();}
   if(start===null)start=t;last=t;count++;
   const elapsed=t-start;if(elapsed<5000)return;
+  // The existing completed-frame cadence also owns the resource snapshot.
+  // Diagnostic failure must not interrupt rendering or admission.
+  try{
+   lastResources={...measureMobileSceneResources(scene),roster:rosterWorkload(),fps:count*1000/elapsed,level:budget.level};
+   if(globalThis.CardTacticsDiagnostics?.isEnabled?.()===true)
+    globalThis.CardTacticsDiagnostics?.push?.('MOBILE_RENDER_RESOURCE_WINDOW',lastResources);
+  }catch(_){lastResources=null;}
   if(budget.observe(count,elapsed)){
    apply();
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MOBILE_RENDER_BUDGET_DOWN',{level:budget.level,scale:budget.scale,skeletons:scene.skeletons?.length??null,animationGroups:scene.animationGroups?.length??null,textures:scene.textures?.length??null});
