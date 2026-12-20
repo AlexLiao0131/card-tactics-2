@@ -1,5 +1,5 @@
 import {PalaceScenery} from "./palace-scenery.js";
-import {setSceneGraphicsProfile} from "./graphics-profile.js";
+import {isMobileGraphicsDevice,setSceneGraphicsProfile} from "./graphics-profile.js";
 import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js?rev=20261207-classic-opening-v2";
 import { TerrainRenderer } from "./terrain-renderer.js";
@@ -23,6 +23,61 @@ import { HighlightRenderer } from "./highlight-renderer.js";
 import { GridPicker } from "./grid-picker.js";
 import { BattleInputController } from "./battle-input-controller.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
+
+// Babylon 9.40's raw float upload redefines even an unchanged bone texture.
+// Keep the original metadata/mipmap/rebuild path and replace only that GL call.
+export function attachMobileBoneTextures(scene,B){
+ const engine=scene?.getEngine?.(), gl=engine?._gl, proto=B?.Skeleton?.prototype;
+ if(B?.Engine?.Version!=="9.40.0"||engine?.webGLVersion!==2||
+   !proto?.prepare||!gl?.texImage2D||!gl?.texSubImage2D||!engine?.updateRawTexture||
+   !scene?.onDisposeObservable?.addOnce)return false;
+ const oldPrepare=proto.prepare, oldUpdate=engine.updateRawTexture, oldImage=gl.texImage2D, sub=gl.texSubImage2D;
+ let depth=0, raw=null, slots=new WeakMap();
+ const reset=()=>{slots=new WeakMap();};
+ function prepare(...a){
+   if(this.getScene?.()!==scene)return oldPrepare.apply(this,a);
+   depth++;
+   try{return oldPrepare.apply(this,a);}
+   finally{depth--;}
+ }
+ function update(...a){
+   const previous=raw, t=a[0];
+   raw=depth>0&&t?.source===3?t:null;
+   try{return oldUpdate.apply(this,a);}
+   finally{raw=previous;}
+ }
+ function image(...a){
+   const t=raw;
+   if(t&&a.length===9&&a[0]===gl.TEXTURE_2D&&a[1]===0&&a[2]===gl.RGBA32F&&
+     a[4]===1&&a[5]===0&&a[6]===gl.RGBA&&a[7]===gl.FLOAT&&
+     a[8] instanceof Float32Array&&a[8].length===a[3]*4&&!gl.isContextLost()){
+     // The bound handle is the identity that is replaced on context rebuild.
+     const handle=gl.getParameter(gl.TEXTURE_BINDING_2D);
+     if(handle&&handle===t._hardwareTexture?.underlyingResource){
+       if(slots.get(handle)===a[3])return sub.call(this,a[0],0,0,0,a[3],1,a[6],a[7],a[8]);
+       const ret=oldImage.apply(this,a);
+       slots.set(handle,a[3]);
+       return ret;
+     }
+   }
+   return oldImage.apply(this,a);
+ }
+ const observables=[engine.onContextLostObservable,engine.onContextRestoredObservable];
+ const observers=[];
+ function dispose(){
+   reset();
+   if(proto.prepare===prepare)proto.prepare=oldPrepare;
+   if(engine.updateRawTexture===update)engine.updateRawTexture=oldUpdate;
+   if(gl.texImage2D===image)gl.texImage2D=oldImage;
+   observers.forEach((h,i)=>observables[i]?.remove(h));
+ }
+ try{
+   proto.prepare=prepare; engine.updateRawTexture=update; gl.texImage2D=image;
+   observables.forEach((o,i)=>{if(o?.add)observers[i]=o.add(reset);});
+   scene.onDisposeObservable.addOnce(dispose);
+   return true;
+ }catch(_){dispose();return false;}
+}
 
 const SKY_PROFILES=Object.freeze({
   DAY:Object.freeze({
@@ -126,6 +181,7 @@ export class BabylonRenderer{
     this.engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     this.scene=new BABYLON.Scene(this.engine);
     this.graphicsProfile=setSceneGraphicsProfile(this.scene);
+    if(this.graphicsProfile.id==="performance"&&isMobileGraphicsDevice())attachMobileBoneTextures(this.scene,BABYLON);
     this.scene.clearColor=new BABYLON.Color4(.035,.055,.08,1);
     this.subsystemErrors=new Map();
     this.skySignature="";
