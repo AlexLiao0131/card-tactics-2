@@ -2,12 +2,49 @@ import {bindCampaignOverworld} from "./campaign-overworld.js";
 import {bindCampaignTutorial} from "./campaign-tutorial-ui.js";
 import {focusRenderedEngagement} from './battle-camera.js';
 import {AudioManager} from "./audio-manager.js";
-import {bindGraphicsSettings} from "./graphics-profile.js";
+import {bindGraphicsSettings,isMobileGraphicsDevice} from "./graphics-profile.js";
 // Pages attaches its immutable build identifier to this entry point.
 const bootRelease=new URL(import.meta.url).searchParams.get("release");
 const BOOT_REVISION=/^[0-9a-f]{40}$/.test(bootRelease||"")?bootRelease:Date.now().toString(36);
 const versioned=path=>`${path}${path.includes("?")?"&":"?"}boot=${BOOT_REVISION}`;
 const load=path=>import(versioned(path));
+
+// Hidden card galleries must not keep decoded portraits/scenery pinned while
+// the mobile battlefield creates its GPU resources. Keep UI/selection and
+// original URLs, not extra Image objects or strong references to removed DOM.
+export function syncInactiveGalleryImages(screenId,doc,suspended){
+  let released=0,restored=0;
+  for(const [owner,rootId] of [["deckScreen","packCards"],["shopScreen","shopResults"]]){
+    const root=doc.getElementById(rootId);
+    for(const img of root?.querySelectorAll("img")||[]){
+      if(screenId===owner){
+        const saved=suspended.get(img);
+        if(!saved)continue;
+        suspended.delete(img);
+        // Respect a newer URL already assigned by the live card presenter.
+        if(!img.hasAttribute("src")&&!img.hasAttribute("srcset")){
+          if(saved.srcset!==null)img.setAttribute("srcset",saved.srcset);
+          if(saved.src!==null)img.setAttribute("src",saved.src);
+          restored++;
+        }
+      }else{
+        const src=img.getAttribute("src"),srcset=img.getAttribute("srcset");
+        if(src===null&&srcset===null)continue;
+        suspended.set(img,{src,srcset});
+        img.removeAttribute("srcset");img.removeAttribute("src");
+        released++;
+      }
+    }
+  }
+  return {released,restored};
+}
+
+// An online bridge can own a reference to the shared renderer even when its
+// battle screen is hidden. Only retire an unambiguously offline renderer.
+export function canRetireOfflineRenderer({mobile,screenId,wasBattle,renderer,pvp}){
+  return !!(mobile&&wasBattle&&screenId!=="battleScreen"&&renderer&&
+    !pvp?.session&&!pvp?.tacticalUI&&!pvp?.isBattleActive?.());
+}
 
 const bootStatus=document.getElementById("bootStatus"),canvas=document.getElementById("battleCanvas");
 globalThis.turnStatus=document.getElementById("turnStatus");
@@ -71,6 +108,8 @@ try{
   let localBattleUiBound=false;
   let pvp=null;
   const battleUI=new BattleUI();
+  const mobileMemoryLifecycle=isMobileGraphicsDevice();
+  const suspendedGalleryImages=new WeakMap();
   function sharedBattleRenderer(surface,snapshot){
     if(surface!==canvas)throw Error('NATIVE_BATTLE_CANVAS_REQUIRED');
     if(!renderer){
@@ -91,6 +130,10 @@ try{
       globalThis.CardTacticsRenderer=renderer;
       diagnostics?.push?.("RENDERER_READY",{webgl:renderer.engine.webGLVersion,width:renderer.engine.getRenderWidth(),height:renderer.engine.getRenderHeight()});
       shell.renderer=renderer;
+      // The native UI listeners are installed once; reconnect their view to
+      // the newly owned scene rather than binding duplicate global handlers.
+      battleUI.renderer=renderer;
+      cardUI.contextRecoveryAt=null;
       enableLocalBattleUI();
       // The original BattleUI owns these handlers during offline play.  When
       // the FIRST match is online, the very same camera controls still work.
@@ -258,7 +301,54 @@ try{
   AudioManager.setScreen(document.querySelector(".game-screen.active")?.id);
   // The existing ShellUI/PVP navigation owns screen visibility. Observe only
   // its active screen, including PVP transitions and Battletest.
-  const audioScreens=new MutationObserver(()=>AudioManager.setScreen(document.querySelector(".game-screen.active")?.id));
+  let wasBattleScreen=document.querySelector(".game-screen.active")?.id==="battleScreen";
+  function retireOfflineRenderer(){
+    const old=renderer,diag=globalThis.CardTacticsDiagnostics;
+    if(!old)return;
+    const counts={meshes:old.scene?.meshes?.length??null,
+      materials:old.scene?.materials?.length??null,textures:old.engine?.getLoadedTexturesCache?.()?.length??null,
+      skeletons:old.scene?.skeletons?.length??null};
+    diag?.push?.("OFFLINE_RENDERER_RETIRE_BEGIN",counts);
+    old.presentationFrameSync=null;
+    // Release official view references before scene/engine disposal. No game
+    // state, remote match state, or persisted campaign progress is changed.
+    if(battleUI.context?.classList?.contains("open")){
+      try{battleUI.setContextOpen(false);}catch(error){diag?.push?.("OFFLINE_UI_RELEASE_FAILED",{message:String(error?.message||error)});}
+    }
+    battleUI.heldInspection=null;
+    cardUI.previewId=null;cardUI.detailsOpen=false;cardUI.previewReadyArt=null;
+    cardUI.closePreviewRegions?.();cardUI.cancelPreviewUpgrade?.();
+    if(cardUI.regions){
+      // Discard all detached hand nodes and cached markup so the next official
+      // presentation creates its own images (do not change the hand itself).
+      const imgs=[...cardUI.host.querySelectorAll("img")];
+      cardUI.host.replaceChildren();cardUI.regions=null;cardUI.regionMarkup.clear();
+      for(const img of imgs){img.removeAttribute("srcset");img.removeAttribute("src");img.removeAttribute("data-card-scene");}
+    }
+    cardUI.contextRecoveryAt=null;
+    renderer=null;shell.renderer=null;battleUI.renderer=null;
+    if(globalThis.CardTacticsRenderer===old)globalThis.CardTacticsRenderer=null;
+    lastObservedSnapshot=null;lastTracedRound=null;focusedEngagementKey=null;
+    presentationDirty=true;signalsPending=0;
+    globalThis.UnitAnimationEngine?.clear?.();
+    try{campaignUI.sync(null);}catch(error){diag?.push?.("OFFLINE_GUIDE_RELEASE_FAILED",{message:String(error?.message||error)});}
+    try{
+      old.dispose();
+      diag?.push?.("OFFLINE_RENDERER_RETIRE_END",{sceneDisposed:old.scene?.isDisposed??null,
+        engineDisposed:old.engine?.isDisposed??null});
+    }catch(error){diag?.push?.("OFFLINE_RENDERER_RETIRE_FAILED",{message:String(error?.message||error)});}
+  }
+  const audioScreens=new MutationObserver(()=>{
+    const screenId=document.querySelector(".game-screen.active")?.id;
+    AudioManager.setScreen(screenId);
+    if(mobileMemoryLifecycle){
+      const images=syncInactiveGalleryImages(screenId,document,suspendedGalleryImages);
+      if(images.released||images.restored)globalThis.CardTacticsDiagnostics?.push?.("GALLERY_IMAGE_RESIDENCY",{screenId,...images});
+      if(canRetireOfflineRenderer({mobile:mobileMemoryLifecycle,screenId,wasBattle:wasBattleScreen,renderer,pvp}))
+        retireOfflineRenderer();
+    }
+    wasBattleScreen=screenId==="battleScreen";
+  });
   document.querySelectorAll(".game-screen").forEach(screen=>audioScreens.observe(screen,{attributes:true,attributeFilter:["class"]}));
   loadingStep="原生 PVP 房間協調器";
   const {PvpLobbyController}=await load('./pvp-lobby.js');
