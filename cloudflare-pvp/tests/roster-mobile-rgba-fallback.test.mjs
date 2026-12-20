@@ -40,9 +40,10 @@ test('existing desktop, small monsters and integrated models keep their own rout
  assert.equal((await f.load('livia')).file,'livia-integrated-mobile512-rgba.glb');
  assert.equal((await f.load('water_lurker')).file,'water_lurker.glb');
 });
-test('a failed RGBA fetch records the error and preserves legacy fallback',async t=>{
+test('a failed RGBA fetch records the error without escalating to a desktop GLB',async t=>{
  const f=fixture(t,{fail:['sea_siren-mobile512-rgba.glb']});
- assert.equal((await f.load('sea_siren')).file,'sea_siren.glb');
+ await assert.rejects(f.load('sea_siren'),/fixture failure/);
+ assert.deepEqual(f.calls,['sea_siren-mobile512-rgba.glb']);
  assert.deepEqual(f.events,['ROSTER_MOBILE_512_RGBA_FAILED']);
 });
 test('retired units do not trigger a fallback download',async t=>{

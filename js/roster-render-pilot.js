@@ -794,6 +794,14 @@ export class RosterRenderPilot{
    if(!needed())throw new RosterLoadAbandoned('No current actor needs this model');
    return BABYLON.SceneLoader.LoadAssetContainerAsync(base.href,filename,this.scene);
   };
+  // On mobile XL, a failed or rejected candidate can leave driver work in
+  // flight. Reuse the existing completed-draw queue before the next variant.
+  // No timer, guessed memory ceiling, or second rendering clock.
+  const afterRejectedCandidate=async()=>{
+   if(this.mobileLargeMapSerial)await this.stageWeatherModelAttach(()=>{});
+   if(this.closed)throw Error('Battle scene closed');
+   if(!needed())throw new RosterLoadAbandoned('No current actor needs this model');
+  };
   const profile=this.graphicsProfile;
   const integrated=this.bakedNative&&BAKED_NATIVE_IDS.has(id);
   if(integrated){
@@ -809,6 +817,7 @@ export class RosterRenderPilot{
      asset?.dispose();
      if(this.closed||error instanceof RosterLoadAbandoned)throw error;
      (this.failed512Roster??=new Set()).add(id);
+     await afterRejectedCandidate();
     }
    }
    // Browsers without the verified GPU format still get the same new model, at
@@ -829,6 +838,7 @@ export class RosterRenderPilot{
      candidate?.dispose?.();
      if(this.closed||error instanceof RosterLoadAbandoned)throw error;
      (this.failed512Roster??=new Set()).add(id);
+     await afterRejectedCandidate();
     }
    }
   }
@@ -844,6 +854,10 @@ export class RosterRenderPilot{
    }catch(error){
     if(this.closed||error instanceof RosterLoadAbandoned)throw error;
     globalThis.CardTacticsDiagnostics?.push?.('ROSTER_MOBILE_512_RGBA_FAILED',{character:id});
+    // The mobile variant is a resource ceiling, not just a preference.
+    // A real transport failure is still eligible for the existing retry;
+    // a validation/decoder error must not escalate to the larger desktop GLB.
+    throw error;
    }
   }
 
@@ -892,6 +906,7 @@ export class RosterRenderPilot{
     if(this.closed||error instanceof RosterLoadAbandoned)throw error;
     this.failedCompressedRoster.add(id);
     globalThis.CardTacticsDiagnostics?.push?.('ROSTER_COMPRESSED_FALLBACK',{character:id});
+    await afterRejectedCandidate();
    }
   }
   return load(id+'.glb');
@@ -974,9 +989,44 @@ export class RosterRenderPilot{
   return !!spec&&!spec.mobility&&(kind!=='BIRD'||!!spec.fly)&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
  }
  revealLegacyBody(entry){
-  if(entry.legacyBodyDeferred)this.owner.materializeDeferredBody(entry);
   const k=entry.rosterPilot;
+  if(entry.legacyBodyDeferred){
+   // Track only the nodes created by materializing an initially deferred body.
+   // Never infer ownership from names, or dispose the unit's root/overlay.
+   const root=entry.root;
+   const track=this.mobileLargeMapSerial&&k?.status==='loaded'&&
+    ['CAPSULE','FIGURE','BIRD'].includes(entry.kind)&&entry.meshes.length===0&&
+    typeof root?.getDescendants==='function';
+   const before=track?new Set(root.getDescendants(false)):null;
+   this.owner.materializeDeferredBody(entry);
+   if(before){
+    const nodes=new Set(root.getDescendants(false).filter(n=>!before.has(n)));
+    if(nodes.size&&entry.meshes.every(m=>nodes.has(m)))
+     k.deferredLegacyOwned={root,nodes,meshes:[...entry.meshes],figureParts:entry.figureParts,birdParts:entry.birdParts};
+   }
+  }
   if(k)k.source=bodySourceMeshes(entry);
+ }
+ retireDeferredLegacyBody(entry){
+  const k=entry.rosterPilot,o=k?.deferredLegacyOwned;
+  if(!o||entry.root!==o.root||entry.legacyBodyDeferred||
+   entry.figureParts!==o.figureParts||entry.birdParts!==o.birdParts||
+   entry.meshes.length!==o.meshes.length||entry.meshes.some((m,i)=>m!==o.meshes[i]))return false;
+  // If another presentation owner has attached anything to the legacy rig,
+  // keep it until normal unit disposal. Never destroy shared materials.
+  const live=new Set(o.root.getDescendants(false));
+  if([...o.nodes].some(n=>!live.has(n)||n.isDisposed?.()||
+    typeof n.getDescendants!=='function'||n.getDescendants(false).some(c=>!o.nodes.has(c))))return false;
+  const roots=[...o.nodes].filter(n=>!o.nodes.has(n.parent));
+  if(!roots.length||roots.some(n=>n.parent!==o.root))return false;
+  for(const node of roots)node.dispose(false,false);
+  entry.meshes=[];
+  if(entry.kind==='FIGURE')entry.figureParts={};
+  if(entry.kind==='BIRD')entry.birdParts={};
+  entry.poseResetParts=this.owner.visualPoseResetParts(entry);
+  entry.legacyBodyDeferred=true;k.source=[];k.deferredLegacyOwned=null;
+  globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LEGACY_BODY_RETIRED',{character:k.id});
+  return true;
  }
  create(entry,unit,attempt=0){
   const id=resolveActor(unit);
@@ -1123,11 +1173,25 @@ export class RosterRenderPilot{
    if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
    marker.error=String(error?.message||error);marker.status='fallback';
    globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LOAD_FAILED',{character:id});
+   globalThis.CardTacticsDiagnostics?.push?.('ROSTER_LOAD_ERROR',{character:id,reason:marker.error.slice(0,180)});
    const delay=ASSET_RETRY_DELAYS[attempt];
    const retry=!this.closed&&delay!=null&&isTransientAssetError(error);
-   if(!retry){this.revealLegacyBody(entry);this.finishDeployRead(entry,'fallback');}
-   this.drop(entry,false,retry);
-   if(!retry)globalThis.CardTacticsRenderer?.syncShadows?.();
+   // Retire the failed clone first. Other users of a shared template retain
+   // their lease. Do not allocate a replacement body inside a lost context.
+   this.drop(entry,false,retry,!retry);
+   if(!retry){
+    const fallback=()=>{
+     if(this.closed||marker.disposed||entry.rosterPilot!==marker||owner.entries.get(unit.id)!==entry)return;
+     this.revealLegacyBody(entry);this.finishDeployRead(entry,'fallback');
+     globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LEGACY_LOAD_FALLBACK',{character:id});
+     globalThis.CardTacticsRenderer?.syncShadows?.();
+    };
+    if(this.mobileLargeMapSerial||this.holdingNewModelLoads){
+     Promise.resolve().then(()=>this.stageWeatherModelAttach(fallback)).catch(error=>{
+      globalThis.CardTacticsDiagnostics?.push?.('ROSTER_LEGACY_BUILD_ERROR',{character:id,reason:String(error?.message||error).slice(0,180)});
+     });
+    }else fallback();
+   }
    if(retry){
     marker.status='retry_wait';
     marker.retryTimer=setTimeout(()=>{
@@ -1230,25 +1294,43 @@ export class RosterRenderPilot{
   // because there is no dedicated animation for that one event.
   const neutralIntegrated=k.integrated&&!k.groups.has(chosen);
   if(neutralIntegrated)chosen=k.gait?.ready??k.spec.idle;
+  // A late *mapped* clip can lose its wind-up before the model becomes visible.
+  // Keep a verified ready pose instead of allocating a second rig for that
+  // case. Actual unsupported skills, preview, transport and special mobility
+  // retain their existing procedural path and weapon sockets.
+  const neutralCandidate=this.mobileLargeMapSerial&&entry.legacyBodyDeferred&&
+   eligible&&!event?.preview&&!shieldSupport&&!k.spec.mobility&&
+   !['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
+   (state==='IDLE'||(k.skipTicket&&k.groups.has(name)))&&
+   !k.groups.has(chosen)?selectMotion(k.spec,unit,'IDLE',{},k.gait):null;
+  const neutralMobile=neutralCandidate!=null&&k.groups.has(neutralCandidate);
+  if(neutralMobile)chosen=neutralCandidate;
   const clip=k.groups.get(chosen);
   if(clip)this.finishDeployRead(entry,'ready');
   const use=!!clip;
   if(!use&&entry.legacyBodyDeferred&&!entry.deployModelPending)this.revealLegacyBody(entry);
-  if(k.show!==use){
+  let shadowMembershipChanged=k.show!==use;
+  if(shadowMembershipChanged){
+   if(!use)globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_LEGACY_MOTION_FALLBACK',{character:k.id});
    k.show=use;k.slot.setEnabled(use);for(const m of k.source)m.isVisible=!use;
-   globalThis.CardTacticsRenderer?.syncShadows?.();
   }
+  if(use&&state==='IDLE'&&!active&&eligible&&!shieldSupport&&!k.spec.mobility&&
+   !['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
+   !(this.owner?.animationQueues?.get(unit.id)?.length)&&k.deferredLegacyOwned){
+   if(this.retireDeferredLegacyBody(entry))shadowMembershipChanged=true;
+  }
+  if(shadowMembershipChanged)globalThis.CardTacticsRenderer?.syncShadows?.();
   if(!use){
    if(active&&this.bowReleaseRoute(entry,event))
     k.bowReleaseSample={sequence:event.sequence,point:null,time:now};
-   k.active?.stop();k.active=null;k.clipName=null;return;
+   k.active?.stop();k.active=null;k.clipName=null;k.sampledClip=null;k.sampledFrame=null;return;
   }
   if(k.active!==clip){
    const previous=k.clipName,quiet=new Set([k.gait?.walk,k.gait?.ready,k.spec.idle]);
    k.blend=k.stepNodes&&previous&&quiet.has(previous)&&quiet.has(chosen)?{
     until:now+100,from:k.stepNodes.map(n=>[n,n.position.clone(),n.rotationQuaternion?.clone()])
    }:null;
-   k.active?.stop();k.active=clip;clip.start(false);clip.pause();
+   k.active?.stop();k.active=clip;k.sampledClip=null;k.sampledFrame=null;clip.start(false);clip.pause();
   }
   k.clipName=chosen;
   if(k.integrated&&['livia','reina'].includes(k.id)&&!chosen.includes('__'))
@@ -1269,7 +1351,7 @@ export class RosterRenderPilot{
   if(aquatic&&!quad&&entry.kind==="CAPSULE"&&k.waterPose.mode)k.slot.rotation.x+=k.waterPose.pitch;
   k.slot.rotation.y+=k.gaitYaw??0;
   if(aquatic||authoredMobility||state==='WALK'&&!fallback&&chosen===k.gait?.walk)k.slot.rotation.y+=k.nativeWalkYaw??0;
-  if(((fallback||neutralIntegrated)&&state==='DEATH'||holdingPrevious&&defense)&&entry.root.scaling){
+  if(((fallback||neutralIntegrated||neutralMobile)&&state==='DEATH'||(holdingPrevious||neutralMobile)&&defense)&&entry.root.scaling){
    const s=entry.root.scaling;
    k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
   }else k.slot.scaling.setAll(k.scale*entry.baseScale);
@@ -1278,7 +1360,7 @@ export class RosterRenderPilot{
   const p=Math.min(1,Math.max(0,progress));
   let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
-  if(aquatic||neutralIntegrated||fallback&&state==='DEATH')phase=0;
+  if(aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
   if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -1301,7 +1383,11 @@ export class RosterRenderPilot{
    const height=(contactY-k.slot.position.y)/k.slot.scaling.y;
    if(k.native)clip.goToFrame(frame,{supportHeight:height});
    else{clip.goToFrame(frame);k.integratedSupport(height,phase);}
-  }else clip.goToFrame(frame);
+  }else{
+   const stableSample=this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
+   if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,frame))clip.goToFrame(frame);
+   k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?frame:null;
+  }
   if(aquatic){
    const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;
    if(quad){

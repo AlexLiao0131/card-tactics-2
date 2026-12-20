@@ -1,0 +1,30 @@
+{
+  "base_commit": "5b435082fb9229123fcda697f8d3d43e01a43749",
+  "files": [
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "78108ff84ed7a00cd6bcab6ce3718c093154ddfd",
+      "replacement_blob_sha1": "8b5791a0212cb245aaea0975c926091b79c5602d"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-rgba-fallback.test.mjs",
+      "base_blob_sha1": "12347e39e67aadb983d66dd023a131e7fb3d6798",
+      "replacement_blob_sha1": "f00f89f96c336e83f92217db8034e254738adb76"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-model-pressure.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "e74f321ef05ddb66dc68ef199371a300cbb1396b"
+    }
+  ],
+  "rollback_remove": [
+    "cloudflare-pvp/tests/roster-mobile-model-pressure.test.mjs"
+  ],
+  "verification": {
+    "new_isolated_tests": 17,
+    "existing_rgba_route_tests": 6,
+    "asset_inventory_test": "not run: all production GLBs not available in local harness",
+    "additional_recovery_regression": "35 passed; one test requires real native geometry dependency, not a passed test",
+    "device_test": "not performed"
+  }
+}
