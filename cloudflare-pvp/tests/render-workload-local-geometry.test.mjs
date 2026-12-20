@@ -76,3 +76,27 @@ test('single shadow target caches static frames, refreshes idle moving casters a
   cam.position.x=1;r.prepareShadowRefresh(147);assert.equal(resets,7);
   cache.dirty=true;r.prepareShadowRefresh(148);assert.equal(resets,8);
 });
+
+test('mobile snapshots reuse only unchanged rigid shadows; wind, geometry, and moving cores invalidate',()=>{
+ const nav=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+ Object.defineProperty(globalThis,'navigator',{configurable:true,value:{userAgent:'iPhone'}});
+ try{
+  const material={uniqueId:1,alpha:1,getActiveTextures:()=>[]};
+  const matrix=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
+  const mesh={uniqueId:2,geometry:{uniqueId:3},material,computeWorldMatrix:()=>({m:matrix}),visibility:1};
+  const target={renderList:[],getSize:()=>({width:512})};
+  const r=Object.assign(Object.create(BabylonRenderer.prototype),{engine:{webGLVersion:2},scene:{},graphicsProfile:{id:'performance'},
+   objectives:{cores:new Map([['core',mesh]])},shadowGenerator:{getShadowMap:()=>target},
+   mapObjects:{staticBatchStats:{refreshed:0}},shadowCache:{dirty:true}});
+  const step=()=>{r.shadowCache.dirty=false;r.syncShadows();return r.shadowCache.dirty;};
+  assert.equal(step(),true);assert.equal(step(),false);
+  matrix[12]=4;assert.equal(step(),true);assert.equal(step(),false);
+  mesh.geometry={uniqueId:4};assert.equal(step(),true);assert.equal(step(),false);
+  r.mapObjects.staticBatchStats.refreshed=1;assert.equal(step(),true);
+  r.mapObjects.staticBatchStats.refreshed=0;assert.equal(step(),false);
+  r.mapObjects.staticBatches=new Map([['leaf',{mesh:{...mesh,uniqueId:5,metadata:{windSwayBatch:true}}}]]);
+  assert.equal(step(),true);assert.equal(step(),true);
+ }finally{
+  if(nav)Object.defineProperty(globalThis,'navigator',nav);else delete globalThis.navigator;
+ }
+});

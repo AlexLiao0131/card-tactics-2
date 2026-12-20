@@ -239,7 +239,10 @@ export function shareNativeRigGeometry(root,scene){
 export function shareRosterTemplateGeometry(container,scene){
  if(!Array.isArray(container?.meshes)||!Array.isArray(container.geometries)||
     !scene?.pushGeometry||scene.isDisposed)return {shared:0,retired:0};
- return shareExactGeometry(container.meshes.filter(m=>/^Ranger_(Feet|Bracers)(?:_primitive\d+)?$/.test(m.name)),scene,templateGeometryPools,geometry=>{
+ const mobile=getSceneGraphicsProfile(scene).id==='performance'&&isMobileGraphicsDevice();
+ const pool=container.meshes.filter(m=>/^Ranger_(Feet|Bracers)(?:_primitive\d+)?$/.test(m.name)||
+   (mobile&&/^ct2-(?:colin|leon|livia|reina|ophi)-\d+-(?:Colin_Hauberk_Grab3D_CC0|Ranger_(?:Arms(?:_primitive\d+)?|Body|Belt_2)|Peasant_Body|Livia-ranger_quiver-0)$/.test(m.name)));
+ return shareExactGeometry(pool,scene,templateGeometryPools,geometry=>{
    if(meshOwnedTemplateGeometry.has(geometry))return ()=>{};
    const owner=geometry._parentContainer;
    if(owner?.scene!==scene||!Array.isArray(owner?.geometries)||!owner.geometries.includes(geometry))return null;

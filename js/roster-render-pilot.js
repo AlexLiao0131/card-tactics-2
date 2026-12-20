@@ -227,21 +227,23 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
    otherURL:run.hooks.size-pooledURL,pendingURL,unmanagedURL});
  });
  const isBusy=()=>!!generation&&(!generation.resumed||generation.jobs.length>0||generation.active.size>0||generation.hooks.size>0);
- const beforeRender=scene.onBeforeRenderObservable?.add?.(()=>{
+ // The draw gate must be able to finish recovery before any scene.render().
+ // Keep the observer for existing callers, but do not require a draw to rebind.
+ function prepareFrame(){
   const run=generation;
-  if(!run?.resumed||isBusy()||lostContext())return;
+  if(!run)return !lostContext();
+  if(!run.resumed||isBusy()||lostContext())return false;
   if(!run.reported){
    run.reported=true;diagnostics('ROSTER_TEXTURE_RECOVERY_END',run);
   }
-  if(!run.used){stop();return;}
-  // Retain the existing material/lighting rebind boundary. Do not make the
-  // model-load gate wait forever for an unrelated BRDF texture to become ready.
+  if(!run.used){stop();return true;}
   const brdf=engine.getLoadedTexturesCache().filter(t=>/^data:EnvironmentBRDFTexture\d+$/.test(t.url??''));
-  if(run.hadBrdf&&(!brdf.length||brdf.some(t=>!t.isReady||!t._hardwareTexture?.underlyingResource)))return;
-  stop();
+  if(run.hadBrdf&&(!brdf.length||brdf.some(t=>!t.isReady||!t._hardwareTexture?.underlyingResource)))return false;
   if(Number.isFinite(textureDirtyFlag))scene.markAllMaterialsAsDirty(textureDirtyFlag);
   scene.resetCachedMaterial?.();engine.wipeCaches?.(true);
- });
+  stop();return true;
+ }
+ const beforeRender=scene.onBeforeRenderObservable?.add?.(prepareFrame);
  const restored=engine.onContextRestoredObservable.add(()=>{
   const run=generation;if(!run||lostContext())return;
   // Babylon calls the observer after native rebuild but before clearing its
@@ -252,7 +254,7 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
   disposed=true;stop('scene disposed');engine.onContextLostObservable.remove(lost);engine.onContextRestoredObservable.remove(restored);
   if(beforeRender!=null)scene.onBeforeRenderObservable.remove(beforeRender);
  });
- return Object.freeze({isBusy});
+ return Object.freeze({isBusy,prepareFrame});
 }
 
 
@@ -547,20 +549,109 @@ function sampleWaterRig(rig,pose,backwards){
  rig.applied=true;
 }
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
-// Release model uploads/attachments only after the current context and the
-// roster texture queue have both recovered, and a scene draw has completed.
+// Single owner for recovery: hold the existing battle callback (including
+// presentation sync, animations and GPU mutations) until the current context
+// and previously resident textures are ready. Babylon retains its own engine
+// clock; no additional renderer, scene, animation clock or context is created.
 export function attachRosterLoadRecoveryBarrier(scene,setHeld,recovery=null){
  const engine=scene?.getEngine?.(),lost=engine?.onContextLostObservable,restored=engine?.onContextRestoredObservable;
  const after=scene?.onAfterRenderObservable,disposed=scene?.onDisposeObservable;
  if(!lost?.add||!restored?.add||!after?.add||!disposed?.addOnce)return;
- let phase=0;
- const lostObserver=lost.add(()=>{phase=1;setHeld(true);});
- const restoredObserver=restored.add(()=>{if(phase===1)phase=2;});
- const afterFrame=after.add(()=>{
-  if(phase!==2||engine._gl?.isContextLost?.()||recovery?.isBusy())return;
-  phase=0;setHeld(false);
+ let phase=0,generation=0,original=null,installed=false,didRender=false;
+ let required=new Set(),checkAt=0,restoreAt=0,reported=false,lastReason=null;
+ const canvas=engine.getRenderingCanvas?.();
+ let notice=null,visibility=null;
+ const diag=(type,data={})=>globalThis.CardTacticsDiagnostics?.push?.(type,{generation,...data});
+ const contextLost=()=>engine._contextWasLost===true||engine._gl?.isContextLost?.()===true;
+ function hide(){
+  if(!canvas?.style)return;
+  if(visibility===null)visibility=canvas.style.visibility;
+  canvas.style.visibility='hidden';
+  if(!notice&&canvas.parentElement&&canvas.ownerDocument?.createElement){
+   notice=canvas.ownerDocument.createElement('div');notice.setAttribute('role','status');
+   notice.style.cssText='position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;color:#fff;background:#101820;text-align:center;pointer-events:none;z-index:2';
+   canvas.parentElement.appendChild(notice);
+  }
+  if(notice)notice.textContent='圖形資源恢復中…';
+ }
+ function show(){
+  if(visibility!==null&&canvas?.style){canvas.style.visibility=visibility;visibility=null;}
+  notice?.remove();notice=null;
+ }
+ function release(){phase=0;required.clear();show();setHeld(false);diag('WEBGL_DRAW_GATE_RELEASED');}
+ function wait(reason,detail={}){
+  if(lastReason!==reason){lastReason=reason;diag('WEBGL_DRAW_GATE_WAIT',{reason,...detail});}
+  // Status only: never force a draw or trigger another context reset on timeout.
+  if(!reported&&performance.now()-restoreAt>=10000){
+   reported=true;diag('WEBGL_DRAW_GATE_STALLED',{reason,...detail});
+   if(notice)notice.textContent='圖形資源尚未恢復。可等待恢復，或離開戰鬥後重新進入。';
+  }
+ }
+ function guardedDraw(){
+  if(phase===3)return;
+  if(phase===0){original();return;}
+  if(phase!==2||contextLost())return;
+  // Readiness probes only during recovery, at a bounded cadence. No polling
+  // the GPU while the asynchronous upload queue is still busy.
+  const now=performance.now();if(now<checkAt)return;checkAt=now+100;
+  const epoch=generation;
+  try{
+   if(recovery?.isBusy()||recovery?.prepareFrame?.()===false){wait('texture queue');return;}
+   const live=new Set(engine.getLoadedTexturesCache());
+   let pending=0;
+   for(const texture of required){
+    if(!live.has(texture)){required.delete(texture);continue;}
+    if(!texture.isReady||!texture._hardwareTexture?.underlyingResource)pending++;
+   }
+   if(pending){wait('resident textures',{pending});return;}
+   if(!scene.isReady(true)){wait('scene or render targets');return;}
+   if(contextLost()||generation!==epoch||phase!==2)return;
+  }catch(error){wait('readiness check failed',{message:String(error?.message||error)});return;}
+  didRender=false;
+  // Re-enter the exact original callback, not a simplified second renderer.
+  // Its first frame still owns shadow, snapshot, HUD and draw timing.
+  try{original();}
+  catch(error){wait('first recovered frame failed',{message:String(error?.message||error)});return;}
+  if(generation!==epoch||phase!==2||contextLost()||!didRender)return;
+  // The original callback may publish a newer battle snapshot, which can
+  // introduce fresh geometry or shader variants. Keep the canvas concealed
+  // if the completed recovery frame is no longer ready to be presented.
+  try{
+   if(recovery?.isBusy()||!scene.isReady(true)){wait('recovered frame resources');return;}
+   if(contextLost()||generation!==epoch||phase!==2)return;
+  }catch(error){wait('recovered frame check failed',{message:String(error?.message||error)});return;}
+  release();
+ }
+ const lostObserver=lost.add(()=>{
+  if(phase===3)return;
+  phase=1;generation++;didRender=false;setHeld(true);
+  // Only a scene which owns the sole existing battle callback may replace it.
+  // The pinned Babylon public loop APIs are not available in older test mocks.
+  if(!installed&&Array.isArray(engine.activeRenderLoops)&&engine.activeRenderLoops.length===1&&
+    typeof engine.stopRenderLoop==='function'&&typeof engine.runRenderLoop==='function'&&
+    typeof engine.getLoadedTexturesCache==='function'&&typeof scene.isReady==='function'){
+   original=engine.activeRenderLoops[0];engine.stopRenderLoop(original);engine.runRenderLoop(guardedDraw);installed=true;
+  }
+  if(!installed){diag('WEBGL_DRAW_GATE_UNAVAILABLE');return;}
+  // Keep the unresolved original owners across repeated losses, excluding
+  // temporary textures and wrappers which are already retired from the cache.
+  const live=new Set(engine.getLoadedTexturesCache());
+  required=new Set([...required].filter(t=>live.has(t)));
+  for(const texture of live)if(texture.isReady&&texture.source!==2&&texture._hardwareTexture?.underlyingResource)required.add(texture);
+  hide();diag('WEBGL_DRAW_GATE_HELD',{resident:required.size});
  });
- disposed.addOnce(()=>{phase=3;after.remove(afterFrame);lost.remove(lostObserver);restored.remove(restoredObserver);});
+ const restoredObserver=restored.add(()=>{
+  if(phase!==1)return;phase=2;checkAt=0;restoreAt=performance.now();reported=false;lastReason=null;
+ });
+ const afterFrame=after.add(()=>{
+  if(phase!==2||contextLost()||recovery?.isBusy())return;
+  if(installed){didRender=true;return;}
+  release();
+ });
+ disposed.addOnce(()=>{
+  phase=3;required.clear();show();after.remove(afterFrame);lost.remove(lostObserver);restored.remove(restoredObserver);
+  if(installed)engine.stopRenderLoop(guardedDraw);original=null;
+ });
 }
 export class RosterRenderPilot{
  constructor(owner){

@@ -735,11 +735,32 @@ export class BabylonRenderer{
     else{cache.reused++;if(!moving)cache.staticReuses++;}
   }
 
+  rigidShadowSnapshot(casters){
+    // These owners alone have an explicit geometry/transform contract.
+    // Everything animated, textured, wind-driven or unknown uses the original
+    // forced refresh; membership alone is never a proof of identical pixels.
+    if(this.graphicsProfile?.id!=="performance"||!isMobileGraphicsDevice()||
+      this.shadowCache.hasWindCasters||this.shadowCache.hasUnitCasters||
+      [1,2,3,4,5,6].some(i=>this.scene?.[i===1?"clipPlane":"clipPlane"+i]))return null;
+    const cores=new Set(this.objectives?.cores?.values?.()||[]);
+    const proof=[];
+    for(const mesh of casters){
+      if(!cores.has(mesh)&&mesh.metadata?.kind!=="map-object-static-batch")return null;
+      const material=mesh.material,matrix=mesh.computeWorldMatrix?.().m;
+      if(!matrix||!mesh.geometry||!material||typeof material.getActiveTextures!=="function"||
+        material.getActiveTextures().length||mesh.skeleton||mesh.morphTargetManager||
+        mesh.hasInstances||mesh.hasThinInstances||mesh.hasVertexAlpha)return null;
+      proof.push(mesh.uniqueId,mesh.geometry.uniqueId,material.uniqueId,mesh.visibility,
+        material.alpha,material.alphaMode,material.transparencyMode,material.fillMode,
+        material.sideOrientation,material.backFaceCulling,material.cullBackFaces,...matrix);
+    }
+    return proof;
+  }
+
   syncShadows(){
     const shadowMap=this.shadowGenerator?.getShadowMap?.();
     if(!shadowMap)return;
 
-    if(this.shadowCache)this.shadowCache.dirty=true;
     const casters=this.collectShadowCasters();
     const renderList=shadowMap.renderList||(shadowMap.renderList=[]);
     // A growing renderList alone cannot prove a leak. For diagnostics, compare
@@ -758,8 +779,17 @@ export class BabylonRenderer{
     // The same Babylon Mesh references remain valid while vegetation, units
     // and light positions animate. Do not rewrite a thousand-element renderList
     // on every BattlePresentation sync unless membership/order changed.
-    if(renderList.length!==casters.length||casters.some((mesh,i)=>renderList[i]!==mesh))
-      renderList.splice(0,renderList.length,...casters);
+    const membershipChanged=renderList.length!==casters.length||casters.some((mesh,i)=>renderList[i]!==mesh);
+    if(this.shadowCache){
+      const cache=this.shadowCache;
+      const proof=this.rigidShadowSnapshot(casters);
+      const identical=proof&&cache.rigidSnapshot?.length===proof.length&&
+        proof.every((value,index)=>Object.is(value,cache.rigidSnapshot[index]));
+      if(membershipChanged||!identical||this.mapObjects?.staticBatchStats?.refreshed)cache.dirty=true;
+      else if(!cache.dirty)cache.identicalSnapshots=(cache.identicalSnapshots??0)+1;
+      cache.rigidSnapshot=proof;
+    }
+    if(membershipChanged)renderList.splice(0,renderList.length,...casters);
 
     let receivers=0;
     for(const mesh of this.terrain?.meshes?.values?.()||[]){
@@ -1153,7 +1183,7 @@ export class BabylonRenderer{
       input:this.input.diagnostics(),
       sky:this.skyState||null,
       lighting:this.lightingState||null,
-      shadows:{...(this.shadowState||{enabled:true,mapSize:1024,casters:0,receivers:0}),cache:{...this.shadowCache}},
+      shadows:{...(this.shadowState||{enabled:true,mapSize:1024,casters:0,receivers:0}),cache:{...this.shadowCache,rigidSnapshot:undefined}},
       terrain:this.terrain.diagnostics(),
       rendererErrors:Object.fromEntries(this.subsystemErrors),
       presentationCommits:this.presentationCommitHistory.slice(),

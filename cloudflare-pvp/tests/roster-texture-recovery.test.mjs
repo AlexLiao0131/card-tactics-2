@@ -259,3 +259,64 @@ test('already independently owned image bytes are not copied',t=>{
  const f=imagePoolFixture(t),bytes=new Uint8Array([137,80,78,71]);const x=f.texture('image/png');
  f.publish(x,'data:model.glb#image4',bytes);assert.equal(x.bytes,bytes);
 });
+
+// Exercise the actual engine-loop contract separately from older queue-only mocks.
+function gateFixture(t){
+ let now=10,draws=0,busy=false,ready=true,complete=true,lossOnDraw=false,invalidateOnDraw=false;
+ t.mock.method(performance,'now',()=>now);
+ const held=[],events=[],cache=[],loops=[];
+ const old=globalThis.CardTacticsDiagnostics;globalThis.CardTacticsDiagnostics={push:(type,detail)=>events.push({type,...detail})};
+ const canvas={style:{visibility:''}},lost=new Obs(),restored=new Obs(),after=new Obs(),disposed=new Obs();
+ const engine={activeRenderLoops:loops,onContextLostObservable:lost,onContextRestoredObservable:restored,_contextWasLost:false,
+  _gl:{isContextLost:()=>engine._contextWasLost},getLoadedTexturesCache:()=>cache,getRenderingCanvas:()=>canvas,
+  stopRenderLoop(fn){const i=loops.indexOf(fn);if(i>=0)loops.splice(i,1);},runRenderLoop(fn){if(!loops.includes(fn))loops.push(fn);}};
+ const scene={getEngine:()=>engine,onAfterRenderObservable:after,onDisposeObservable:disposed,isReady:check=>{assert.equal(check,true);return ready;}};
+ const original=()=>{draws++;if(complete)after.fire();if(invalidateOnDraw){invalidateOnDraw=false;ready=false;}if(lossOnDraw){lossOnDraw=false;lose();}};
+ engine.runRenderLoop(original);
+ const recovery={isBusy:()=>busy,prepareFrame:()=>!busy};
+ const texture={source:1,isReady:true,_hardwareTexture:{underlyingResource:{}}};cache.push(texture);
+ attachRosterLoadRecoveryBarrier(scene,v=>held.push(v),recovery);
+ function lose(){engine._contextWasLost=true;lost.fire();}
+ function restore(){restored.fire();engine._contextWasLost=false;}
+ function tick(){now+=101;if(!engine._contextWasLost)for(const cb of [...loops])cb();}
+ t.after(()=>{disposed.fire();globalThis.CardTacticsDiagnostics=old;});
+ return {engine,canvas,cache,texture,held,events,loops,original,lose,restore,tick,
+  get draws(){return draws;},set busy(v){busy=v;},set ready(v){ready=v;},set complete(v){complete=v;},set lossOnDraw(v){lossOnDraw=v;},set invalidateOnDraw(v){invalidateOnDraw=v;},dispose:()=>disposed.fire()};
+}
+test('full draw gate holds original battle callback while queue, resident texture or shader is unready',t=>{
+ const f=gateFixture(t);f.tick();assert.equal(f.draws,1);f.lose();assert.equal(f.canvas.style.visibility,'hidden');
+ assert.equal(f.loops.length,1);assert.notEqual(f.loops[0],f.original);f.restore();
+ f.busy=true;f.tick();assert.equal(f.draws,1);f.busy=false;f.texture.isReady=false;f.tick();assert.equal(f.draws,1);
+ f.texture.isReady=true;f.texture._hardwareTexture.underlyingResource=null;f.tick();assert.equal(f.draws,1);
+ f.texture._hardwareTexture.underlyingResource={};f.ready=false;f.tick();assert.equal(f.draws,1);
+ f.ready=true;f.tick();assert.equal(f.draws,2);assert.deepEqual(f.held,[true,false]);assert.equal(f.canvas.style.visibility,'');
+ f.tick();assert.equal(f.draws,3);assert.equal(f.loops.length,1);
+});
+test('an inactive battle callback that returns without a draw cannot release the gate',t=>{
+ const f=gateFixture(t);f.lose();f.restore();f.complete=false;f.tick();assert.deepEqual(f.held,[true]);
+ f.complete=true;f.tick();assert.deepEqual(f.held,[true,false]);
+});
+test('a repeated context loss during a completed frame never exposes that frame',t=>{
+ const f=gateFixture(t);f.lose();f.restore();f.lossOnDraw=true;f.tick();assert.deepEqual(f.held,[true,true]);
+ assert.equal(f.canvas.style.visibility,'hidden');assert.equal(f.loops.length,1);f.restore();f.tick();assert.deepEqual(f.held,[true,true,false]);
+});
+test('a not-ready original remains required across repeated losses; retired texture does not strand recovery',t=>{
+ const f=gateFixture(t);f.lose();f.texture.isReady=false;f.restore();f.tick();f.lose();f.restore();f.tick();assert.equal(f.draws,0);
+ f.cache.splice(0);f.tick();assert.equal(f.draws,1);assert.deepEqual(f.held,[true,true,false]);
+});
+test('stalled recovery reports the reason without forcing an unsafe draw; disposal removes the guard',t=>{
+ const f=gateFixture(t);f.lose();f.restore();f.ready=false;for(let i=0;i<102;i++)f.tick();
+ assert.equal(f.draws,0);assert.equal(f.events.filter(e=>e.type==='WEBGL_DRAW_GATE_STALLED').length,1);
+ f.dispose();assert.equal(f.loops.length,0);assert.equal(f.canvas.style.visibility,'');
+});
+test('the material rebind can complete before the scene draw without waiting on onBeforeRender',async t=>{
+ const f=fixture(t,1);f.lose();f.rebuild();await until(()=>f.calls.length===1);
+ assert.equal(f.recovery.prepareFrame(),false);f.calls[0].load();assert.equal(f.recovery.prepareFrame(),true);
+ assert.deepEqual(f.dirty,[1]);assert.equal(f.recovery.prepareFrame(),true);f.draw();assert.deepEqual(f.dirty,[1]);
+});
+
+test('a new snapshot invalidating readiness on the recovery frame is not exposed',t=>{
+ const f=gateFixture(t);f.lose();f.restore();f.invalidateOnDraw=true;f.tick();
+ assert.equal(f.draws,1);assert.deepEqual(f.held,[true]);assert.equal(f.canvas.style.visibility,'hidden');
+ f.ready=true;f.tick();assert.deepEqual(f.held,[true,false]);assert.equal(f.canvas.style.visibility,'');
+});
