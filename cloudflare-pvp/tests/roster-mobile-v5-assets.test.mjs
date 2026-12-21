@@ -1,10 +1,10 @@
-// V6 supersedes the V5 hashes, but retains this test filename for CI callers.
+// V7 supersedes the V6 hashes, but retains this test filename for CI callers.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const root=new URL('../../',import.meta.url);
-const report=JSON.parse(readFileSync(new URL('handoff/mobile_v6_asset_report.json',root),'utf8'));
+const report=JSON.parse(readFileSync(new URL('handoff/mobile_v7_asset_report.json',root),'utf8'));
 const typeSize={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16},componentSize={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4};
 for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices and animation references valid`,()=>{
  const b=readFileSync(new URL('assets/actors/pilot/'+row.asset,root));
@@ -25,6 +25,7 @@ for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices 
   }
  }
  for(const anim of g.animations){for(const s of anim.samplers){assert.ok(g.accessors[s.input]);assert.ok(g.accessors[s.output]);}for(const ch of anim.channels){assert.ok(anim.samplers[ch.sampler]);assert.ok(g.nodes[ch.target.node]);}}
+ assert.equal(g.animations.reduce((n,a)=>n+a.channels.length,0),row.after.channels);
  assert.equal(triangles,row.after.triangles);assert.equal(verts,row.after.vertices);assert.equal(primitives,row.after.draw_primitives);assert.equal(g.skins.reduce((n,s)=>n+s.joints.length,0),row.after.palette_joints);
  assert.ok(row.after.triangles<=row.before.triangles);assert.ok(row.after.draw_primitives<=row.before.draw_primitives);assert.ok(row.after.palette_joints<=row.before.palette_joints);
 });

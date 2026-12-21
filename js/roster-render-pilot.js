@@ -659,7 +659,7 @@ export class RosterRenderPilot{
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   const budget=getSceneMobileRenderBudget(this.scene);
   budget?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
-  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,actors:this.owner.entries?.size??null}));
+  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,restDraws:this.weatherModelRestDraws??0,actors:this.owner.entries?.size??null}));
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
@@ -676,6 +676,11 @@ export class RosterRenderPilot{
     this.holdingNewModelLoads=held;
     getSceneMobileRenderBudget(this.scene)?.setRecoveryHeld(held);
     if(!held){
+     // A restored context needs a new completed scene draw before any new
+     // queued import, even when the pre-loss batch had already drawn.
+     if(this.serialModelBudget()&&(this.pending.length||this.weatherModelAttaches.length||this.running)){
+      this.weatherModelBatch=true;this.weatherModelDrawPending=true;
+     }
      for(const waiter of this.recoveryWaiters?.splice(0)??[])waiter.resolve();
      this.flush();
     }
@@ -713,8 +718,17 @@ export class RosterRenderPilot{
    this.weatherModelBatch=true;this.weatherModelDrawPending=true;
   }
  }
+ // Rendering pressure changes the gap between jobs, not the set of visible
+ // units or game rules. At most two extra completed draws at level 2.
+ // No timer, assumed VRAM capacity, or waiting for a target FPS to return.
+ armMobileModelRest(){
+  if(!this.serialModelBudget())return;
+  this.weatherModelCooling=true;
+  this.weatherModelRestDraws=Math.max(this.weatherModelRestDraws??0,getSceneMobileRenderBudget(this.scene)?.loadRestDraws??0);
+ }
  finishWeatherModelFrame(){
   if(this.closed||this.holdingNewModelLoads)return;
+  if((this.weatherModelRestDraws??0)>0){this.weatherModelRestDraws--;return;}
   if(!this.weatherModelBatch&&!this.weatherModelAttaches.length&&!this.weatherModelCooling)return;
   const firstDraw=this.weatherModelDrawPending;
   this.weatherModelDrawPending=false;
@@ -723,6 +737,7 @@ export class RosterRenderPilot{
    // A fog reveal may hit a warm template, skipping the import queue.
    // Publish at most one waiting model after each completed battle draw.
    this.weatherModelCooling=true;
+   this.armMobileModelRest();
    this.weatherModelAttaches.shift()();
    return;
   }
@@ -751,7 +766,7 @@ export class RosterRenderPilot{
     this.running--;
     // Even a failed import may have allocated temporary GPU resources.
     // Continue at the existing completed-frame boundary, not this microtask.
-    if(this.serialModelBudget()&&!this.closed)this.weatherModelCooling=true;
+    if(!this.closed)this.armMobileModelRest();
     this.flush();
    });
   }

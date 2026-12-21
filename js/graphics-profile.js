@@ -49,6 +49,7 @@ export function createMobileRenderBudget(){
   get level(){return level;},get scale(){return MOBILE_SCALES[level];},
   get idlePoseSteps(){return level===0?12:level===1?6:1;},
   get maxConcurrentLoads(){return 1;},
+  get loadRestDraws(){return level;},
   resetWindow(){slowWindows=0;},
   setRecoveryGuard(fn){blocked=typeof fn==="function"?fn:()=>false;},
   isRecoveryBlocked(){return blocked();},
@@ -68,13 +69,14 @@ export function quantizeIdlePhase(phase,steps){
 // geometry/texture is counted once; per-instance drawing/skinning stays separate.
 export function measureMobileSceneResources(scene){
  const geometry=new Set(),skeletons=new Set(),textures=new Set();
- let residentVertices=0,drawVertices=0,drawPrimitives=0,skinnedVertices=0,bones=0,textureRGBA8Bytes=0,unknownTextureSizes=0;
+ let residentVertices=0,residentIndices=0,drawVertices=0,drawIndices=0,drawPrimitives=0,skinnedVertices=0,bones=0,textureRGBA8Bytes=0,unknownTextureSizes=0;
  for(const m of scene?.meshes??[]){
   if(m?.isDisposed?.())continue;
   const v=Math.max(0,Number(m.getTotalVertices?.()??0)||0),g=m.geometry;
-  if(g&&!geometry.has(g)){geometry.add(g);residentVertices+=v;}
+  const indices=Math.max(0,Number(m.getTotalIndices?.()??0)||0);
+  if(g&&!geometry.has(g)){geometry.add(g);residentVertices+=v;residentIndices+=indices;}
   const visible=m.isVisible!==false&&m.isEnabled?.()!==false&&Number(m.visibility??1)>0;
-  if(visible&&v){drawVertices+=v;drawPrimitives+=Math.max(1,m.subMeshes?.length??1);if(m.skeleton)skinnedVertices+=v;}
+  if(visible&&v){drawVertices+=v;drawIndices+=indices;drawPrimitives+=Math.max(1,m.subMeshes?.length??1);if(m.skeleton)skinnedVertices+=v;}
   if(m.skeleton&&!skeletons.has(m.skeleton)){skeletons.add(m.skeleton);bones+=m.skeleton.bones?.length??0;}
  }
  for(const t of scene?.skeletons??[]){if(!skeletons.has(t)){skeletons.add(t);bones+=t.bones?.length??0;}}
@@ -89,7 +91,7 @@ export function measureMobileSceneResources(scene){
   let pixels=w*h;if(t.generateMipMaps!==false){let x=w,y=h;while(x>1||y>1){x=Math.max(1,Math.floor(x/2));y=Math.max(1,Math.floor(y/2));pixels+=x*y;}}
   textureRGBA8Bytes+=pixels*4*faces*depth;
  }
- return {geometries:geometry.size,residentVertices,drawVertices,drawPrimitives,skinnedVertices,skeletons:skeletons.size,bones,textures:textures.size,textureRGBA8Bytes,unknownTextureSizes,animationGroups:scene?.animationGroups?.length??0};
+ return {geometries:geometry.size,residentVertices,residentIndices,drawVertices,drawIndices,drawPrimitives,skinnedVertices,skeletons:skeletons.size,bones,textures:textures.size,textureRGBA8Bytes,unknownTextureSizes,animationGroups:scene?.animationGroups?.length??0};
 }
 export function mobileIdlePhase(phase,budget){
  return budget?.level>=2?0:quantizeIdlePhase(phase,budget?.idlePoseSteps);
@@ -107,7 +109,7 @@ export function attachMobileRenderBudget(scene,{now=()=>performance.now(),doc=gl
  const add=(obs,fn)=>{const h=obs.add(fn);handles.push([obs,h]);};
  const reset=()=>{start=last=null;count=0;drawn=false;budget.resetWindow();};
  const apply=()=>engine.setHardwareScalingLevel(base/budget.scale);
- const state={get level(){return budget.level;},get scale(){return budget.scale;},get idlePoseSteps(){return budget.idlePoseSteps;},get maxConcurrentLoads(){return budget.maxConcurrentLoads;},
+ const state={get level(){return budget.level;},get scale(){return budget.scale;},get idlePoseSteps(){return budget.idlePoseSteps;},get maxConcurrentLoads(){return budget.maxConcurrentLoads;},get loadRestDraws(){return budget.loadRestDraws;},
   get lastResources(){return lastResources;},
   setRosterWorkload(fn){rosterWorkload=typeof fn==='function'?fn:()=>null;},
   setRecoveryHeld(value){const next=!!value;if(held!==next){held=next;reset();}},

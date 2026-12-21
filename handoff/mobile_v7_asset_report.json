@@ -1,0 +1,648 @@
+[
+  {
+    "asset": "colin-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 30171,
+      "vertices": 24667,
+      "channels": 8256,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "rgba_pixels": 1088000
+    },
+    "after": {
+      "triangles": 27597,
+      "vertices": 23380,
+      "channels": 7440,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "rgba_pixels": 1088000
+    },
+    "bytes_before": 2885760,
+    "bytes_after": 2759132,
+    "source_sha": "798e319c453bf7fb24b245f8962e41dfc350629e",
+    "replacement_sha": "f7fcbe1f11c4d28dc9767bb943769a0094d5e9d9",
+    "removed_unweighted_leaf_channels": 816,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-colin-175-Ranger_Arms_primitive0",
+        "before": 1672,
+        "after": 1544,
+        "collapses": 64,
+        "max_relative_displacement_bound": 0.024118768883322983
+      },
+      {
+        "mesh": "ct2-colin-177-Ranger_Bracers",
+        "before": 7012,
+        "after": 6574,
+        "collapses": 219,
+        "max_relative_displacement_bound": 0.023370312238022124
+      },
+      {
+        "mesh": "ct2-colin-179-Ranger_Belt_1",
+        "before": 1552,
+        "after": 1544,
+        "collapses": 4,
+        "max_relative_displacement_bound": 0.019420232016201557
+      },
+      {
+        "mesh": "ct2-colin-331-Colin_Hauberk_Grab3D_CC0",
+        "before": 9808,
+        "after": 7808,
+        "collapses": 1000,
+        "max_relative_displacement_bound": 0.024751745541060417
+      }
+    ],
+    "sha1": "f7fcbe1f11c4d28dc9767bb943769a0094d5e9d9"
+  },
+  {
+    "asset": "colin-integrated-mobile512.glb",
+    "before": {
+      "triangles": 30171,
+      "vertices": 24667,
+      "channels": 8256,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 27597,
+      "vertices": 23380,
+      "channels": 7440,
+      "draw_primitives": 40,
+      "palette_joints": 82,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 4721572,
+    "bytes_after": 4594944,
+    "source_sha": "78a150d263c86a6565a0d1b9ae9d8239048d3cf2",
+    "replacement_sha": "03568d6ef2fbff803eb882880595a69dbb8b77b7",
+    "removed_unweighted_leaf_channels": 816,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-colin-175-Ranger_Arms_primitive0",
+        "before": 1672,
+        "after": 1544,
+        "collapses": 64,
+        "max_relative_displacement_bound": 0.024118768883322983
+      },
+      {
+        "mesh": "ct2-colin-177-Ranger_Bracers",
+        "before": 7012,
+        "after": 6574,
+        "collapses": 219,
+        "max_relative_displacement_bound": 0.023370312238022124
+      },
+      {
+        "mesh": "ct2-colin-179-Ranger_Belt_1",
+        "before": 1552,
+        "after": 1544,
+        "collapses": 4,
+        "max_relative_displacement_bound": 0.019420232016201557
+      },
+      {
+        "mesh": "ct2-colin-331-Colin_Hauberk_Grab3D_CC0",
+        "before": 9808,
+        "after": 7808,
+        "collapses": 1000,
+        "max_relative_displacement_bound": 0.024751745541060417
+      }
+    ],
+    "sha1": "03568d6ef2fbff803eb882880595a69dbb8b77b7"
+  },
+  {
+    "asset": "kahn-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 22781,
+      "vertices": 20092,
+      "channels": 3076,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "rgba_pixels": 1528832
+    },
+    "after": {
+      "triangles": 22141,
+      "vertices": 19772,
+      "channels": 2788,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "rgba_pixels": 1528832
+    },
+    "bytes_before": 2931324,
+    "bytes_after": 2898016,
+    "source_sha": "f699aac3f88ca7775bc88f0ff44b3a45c334c110",
+    "replacement_sha": "af851d82143e36db7b23a1da12b2376a6f728a11",
+    "removed_unweighted_leaf_channels": 288,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-kahn-186-Ranger_Arms_primitive0",
+        "before": 1672,
+        "after": 1572,
+        "collapses": 50,
+        "max_relative_displacement_bound": 0.024118768883322983
+      },
+      {
+        "mesh": "ct2-kahn-188-Ranger_Bracers",
+        "before": 10206,
+        "after": 9666,
+        "collapses": 270,
+        "max_relative_displacement_bound": 0.02302260500478965
+      }
+    ],
+    "sha1": "af851d82143e36db7b23a1da12b2376a6f728a11"
+  },
+  {
+    "asset": "kahn-integrated-mobile512.glb",
+    "before": {
+      "triangles": 22781,
+      "vertices": 20092,
+      "channels": 3076,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 22141,
+      "vertices": 19772,
+      "channels": 2788,
+      "draw_primitives": 15,
+      "palette_joints": 61,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 5464872,
+    "bytes_after": 5431568,
+    "source_sha": "e98f35d2f9195a1dbc8fa86af1b96d2f4ec52d9f",
+    "replacement_sha": "3c5af91905aee771c0c4e4434477f631f868f5a0",
+    "removed_unweighted_leaf_channels": 288,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-kahn-186-Ranger_Arms_primitive0",
+        "before": 1672,
+        "after": 1572,
+        "collapses": 50,
+        "max_relative_displacement_bound": 0.024118768883322983
+      },
+      {
+        "mesh": "ct2-kahn-188-Ranger_Bracers",
+        "before": 10206,
+        "after": 9666,
+        "collapses": 270,
+        "max_relative_displacement_bound": 0.02302260500478965
+      }
+    ],
+    "sha1": "3c5af91905aee771c0c4e4434477f631f868f5a0"
+  },
+  {
+    "asset": "leon-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 34077,
+      "vertices": 27454,
+      "channels": 5868,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "rgba_pixels": 1233920
+    },
+    "after": {
+      "triangles": 31231,
+      "vertices": 25947,
+      "channels": 5256,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "rgba_pixels": 1233920
+    },
+    "bytes_before": 3218596,
+    "bytes_after": 3097060,
+    "source_sha": "86b6ab2880aac551c1a8597ae7e240eb03145e97",
+    "replacement_sha": "36be32a4398580c348a4c72d2e09267bbf6f021c",
+    "removed_unweighted_leaf_channels": 612,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-leon-188-Ranger_Pauldron",
+        "before": 9384,
+        "after": 8704,
+        "collapses": 340,
+        "max_relative_displacement_bound": 0.02303202398642633
+      },
+      {
+        "mesh": "ct2-leon-190-Ranger_Arms_primitive0",
+        "before": 2706,
+        "after": 2550,
+        "collapses": 78,
+        "max_relative_displacement_bound": 0.024868077120983132
+      },
+      {
+        "mesh": "ct2-leon-198-Ranger_Legs",
+        "before": 770,
+        "after": 760,
+        "collapses": 5,
+        "max_relative_displacement_bound": 0.023894781824668317
+      },
+      {
+        "mesh": "ct2-leon-346-Colin_Hauberk_Grab3D_CC0",
+        "before": 9808,
+        "after": 7808,
+        "collapses": 1000,
+        "max_relative_displacement_bound": 0.024751745541060417
+      }
+    ],
+    "sha1": "36be32a4398580c348a4c72d2e09267bbf6f021c"
+  },
+  {
+    "asset": "leon-integrated-mobile512.glb",
+    "before": {
+      "triangles": 34077,
+      "vertices": 27454,
+      "channels": 5868,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 31231,
+      "vertices": 25947,
+      "channels": 5256,
+      "draw_primitives": 15,
+      "palette_joints": 82,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 5678952,
+    "bytes_after": 5557416,
+    "source_sha": "18b251a624113dbd18871fe40fb8d541f1f60d7a",
+    "replacement_sha": "07c56e6704e1fab449d2137814ba6d1f2ac3d6cb",
+    "removed_unweighted_leaf_channels": 612,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-leon-188-Ranger_Pauldron",
+        "before": 9384,
+        "after": 8704,
+        "collapses": 340,
+        "max_relative_displacement_bound": 0.02303202398642633
+      },
+      {
+        "mesh": "ct2-leon-190-Ranger_Arms_primitive0",
+        "before": 2706,
+        "after": 2550,
+        "collapses": 78,
+        "max_relative_displacement_bound": 0.024868077120983132
+      },
+      {
+        "mesh": "ct2-leon-198-Ranger_Legs",
+        "before": 770,
+        "after": 760,
+        "collapses": 5,
+        "max_relative_displacement_bound": 0.023894781824668317
+      },
+      {
+        "mesh": "ct2-leon-346-Colin_Hauberk_Grab3D_CC0",
+        "before": 9808,
+        "after": 7808,
+        "collapses": 1000,
+        "max_relative_displacement_bound": 0.024751745541060417
+      }
+    ],
+    "sha1": "07c56e6704e1fab449d2137814ba6d1f2ac3d6cb"
+  },
+  {
+    "asset": "livia-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 35606,
+      "vertices": 31003,
+      "channels": 13195,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "rgba_pixels": 2626560
+    },
+    "after": {
+      "triangles": 35116,
+      "vertices": 30682,
+      "channels": 11947,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "rgba_pixels": 2626560
+    },
+    "bytes_before": 5350652,
+    "bytes_after": 5252100,
+    "source_sha": "658d047eff35c0dd2c53b5609318363c3cf978a0",
+    "replacement_sha": "47f6dfcdc4bdc686975b80591d2e8b0f4d421ed0",
+    "removed_unweighted_leaf_channels": 1248,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-livia-185-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-livia-187-Ranger_Bracers",
+        "before": 7448,
+        "after": 7042,
+        "collapses": 203,
+        "max_relative_displacement_bound": 0.02480630267074455
+      },
+      {
+        "mesh": "ct2-livia-193-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-livia-345-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "47f6dfcdc4bdc686975b80591d2e8b0f4d421ed0"
+  },
+  {
+    "asset": "livia-integrated-mobile512.glb",
+    "before": {
+      "triangles": 35606,
+      "vertices": 31003,
+      "channels": 13195,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 35116,
+      "vertices": 30682,
+      "channels": 11947,
+      "draw_primitives": 36,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 8014628,
+    "bytes_after": 7916076,
+    "source_sha": "04163ac76ee9e1645eab08e79a33b31f56450acf",
+    "replacement_sha": "9c4c3e5693e84911673983a877e865e8857499ef",
+    "removed_unweighted_leaf_channels": 1248,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-livia-185-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-livia-187-Ranger_Bracers",
+        "before": 7448,
+        "after": 7042,
+        "collapses": 203,
+        "max_relative_displacement_bound": 0.02480630267074455
+      },
+      {
+        "mesh": "ct2-livia-193-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-livia-345-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "9c4c3e5693e84911673983a877e865e8857499ef"
+  },
+  {
+    "asset": "ophi-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 29434,
+      "vertices": 25641,
+      "channels": 3000,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "rgba_pixels": 2249728
+    },
+    "after": {
+      "triangles": 29128,
+      "vertices": 25412,
+      "channels": 2712,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "rgba_pixels": 2249728
+    },
+    "bytes_before": 3973496,
+    "bytes_after": 3920060,
+    "source_sha": "cb2ae6d3dcbf22cb5ef400919ad0303d551ba9e0",
+    "replacement_sha": "ade6e71c1de26beb86b5ceee86b5ca25801a0d9d",
+    "removed_unweighted_leaf_channels": 288,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-ophi-189-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-ophi-191-Ranger_Bracers",
+        "before": 1984,
+        "after": 1854,
+        "collapses": 65,
+        "max_relative_displacement_bound": 0.02220877013194466
+      },
+      {
+        "mesh": "ct2-ophi-195-Ranger_Feet",
+        "before": 5044,
+        "after": 4952,
+        "collapses": 46,
+        "max_relative_displacement_bound": 0.024767020723461455
+      },
+      {
+        "mesh": "ct2-ophi-197-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-ophi-349-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "ade6e71c1de26beb86b5ceee86b5ca25801a0d9d"
+  },
+  {
+    "asset": "ophi-integrated-mobile512.glb",
+    "before": {
+      "triangles": 29434,
+      "vertices": 25641,
+      "channels": 3000,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 29128,
+      "vertices": 25412,
+      "channels": 2712,
+      "draw_primitives": 26,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 7442040,
+    "bytes_after": 7388604,
+    "source_sha": "e5bd8d747d2ee2f7f3269c89b4a2a3adac1aab4c",
+    "replacement_sha": "797edb02b22d8ead3e49ee133e4219c1b2509d47",
+    "removed_unweighted_leaf_channels": 288,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-ophi-189-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-ophi-191-Ranger_Bracers",
+        "before": 1984,
+        "after": 1854,
+        "collapses": 65,
+        "max_relative_displacement_bound": 0.02220877013194466
+      },
+      {
+        "mesh": "ct2-ophi-195-Ranger_Feet",
+        "before": 5044,
+        "after": 4952,
+        "collapses": 46,
+        "max_relative_displacement_bound": 0.024767020723461455
+      },
+      {
+        "mesh": "ct2-ophi-197-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-ophi-349-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "797edb02b22d8ead3e49ee133e4219c1b2509d47"
+  },
+  {
+    "asset": "reina-integrated-mobile512-rgba.glb",
+    "before": {
+      "triangles": 37208,
+      "vertices": 30857,
+      "channels": 15092,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "rgba_pixels": 2380800
+    },
+    "after": {
+      "triangles": 36718,
+      "vertices": 30536,
+      "channels": 13748,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "rgba_pixels": 2380800
+    },
+    "bytes_before": 5206476,
+    "bytes_after": 5102448,
+    "source_sha": "58c1962a822a8e0266b9047b6d2afb161df54748",
+    "replacement_sha": "a8d42b6b45bce9f24b246151481bab69c2721572",
+    "removed_unweighted_leaf_channels": 1344,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-reina-207-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-reina-209-Ranger_Bracers",
+        "before": 7448,
+        "after": 7042,
+        "collapses": 203,
+        "max_relative_displacement_bound": 0.02480630267074455
+      },
+      {
+        "mesh": "ct2-reina-215-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-reina-367-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "a8d42b6b45bce9f24b246151481bab69c2721572"
+  },
+  {
+    "asset": "reina-integrated-mobile512.glb",
+    "before": {
+      "triangles": 37208,
+      "vertices": 30857,
+      "channels": 15092,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "after": {
+      "triangles": 36718,
+      "vertices": 30536,
+      "channels": 13748,
+      "draw_primitives": 57,
+      "palette_joints": 63,
+      "rgba_pixels": 0
+    },
+    "bytes_before": 7893884,
+    "bytes_after": 7789856,
+    "source_sha": "dd36958f90eecee1d9a9887360d5ccd56012a363",
+    "replacement_sha": "e8193eccbcf88db44b3ad744e86004a4cd690b7a",
+    "removed_unweighted_leaf_channels": 1344,
+    "mesh_changes": [
+      {
+        "mesh": "ct2-reina-207-Ranger_Arms_primitive0",
+        "before": 1650,
+        "after": 1582,
+        "collapses": 34,
+        "max_relative_displacement_bound": 0.024913616438186934
+      },
+      {
+        "mesh": "ct2-reina-209-Ranger_Bracers",
+        "before": 7448,
+        "after": 7042,
+        "collapses": 203,
+        "max_relative_displacement_bound": 0.02480630267074455
+      },
+      {
+        "mesh": "ct2-reina-215-Ranger_Legs",
+        "before": 820,
+        "after": 816,
+        "collapses": 2,
+        "max_relative_displacement_bound": 0.018536853564986105
+      },
+      {
+        "mesh": "ct2-reina-367-Peasant_Body",
+        "before": 921,
+        "after": 909,
+        "collapses": 6,
+        "max_relative_displacement_bound": 0.01907812644424258
+      }
+    ],
+    "sha1": "e8193eccbcf88db44b3ad744e86004a4cd690b7a"
+  }
+]

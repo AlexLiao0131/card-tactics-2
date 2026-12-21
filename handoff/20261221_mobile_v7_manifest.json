@@ -1,0 +1,118 @@
+{
+  "base_commit": "62d45aef7a4b2eb106ea322f3e25abf7f05e3bd5",
+  "status": "candidate_not_deployed",
+  "files": [
+    {
+      "path": "assets/actors/pilot/colin-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "798e319c453bf7fb24b245f8962e41dfc350629e",
+      "replacement_blob_sha1": "f7fcbe1f11c4d28dc9767bb943769a0094d5e9d9"
+    },
+    {
+      "path": "assets/actors/pilot/colin-integrated-mobile512.glb",
+      "base_blob_sha1": "78a150d263c86a6565a0d1b9ae9d8239048d3cf2",
+      "replacement_blob_sha1": "03568d6ef2fbff803eb882880595a69dbb8b77b7"
+    },
+    {
+      "path": "assets/actors/pilot/kahn-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "f699aac3f88ca7775bc88f0ff44b3a45c334c110",
+      "replacement_blob_sha1": "af851d82143e36db7b23a1da12b2376a6f728a11"
+    },
+    {
+      "path": "assets/actors/pilot/kahn-integrated-mobile512.glb",
+      "base_blob_sha1": "e98f35d2f9195a1dbc8fa86af1b96d2f4ec52d9f",
+      "replacement_blob_sha1": "3c5af91905aee771c0c4e4434477f631f868f5a0"
+    },
+    {
+      "path": "assets/actors/pilot/leon-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "86b6ab2880aac551c1a8597ae7e240eb03145e97",
+      "replacement_blob_sha1": "36be32a4398580c348a4c72d2e09267bbf6f021c"
+    },
+    {
+      "path": "assets/actors/pilot/leon-integrated-mobile512.glb",
+      "base_blob_sha1": "18b251a624113dbd18871fe40fb8d541f1f60d7a",
+      "replacement_blob_sha1": "07c56e6704e1fab449d2137814ba6d1f2ac3d6cb"
+    },
+    {
+      "path": "assets/actors/pilot/livia-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "658d047eff35c0dd2c53b5609318363c3cf978a0",
+      "replacement_blob_sha1": "47f6dfcdc4bdc686975b80591d2e8b0f4d421ed0"
+    },
+    {
+      "path": "assets/actors/pilot/livia-integrated-mobile512.glb",
+      "base_blob_sha1": "04163ac76ee9e1645eab08e79a33b31f56450acf",
+      "replacement_blob_sha1": "9c4c3e5693e84911673983a877e865e8857499ef"
+    },
+    {
+      "path": "assets/actors/pilot/ophi-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "cb2ae6d3dcbf22cb5ef400919ad0303d551ba9e0",
+      "replacement_blob_sha1": "ade6e71c1de26beb86b5ceee86b5ca25801a0d9d"
+    },
+    {
+      "path": "assets/actors/pilot/ophi-integrated-mobile512.glb",
+      "base_blob_sha1": "e5bd8d747d2ee2f7f3269c89b4a2a3adac1aab4c",
+      "replacement_blob_sha1": "797edb02b22d8ead3e49ee133e4219c1b2509d47"
+    },
+    {
+      "path": "assets/actors/pilot/reina-integrated-mobile512-rgba.glb",
+      "base_blob_sha1": "58c1962a822a8e0266b9047b6d2afb161df54748",
+      "replacement_blob_sha1": "a8d42b6b45bce9f24b246151481bab69c2721572"
+    },
+    {
+      "path": "assets/actors/pilot/reina-integrated-mobile512.glb",
+      "base_blob_sha1": "dd36958f90eecee1d9a9887360d5ccd56012a363",
+      "replacement_blob_sha1": "e8193eccbcf88db44b3ad744e86004a4cd690b7a"
+    },
+    {
+      "path": "js/graphics-profile.js",
+      "base_blob_sha1": "882c6c76a0caacd2c2b4f4fee9ff220cb240879e",
+      "replacement_blob_sha1": "e00b6a63f10bfbab3fa23b1097d8f9820a17739d"
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "c86ead00903f951605fc8dbf400cdc3b0996f280",
+      "replacement_blob_sha1": "ad405e646efc116fe1c3b9187fff7d2d0200ff23"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v5-assets.test.mjs",
+      "base_blob_sha1": "08b85849c625330eaa4fe737712ad5d25475380b",
+      "replacement_blob_sha1": "b34e7791a2d210a2c94fe4536162259967c2ea8f"
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v7-pressure.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "65d2550efd4a6712138cf40508766db4ee0dc403"
+    },
+    {
+      "path": "handoff/mobile_v7_asset_report.json",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "84f0793d5853b2e007a511cf6e36796ff47ee07d"
+    },
+    {
+      "path": "handoff/mobile_v7_tests.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "749445bdffae558eaeab33b63693205d49493b9c"
+    },
+    {
+      "path": "handoff/20261221_mobile_v7.md",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "8aace0037c2601a5af756448e2de84e6627ee080"
+    }
+  ],
+  "rollback_remove": [
+    "cloudflare-pvp/tests/roster-mobile-v7-pressure.test.mjs",
+    "handoff/mobile_v7_asset_report.json",
+    "handoff/mobile_v7_tests.log",
+    "handoff/20261221_mobile_v7.md",
+    "handoff/20261221_mobile_v7_manifest.json"
+  ],
+  "tests": {
+    "asset_structure": 12,
+    "v5_budget": 9,
+    "v6_isolated_residency": 8,
+    "v7_isolated_pressure": 5,
+    "clip_endpoint_checks": 12,
+    "full_repo_ci": "not run",
+    "actual_iphone": "not run",
+    "full_roster_candidates": "not generated"
+  }
+}
