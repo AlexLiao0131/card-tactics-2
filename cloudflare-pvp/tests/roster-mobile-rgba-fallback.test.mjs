@@ -38,7 +38,7 @@ test('existing desktop, small monsters and integrated models keep their own rout
  assert.equal((await f.load('livia')).file,'livia-integrated.glb');
  f.roster.graphicsProfile={id:'performance'};f.roster.mobileFogCache=true;
  assert.equal((await f.load('livia')).file,'livia-integrated-mobile512-rgba.glb');
- assert.equal((await f.load('water_lurker')).file,'water_lurker.glb');
+ assert.equal((await f.load('water_lurker')).file,'water_lurker-mobile512-rgba.glb');
 });
 test('a failed RGBA fetch records the error without escalating to a desktop GLB',async t=>{
  const f=fixture(t,{fail:['sea_siren-mobile512-rgba.glb']});

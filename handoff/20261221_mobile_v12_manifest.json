@@ -1,0 +1,123 @@
+{
+  "base_commit": "ad1ec8c8615c0ea06a23eef88967f13b062f7ef2",
+  "status": "candidate_not_deployed",
+  "original_asset": {
+    "path": "assets/actors/pilot/water_lurker.glb",
+    "blob_sha1": "33c23b21886b347855770b9e605c6ee3ad7b2332",
+    "bytes": 1192436,
+    "unchanged": true
+  },
+  "files": [
+    {
+      "path": "assets/actors/pilot/water_lurker-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "000bff1ded786b930039d321e7de6e6820aad401",
+      "bytes": 877700
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-rgba-fallback.test.mjs",
+      "base_blob_sha1": "1e88de66a464a349081cc4a77ba740c6f12148e6",
+      "replacement_blob_sha1": "bf653c8ba4b3a0144bcd7c9c87b20389d5931eb7",
+      "bytes": 4226
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v11-creatures.test.mjs",
+      "base_blob_sha1": "d1df1a3a9e1e772d62a4d69d228377851e15dc81",
+      "replacement_blob_sha1": "a71d791e76bebf765c4d82209f965d6fc3417d7f",
+      "bytes": 4836
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v12-octopus.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "a8f6315bacf6d11b81841fc6bbf185ea941b09a8",
+      "bytes": 6340
+    },
+    {
+      "path": "handoff/20261221_mobile_v12.md",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "b223a76da677a15593281d8c6124cbdda65513b4",
+      "bytes": 6798
+    },
+    {
+      "path": "handoff/mobile_v12_asset_report.json",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "96c58f17729ba795b0eda17b4ba501d69811e929",
+      "bytes": 2187
+    },
+    {
+      "path": "handoff/mobile_v12_browser_report.json",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "3ded81745a07b9c806eb789d5df7018c48a06f4d",
+      "bytes": 6494
+    },
+    {
+      "path": "handoff/mobile_v12_grab_test.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "6e08b41ed791eeb423743076556b19a7bd50fabb",
+      "bytes": 2476
+    },
+    {
+      "path": "handoff/mobile_v12_test.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "24cce01da49fe335e523da75a98cf76d91c52e0a",
+      "bytes": 15560
+    },
+    {
+      "path": "handoff/mobile_v12_test_scoped.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "2f4b5ce066b95a90b2c175956f17527afe5b125a",
+      "bytes": 14479
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "1f002a94beff5173f594d271b2c41ca13486f346",
+      "replacement_blob_sha1": "92a9da020f2f3f8331ec9b9432d7f4e9c0d80034",
+      "bytes": 85126
+    }
+  ],
+  "rollback_remove": [
+    "assets/actors/pilot/water_lurker-mobile512-rgba.glb",
+    "cloudflare-pvp/tests/roster-mobile-v12-octopus.test.mjs",
+    "handoff/20261221_mobile_v12.md",
+    "handoff/mobile_v12_asset_report.json",
+    "handoff/mobile_v12_browser_report.json",
+    "handoff/mobile_v12_grab_test.log",
+    "handoff/mobile_v12_test.log",
+    "handoff/mobile_v12_test_scoped.log",
+    "handoff/20261221_mobile_v12_manifest.json"
+  ],
+  "verification": {
+    "isolated_node": 67,
+    "isolated_octopus_existing": 10,
+    "new_node": 8,
+    "blocked_full_asset_test": "assets/actors/pilot/alchemist-mobile512-rgba.glb absent from local harness",
+    "babylon_nullengine": "15/15 phase comparisons, Babylon 9.38.1, no real GPU",
+    "full_repo": "not run",
+    "official_webgl": "not run",
+    "iphone_30_rounds": "not run"
+  },
+  "asset": {
+    "source_sha": "33c23b21886b347855770b9e605c6ee3ad7b2332",
+    "output_sha": "000bff1ded786b930039d321e7de6e6820aad401",
+    "before": {
+      "primitives": 51,
+      "vertices": 10676,
+      "triangles": 13192,
+      "joints": 25,
+      "nodes": 50,
+      "clips": 3,
+      "channels": 77
+    },
+    "after": {
+      "primitives": 5,
+      "vertices": 10676,
+      "triangles": 13192,
+      "joints": 25,
+      "nodes": 50,
+      "clips": 3,
+      "channels": 77
+    },
+    "bytes_before": 1192436,
+    "bytes_after": 877700
+  }
+}

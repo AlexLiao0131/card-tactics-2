@@ -1,0 +1,327 @@
+{
+  "original": {
+    "version": "9.38.1",
+    "meshes": 51,
+    "primitives": 51,
+    "triangles": 13192,
+    "bounds": [
+      [
+        -0.5936059951782227,
+        1.4901161193847656e-08,
+        -0.5936059951782227
+      ],
+      [
+        0.5936059951782227,
+        0.5725399851799011,
+        0.5936059951782227
+      ]
+    ],
+    "head": [
+      [
+        -0.15000000596046448,
+        0.09315307438373566,
+        -0.3093869388103485
+      ],
+      [
+        0.15000000596046448,
+        0.5725399851799011,
+        0.1599999964237213
+      ]
+    ],
+    "headNames": [
+      "roster-oct-Octopus mesh_primitive0",
+      "roster-oct-Octopus mesh_primitive1",
+      "roster-oct-Octopus mesh_primitive2"
+    ],
+    "bones": [
+      [
+        "Octopus",
+        "Arm_1_1",
+        "Arm_1_2",
+        "Arm_1_3",
+        "Arm_2_1",
+        "Arm_2_2",
+        "Arm_2_3",
+        "Arm_3_1",
+        "Arm_3_2",
+        "Arm_3_3",
+        "Arm_4_1",
+        "Arm_4_2",
+        "Arm_4_3",
+        "Arm_5_1",
+        "Arm_5_2",
+        "Arm_5_3",
+        "Arm_6_1",
+        "Arm_6_2",
+        "Arm_6_3",
+        "Arm_7_1",
+        "Arm_7_2",
+        "Arm_7_3",
+        "Arm_8_1",
+        "Arm_8_2",
+        "Arm_8_3"
+      ]
+    ],
+    "clips": [
+      [
+        "roster-oct-Idle",
+        0,
+        240,
+        26
+      ],
+      [
+        "roster-oct-Swim",
+        0,
+        96.00000143051147,
+        26
+      ],
+      [
+        "roster-oct-TentacleReachCurl",
+        0,
+        91.19999885559082,
+        25
+      ]
+    ],
+    "frames": [
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 1,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 1,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 1,
+        "drawCalls": 0
+      }
+    ]
+  },
+  "optimized": {
+    "version": "9.38.1",
+    "meshes": 5,
+    "primitives": 5,
+    "triangles": 13192,
+    "bounds": [
+      [
+        -0.5936059951782227,
+        1.4901161193847656e-08,
+        -0.5936059951782227
+      ],
+      [
+        0.5936059951782227,
+        0.5725399851799011,
+        0.5936059951782227
+      ]
+    ],
+    "head": [
+      [
+        -0.15000000596046448,
+        0.09315307438373566,
+        -0.3093869388103485
+      ],
+      [
+        0.15000000596046448,
+        0.5725399851799011,
+        0.1599999964237213
+      ]
+    ],
+    "headNames": [
+      "roster-oct-Octopus mesh_primitive0",
+      "roster-oct-Octopus mesh_primitive1",
+      "roster-oct-Octopus mesh_primitive2"
+    ],
+    "bones": [
+      [
+        "Octopus",
+        "Arm_1_1",
+        "Arm_1_2",
+        "Arm_1_3",
+        "Arm_2_1",
+        "Arm_2_2",
+        "Arm_2_3",
+        "Arm_3_1",
+        "Arm_3_2",
+        "Arm_3_3",
+        "Arm_4_1",
+        "Arm_4_2",
+        "Arm_4_3",
+        "Arm_5_1",
+        "Arm_5_2",
+        "Arm_5_3",
+        "Arm_6_1",
+        "Arm_6_2",
+        "Arm_6_3",
+        "Arm_7_1",
+        "Arm_7_2",
+        "Arm_7_3",
+        "Arm_8_1",
+        "Arm_8_2",
+        "Arm_8_3"
+      ]
+    ],
+    "clips": [
+      [
+        "roster-oct-Idle",
+        0,
+        240,
+        26
+      ],
+      [
+        "roster-oct-Swim",
+        0,
+        96.00000143051147,
+        26
+      ],
+      [
+        "roster-oct-TentacleReachCurl",
+        0,
+        91.19999885559082,
+        25
+      ]
+    ],
+    "frames": [
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Idle",
+        "phase": 1,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-Swim",
+        "phase": 1,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.25,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.5,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 0.75,
+        "drawCalls": 0
+      },
+      {
+        "clip": "roster-oct-TentacleReachCurl",
+        "phase": 1,
+        "drawCalls": 0
+      }
+    ]
+  },
+  "status": "PASS",
+  "perMeshSkinAndWorldMatrices": "15/15 phases identical across all source/candidate meshes; 416 matrix components; non-constant across each clip",
+  "scope": "Headless Chromium Babylon NullEngine (no WebGL); actual GLTFLoader, instantiateModelsToScene, clip sampling, bounds and skeleton matrices; no real pixel rendering, game or iPhone"
+}
