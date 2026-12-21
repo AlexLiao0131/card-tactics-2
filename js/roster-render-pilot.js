@@ -665,7 +665,7 @@ export class RosterRenderPilot{
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   const budget=getSceneMobileRenderBudget(this.scene);
   budget?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
-  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,restDraws:this.weatherModelRestDraws??0,actors:this.owner.entries?.size??null,idleSampleRequests:this.idleSampleRequests??0,idleSamplesSkipped:this.idleSamplesSkipped??0,idleTransformWritesSkipped:this.idleTransformWritesSkipped??0}));
+  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,restDraws:this.weatherModelRestDraws??0,restDrawsConsumed:this.weatherModelRestDrawsConsumed??0,actors:this.owner.entries?.size??null,idleSampleRequests:this.idleSampleRequests??0,idleSamplesSkipped:this.idleSamplesSkipped??0,idleTransformWritesSkipped:this.idleTransformWritesSkipped??0}));
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
@@ -734,7 +734,7 @@ export class RosterRenderPilot{
  }
  finishWeatherModelFrame(){
   if(this.closed||this.holdingNewModelLoads)return;
-  if((this.weatherModelRestDraws??0)>0){this.weatherModelRestDraws--;return;}
+  if((this.weatherModelRestDraws??0)>0){this.weatherModelRestDraws--;this.weatherModelRestDrawsConsumed=(this.weatherModelRestDrawsConsumed??0)+1;return;}
   if(!this.weatherModelBatch&&!this.weatherModelAttaches.length&&!this.weatherModelCooling)return;
   const firstDraw=this.weatherModelDrawPending;
   this.weatherModelDrawPending=false;
