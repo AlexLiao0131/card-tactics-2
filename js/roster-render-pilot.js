@@ -263,6 +263,8 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
 // with a supported GPU block format; other loads keep the normal path.
 const COMPRESSED_ROSTER_ROUTES=new Set(["ophi_eagle","cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
 const MOBILE512_VARIANTS=new Set(["alchemist", "ancient_treant", "angel_archer_hero", "avreshi", "avreshi_seal", "cassandra", "cat_thief_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "demon_succubus", "demon_warrior", "elf_guard", "elf_priest", "elf_ranger", "elf_shapeshifter", "felguard", "imperial_archer", "imperial_cavalry", "imperial_hammer", "imperial_heavy_guard", "imperial_mage", "imperial_spearman", "imperial_swordsman", "magda", "nereia", "safiya", "sea_crab_guard", "sea_merfolk_spearman", "sea_siren", "sea_tide_mage", "seraphina", "velsa", "viola"]);
+// V11 mobile-only RGBA assets; no speculative KTX2 requests.
+const MOBILE_CREATURE_RGBA_VARIANTS=new Set(["forest_beast","demon_imp","elf_shapeshifter_bear","lava_stone_giant","ancient_red_dragon","ophi_eagle","avreshi_raven"]);
 function chooseCompressedRoster(id,policy,caps){
  if(!COMPRESSED_ROSTER_ROUTES.has(id)||policy==='0')return null;
  if(caps?.astc&&(policy==='1'||policy==='mobile')||caps?.bptc&&policy==='1')
@@ -841,6 +843,7 @@ export class RosterRenderPilot{
   };
   const profile=this.graphicsProfile;
   const integrated=this.bakedNative&&BAKED_NATIVE_IDS.has(id);
+  const mobileCreature=profile?.id==='performance'&&this.mobileFogCache&&MOBILE_CREATURE_RGBA_VARIANTS.has(id);
   if(integrated){
    if(profile?.id!=='performance')return load(id+'-integrated.glb');
    const caps=this.scene.getEngine().getCaps();
@@ -882,7 +885,7 @@ export class RosterRenderPilot{
 
   // Keep the same model and lower texture ceiling when KTX2 is unavailable.
   // Only an actual failure of the RGBA asset may reach the legacy fallback.
-  if(profile?.id==='performance'&&this.mobileFogCache&&MOBILE512_VARIANTS.has(id)){
+  const loadMobileRgba=async()=>{
    try{
     const asset=await load(id+'-mobile512-rgba.glb');
     if(this.closed){asset.dispose();throw Error('Battle scene closed');}
@@ -896,7 +899,10 @@ export class RosterRenderPilot{
     // a validation/decoder error must not escalate to the larger desktop GLB.
     throw error;
    }
-  }
+  };
+  // Eagle already has a GPU-compressed original. Preserve that route on
+  // supported devices; only its uncompressed fallback uses the new asset.
+  if(profile?.id==='performance'&&this.mobileFogCache&&MOBILE512_VARIANTS.has(id)||mobileCreature&&id!=='ophi_eagle')return loadMobileRgba();
 
   const caps=id==='viola'&&profile?.id==='performance'?this.scene.getEngine?.()?.getCaps?.():null;
   if(id==='viola'&&profile?.id==='performance'&&(caps?.astc||caps?.bptc)&&!this.failedMobileGpuRoster?.has(id)){
@@ -946,6 +952,7 @@ export class RosterRenderPilot{
     await afterRejectedCandidate();
    }
   }
+  if(mobileCreature)return loadMobileRgba();
   return load(id+'.glb');
  }
  assetRecord(id){

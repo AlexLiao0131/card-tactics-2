@@ -1,0 +1,669 @@
+[
+  {
+    "id": "forest_beast",
+    "source": "assets/actors/pilot/forest_beast.glb",
+    "source_sha": "112a75fffe4d943b6ebdd0fc6f0e4f237aab3438",
+    "output": "assets/actors/pilot/forest_beast-mobile512-rgba.glb",
+    "output_sha": "68c58202b70526a3dc50dbb399f5231fcba29d1e",
+    "bytes_before": 6284100,
+    "bytes_after": 5883948,
+    "before": {
+      "triangles": 110312,
+      "vertices": 89389,
+      "primitives": 6,
+      "joints": 49,
+      "clips": 6,
+      "channels": 270,
+      "texture_pixels": 589824
+    },
+    "after": {
+      "triangles": 105534,
+      "vertices": 87000,
+      "primitives": 6,
+      "joints": 49,
+      "clips": 6,
+      "channels": 270,
+      "texture_pixels": 147456
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Werewolf",
+        "material": "Fur",
+        "before": 101080,
+        "after": 96302,
+        "collapses": 2389,
+        "max_relative_displacement_bound": 0.010199526430761661
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "fur",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Fur",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "fur_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Fur",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "demon_imp",
+    "source": "assets/actors/pilot/demon_imp.glb",
+    "source_sha": "8de06e4f2707418b2811c8386fe35f9c0d03ac61",
+    "output": "assets/actors/pilot/demon_imp-mobile512-rgba.glb",
+    "output_sha": "ceb3357b64149885431dc5f17047eac9c63cb714",
+    "bytes_before": 2691268,
+    "bytes_after": 2274964,
+    "before": {
+      "triangles": 60465,
+      "vertices": 37136,
+      "primitives": 6,
+      "joints": 49,
+      "clips": 6,
+      "channels": 282,
+      "texture_pixels": 720896
+    },
+    "after": {
+      "triangles": 54675,
+      "vertices": 34241,
+      "primitives": 6,
+      "joints": 49,
+      "clips": 6,
+      "channels": 282,
+      "texture_pixels": 229376
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Horned_Demon",
+        "material": "Skin",
+        "before": 41757,
+        "after": 35967,
+        "collapses": 2895,
+        "max_relative_displacement_bound": 0.00754997546871502
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "skin",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Skin",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "skin_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Skin",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "horn_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Horn_Dark",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "elf_shapeshifter_bear",
+    "source": "assets/actors/pilot/elf_shapeshifter_bear.glb",
+    "source_sha": "7a219f63f3f9390cd61381d389d2050d9ce8411c",
+    "output": "assets/actors/pilot/elf_shapeshifter_bear-mobile512-rgba.glb",
+    "output_sha": "37d5103b1d5b3c99accdd19dda7c2cc525165478",
+    "bytes_before": 2622632,
+    "bytes_after": 2214436,
+    "before": {
+      "triangles": 64611,
+      "vertices": 37967,
+      "primitives": 6,
+      "joints": 29,
+      "clips": 6,
+      "channels": 171,
+      "texture_pixels": 720896
+    },
+    "after": {
+      "triangles": 55523,
+      "vertices": 33423,
+      "primitives": 6,
+      "joints": 29,
+      "clips": 6,
+      "channels": 171,
+      "texture_pixels": 229376
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Grizzly_Bear",
+        "material": "Fur",
+        "before": 52959,
+        "after": 43871,
+        "collapses": 4544,
+        "max_relative_displacement_bound": 0.012917980224419328
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "fur",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Fur",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "fur_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Fur",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "nose_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Nose",
+            "OPAQUE"
+          ],
+          [
+            "normalTexture",
+            "Pad",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "lava_stone_giant",
+    "source": "assets/actors/pilot/lava_stone_giant.glb",
+    "source_sha": "48fbd88b7a56fd519ec7dffb833fae452bffbde4",
+    "output": "assets/actors/pilot/lava_stone_giant-mobile512-rgba.glb",
+    "output_sha": "2980ef55a88cad6cd7c6f3518048359c779f5924",
+    "bytes_before": 2739256,
+    "bytes_after": 2480104,
+    "before": {
+      "triangles": 61724,
+      "vertices": 38698,
+      "primitives": 5,
+      "joints": 39,
+      "clips": 6,
+      "channels": 222,
+      "texture_pixels": 1048576
+    },
+    "after": {
+      "triangles": 54080,
+      "vertices": 34876,
+      "primitives": 5,
+      "joints": 39,
+      "clips": 6,
+      "channels": 222,
+      "texture_pixels": 655360
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Lava_Brute",
+        "material": "Basalt",
+        "before": 6793,
+        "after": 4407,
+        "collapses": 1193,
+        "max_relative_displacement_bound": 0.02411046007258783
+      },
+      {
+        "mesh": "Lava_Brute",
+        "material": "Lava_Skin",
+        "before": 44951,
+        "after": 41991,
+        "collapses": 1480,
+        "max_relative_displacement_bound": 0.009942678128709059
+      },
+      {
+        "mesh": "Lava_Brute",
+        "material": "Obsidian",
+        "before": 5744,
+        "after": 3446,
+        "collapses": 1149,
+        "max_relative_displacement_bound": 0.015440658014967678
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "rock_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Basalt",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "lava_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Lava_Skin",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "ancient_red_dragon",
+    "source": "assets/actors/pilot/ancient_red_dragon.glb",
+    "source_sha": "cdd2d03de9bc5ffbc2c66a6b0091fa78cee5765b",
+    "output": "assets/actors/pilot/ancient_red_dragon-mobile512-rgba.glb",
+    "output_sha": "f8030cd0c05a51670ac2f2c3271afbb1c7b153a1",
+    "bytes_before": 3171604,
+    "bytes_after": 3032540,
+    "before": {
+      "triangles": 68041,
+      "vertices": 44470,
+      "primitives": 9,
+      "joints": 55,
+      "clips": 5,
+      "channels": 272,
+      "texture_pixels": 1376256
+    },
+    "after": {
+      "triangles": 67051,
+      "vertices": 43975,
+      "primitives": 9,
+      "joints": 55,
+      "clips": 5,
+      "channels": 272,
+      "texture_pixels": 1179648
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Fire_Dragon",
+        "material": "Scales",
+        "before": 39167,
+        "after": 38275,
+        "collapses": 446,
+        "max_relative_displacement_bound": 0.0028679639231776076
+      },
+      {
+        "mesh": "Fire_Dragon",
+        "material": "Plates",
+        "before": 5440,
+        "after": 5342,
+        "collapses": 49,
+        "max_relative_displacement_bound": 0.002864428842951869
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "scales_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Scales",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "ophi_eagle",
+    "source": "assets/actors/pilot/ophi_eagle.glb",
+    "source_sha": "0a2c43b1675e27b5fd57a052c5e9706a2b438f73",
+    "output": "assets/actors/pilot/ophi_eagle-mobile512-rgba.glb",
+    "output_sha": "fd616f2d03bbfa56beef7927fd4f1a207df38555",
+    "bytes_before": 3060712,
+    "bytes_after": 2821452,
+    "before": {
+      "triangles": 62095,
+      "vertices": 41329,
+      "primitives": 7,
+      "joints": 52,
+      "clips": 6,
+      "channels": 304,
+      "texture_pixels": 851968
+    },
+    "after": {
+      "triangles": 59095,
+      "vertices": 39829,
+      "primitives": 7,
+      "joints": 52,
+      "clips": 6,
+      "channels": 304,
+      "texture_pixels": 311296
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Golden_Eagle",
+        "material": "Plumage",
+        "before": 15007,
+        "after": 12707,
+        "collapses": 1150,
+        "max_relative_displacement_bound": 0.00929126299124434
+      },
+      {
+        "mesh": "Golden_Eagle",
+        "material": "Leg",
+        "before": 5296,
+        "after": 4596,
+        "collapses": 350,
+        "max_relative_displacement_bound": 0.022553433909668488
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "plume",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Plumage",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "plume_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Plumage",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "feather_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Feather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "leg_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Leg",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  },
+  {
+    "id": "avreshi_raven",
+    "source": "assets/actors/pilot/avreshi_raven.glb",
+    "source_sha": "49f0b9e573d7f8a3ca1079c33e168549cdbe4f8b",
+    "output": "assets/actors/pilot/avreshi_raven-mobile512-rgba.glb",
+    "output_sha": "545920cd2731da551f2fc93ffc05e20015cf4d2d",
+    "bytes_before": 2599544,
+    "bytes_after": 2340280,
+    "before": {
+      "triangles": 52495,
+      "vertices": 33939,
+      "primitives": 7,
+      "joints": 52,
+      "clips": 6,
+      "channels": 304,
+      "texture_pixels": 851968
+    },
+    "after": {
+      "triangles": 48741,
+      "vertices": 32062,
+      "primitives": 7,
+      "joints": 52,
+      "clips": 6,
+      "channels": 304,
+      "texture_pixels": 311296
+    },
+    "mesh_changes": [
+      {
+        "mesh": "Crow",
+        "material": "Plumage",
+        "before": 15007,
+        "after": 11999,
+        "collapses": 1504,
+        "max_relative_displacement_bound": 0.010348137931135782
+      },
+      {
+        "mesh": "Crow",
+        "material": "Leg",
+        "before": 5296,
+        "after": 4550,
+        "collapses": 373,
+        "max_relative_displacement_bound": 0.0233039555883932
+      }
+    ],
+    "texture_changes": [
+      {
+        "image": "plume",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          256,
+          256
+        ],
+        "roles": [
+          [
+            "baseColorTexture",
+            "Plumage",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "plume_normal",
+        "from_size": [
+          512,
+          512
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Plumage",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "feather_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Feather",
+            "OPAQUE"
+          ]
+        ]
+      },
+      {
+        "image": "leg_normal",
+        "from_size": [
+          256,
+          256
+        ],
+        "to_size": [
+          128,
+          128
+        ],
+        "roles": [
+          [
+            "normalTexture",
+            "Leg",
+            "OPAQUE"
+          ]
+        ]
+      }
+    ],
+    "status": "candidate_structural_pass"
+  }
+]

@@ -1,0 +1,202 @@
+{
+  "base_commit": "73b75c325bbd45421dbfd9be06d60d0e9ec2653b",
+  "status": "candidate_not_deployed",
+  "sources": [
+    {
+      "path": "assets/actors/pilot/ancient_red_dragon.glb",
+      "blob_sha1": "cdd2d03de9bc5ffbc2c66a6b0091fa78cee5765b",
+      "bytes": 3171604,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/avreshi_cheetah.glb",
+      "blob_sha1": "f31a832d8ab2a5c515178403072b391d8c6f0b7f",
+      "bytes": 113904,
+      "status": "verified_not_changed"
+    },
+    {
+      "path": "assets/actors/pilot/avreshi_raven.glb",
+      "blob_sha1": "49f0b9e573d7f8a3ca1079c33e168549cdbe4f8b",
+      "bytes": 2599544,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/demon_hellhound.glb",
+      "blob_sha1": "5442e8d34ddc196b518197eff998e358534f2ae1",
+      "bytes": 1773140,
+      "status": "verified_not_changed"
+    },
+    {
+      "path": "assets/actors/pilot/demon_imp.glb",
+      "blob_sha1": "8de06e4f2707418b2811c8386fe35f9c0d03ac61",
+      "bytes": 2691268,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/elf_shapeshifter_bear.glb",
+      "blob_sha1": "7a219f63f3f9390cd61381d389d2050d9ce8411c",
+      "bytes": 2622632,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/forest_beast.glb",
+      "blob_sha1": "112a75fffe4d943b6ebdd0fc6f0e4f237aab3438",
+      "bytes": 6284100,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/lava_stone_giant.glb",
+      "blob_sha1": "48fbd88b7a56fd519ec7dffb833fae452bffbde4",
+      "bytes": 2739256,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/ophi_eagle.glb",
+      "blob_sha1": "0a2c43b1675e27b5fd57a052c5e9706a2b438f73",
+      "bytes": 3060712,
+      "status": "optimized"
+    },
+    {
+      "path": "assets/actors/pilot/water_lurker.glb",
+      "blob_sha1": "33c23b21886b347855770b9e605c6ee3ad7b2332",
+      "bytes": 1192436,
+      "status": "verified_not_changed"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/actors/pilot/ancient_red_dragon-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "f8030cd0c05a51670ac2f2c3271afbb1c7b153a1",
+      "bytes": 3032540
+    },
+    {
+      "path": "assets/actors/pilot/avreshi_raven-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "545920cd2731da551f2fc93ffc05e20015cf4d2d",
+      "bytes": 2340280
+    },
+    {
+      "path": "assets/actors/pilot/demon_imp-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "ceb3357b64149885431dc5f17047eac9c63cb714",
+      "bytes": 2274964
+    },
+    {
+      "path": "assets/actors/pilot/elf_shapeshifter_bear-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "37d5103b1d5b3c99accdd19dda7c2cc525165478",
+      "bytes": 2214436
+    },
+    {
+      "path": "assets/actors/pilot/forest_beast-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "68c58202b70526a3dc50dbb399f5231fcba29d1e",
+      "bytes": 5883948
+    },
+    {
+      "path": "assets/actors/pilot/lava_stone_giant-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "2980ef55a88cad6cd7c6f3518048359c779f5924",
+      "bytes": 2480104
+    },
+    {
+      "path": "assets/actors/pilot/ophi_eagle-mobile512-rgba.glb",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "fd616f2d03bbfa56beef7927fd4f1a207df38555",
+      "bytes": 2821452
+    },
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v11-creatures.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "d1df1a3a9e1e772d62a4d69d228377851e15dc81",
+      "bytes": 4810
+    },
+    {
+      "path": "handoff/20261221_mobile_v11.md",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "af37c36f2b32342bdf5fac05ef3690d46d124703",
+      "bytes": 5104
+    },
+    {
+      "path": "handoff/mobile_v11_asset_report.json",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "23fa97fe5e00db04b22d51b8b6f190a5ee0925e5",
+      "bytes": 14076
+    },
+    {
+      "path": "handoff/mobile_v11_asset_validation.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "878ee10cc21e5b212afaf143a6066bc885bc8764",
+      "bytes": 1152
+    },
+    {
+      "path": "handoff/mobile_v11_test.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "c29370470151ec97e0aeeefbfab4a471b0744e7e",
+      "bytes": 11264
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "f30879fdbea62336098ec5165dced919ce5e3923",
+      "replacement_blob_sha1": "1f002a94beff5173f594d271b2c41ca13486f346",
+      "bytes": 85111
+    }
+  ],
+  "rollback_remove": [
+    "assets/actors/pilot/ancient_red_dragon-mobile512-rgba.glb",
+    "assets/actors/pilot/avreshi_raven-mobile512-rgba.glb",
+    "assets/actors/pilot/demon_imp-mobile512-rgba.glb",
+    "assets/actors/pilot/elf_shapeshifter_bear-mobile512-rgba.glb",
+    "assets/actors/pilot/forest_beast-mobile512-rgba.glb",
+    "assets/actors/pilot/lava_stone_giant-mobile512-rgba.glb",
+    "assets/actors/pilot/ophi_eagle-mobile512-rgba.glb",
+    "cloudflare-pvp/tests/roster-mobile-v11-creatures.test.mjs",
+    "handoff/20261221_mobile_v11.md",
+    "handoff/mobile_v11_asset_report.json",
+    "handoff/mobile_v11_asset_validation.log",
+    "handoff/mobile_v11_test.log",
+    "handoff/20261221_mobile_v11_manifest.json"
+  ],
+  "verification": {
+    "original_asset_sha": "10/10",
+    "asset_validation_groups": "7/7",
+    "new_node_tests": 9,
+    "existing_isolated_tests": 44,
+    "node_total_pass": 53,
+    "syntax": "pass",
+    "full_repo": "not run",
+    "babylon_visual": "not run",
+    "iphone_30_rounds": "not run"
+  },
+  "summary": {
+    "triangles": {
+      "before": 479743,
+      "after": 444699
+    },
+    "vertices": {
+      "before": 322928,
+      "after": 305406
+    },
+    "texture_pixels": {
+      "before": 6160384,
+      "after": 3063808
+    },
+    "joints": {
+      "before": 325,
+      "after": 325
+    },
+    "channels": {
+      "before": 1825,
+      "after": 1825
+    },
+    "primitives": {
+      "before": 46,
+      "after": 46
+    },
+    "bytes": {
+      "before": 23169116,
+      "after": 21047724
+    }
+  }
+}
