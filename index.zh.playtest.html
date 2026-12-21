@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Card Tactics 2.0</title>
+  <link rel="stylesheet" href="./css/app.css?v=20261217-stable-card-hand" />
+  <link rel="stylesheet" href="./css/unit-hud.css?v=20261205-crystal-pendant" />
+  <link rel="stylesheet" href="./css/unit-inspector.css" />
+  <link rel="stylesheet" href="./css/item-ui.css" />
+  <link rel="stylesheet" href="./css/campaign-tutorial.css" />
+  <link rel="stylesheet" href="./css/campaign-overworld.css" />
+  <style>
+   #campaignScreen .stage-card span {display:block;line-height:1.55}
+  #campaignScreen .stage-card {max-width:36rem;margin-inline:auto;text-align:left}
+  #campaignScreen .stage-card strong {font-size:1.35rem;display:block;margin-bottom:.35rem}
+  </style>
+</head>
+<body>
+  <section id="bootScreen" class="game-screen boot-screen active">
+    <div class="boot-card"><h1>CARD TACTICS 2.0</h1><p id="bootStatus">載入戰鬥核心...</p></div>
+  </section>
+
+  <section id="titleScreen" class="game-screen title-screen">
+    <div class="title-shade"></div>
+    <div class="title-copy"><h1>CARD TACTICS</h1><p>於此，交織無數的故事</p><small>— Many Choices, Another Tomorrow. —</small><button id="pressStart" class="press-start" type="button">點擊開始</button></div>
+    <div class="title-motto">不同的道路，<br>通往同一個明天。<small>—— Card Tactics ——</small></div>
+  </section>
+
+  <section id="menuScreen" class="game-screen menu-screen">
+    <div class="menu-panel">
+      <div class="game-logo">CARD TACTICS<small>TACTICAL CARD RPG</small></div>
+      <button id="menuCampaign" type="button">戰役<small>CAMPAIGN</small></button>
+      <button id="menuVersus" type="button">對戰<small>VERSUS</small></button>
+      <button id="menuCards" type="button">卡牌整理<small>COLLECTION / DECK</small></button>
+      <button id="menuShop" type="button">商店<small>SHOP</small></button>
+      <button id="menuSave" type="button">存檔<small>LOAD / SAVE</small></button>
+      <button id="menuSettings" type="button">設定<small>SETTINGS</small></button>
+    </div>
+  </section>
+
+  <section id="campaignScreen" class="game-screen shell-screen">
+    <div class="shell-panel"><header><div><h2>戰役</h2><p>國王失蹤，皇宮已經封門。</p></div><button data-back="menuScreen">返回</button></header><button id="campaignPalaceEscape" class="stage-card" type="button"><strong>第一章　鐘響之前</strong><span>在內殿列陣，穿過中庭，護送瑟坦抵達側門。</span></button><button id="campaignResume" class="stage-card" type="button" hidden><strong>繼續戰役</strong><span>回到上一個世界地圖節點。</span></button><button id="campaignPrototype" class="stage-card" type="button"><strong>Prototype Battle</strong><span>固定關卡地圖｜戰役測試關卡</span></button></div>
+  </section>
+
+  <section id="campaignWorldScreen" class="game-screen" aria-labelledby="campaignWorldTitle">
+    <main class="world-atlas">
+      <header class="world-heading"><p>帝國紀行</p><h2 id="campaignWorldTitle" tabindex="-1">王都與西渠</h2></header>
+      <div class="world-map">
+        <svg viewBox="0 0 560 500" role="img" aria-label="從王都側門沿西渠向南抵達磚窯">
+          <defs>
+            <pattern id="worldPaper" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M1 1h1m3 3h1" stroke="#6c4d31" opacity=".24"/></pattern>
+            <g id="worldPeak"><path d="M0 30 22 0 44 30M22 0l-4 17 12-5 14 18M9 30l8-10m8 6 5 4" fill="#9c9069" fill-opacity=".28" stroke="currentColor" stroke-width="1.4"/></g>
+            <g id="worldTree"><path d="m0-12-7 10h3l-6 8h20l-6-8h3zM0 6v6" fill="#7b825e" fill-opacity=".46" stroke="currentColor" stroke-width="1.2"/></g>
+          </defs>
+          <rect width="560" height="500" fill="#d8c39a"/>
+          <rect width="560" height="500" fill="url(#worldPaper)"/>
+          <rect x="12" y="12" width="536" height="476" rx="2" fill="none" stroke="#71553c" stroke-width="1.4"/>
+          <rect x="18" y="18" width="524" height="464" rx="2" fill="none" stroke="#71553c" opacity=".45"/>
+          <g fill="none" stroke="#8b7354" opacity=".35">
+            <path d="M35 337q57-36 112 11t89 45m-201-36q54-35 112 12t69 38m-167-16q53-22 105 19M383 82q89 22 137 77m-122-94q73 11 117 62m-80 97q49 15 83 56m-83-32q50 15 75 52M395 401q77-13 121 44"/>
+          </g>
+          <path d="M392-22C329 46 277 70 277 117s31 74-6 113-127 37-149 91 23 94-5 138-50 54-50 54" fill="none" stroke="#637d78" stroke-width="40" opacity=".55"/>
+          <path d="M392-22C329 46 277 70 277 117s31 74-6 113-127 37-149 91 23 94-5 138-50 54-50 54" fill="none" stroke="#a5afa0" stroke-width="31" opacity=".57"/>
+          <g color="#61563f" opacity=".8">
+            <use href="#worldPeak" x="55" y="77"/><use href="#worldPeak" x="87" y="51"/><use href="#worldPeak" x="117" y="74"/>
+            <use href="#worldPeak" x="430" y="122"/><use href="#worldPeak" x="463" y="99"/><use href="#worldPeak" x="481" y="128"/>
+            <use href="#worldPeak" x="397" y="411"/><use href="#worldPeak" x="429" y="402"/><use href="#worldPeak" x="460" y="422"/>
+          </g>
+          <g color="#55654f" opacity=".8">
+            <use href="#worldTree" x="99" y="218"/><use href="#worldTree" x="126" y="208"/><use href="#worldTree" x="126" y="241"/><use href="#worldTree" x="152" y="224"/><use href="#worldTree" x="81" y="244"/>
+            <use href="#worldTree" x="383" y="289"/><use href="#worldTree" x="407" y="280"/><use href="#worldTree" x="421" y="305"/><use href="#worldTree" x="447" y="290"/><use href="#worldTree" x="437" y="324"/>
+          </g>
+          <g transform="translate(351 96)" fill="#864939" stroke="#55382d" stroke-width="2"><path d="M-34 24h68V-3H21v13H11V-19H1v9h-4v-9h-10v29h-10V-3h-11z"/><path d="M-5 24V10q5-9 10 0v14" fill="#d8c39a"/></g>
+          <g transform="translate(196 368)" fill="#875741" stroke="#55382d" stroke-width="2"><path d="M-30 15h59l-6-12-8-6v-18H5v14l-7-6-17 6z"/><path d="M-14 15V7q5-9 11 0v8" fill="#d8c39a"/></g>
+          <g transform="translate(483 62)" fill="#674a36" stroke="#674a36"><path d="M0-22 5-5 22 0 5 5 0 22-5 5-22 0-5-5Z" fill="none"/><path d="M0-22 5-5 0 0Z"/><text x="0" y="-28" text-anchor="middle" stroke="none" font-size="14">北</text></g>
+          <path id="westCanalRoute" d="M351 146 C336 200 368 232 319 265 S263 280 242 323 S211 364 196 404" fill="none" stroke="#7d4937" stroke-width="5" stroke-dasharray="1 12" stroke-linecap="round"/>
+          <circle cx="351" cy="146" r="9" fill="#b7a17b" stroke="#603f30" stroke-width="2"/>
+          <circle cx="196" cy="404" r="9" fill="#b7a17b" stroke="#603f30" stroke-width="2"/>
+          <g fill="#493024" text-anchor="middle" font-family="serif" font-size="19" font-weight="700">
+            <text x="351" y="174">王都側門</text><text x="196" y="436">西渠磚窯</text>
+            <text x="133" y="283" font-size="15" letter-spacing="4" opacity=".75">西渠</text>
+          </g>
+          <circle id="campaignMapToken" cx="351" cy="146" r="7" fill="#ffd98d" stroke="#613021" stroke-width="3"/>
+          <circle id="campaignMapTraveler" cx="0" cy="0" r="7" fill="#ffd98d" stroke="#613021" stroke-width="3" visibility="hidden">
+            <animateMotion id="campaignMapMove" begin="indefinite" dur="1.3s" fill="freeze"><mpath href="#westCanalRoute"/></animateMotion>
+          </circle>
+        </svg>
+      </div>
+      <footer class="world-story">
+        <p data-world-status class="world-status"></p><h3 data-world-chapter></h3>
+        <p data-world-story aria-live="polite"></p>
+        <div class="world-buttons"><button type="button" data-world-travel>沿西渠前進</button><button type="button" data-world-back>戰役選單</button></div>
+      </footer>
+    </main>
+  </section>
+
+  <section id="versusScreen" class="game-screen shell-screen">
+    <div class="shell-panel">
+      <header><div><h2>對戰</h2><p>選擇玩法、對象和戰場。</p></div><button data-back="menuScreen">返回</button></header>
+      <label class="field-row"><span>玩法</span><select id="versusMode"><option value="PVP">PVP 對戰模式</option><option value="PVPVE">PVPVE 火山屠龍戰</option><option value="PVE">PVE 合作模式</option></select></label>
+      <label class="field-row" id="versusPartnerRow"><span>對象</span><select id="versusPartner"><option value="AI">AI</option><option value="PLAYER">玩家</option></select></label>
+      <label class="field-row" id="versusPartySizeRow" hidden><span>隊伍人數</span><select id="versusPartySize"><option value="1">1 人</option><option value="2" selected>2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
+      <label class="field-row" id="versusHumanSeatsRow" hidden><span>真人（含你）</span><select id="versusHumanSeats"><option value="1">1 人</option><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
+      <label class="field-row" id="versusMapThemeRow"><span>地圖</span><select id="versusMapTheme"><option value="">自然地形</option><option value="VOLCANO">火山熔岩（環境試玩）</option></select></label>
+      <label class="field-row" id="versusMapSizeRow"><span>地圖尺寸</span><select id="versusMapSize"><option value="SMALL">小型 14 × 10</option><option value="MEDIUM" selected>中型 20 × 14</option><option value="LARGE">大型 26 × 18</option><option value="XLARGE">超大型 32 × 22</option></select></label>
+      <label class="field-row" id="versusFixedMapRow" style="display:none"><span>地圖</span><select id="versusFixedMap" disabled><option></option></select></label>
+      <div id="versusMapMeta" class="minor-info" role="status"></div>
+      <button id="versusAi" class="primary-button" type="button">VS AI｜開始整備</button>
+      <button id="versusPvp" class="primary-button" type="button" hidden>前往雙人連線房間</button>
+    </div>
+  </section>
+
+
+  <!-- The original ShellUI is the single owner of every game screen.  The
+       online room is a non-gameplay screen; the existing deck/preparation and
+       battle screens are shared by local and remote modes. -->
+  <section id="pvpRoomScreen" class="game-screen shell-screen">
+    <div class="shell-panel pvp-room-shell">
+      <header><div><h2 id="pvpRoomTitle">雙人連線 PVP</h2><p>配對與房間管理｜使用原本出擊整備與全畫面戰場</p></div><button id="pvpRoomBack" type="button">返回對戰</button></header>
+      <p id="connect" class="minor-info"></p>
+      <section id="setupView" class="pvp-room-entry">
+        <label class="field-row"><span>玩家暱稱</span><input id="playerName" maxlength="24" placeholder="玩家名稱"></label>
+        <button id="createRoom" class="primary-button" type="button">建立房間</button>
+        <label class="field-row"><span>朋友的房間碼</span><input id="joinCode" maxlength="8" placeholder="8 碼房間碼" autocapitalize="characters" spellcheck="false"></label>
+        <button id="joinRoom" type="button">加入房間</button>
+      </section>
+      <section id="roomView" hidden>
+        <div class="pvp-room-code">房間碼：<strong id="roomCode"></strong><button id="copyInvite" type="button">複製邀請連結</button></div>
+        <div class="pvp-room-seats">
+          <div id="seatA"><strong>玩家 A</strong><span data-name>—</span><small data-status>—</small></div>
+          <div id="seatB"><strong>玩家 B</strong><span data-name>—</span><small data-status>—</small></div>
+          <div id="seatC" hidden><strong>玩家 C</strong><span data-name>—</span><small data-status>—</small></div>
+          <div id="seatD" hidden><strong>玩家 D</strong><span data-name>—</span><small data-status>—</small></div>
+        </div>
+        <label class="field-row" id="coopCharacterRow" hidden><span>出擊角色</span><select id="coopCharacter"><option value="">選一張角色卡</option></select></label>
+        <p id="pvpDeckSummary" class="minor-info">尚未提交出擊牌組</p>
+        <button id="pvpPrepareDeck" class="deploy-button" type="button">使用正式出擊整備畫面選擇 20 張牌</button>
+        <button id="pvpResumeBattle" class="deploy-button" type="button" hidden>返回全畫面對戰</button>
+        <button id="submitDeck" type="button" hidden disabled>提交出擊牌組</button>
+        <div id="pvpRoomScenario" class="minor-info" hidden></div><div id="bothReady" class="minor-info">等待雙方準備</div>
+        <div class="pvp-room-actions"><button id="readyToggle" class="primary-button" type="button" disabled>我已準備</button><button id="retryRoom" type="button">重新連線</button><button id="pvpLobbyChat" type="button" aria-haspopup="dialog" aria-controls="pvpRoomChat" aria-expanded="false"><span>房間聊天</span><span class="chat-unread-badge" aria-hidden="true" hidden>新</span></button></div>
+        <div class="pvp-room-exit"><button id="exitRoom" type="button">離開房間</button></div>
+      </section>
+      <p id="lobbyStatus" role="status" aria-live="polite" class="minor-info">尚未連線</p>
+    </div>
+  </section>
+
+  <section id="deckScreen" class="game-screen shell-screen">
+    <div class="deck-builder">
+      <header><div><h2 id="deckScreenTitle">卡牌整理</h2><p id="deckCount"></p></div><button id="deckBack" type="button">返回</button></header>
+      <div id="packTabs" class="pack-tabs"></div>
+      <div class="deck-layout">
+        <section><h3>卡牌收藏</h3><div id="packCards" class="pack-cards"></div></section>
+        <aside><h3>目前牌組</h3><div class="deck-quick-actions"><button id="autoDeck">自動整理</button><button id="applyDeck">直接套用</button><button id="saveDeck">儲存牌組</button><button id="loadDeck">載入牌組</button></div><div id="deckList" class="deck-list"></div><button id="deployDeck" class="deploy-button">進入整備</button></aside>
+      </div>
+    </div>
+  </section>
+
+  <section id="preparationScreen" class="game-screen shell-screen">
+    <div class="deck-builder">
+      <header><div><h2>出擊整備</h2><p id="prepSummary">角色道具配置</p></div><button id="prepBack" type="button">返回牌組</button></header>
+      <div class="prep-topbar"><strong id="prepGold">Gold 0</strong><span>所有 CHARACTER 卡都可配置道具，普通兵也包含在內。</span></div>
+      <div class="preparation-layout">
+        <section><h3>出戰角色</h3><div id="prepCharacters" class="prep-characters"></div></section>
+        <aside><h3>道具倉庫</h3><div id="prepStash" class="prep-stash"></div></aside>
+      </div>
+      <button id="startPreparedBattle" class="deploy-button" type="button">開始戰鬥</button>
+    </div>
+  </section>
+
+  <section id="shopScreen" class="game-screen shell-screen">
+    <div class="deck-builder">
+      <header><div><h2>商店</h2><p id="shopSubtitle">卡包／道具商店</p></div><button data-back="menuScreen">返回</button></header>
+      <div id="shopModeTabs" class="pack-tabs"><button class="pack-tab active" data-shop-mode="PACK">卡包</button><button class="pack-tab" data-shop-mode="ITEM">道具</button></div>
+      <div id="shopTabs" class="pack-tabs"></div>
+      <div class="shop-layout"><section id="shopPackInfo" class="shop-pack-info"></section><section><h3 id="shopResultTitle">開包結果</h3><div id="shopResults" class="shop-results"></div></section></div>
+    </div>
+  </section>
+
+  <section id="saveScreen" class="game-screen shell-screen"><div class="shell-panel"><header><div><h2>存檔</h2><p>存檔介面保留。</p></div><button data-back="menuScreen">返回</button></header></div></section>
+  <section id="settingsScreen" class="game-screen shell-screen"><div class="shell-panel settings-panel"><header><div><h2>設定</h2></div><button data-back="menuScreen">返回</button></header><label><span>BGM</span><input id="bgmToggle" type="checkbox" checked></label><label><span>BGM 音量</span><input id="bgmVolume" type="range" min="0" max="100" value="55"></label><label><span>SE</span><input id="seToggle" type="checkbox" checked></label><label><span>SE 音量</span><input id="seVolume" type="range" min="0" max="100" value="70"></label></div></section>
+
+  <section id="battleScreen" class="game-screen battle-screen">
+    <canvas id="battleCanvas" touch-action="none"></canvas>
+    <aside id="campaignHint" aria-label="戰役引導" hidden><strong></strong><p></p><button type="button" data-campaign-look>看部署區</button><button type="button" data-campaign-skip hidden>暫不部署</button></aside>
+    <dialog id="campaignDialogue" aria-label="劇情對話">
+      <div class="campaign-dialogue-content"><span class="campaign-portrait"><img width="84" height="96" data-campaign-left alt=""></span>
+        <div class="campaign-dialogue-copy" aria-live="polite"><small data-campaign-node></small><strong></strong><p></p></div>
+        <span class="campaign-portrait"><img width="84" height="96" data-campaign-right alt=""></span></div>
+      <button type="button" autofocus>繼續</button>
+    </dialog>
+    <div id="battleViewControls" class="battle-view-controls"><button id="battleBack" type="button">← 主選單</button><button id="rotateLeft" type="button" title="逆時針旋轉">↺</button><button id="projectionToggle" type="button">正視圖</button><button id="rotateRight" type="button" title="順時針旋轉">↻</button><button id="resetView" type="button" title="重置視角">⌂</button></div>
+    <button id="resetMap" class="reset-battle" type="button">重置戰場</button><div id="turnStatus" class="turn-status">準備戰鬥...</div>
+    <div id="versusCoreHud" class="versus-core-hud" aria-hidden="false"><div class="versus-core-row"><div class="versus-core-side player"><div><strong>我方 CORE</strong><span id="playerCoreHp">—</span></div><div class="core-track"><i id="playerCoreBar"></i></div></div><div class="versus-core-side enemy"><div><strong>敵方 CORE</strong><span id="enemyCoreHp">—</span></div><div class="core-track"><i id="enemyCoreBar"></i></div></div></div><div id="captureSummary" class="capture-summary"></div></div>
+    <section id="cardPhasePanel" class="card-phase-panel"></section><section id="skillBar" class="skillbar"></section>
+    <div class="battle-right-rail"><button id="weatherIndicator" type="button" tabindex="-1" aria-disabled="true" title="目前天氣">☀ 晴朗</button><button id="mapToggle" type="button" title="地圖資訊">MAP</button><button id="logToggle" type="button">LOG</button><button id="nextUnit" type="button" title="循環選取未完成行動的我方角色">下一角色</button><button id="endTurn" type="button">結束回合</button></div>
+
+    <div id="pvpBattleChatPreview" class="pvp-chat-preview" role="status" hidden></div>
+    <aside id="battleContextInspector" class="battle-context-inspector" aria-hidden="true"><header><strong>戰場詳情</strong><button id="contextClose" type="button">×</button></header><div class="battle-context-tabs"><button id="contextUnitTab" type="button">角色</button><button id="contextTileTab" type="button">地形</button></div><section id="contextUnitPanel" class="battle-context-panel"><div id="contextHudSlot" class="context-hud-slot" aria-label="角色頭像、血量、法力、裝備與狀態"></div><div class="context-section-title">基礎數值</div><div id="contextUnitStats" class="context-grid"></div><div id="contextUnitPosition" class="context-line"></div><div id="contextUnitStatusDetails" hidden></div></section><section id="contextTilePanel" class="battle-context-panel"><strong id="contextTileTitle">—</strong><div id="contextTileMeta" class="context-line"></div><div id="contextTileStatus" class="context-line"></div><pre id="contextTileDetails" class="context-pre"></pre></section></aside>
+    <aside id="mapInfoShell" class="map-info-shell" aria-hidden="true"><header><strong>地圖資訊</strong><button id="mapClose" type="button">×</button></header><div id="mapMeta" class="map-meta"></div><div id="mapStageInfo" class="map-stage-info"></div></aside>
+    <aside id="battleLogShell" class="battle-log-shell"><header><strong>Battle Log</strong><button id="logClose" type="button">×</button></header><div id="battleLogTabs" class="battle-log-tabs" role="tablist" aria-label="戰鬥紀錄分類"><button type="button" data-log-type="BATTLE">戰鬥</button><button type="button" data-log-type="SYSTEM">系統</button><button type="button" data-log-type="DETAIL">詳細</button></div><div id="battleLog" class="battle-log"></div></aside>
+  </section>
+
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script src="https://cdn.babylonjs.com/materialsLibrary/babylonjs.materials.min.js"></script>
+  <dialog id="pvpRoomChat" class="pvp-room-chat" aria-labelledby="pvpRoomChatTitle">
+    <div class="pvp-chat-inner">
+      <header><h2 id="pvpRoomChatTitle">房間聊天</h2><button id="pvpChatClose" type="button" autofocus>關閉</button></header>
+      <div class="pvp-chat-info">
+        <p class="minor-info">對話不保存；操作錯誤預設只顯示給自己。</p>
+        <label id="pvpChatShareOptions" class="minor-info" hidden><input id="pvpChatShareErrors" type="checkbox"> 自動分享錯誤碼與回合給同房對手</label>
+      </div>
+      <div id="pvpChatLog" class="pvp-chat-log" role="log" aria-label="房間訊息" tabindex="0"></div>
+      <p id="pvpChatStatus" class="minor-info" role="status"></p>
+      <div id="pvpChatQuick" class="pvp-chat-quick" aria-label="快速訊息">
+        <button type="button">好棋！</button><button type="button">等我一下</button><button type="button">這局有意思</button>
+        <button type="button" data-ai-order="/ai 跟我" hidden>AI 跟我</button><button type="button" data-ai-order="/ai 守住" hidden>AI 守住</button><button type="button" data-ai-order="/ai 自由行動" hidden>AI 自由行動</button>
+      </div>
+      <div id="pvpChatStickers" class="pvp-chat-stickers" aria-label="莉維亞貼圖" hidden></div>
+      <form id="pvpChatForm" class="pvp-chat-form">
+        <input id="pvpChatText" type="text" enterkeyhint="send" autocomplete="off" placeholder="輸入訊息" aria-label="聊天訊息">
+        <button id="pvpChatStickerToggle" type="button" aria-controls="pvpChatStickers" aria-expanded="false" hidden>貼圖</button>
+        <button id="pvpChatSend" type="submit">送出</button>
+      </form>
+    </div>
+  </dialog>
+  <script type="importmap">{"imports": {"./js/card-hand-ui.js": "./js/ct2-locale-card-hand-ui.js", "./js/card-hand-ui.js?boot=bbc503f9327b922374f0fa5ab2d7c495339e686e": "./js/ct2-locale-card-hand-ui.js", "./js/tactical-game.js": "./js/ct2-locale-tactical-game.js", "./js/tactical-game.js?boot=bbc503f9327b922374f0fa5ab2d7c495339e686e": "./js/ct2-locale-tactical-game.js"}}</script>
+<script type="module" src="./js/main.js?release=bbc503f9327b922374f0fa5ab2d7c495339e686e"></script>
+  <script src="./js/ct2-language-settings.js"></script>
+<aside aria-label="Playtest" style="position:fixed;left:50%;top:3px;transform:translateX(-50%);z-index:10000;padding:3px 8px;color:#fff;background:#1a1a1a;pointer-events:none;font:12px sans-serif;max-width:92vw;text-align:center">多語試玩版 · 部分戰役與戰鬥文字尚未翻譯</aside>
+</body>
+</html>
