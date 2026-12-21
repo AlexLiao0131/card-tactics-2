@@ -549,6 +549,12 @@ function sampleWaterRig(rig,pose,backwards){
  rig.applied=true;
 }
 const bodySourceMeshes=entry=>entry.meshes.filter(m=>m.getTotalVertices?.()>0&&m.metadata?.presentationRole!==SCENE_OVERLAY_ROLE);
+// Babylon Vector3 setters mark transforms dirty even when the pose is unchanged.
+// Use the existing slot owner and skip only exact no-op writes in quiet idle.
+function writeIdleVector(v,x,y,z){
+ if(v.x===x&&v.y===y&&v.z===z)return 0;
+ v.set(x,y,z);return 1;
+}
 // Single owner for recovery: hold the existing battle callback (including
 // presentation sync, animations and GPU mutations) until the current context
 // and previously resident textures are ready. Babylon retains its own engine
@@ -659,7 +665,7 @@ export class RosterRenderPilot{
   this.mobileFogCache=useMobileFogCache();this.fogExpiryTimer=null;
   const budget=getSceneMobileRenderBudget(this.scene);
   budget?.setRecoveryGuard(()=>this.holdingNewModelLoads===true||this.closed===true);
-  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,restDraws:this.weatherModelRestDraws??0,actors:this.owner.entries?.size??null}));
+  budget?.setRosterWorkload(()=>({templates:this.cache.size,liveTemplateUsers:[...this.cache.values()].reduce((n,x)=>n+x.users,0),pending:this.pending.length,running:this.running,waitingAttaches:this.weatherModelAttaches.length,restDraws:this.weatherModelRestDraws??0,actors:this.owner.entries?.size??null,idleSampleRequests:this.idleSampleRequests??0,idleSamplesSkipped:this.idleSamplesSkipped??0,idleTransformWritesSkipped:this.idleTransformWritesSkipped??0}));
   this.warmEnabled=this.graphicsProfile?.id!=='performance'&&typeof location!=='undefined'&&new URLSearchParams(location.search).get('deployWarm')!=='0';
   const textureChoice=typeof location==='undefined'?null:new URLSearchParams(location.search).get('texturePilot');
   this.compressedTexturePolicy=textureChoice==='0'?'0':textureChoice==='1'?'1':this.mobileFogCache?'mobile':'desktop';
@@ -1281,6 +1287,7 @@ export class RosterRenderPilot{
  }
  tick(entry,unit,state,progress,event,active,now,shieldSupport=null){
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
+  const hadWaterPose=k.waterRig?.applied===true;
   restoreWaterRig(k.waterRig);
   const authoredMobility=mobilityMotion(k.spec,unit,state,event,Boolean(shieldSupport));
   const name=authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
@@ -1367,7 +1374,24 @@ export class RosterRenderPilot{
   if(k.integrated&&['livia','reina'].includes(k.id)&&!chosen.includes('__'))
    k.integratedWeapon=['Slash','Parry','Block'].includes(chosen)?'sword':'bow';
   // No parallel timer: the live UnitRenderer owns phase, facing and ground motion.
-  const sourcePoint=entry.root.position;k.slot.position.copyFrom(sourcePoint);
+  const budget=getSceneMobileRenderBudget(this.scene);
+  // Water-capable rigs are eligible on land only when no procedural water
+  // pose was just restored. The first frame out of water samples fully.
+  // Do not idle-hold special, flying, transporting, preview or active rigs.
+  const cheapIdle=!!budget&&state==='IDLE'&&!active&&!event?.preview&&eligible&&
+   !k.native&&!hadWaterPose&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
+   !k.spec.mobility&&!k.spec.flightCycleMs&&entry.kind!=='AQUATIC_MONSTER'&&
+   (!waterMode||['GROUND','GROUNDED','LAND'].includes(waterMode))&&
+   !(this.owner?.animationQueues?.get(unit.id)?.length);
+  const sourcePoint=entry.root.position;
+  if(cheapIdle){
+   const rotation=entry.root.rotation,scale=k.scale*entry.baseScale;
+   let writes=writeIdleVector(k.slot.position,sourcePoint.x,sourcePoint.y-(k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0)),sourcePoint.z);
+   writes+=writeIdleVector(k.slot.rotation,rotation.x,rotation.y+(k.gaitYaw??0),rotation.z);
+   writes+=writeIdleVector(k.slot.scaling,scale,scale,scale);
+   this.idleTransformWritesSkipped=(this.idleTransformWritesSkipped??0)+3-writes;
+  }else{
+  k.slot.position.copyFrom(sourcePoint);
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
    // The original block-model bounce is already built into the skinned gait.
    // Use the renderer's interpolated ground marker rather than applying it twice.
@@ -1386,8 +1410,9 @@ export class RosterRenderPilot{
    const s=entry.root.scaling;
    k.slot.scaling.set(s.x*k.scale,s.y*k.scale,s.z*k.scale);
   }else k.slot.scaling.setAll(k.scale*entry.baseScale);
+  }
   const opacity=k.source[0]?.visibility??entry.visualOpacity??1;
-  for(const mesh of k.geometry)mesh.visibility=opacity;
+  for(const mesh of k.geometry)if(!cheapIdle||mesh.visibility!==opacity)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
   let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
@@ -1416,18 +1441,15 @@ export class RosterRenderPilot{
    if(k.native)clip.goToFrame(frame,{supportHeight:height});
    else{clip.goToFrame(frame);k.integratedSupport(height,phase);}
   }else{
-   const budget=getSceneMobileRenderBudget(this.scene);
-   // Idle holds only ordinary grounded imported rigs. Integrated weapon
-   // variant changes invalidate sampledClip; support, water, flight, preview,
-   // blending, committed contacts and queued actions never enter this path.
-   const cheapIdle=!!budget&&state==='IDLE'&&!active&&!event?.preview&&eligible&&
-    !k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
-    !k.spec.mobility&&!k.spec.flightCycleMs&&(!waterMode||['GROUND','GROUNDED','LAND'].includes(waterMode))&&
-    !(this.owner?.animationQueues?.get(unit.id)?.length);
    if(cheapIdle)sampledPhase=mobileIdlePhase(phase,budget);
    const sampleFrame=cheapIdle?clip.from+sampledPhase*(clip.to-clip.from):frame;
    const stableSample=cheapIdle||this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
-   if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,sampleFrame))clip.goToFrame(sampleFrame);
+   const needsSample=!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,sampleFrame);
+   if(cheapIdle){
+    this.idleSampleRequests=(this.idleSampleRequests??0)+1;
+    if(!needsSample)this.idleSamplesSkipped=(this.idleSamplesSkipped??0)+1;
+   }
+   if(needsSample)clip.goToFrame(sampleFrame);
    k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;
   }
   if(aquatic){

@@ -1,0 +1,41 @@
+{
+  "base_commit": "62d45aef7a4b2eb106ea322f3e25abf7f05e3bd5",
+  "prerequisite": "V8 CHAIN replacement SHA required",
+  "status": "candidate_not_deployed",
+  "files": [
+    {
+      "path": "cloudflare-pvp/tests/roster-mobile-v9-idle.test.mjs",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "516d32fbcf4b8c06a7308e68339ab43b3baf86c6"
+    },
+    {
+      "path": "handoff/20261221_mobile_v9.md",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "38b391f492972b6b3b350683a9afb42654c2c2ab"
+    },
+    {
+      "path": "handoff/mobile_v9_tests.log",
+      "base_blob_sha1": null,
+      "replacement_blob_sha1": "a98beac8f189215c15ab9ebbec766ab4c9f1804e"
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "base_blob_sha1": "80932594fd1978f656997cc480be0e11ed63d2cb",
+      "replacement_blob_sha1": "80170948db43509b70fe220a3998a151b8d78dc2"
+    }
+  ],
+  "rollback_remove": [
+    "cloudflare-pvp/tests/roster-mobile-v9-idle.test.mjs",
+    "handoff/20261221_mobile_v9.md",
+    "handoff/mobile_v9_tests.log",
+    "handoff/20261221_mobile_v9_manifest.json"
+  ],
+  "verification": {
+    "new_isolated": 6,
+    "existing_isolated": 29,
+    "total_isolated": 35,
+    "syntax": "pass",
+    "full_repo": "not run",
+    "device": "not run"
+  }
+}
