@@ -1025,7 +1025,7 @@ export class RosterRenderPilot{
    // Track only the nodes created by materializing an initially deferred body.
    // Never infer ownership from names, or dispose the unit's root/overlay.
    const root=entry.root;
-   const track=this.mobileLargeMapSerial&&k?.status==='loaded'&&
+   const track=this.serialModelBudget()&&k?.status==='loaded'&&
     ['CAPSULE','FIGURE','BIRD'].includes(entry.kind)&&entry.meshes.length===0&&
     typeof root?.getDescendants==='function';
    const before=track?new Set(root.getDescendants(false)):null;
@@ -1329,7 +1329,7 @@ export class RosterRenderPilot{
   // Keep a verified ready pose instead of allocating a second rig for that
   // case. Actual unsupported skills, preview, transport and special mobility
   // retain their existing procedural path and weapon sockets.
-  const neutralCandidate=this.mobileLargeMapSerial&&entry.legacyBodyDeferred&&
+  const neutralCandidate=this.serialModelBudget()&&entry.legacyBodyDeferred&&
    eligible&&!event?.preview&&!shieldSupport&&!k.spec.mobility&&
    !['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
    (state==='IDLE'||(k.skipTicket&&k.groups.has(name)))&&
@@ -1408,6 +1408,7 @@ export class RosterRenderPilot{
    this.captureBowRelease(entry,active,now);
   }
   const frame=clip.from+phase*(clip.to-clip.from);
+  let sampledPhase=phase;
   const via=shieldSupport?.event?.path?.[1];
   if((k.native||k.integratedSupport)&&chosen===k.spec.mobility?.support&&shieldSupport?.event?.path?.length===3&&via&&Number.isFinite(via.z)){
    const contactY=via.z*ELEVATION_HEIGHT;
@@ -1423,7 +1424,8 @@ export class RosterRenderPilot{
     !k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
     !k.spec.mobility&&!k.spec.flightCycleMs&&(!waterMode||['GROUND','GROUNDED','LAND'].includes(waterMode))&&
     !(this.owner?.animationQueues?.get(unit.id)?.length);
-   const sampleFrame=cheapIdle?clip.from+mobileIdlePhase(phase,budget)*(clip.to-clip.from):frame;
+   if(cheapIdle)sampledPhase=mobileIdlePhase(phase,budget);
+   const sampleFrame=cheapIdle?clip.from+sampledPhase*(clip.to-clip.from):frame;
    const stableSample=cheapIdle||this.mobileLargeMapSerial&&!k.integrated&&!k.native&&!k.waterRig&&!k.integratedSupport&&!k.blend&&!shieldSupport&&(holdingPrevious||neutralMobile);
    if(!stableSample||k.sampledClip!==clip||!Object.is(k.sampledFrame,sampleFrame))clip.goToFrame(sampleFrame);
    k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;
@@ -1436,7 +1438,7 @@ export class RosterRenderPilot{
     sampleFourLegWaterRig(k.waterRig,waterMode,cycle,unit?.waterBreathing,backwards);
    }else if(k.waterPose.mode)sampleWaterRig(k.waterRig,k.waterPose,backwards);
   }
-  k.lastPhase=phase;
+  k.lastPhase=sampledPhase;
   if(k.blend){
    const w=1-Math.max(0,Math.min(1,(k.blend.until-now)/100));
    if(w>=1)k.blend=null;else for(const [n,p,q] of k.blend.from){
@@ -1452,6 +1454,16 @@ export class RosterRenderPilot{
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;
   k.slot?.dispose();k.slot=null;
+  // A fallback marker intentionally remains on the living entry for its error,
+  // retry and deploy state. It must not also retain the retired import tree.
+  // The legacy body is owned by UnitRenderer; only drop references here.
+  // Preserve bowReleaseSample (a copied point for an already committed shot).
+  k.show=false;k.active=null;k.activeTicket=null;k.clipName=null;
+  k.sampledClip=null;k.sampledFrame=null;k.groups=null;k.geometry=null;
+  k.stepNodes=null;k.blend=null;k.waterRig=null;k.waterPose=null;
+  k.integratedSupport=null;k.integratedBowSocket=null;k.deferredLegacyOwned=null;
+  k.source=null;
+  if(deleted)k.status='disposed';
   // InstantiatedEntries disposes nodes, skeletons and groups, not morph managers.
   // Retire only exact instance-owned managers after all owner meshes are gone.
   const ownedMorphs=k.ownedMorphs??[];
