@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const key='ct2.playtest.language.v1';
- const pages={'zh-Hant':'index.zh.playtest.html',en:'index.en.playtest.html',ja:'index.ja.playtest.html'};
+ const pages={'zh-Hant':'index.html',en:'index.en.playtest.html',ja:'index.ja.playtest.html'};
  const locale=Object.hasOwn(pages,document.documentElement.lang)?document.documentElement.lang:'zh-Hant';
  const current=new URL(location.href);
  const explicit=current.searchParams.get('lang');
