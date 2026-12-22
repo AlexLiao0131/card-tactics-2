@@ -705,8 +705,7 @@ export class EnvironmentRenderer{
     const heightAt=(tile,lookup,ox,oz)=>{
       const h=this.surfaceResolver.sampleRenderedHeight(tile,lookup,ox,oz);
       if(kind!=="SNOW")return h*ELEVATION_HEIGHT;
-      const amount=this.layerAmountAt("SNOW",tile,lookup,ox,oz);
-      return this.layerVertexY("SNOW",tile,{height:h,x:(tile.x+ox)*TILE_SIZE,z:(tile.y+oz)*TILE_SIZE},amount);
+      return this.layerVertexY("SNOW",tile,{height:h,x:(tile.x+ox)*TILE_SIZE,z:(tile.y+oz)*TILE_SIZE});
     };
     effect.nodes=path.map(p=>({x:p.x*TILE_SIZE,z:p.y*TILE_SIZE}));
     effect.segments=path.slice(0,-1).map((p,i)=>{
@@ -741,6 +740,11 @@ export class EnvironmentRenderer{
         const before=this.surfaceResolver.patchGrid(old,oldByKey).flat();
         const after=this.surfaceResolver.patchGrid(tile,byKey).flat();
         const positions=[],target=[],indices=[];
+        // Snow is a surface cover, not an eroding terrain height. Animate the
+        // released fraction of the local cover as the existing flow passes.
+        const snowCoverLoss=kind==="SNOW"
+          ?clamp((Number(old.snowDepth)-Number(tile.snowDepth))/Number(old.snowDepth),0,1)
+          :null;
         for(let n=0;n<before.length;n++){
           const a=before[n],b=after[n],y=heightAt(tile,byKey,b.ox,b.oz);
           positions.push(b.x,Math.max(y,heightAt(old,oldByKey,a.ox,a.oz))+.012,b.z);target.push(b.x,y+.012,b.z);
@@ -749,7 +753,7 @@ export class EnvironmentRenderer{
           const n=r*4+c;
           const triangles=((p.x+p.y+r+c)&1)===0?[[n,n+1,n+5],[n,n+5,n+4]]:[[n,n+1,n+4],[n+1,n+5,n+4]];
           for(const tri of triangles){
-            if(!tri.some(v=>positions[v*3+1]-target[v*3+1]>.001))continue;
+            if(snowCoverLoss===null&&!tri.some(v=>positions[v*3+1]-target[v*3+1]>.001))continue;
             // Submerged sediment/erosion is already expressed by canonical
             // ground material and water optics, not a travelling solid cap.
             if(kind==="SOIL"&&tri.every(v=>this.massFlowUnderWater(target[v*3],target[v*3+1],target[v*3+2])))continue;
@@ -761,7 +765,8 @@ export class EnvironmentRenderer{
         BABYLON.VertexData.ComputeNormals(positions,indices,normals);
         data.positions=positions;data.indices=indices;data.normals=normals;data.applyToMesh(mesh,true);
         mesh.material=this.massFlowMaterial(kind,0);mesh.isPickable=false;
-        effect.patches.push({mesh,positions,target,indices,normals,buffer:positions.slice(),at:Math.max(0,Math.min(path.length-1,Number(p.at??i)||0)),lastQ:-1});
+        if(snowCoverLoss!==null)mesh.visibility=snowCoverLoss;
+        effect.patches.push({mesh,positions,target,indices,normals,buffer:positions.slice(),snowCoverLoss,at:Math.max(0,Math.min(path.length-1,Number(p.at??i)||0)),lastQ:-1});
       }
       // A local splash at a canonical contact starts in the same presentation
       // frame as the original forced movement/hit. No delayed gameplay.
@@ -878,6 +883,10 @@ export class EnvironmentRenderer{
           const q=clamp((front-patch.at)*1.5,0,1);
           if(q===patch.lastQ)continue;patch.lastQ=q;
           if(q>=1){patch.mesh.setEnabled(false);continue;}
+          if(patch.snowCoverLoss!==null){
+            patch.mesh.visibility=patch.snowCoverLoss*(1-q);
+            continue;
+          }
           for(let i=1;i<patch.buffer.length;i+=3)patch.buffer[i]=patch.positions[i]+(patch.target[i]-patch.positions[i])*q;
           BABYLON.VertexData.ComputeNormals(patch.buffer,patch.indices,patch.normals);
           patch.mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,patch.buffer,true,false);
@@ -1307,7 +1316,7 @@ export class EnvironmentRenderer{
   // Illumination must not be buried below ice, floodwater or snow.
   lightFieldVertexY(tile,byKey,x,y,z){
     if(!tile)return y+.026;
-    const sample={height:y/ELEVATION_HEIGHT,ox:clamp(x/TILE_SIZE-tile.x,-.5,.5),oz:clamp(z/TILE_SIZE-tile.y,-.5,.5)};
+    const sample={height:y/ELEVATION_HEIGHT,x,z,ox:clamp(x/TILE_SIZE-tile.x,-.5,.5),oz:clamp(z/TILE_SIZE-tile.y,-.5,.5)};
     let top=y;
     const water=this.surfaceResolver.waterSurfaceOf(tile);
     if(water!=null)top=Math.max(top,Number(water)*ELEVATION_HEIGHT);
@@ -1315,7 +1324,7 @@ export class EnvironmentRenderer{
       if(this.surfaceLayerAmount(type,tile)<=SURFACE_EPSILON)continue;
       const amount=this.layerAmountAt(type,tile,byKey,sample.ox,sample.oz);
       if(amount>SURFACE_EPSILON&&this.vertexLayerAlpha(type,tile,sample,amount)>0)
-        top=Math.max(top,this.layerVertexY(type,tile,sample,amount));
+        top=Math.max(top,this.layerVertexY(type,tile,sample));
     }
     return top+.055;
   }
@@ -1837,13 +1846,19 @@ export class EnvironmentRenderer{
     return null;
   }
 
-  layerVertexY(type,tile,sample,amount){
+  // Terrain and published solid ice own surface elevation. Snow is a cover:
+  // its actual depth and water equivalent belong to climate/hydrology, never
+  // to tactical elevation. Coverage is resolved separately by vertexLayerAlpha.
+  surfaceLayerContactY(type,tile,sample){
     const terrainY=Number(sample.height||0)*ELEVATION_HEIGHT;
-    if(type==="SNOW"){
-      const iceY=isSolidIce(tile)?this.publishedWaterYAt(tile,sample.x,sample.z):null;
-      return (iceY??terrainY)+Math.max(.006,amount*ELEVATION_HEIGHT);
-    }
-    return terrainY+.006;
+    if(type==="SNOW"&&isSolidIce(tile))
+      return this.publishedWaterYAt(tile,sample.x,sample.z)??terrainY;
+    return terrainY;
+  }
+
+  layerVertexY(type,tile,sample){
+    // Existing surface-overlay separation to avoid z-fighting, not snow depth.
+    return this.surfaceLayerContactY(type,tile,sample)+.006;
   }
 
   // The published VisualSurfaceResolver remains the ONLY terrain-height authority.
@@ -1917,7 +1932,7 @@ export class EnvironmentRenderer{
         const amount=this.layerAmountAt(type,tile,byKey,sample.ox,sample.oz);
         const a=this.vertexLayerAlpha(type,tile,sample,amount);
         alpha.push(a);
-        positions.push(sample.x,this.layerVertexY(type,tile,sample,amount),sample.z);
+        positions.push(sample.x,this.layerVertexY(type,tile,sample),sample.z);
         colors.push(1,1,1,a);
         uvs.push(sample.x/TILE_SIZE,sample.z/TILE_SIZE);
       }
@@ -2127,7 +2142,7 @@ export class EnvironmentRenderer{
       for(let row=0;row<4;row++)for(let col=0;col<4;col++){
         const sample=patch[row][col];
         const amount=this.layerAmountAt(type,tile,byKey,sample.ox,sample.oz);
-        localPositions.push(sample.x,this.layerVertexY(type,tile,sample,amount),sample.z);
+        localPositions.push(sample.x,this.layerVertexY(type,tile,sample),sample.z);
         localColors.push(1,1,1,this.vertexLayerAlpha(type,tile,sample,amount));
       }
       const pOffset=i*16*3,cOffset=i*16*4;
@@ -2399,7 +2414,7 @@ export class EnvironmentRenderer{
           if(this.surfaceLayerAmount(type,tile)<=SURFACE_EPSILON)continue;
           const amount=this.layerAmountAt(type,tile,byKey,sample.ox,sample.oz);
           if(amount>SURFACE_EPSILON&&this.vertexLayerAlpha(type,tile,sample,amount)>0)
-            visualY=Math.max(visualY,this.layerVertexY(type,tile,sample,amount));
+            visualY=Math.max(visualY,this.layerVertexY(type,tile,sample));
         }
         const requestedY=visualY+Number(profile.height||.4);
         const coord=`${Number(sample.x).toFixed(7)}:${Number(sample.z).toFixed(7)}`;
