@@ -702,7 +702,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
             const {lane,x,y}=entry,{unit}=lane;
             if(!target.alive||!unit.alive||ctx.unitAt(x,y)?.id!==target.id)continue;
             const front=TacticalEngine.relativeArc(target,unit)==="FRONT"&&
-              TacticalEngine.formationMembers(map,units,target).length>=2;
+              TacticalEngine.formationBraced(map,units,target);
             guarded=guarded||front;
             const impact={...base,power:base.power*(1+Math.min(rule.maxPowerBonus,lane.momentum*rule.momentumPower))};
             const formation=TacticalEngine.formationCombat(map,units,unit,target,impact);

@@ -117,5 +117,5 @@ export function officialEngagementForecast({map,attacker,defender,skill,units=[]
         resolution.previewEnchantmentBonus(attacker,defender,effective,{grazeMultiplier:.5})+
         resolution.previewInherentBonus(attacker,defender,effective,{grazeMultiplier:.5})+helperMagic({grazeMultiplier:.5})+rearNormal},
     defenseMethods:methodOptions,
-    note:formationRear.length?'前排合擊與後排射擊／魔法各自判定；總傷害為全員命中時預估，命中率為主攻。後排已預先消耗行動，目標陣亡後不再結算剩餘接觸。':'主攻一次命中；物理／附魔各自爆擊。正常／物理爆擊／附魔爆擊／雙爆預測由正式公式計算；護盾、後續連鎖依實際結算。'};
+    note:formationRear.length?'前排合擊與後排支援各自判定；總傷害為全員命中時預估，命中率為主攻。後排已預先消耗行動，目標陣亡後不再結算剩餘接觸。':'主攻一次命中；物理／附魔各自爆擊。正常／物理爆擊／附魔爆擊／雙爆預測由正式公式計算；護盾、後續連鎖依實際結算。'};
 }

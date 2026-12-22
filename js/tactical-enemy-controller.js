@@ -916,9 +916,9 @@
           // before those units independently consume their attack. Preserve
           // the relative order and slots of all unrelated units.
           const spearActors=enemies.filter(u=>TacticalEngine.formationRule?.(u));
-          const rearActors=enemies.filter(u=>spearActors.some(front=>TacticalEngine.formationRearSkill?.(u,TacticalEngine.formationRule(front))));
-          if(spearActors.length&&rearActors.length){
-            const members=new Set([...spearActors,...rearActors]),ordered=[...spearActors,...rearActors];
+          const rearActors=enemies.filter(u=>!spearActors.includes(u)&&spearActors.some(front=>TacticalEngine.formationRearSkill?.(u,TacticalEngine.formationRule(front))));
+          if(spearActors.length&&(rearActors.length||spearActors.some(u=>TacticalEngine.formationRule(u)?.independentRear))){
+            const members=new Set([...spearActors,...rearActors]),ordered=[...spearActors.filter(u=>TacticalEngine.formationRule(u)?.independentRear),...spearActors.filter(u=>!TacticalEngine.formationRule(u)?.independentRear),...rearActors];
             let i=0;for(let j=0;j<enemies.length;j++)if(members.has(enemies[j]))enemies[j]=ordered[i++];
           }
           // Curse casters act before nearby curse-dependent attackers when

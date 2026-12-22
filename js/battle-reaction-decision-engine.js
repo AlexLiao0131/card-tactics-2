@@ -43,6 +43,18 @@ export function chooseAutonomousBattleReaction({map,units,attacker,defender,skil
   const orderedCounters=counters.map((counter,index)=>({counter,index,
     speed:speedOf(defender,attacker,counter)-position.counterSpeedPenalty}))
     .sort((a,b)=>b.speed-a.speed||a.index-b.index);
+  // Shield-front units can protect themselves while a ready rear rank
+  // counters. Prefer a legal GUARD profile over exposing the shield rank.
+  const shieldRear=TacticalEngine.formationGuardSupport?.(map,units,defender,attacker,skill,{environmentState,canUseSkill})||[];
+  if(shieldRear.length&&!skill.pureHoly){
+    const guards=options.defenseMethods.filter(profile=>profile.method==='GUARD'&&profile.vs?.[attackType]&&
+      (!attackWeaponFor(attacker,skill)?.affixes?.includes('PHYSICAL_DEFENSE_IGNORE')||profile.artifact===true))
+      .map(profile=>({profile,match:WeaponMaterialEngine.defenseMatchup({attacker,defender,skill,method:profile,attackType})}))
+      .filter(row=>row.match.chance===null||row.match.chance>0);
+    const reduction=row=>(row.match.chance===null?1:row.match.chance/100)*(1-Number(row.profile.vs[attackType].damageMultiplier??1));
+    guards.sort((a,b)=>reduction(b)-reduction(a));
+    if(guards.length)return {reaction:resolution.createReaction('DEFENSE',{methodId:guards[0].profile.id}),interception:null,kind:'DEFENSE'};
+  }
   const grouped=orderedCounters.find(row=>TacticalEngine.formationStrike?.(map,units,defender,attacker,row.counter,{
     role:'COUNTER',incomingSkill:skill,environmentState,canUseSkill}).participantCount>1);
   if(grouped)return {reaction:resolution.createReaction('COUNTER',{skill:grouped.counter}),interception:null,kind:'COUNTER'};

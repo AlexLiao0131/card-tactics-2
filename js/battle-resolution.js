@@ -644,15 +644,34 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         facing,defenseFacing:action.target.id===c.originalTarget.id?c.originalFacing?.get(action.target.id):action.target.facing,
         environmentState:c.environmentState,canUseSkill:hooks.canUseSkill,role:a.role,incomingSkill:c.skill});
       const helpers=[],rearCommitted=[];
+      // Both offensive and shield-guard support use the same queue, cost,
+      // authoritative contact and animation receipts.
+      const available=member=>!queue.some(other=>other.actor.id===member.id&&other!==a)&&member.alive&&!member.acted&&!member.waited;
+      const spendFormationAction=member=>{
+        member.moved=true;member.acted=true;member.waited=true;
+        globalThis.EffectEngine?.breakStealth?.(member,"ACTION");
+        globalThis.EffectEngine?.interruptChannel?.(member,"ATTACK");
+      };
+      const commitRear=(rows,opponent)=>{
+        const committed=[];
+        for(const {unit:member,skill:rearSkill,requiresUnitId} of rows){
+          if(requiresUnitId&&!committed.some(row=>row.actor.id===requiresUnitId))continue;
+          if(!available(member)||!TacticalEngine.canTarget(c.map,member,opponent,rearSkill,c.environmentState)||
+             hooks.canUseSkill&&!hooks.canUseSkill(member,rearSkill))continue;
+          const effective=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(member,rearSkill)||rearSkill;
+          const paid=hooks.consumeSkill?.(member,effective);
+          if(paid===null)continue;
+          const enchantment=globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,effective.weapon)||null;
+          TacticalEngine.faceToward(member,opponent);
+          spendFormationAction(member);
+          const visualEvent=globalThis.UnitAnimationEngine?.emitAction?.(member,opponent,effective,{role:'FORMATION_SUPPORT',projectileKind:attackWeaponFor(member,effective)?.weaponKind||null,enchantmentElement:enchantment?.element||null,hitCount:1});
+          committed.push({id:`formation-${a.id}-${member.id}`,role:'FORMATION_SUPPORT',actor:member,target:opponent,skill:effective,spd:actionSpeed({actor:member,target:opponent,skill:effective}),formationCommit:{spent:paid,skill:effective,enchantment,visualEvent}});
+        }
+        return committed;
+      };
       if(formation&&!action.misfire&&!followup){
         // Don't recruit an actor already committed to another explicit action
         // in this engagement. Recompute the pool if such a member is excluded.
-        const available=member=>!queue.some(other=>other.actor.id===member.id&&other!==a)&&member.alive&&!member.acted&&!member.waited;
-        const spendFormationAction=member=>{
-          member.moved=true;member.acted=true;member.waited=true;
-          globalThis.EffectEngine?.breakStealth?.(member,"ACTION");
-          globalThis.EffectEngine?.interruptChannel?.(member,"ATTACK");
-        };
         for(const member of formation.contributors.filter(u=>u.id!==a.actor.id)){
           if(!available(member))continue;
           const paid=hooks.consumeSkill?.(member,skill);
@@ -667,17 +686,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         // Costs/animations belong to the actual participants, while damage
         // is settled by the ordinary single-target resolver below (no second
         // damage formula, no extra active reaction or invented stat pooling).
-        for(const {unit:member,skill:rearSkill} of formation.rear||[]){
-          if(!available(member)||!TacticalEngine.canTarget(c.map,member,action.target,rearSkill,c.environmentState))continue;
-          const effective=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(member,rearSkill)||rearSkill;
-          const paid=hooks.consumeSkill?.(member,effective);
-          if(paid===null)continue;
-          const enchantment=globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,effective.weapon)||null;
-          TacticalEngine.faceToward(member,action.target);
-          spendFormationAction(member);
-          const visualEvent=globalThis.UnitAnimationEngine?.emitAction?.(member,action.target,effective,{role:'FORMATION_SUPPORT',projectileKind:attackWeaponFor(member,effective)?.weaponKind||null,enchantmentElement:enchantment?.element||null,hitCount:1});
-          rearCommitted.push({id:`formation-${a.id}-${member.id}`,role:'FORMATION_SUPPORT',actor:member,target:action.target,skill:effective,spd:actionSpeed({actor:member,target:action.target,skill:effective}),formationCommit:{spent:paid,skill:effective,enchantment,visualEvent}});
-        }
+        rearCommitted.push(...commitRear(formation.rear||[],action.target));
         if(rearCommitted.length)queue.splice(index+1,0,...rearCommitted);
         if(formation.atk!=null)formation.atk=([a.actor,...helpers.map(h=>h.unit)].reduce((sum,u)=>sum+Number(u.character.combat.atk||0),0))*(1+formation.bonus);
         if((helpers.length||rearCommitted.length)&&a.role==='COUNTER'){a.actor.moved=true;a.actor.acted=true;a.actor.waited=true;}
@@ -685,7 +694,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       action.formation=formation?{atk:formation.atk,defenseBonus:formation.defenseBonus}:null;
       const formationCount=helpers.length?helpers.length+1:0;
       const formationRearCount=rearCommitted.length;
-      const formationParticipantIds=[...helpers.map(h=>h.unit.id),...rearCommitted.map(h=>h.actor.id)];
+      const formationParticipantIds=[...new Set([...helpers.map(h=>h.unit.id),...rearCommitted.map(h=>h.actor.id),...(a.guardFormationParticipantIds||[])])];
       const formationEnchantments=helpers.filter(h=>h.enchantment).map(h=>({actor:h.unit,skill,enchantment:h.enchantment}));
       // Resolve the counter's legal landing against the actual participant
       // positions before its shot, just as for an initiator attack.
@@ -696,7 +705,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       // revoke a planned landing; only actual movement legality/death can.
       if(plannedBackstep&&!followup)
         backsteps.push({unit:action.actor,tile:plannedBackstep});
-      let friendlyHpLoss=0,successfulDefenseForCounter=false;
+      let friendlyHpLoss=0,successfulDefenseForCounter=false,shieldGuardContact=false;
       let ganfanGuardContact=false;
       const enchantment=a.formationCommit?a.formationCommit.enchantment:followup?null:globalThis.EffectEngine?.consumeWeaponEnchantment?.(action.actor,skill.weapon)||null;
       globalThis.EffectEngine?.interruptChannel?.(action.actor,"ATTACK");
@@ -832,6 +841,10 @@ export function createBattleResolution({random=()=>Math.random()}={}){
             enchantmentDamage:Number(original.enchantmentDamage||0)+extra,damage:original.damage+extra,magicCrit}};
         }
         const original=resolved.result;
+        if(isPrimary&&!action.misfire&&original.hit===true&&
+           (c.reaction?.type==='DEFENSE'||c.interception?.type==='GUARD_ALLY')&&
+           resolved.defense?.method?.method==='GUARD'&&resolved.defense.triggered===true&&resolved.defense.success===true)
+          shieldGuardContact=true;
         // When a defended Ganfan strike is actually blocked or parried, the
         // defender's committed stance exposes the opening for one riposte.
         // A missed first cut or a failed/unavailable defensive method is not
@@ -1071,6 +1084,17 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           x:action.actor.x,y:action.actor.y,targetX:action.target.x,targetY:action.target.y,
           skillId:"ganfan"});
       }
+      // Blocking remains the guard's chosen reaction, never a free sword hit.
+      // An aligned ready rear rank may counter with its own legal skills only.
+      if(isPrimary&&shieldGuardContact&&action.target.alive&&action.target.hp>0&&action.actor.alive&&action.actor.hp>0){
+        const guardRear=TacticalEngine.formationGuardSupport?.(c.map,c.units,action.target,action.actor,skill,{
+          facing:c.originalFacing?.get(action.target.id),environmentState:c.environmentState,canUseSkill:hooks.canUseSkill})||[];
+        const committed=commitRear(guardRear,action.actor);
+        if(committed.length){
+          committed[0].guardFormationParticipantIds=committed.map(row=>row.actor.id);
+          queue.splice(index+1,0,...committed);
+        }
+      }
       // A successful parry or full dodge schedules ONE legal counter after
       // the entire incoming attack. The reaction engine has no Leon branch.
       // Newly queued counters are not a primary defense: no infinite chain.
@@ -1136,9 +1160,11 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // attacked with Ganfan. PvP human ACCEPT is never overwritten: the caller
     // must explicitly supply autonomousReaction=true for this choice.
     const formationReaction=options.autonomousReaction===true&&TacticalEngine.formationRule?.(options.target)&&
+      ((TacticalEngine.formationGuardSupport?.(options.map,options.units||[],options.target,options.initiator,options.skill,{
+        environmentState:options.environmentState,canUseSkill:hooks.canUseSkill})||[]).length>0||
       counterSkills({defender:options.target,attacker:options.initiator,attackSkill:options.skill,canUseSkill:hooks.canUseSkill}).some(skill=>
         TacticalEngine.formationStrike(options.map,options.units||[],options.target,options.initiator,skill,{
-          role:'COUNTER',incomingSkill:options.skill,environmentState:options.environmentState,canUseSkill:hooks.canUseSkill}).participantCount>1);
+          role:'COUNTER',incomingSkill:options.skill,environmentState:options.environmentState,canUseSkill:hooks.canUseSkill}).participantCount>1));
     const autonomous=options.autonomousReaction===true&&(options.skill?.ganfan||options.skill?.danceSequence||formationReaction)&&!options.reaction&&
       options.initiator?.alive&&options.target?.alive?
       chooseAutonomousBattleReaction({map:options.map,units:options.units||[],

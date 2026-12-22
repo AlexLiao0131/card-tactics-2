@@ -999,7 +999,8 @@ export const TacticalEngine=(()=>{
   function targets(m,us,u,s,environmentState=null){if(s.target==="SELF")return[u];return us.filter(v=>canTarget(m,u,v,s,environmentState));}
   function formationRule(unit){
     return (globalThis.SkillDatabase?.passiveList?.(unit?.character?.passives)||[])
-      .map(p=>p.formationRules).find(rule=>rule?.id==='PHALANX')||null;
+      .map(p=>p.formationRules).find(rule=>(rule?.id==='PHALANX'||rule?.family==='PHALANX')&&
+        (rule.requiredArmorTypes||[]).every(type=>(unit.character.armor?.types||[]).includes(type)))||null;
   }
   function formationReady(unit){
     return !!unit?.alive&&unit.occupiesTile!==false&&unit.participatesInTurn!==false&&
@@ -1093,13 +1094,50 @@ export const TacticalEngine=(()=>{
     const byCell=new Map(units.filter(u=>u.id!==actor.id&&u.team===actor.team&&formationReady(u)&&!u.acted&&!u.waited).map(u=>[K(u.x,u.y),u]));
     for(const front of members){
       const u=byCell.get(K(front.x-dx,front.y-dy)),skill=formationRearSkill(u,rule);
-      if(!skill||!u||rear.some(row=>row.unit.id===u.id))continue;
+      if(!skill||!u||rear.some(row=>row.unit.id===u.id)||
+         rule.rearFacingRequired&&u.facing!==heading)continue;
       const from=tile(map,front.x,front.y),to=tile(map,u.x,u.y);
       if(!from||!to||elevation(from)!==elevation(to)||Number(front.z??elevation(from))!==Number(u.z??elevation(to)))continue;
       if(relativeArc({...u,facing:heading},target)!=='FRONT'||!canTarget(map,u,target,skill,environmentState)||canUseSkill&&!canUseSkill(u,skill))continue;
       rear.push({unit:u,skill});
     }
     return rear;
+  }
+  // Independent shield-front support extends the same formation rear-rank
+  // planner. Only the actual adjacent, aligned spear may establish a third rank.
+  function formationShieldRear(map,units,actor,heading,target,rule,options={}){
+    if(!rule?.independentRear||!formationReady(actor)||relativeArc({...actor,facing:heading},target)!=='FRONT')return [];
+    const members=formationMembers(map,units,actor,{facing:heading});
+    const spears=formationRear(map,units,actor,members,heading,target,rule,options);
+    const support=[...spears],seen=new Set([actor.id,...spears.map(row=>row.unit.id)]);
+    for(const {unit} of spears){
+      const spearRule=formationRule(unit);
+      if(spearRule?.id!=='PHALANX')continue;
+      for(const row of formationRear(map,units,unit,[unit],heading,target,spearRule,options)){
+        if(seen.has(row.unit.id))continue;
+        seen.add(row.unit.id);support.push({...row,requiresUnitId:unit.id});
+      }
+    }
+    return support;
+  }
+  function formationGuardSupport(map,units,guard,attacker,incomingSkill,{facing=guard?.facing,environmentState=null,canUseSkill=null}={}){
+    const rule=formationRule(guard),heading=FACINGS.includes(facing)?facing:defaultFacing(guard);
+    if(!rule?.guardSupport||!guard?.alive||!attacker?.alive||attacker.team===guard.team||
+       attackDelivery(attacker,incomingSkill)!=='MELEE'||(incomingSkill?.targetType||'SINGLE')!=='SINGLE')return [];
+    return formationShieldRear(map,units,guard,heading,attacker,rule,{environmentState,canUseSkill});
+  }
+  // Shield ranks alone do not impersonate a spear wall for cavalry impact.
+  function formationBraced(map,units,target){
+    const rule=formationRule(target);
+    if(rule?.id==='PHALANX')return formationMembers(map,units,target).length>=2;
+    if(!rule?.guardSupport||!formationReady(target))return false;
+    const heading=target.facing,[dx,dy]=FORMATION_FORWARD[heading]||FORMATION_FORWARD[defaultFacing(target)];
+    const behind=units.find(u=>u.team===target.team&&u.x===target.x-dx&&u.y===target.y-dy&&u.facing===heading&&
+      formationRule(u)?.id==='PHALANX'&&formationReady(u));
+    if(!behind)return false;
+    const a=tile(map,target.x,target.y),b=tile(map,behind.x,behind.y);
+    return !!a&&!!b&&elevation(a)===elevation(b)&&Number(target.z??elevation(a))===Number(behind.z??elevation(b))&&
+      formationMembers(map,units,behind).length>=2;
   }
   function formationStrike(map,units,actor,target,skill,{environmentState=null,canUseSkill=null,role='INITIATOR',incomingSkill=null,facing=actor?.facing}={}){
     const rule=formationRule(actor),heading=FACINGS.includes(facing)?facing:defaultFacing(actor);
@@ -1115,6 +1153,10 @@ export const TacticalEngine=(()=>{
     // direction. Idle/defensive membership still requires the original facing.
     const members=formationMembers(map,units,actor,{facing:heading,canAlign:role==='INITIATOR'&&ready(actor)?ready:null});
     if(!members.length)return empty;
+    if(rule.independentRear){
+      const rear=ready(actor)?formationShieldRear(map,units,actor,heading,target,rule,{environmentState,canUseSkill}):[];
+      return rear.length?{...empty,members,contributors:[actor],rear,participantCount:1+rear.length}:empty;
+    }
     const bonus=formationBonus(actor,members.length);
     const contributors=ready(actor)?members.filter(ready):[actor];
     const participants=contributors.some(u=>u.id===actor.id)?contributors:[actor];
@@ -1151,6 +1193,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,strideLandings,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,chargeFormationRule,chargeFormationPlan,chargeStep,chargeLaneContacts,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,strideLandings,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationGuardSupport,formationBraced,formationCombat,chargeFormationRule,chargeFormationPlan,chargeStep,chargeLaneContacts,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;
