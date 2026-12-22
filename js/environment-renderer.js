@@ -1,4 +1,4 @@
-import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
+import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value||0)));
@@ -1841,7 +1841,10 @@ export class EnvironmentRenderer{
     const terrainY=Number(sample.height||0)*ELEVATION_HEIGHT;
     if(type==="SNOW"){
       const iceY=isSolidIce(tile)?this.publishedWaterYAt(tile,sample.x,sample.z):null;
-      return (iceY??terrainY)+Math.max(.006,amount*ELEVATION_HEIGHT);
+      // Visual only: represent deep snow below a unit's lower legs in the
+      // tactical view. Keep the authoritative depth, coverage and interactions.
+      const visualSnowLimit=UNIT_VISUAL_HEIGHT*0.18;
+      return (iceY??terrainY)+Math.min(visualSnowLimit,Math.max(.006,amount*ELEVATION_HEIGHT));
     }
     return terrainY+.006;
   }
