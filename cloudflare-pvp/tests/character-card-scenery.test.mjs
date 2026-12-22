@@ -46,11 +46,11 @@ test('all card surfaces keep parchment and use inert scenic metadata behind the 
 });
 test('a themed imperial unit adds scenery to its existing managed art layout',()=>{
   const id='imperial_mage_card',result=new Map();
-  const ui={runtime:{getCardState:()=>({zones:{hand:[id],deck:[]},crystals:10}),getPhase:()=> 'CARD_PHASE',
+  const ui=Object.assign(Object.create(CardHandUI.prototype),{runtime:{getCardState:()=>({zones:{hand:[id],deck:[]},crystals:10}),getPhase:()=> 'CARD_PHASE',
     getPendingCard:()=>null,canPlayCard:()=>true},
     host:{classList:{toggle(){}}},regions:new Map([['details',{querySelector:()=>null}]]),mulligan:new Set(),previewId:id,
     upgradePreviewArt(){},ensureRegions(){},syncRegion(key,markup){result.set(key,markup);},syncHand(markup){result.set('hand',markup);}
-  };
+  });
   CardHandUI.prototype.render.call(ui);
   assert.match(result.get('hand'),/imperial-capital\.webp/);
   assert.match(result.get('preview'),/imperial-capital\.webp/);

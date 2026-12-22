@@ -31,7 +31,7 @@ export const LOADOUTS={
   imperial_heavy_guard_default:{id:"imperial_heavy_guard_default",characterId:"imperial_heavy_guard",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
   imperial_hammer_default:{id:"imperial_hammer_default",characterId:"imperial_hammer",armorId:"imperial_heavy_armor",weaponIds:{hammer:"imperial_hammer"},skillIds:["smash"]},
   imperial_mage_default:{id:"imperial_mage_default",characterId:"imperial_mage",armorId:"mage_cloth",weaponIds:{staff:"imperial_staff"},skillIds:["magic_bolt"]},
-  imperial_cavalry_default:{id:"imperial_cavalry_default",characterId:"imperial_cavalry",armorId:"imperial_medium_armor",weaponIds:{sword:"imperial_sword"},skillIds:["cavalry_slash"]},
+  imperial_cavalry_default:{id:"imperial_cavalry_default",characterId:"imperial_cavalry",armorId:"imperial_medium_armor",weaponIds:{sword:"imperial_sword",hoof:"imperial_mount_hooves"},skillIds:["cavalry_slash","cavalry_charge","cavalry_trample"]},
   forest_beast_default:{id:"forest_beast_default",characterId:"forest_beast",armorId:"natural_hide",weaponIds:{claw:"forest_claw"},skillIds:["claw"]},
   unarmored_dummy_default:{id:"unarmored_dummy_default",characterId:"unarmored_dummy",armorId:"no_armor",weaponIds:{club:"training_club"},skillIds:["club"]},
   water_guard_test_default:{id:"water_guard_test_default",characterId:"water_guard_test",armorId:"water_medium_armor",weaponIds:{sword:"standard_sword"},skillIds:["slash"]},

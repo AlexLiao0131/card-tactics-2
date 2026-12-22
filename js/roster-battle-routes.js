@@ -28,7 +28,7 @@ export const MODEL_ROUTES=Object.freeze({
  imperial_heavy_guard:{proceduralHumanoidWater:true,attack:slice,skills:{heavy_slash:slice}},
  imperial_hammer:{proceduralHumanoidWater:true,attack:'Imperial_Hammer_TwoHandHorizontal',skills:{smash:'Imperial_Hammer_TwoHandHorizontal'},contact:.57},
  imperial_mage:{proceduralHumanoidWater:true,skills:{magic_bolt:shoot}},
- imperial_cavalry:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop'},
+ imperial_cavalry:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',skills:{cavalry_trample:'Gallop'}},
  forest_beast:{idle:'Idle',walk:'Walk',skills:{claw:'Attack'},death:'Die'},
  avreshi:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{avreshi_spear_thrust:'CT2_Avreshi_MoonSpear_Thrust',avreshi_moonfire:'CT2_Avreshi_Moonfire_Cast'}},
  avreshi_cheetah:{quadrupedWater:'cheetah',idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass'}},

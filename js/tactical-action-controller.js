@@ -631,6 +631,113 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       ctx.pushLog(`${commander.character.name} 發動急行軍，${planned.plans.length} 名隊員移動並保留未使用的攻擊。`,"BATTLE");
       ctx.render();return true;
     }
+    function chargeLegalTiles(actor,skill){
+      const {map,units,environmentState}=state();
+      // Selection is a direction/length, never a hidden-occupant probe.
+      const heading=TacticalEngine.ensureFacing({...actor}),directions={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]};
+      const [dx,dy]=directions[heading]||[0,0],tiles=[];
+      for(let n=skill.range.min;n<=skill.range.max;n++){
+        const tile=TacticalEngine.tile(map,actor.x+dx*n,actor.y+dy*n);
+        if(tile&&TacticalEngine.passageContact(map,actor,tile)&&TacticalEngine.chargeFormationPlan(map,units,actor,tile,skill))tiles.push(tile);
+      }
+      return tiles;
+    }
+    function executeFormationCharge(actor,center,skill){
+      const {map,units,environmentState}=state();
+      if(!chargeLegalTiles(actor,skill).some(t=>t.x===center.x&&t.y===center.y))return false;
+      const plan=TacticalEngine.chargeFormationPlan(map,units,actor,center,skill,{canUseSkill:ctx.canUseSkill});
+      if(!plan)return false;
+      const {members,dx,dy,heading,distance,rule}=plan;
+      const base=SkillDatabase.get(rule.impactSkillId);
+      if(!base)return false;
+      const lanes=[];
+      // Commit every eligible member before any collision can mutate HP/status.
+      for(const unit of members){
+        if(!ctx.consumeSkill(unit,skill)){if(unit.id===actor.id)return false;continue;}
+        EffectEngine.breakStealth(unit,"ACTION");EffectEngine.interruptChannel(unit,"ACTION");
+        const budget=globalThis.BurialEngine?.movementAllowance?.(unit,unit.character.combat.move)??unit.character.combat.move;
+        lanes.push({unit,budget,momentum:0,steps:0,stopped:false});
+        unit.moved=true;unit.acted=true;unit.waited=true;
+        TacticalEngine.setFacing(unit,heading);
+      }
+      if(!lanes.some(l=>l.unit.id===actor.id))return false;
+      // Collect all contacts during the same movement tick before any target
+      // is displaced. Multi-cell occupants are a single authoritative unit.
+      for(let step=0;step<distance;step++){
+        const contacts=new Map();
+        for(const lane of lanes){
+          const {unit}=lane;if(lane.stopped||!unit.alive){lane.stopped=true;continue;}
+          const x=unit.x+dx,y=unit.y+dy,ground=TacticalEngine.tile(map,x,y);
+          if(!ground||ctx.coreAt?.(x,y)){lane.stopped=true;continue;}
+          const target=ctx.unitAt(x,y);
+          if(target?.team===unit.team){lane.stopped=true;continue;}
+          const edge=TacticalEngine.chargeStep(map,target?units.filter(u=>u.id!==target.id):units,unit,dx,dy);
+          if(!edge||edge.spent>lane.budget+1e-9){lane.stopped=true;continue;}
+          if(target){
+            lane.stopped=true;
+            if(!target.alive||globalThis.VerticalMobilityEngine?.isAirborne?.(target)||
+               !TacticalEngine.verticalTargetAllowed(map,unit,target,base)||
+               !TacticalEngine.passageContact(map,unit,target)||
+               globalThis.AngelWingBarrierEngine?.blocksIncoming?.(map,unit,target,base))continue;
+            const group=contacts.get(target.id)||{target,entries:[]};
+            group.entries.push({lane,x,y,ground});
+            contacts.set(target.id,group);
+            continue;
+          }
+          const before=TacticalEngine.tile(map,unit.x,unit.y);
+          const travel=ctx.traverseUnitPath(unit,[edge.to],{kind:"UNIT"});
+          lane.budget-=edge.spent;
+          if(!travel?.completed||!unit.alive||unit.x!==x||unit.y!==y){lane.stopped=true;continue;}
+          lane.steps++;
+          lane.momentum=TacticalEngine.elevation(before)===TacticalEngine.elevation(edge.to)
+            ?lane.momentum+1/Math.max(1,edge.spent):0;
+        }
+        for(const {target,entries} of contacts.values()){
+          const weight=DisplacementEngine.resistance(target),footprint=TacticalEngine.footprintOf(target);
+          const large=footprint.width*footprint.height>1;
+          const braced=weight.weightClass==="HEAVY"||weight.weightClass==="IMMOVABLE"||large;
+          const hits=[];
+          let guarded=false;
+          for(const entry of entries){
+            const {lane,x,y}=entry,{unit}=lane;
+            if(!target.alive||!unit.alive||ctx.unitAt(x,y)?.id!==target.id)continue;
+            const front=TacticalEngine.relativeArc(target,unit)==="FRONT"&&
+              TacticalEngine.formationMembers(map,units,target).length>=2;
+            guarded=guarded||front;
+            const impact={...base,power:base.power*(1+Math.min(rule.maxPowerBonus,lane.momentum*rule.momentumPower))};
+            const formation=TacticalEngine.formationCombat(map,units,unit,target,impact);
+            const roll=TacticalEngine.resolve(map,unit,target,impact,{environmentState,formation,random:ctx.random}).result;
+            globalThis.UnitAnimationEngine?.emitAction?.(unit,target,impact,{role:"CAVALRY_CHARGE"});
+            if(!roll.hit){globalThis.UnitAnimationEngine?.emitOutcome?.(target,"MISS");continue;}
+            const dealt=EffectEngine.applyDamage(target,target.hallucination?target.hp:roll.damage,{source:unit,damageType:"PHYSICAL"});
+            const loss=Number(dealt.hpLoss||0);
+            if(loss)globalThis.UnitAnimationEngine?.emitResolvedHit?.(target,{damage:loss,critical:roll.crit===true,components:{physical:loss,magic:0},skillId:impact.id});
+            else globalThis.UnitAnimationEngine?.emitOutcome?.(target,"BLOCK");
+            ctx.pushLog(`${unit.character.name}｜${skill.name} → ${target.character.name}｜踐踏 ${loss} HP（${lane.steps} 格助跑）${front?"｜方陣阻擋":""}。`,"BATTLE",{units:[unit,target]});
+            if(loss>0)hits.push({...entry,unit,impact,force:Math.min(rule.maxForce,1+Math.floor(lane.momentum/rule.forcePerMomentum))});
+            if(target.hp<=0){target.alive=false;ctx.handleDefeated?.(target,unit,impact);}
+          }
+          // Independent hits, then ONE knockback. Sum only successful impacts
+          // from this tick; the shared displacement engine subtracts weight
+          // once and protects anchored/immune targets. A spear rank still holds.
+          const combined=large&&hits.length>=2;
+          const breakthrough=!guarded&&weight.weightClass!=="IMMOVABLE"&&(!braced||combined);
+          if(target.alive&&hits.length&&breakthrough){
+            const force=combined?hits.reduce((sum,h)=>sum+h.force,0):hits[0].force;
+            if(combined)ctx.pushLog(`${target.character.name} 遭 ${hits.length} 名騎兵合力破陣｜衝擊力 ${force}。`,"BATTLE",{units:[...hits.map(h=>h.unit),target]});
+            ctx.applyForcedMovement(hits[0].unit,target,force,{name:combined?"合力破陣":hits[0].impact.name,damage:0,type:"KNOCKBACK",direction:{dx,dy}});
+          }
+          // Advance successful riders only into their own vacated legal tile.
+          if(breakthrough)for(const {unit,x,y,ground} of hits){
+            if(!ctx.unitAt(x,y)&&unit.alive&&TacticalEngine.chargeStep(map,units,unit,dx,dy))
+              ctx.traverseUnitPath(unit,[ground],{kind:"UNIT"});
+          }
+        }
+      }
+      ctx.pushLog(`${actor.character.name} 發動${skill.name}｜${lanes.length} 名騎兵各自完成衝鋒。`,"BATTLE");
+      return finishActiveSkill(actor);
+    }
+
     function rangerBowParticipants(commander){
       const {units}=state(),radius=rangerCommandRadius(commander);
       return (units||[]).filter(u=>u.alive&&u.team===commander.team&&u.participatesInTurn!==false&&
@@ -885,6 +992,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const common={...skill,alchemyCast:null};
         return mapTargetTiles(attacker,common).filter(t=>alchemyTerrainPlan(attacker,t,skill));
       }
+      if(skill?.utilityAction?.type==="FORMATION_CHARGE")return chargeLegalTiles(attacker,skill);
       if(skill?.utilityAction?.type==="RANGER_FORMATION_MARCH")return rangerFormationLegalTiles(attacker,skill);
       const {map,units,environmentState}=state();
       if(skill?.dispelConstruct===AngelWingBarrierEngine.TYPE){
@@ -1323,6 +1431,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 
     function executeMapUtility(attacker,center,skill){
       const action=skill?.utilityAction,{map}=state();if(!action)return skillFailure(attacker,skill,"NO_MAP_UTILITY",center);
+      if(action.type==="FORMATION_CHARGE")return executeFormationCharge(attacker,center,skill);
       if(action.type==="RANGER_FORMATION_MARCH")return executeRangerMarch(attacker,center,skill);
       if(action.type!=="RELEASE_CARRIED"&&!ctx.canUseSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",center);
       if(MAP_TRANSIT_ACTIONS.has(action.type)){

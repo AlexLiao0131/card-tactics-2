@@ -49,6 +49,7 @@ export function isCanonicalSpatialTransitSkill(skill){
     return skill.moveToTarget===true&&skill.ignorePath===true&&!skill.utilityAction;
   if(skill.shape||skill.moveToTarget||!skill.utilityAction)return false;
   const u=skill.utilityAction;
+  if(u.type==='FORMATION_CHARGE')return Object.keys(u).length===1&&skill.requirements?.notMoved===true;
   if(u.type==='RANGER_FORMATION_MARCH')return Object.keys(u).length===1;
   if(u.type==='TELEPORT_TO_TILE')return Object.keys(u).length===1;
   if(u.type==='WORMHOLE_TRANSIT')return (

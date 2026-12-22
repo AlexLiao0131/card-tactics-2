@@ -45,7 +45,13 @@ test('reopening permits one retry after a terminal portrait failure, never on a 
     hud.portraitFailed=true;ui.applyVisibility();ui.applyVisibility();
     assert.equal(writes,1);
     ui.mountInInspector(unit.id,host);
+    assert.equal(writes,1,'same open inspector is not a reopening');
+    ui.releaseInspectorHud();
+    ui.mountInInspector(unit.id,host);
+    assert.equal(writes,2,'explicit close and reopen permits one retry');
     hud.portraitFailed=true;ui.applyVisibility();
+    ui.mountInInspector(unit.id,host);
+    ui.releaseInspectorHud();
     ui.mountInInspector(unit.id,host);
     assert.equal(writes,2);
   }finally{globalThis.document=original;}

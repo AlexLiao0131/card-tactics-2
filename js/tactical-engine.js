@@ -1010,12 +1010,15 @@ export const TacticalEngine=(()=>{
   }
   function formationMembers(map,units,actor,{facing=actor?.facing,canAlign=null}={}){
     const rule=formationRule(actor),heading=FACINGS.includes(facing)?facing:defaultFacing(actor);
-    if(!rule||!formationReady(actor)||!map||!Array.isArray(units))return [];
+    return rule?lateralFormationMembers(map,units,actor,heading,u=>formationRule(u)?.id===rule.id,canAlign):[];
+  }
+  function lateralFormationMembers(map,units,actor,heading,eligible,canAlign=null){
+    if(!formationReady(actor)||!eligible(actor)||!map||!Array.isArray(units))return [];
     const base=tile(map,actor.x,actor.y);
     if(!base)return [];
     const horizontal=heading==='N'||heading==='S',members=[actor];
     const byCell=new Map(units.filter(u=>u.id!==actor.id&&u.team===actor.team&&formationReady(u)&&
-      formationRule(u)?.id===rule.id&&((FACINGS.includes(u.facing)?u.facing:defaultFacing(u))===heading||canAlign?.(u)))
+      eligible(u)&&((FACINGS.includes(u.facing)?u.facing:defaultFacing(u))===heading||canAlign?.(u)))
       .map(u=>[K(u.x,u.y),u]));
     for(const sign of [-1,1])for(let n=1;;n++){
       const x=actor.x+(horizontal?sign*n:0),y=actor.y+(horizontal?0:sign*n),ground=tile(map,x,y),member=byCell.get(K(x,y));
@@ -1030,6 +1033,55 @@ export const TacticalEngine=(()=>{
     return rule?Math.min(Number(rule.maxBonus),Math.max(0,count-1)*Number(rule.memberBonus)):0;
   }
   const FORMATION_FORWARD=Object.freeze({N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]});
+  function chargeFormationRule(unit){
+    return (globalThis.SkillDatabase?.passiveList?.(unit?.character?.passives)||[])
+      .map(p=>p.chargeFormationRules).find(rule=>rule?.id)||null;
+  }
+  function chargeFormationPlan(map,units,actor,center,skill,{canUseSkill=null}={}){
+    const heading=FACINGS.includes(actor?.facing)?actor.facing:defaultFacing(actor),rule=chargeFormationRule(actor);
+    if(!rule||rule.skillId!==skill?.id||!center)return null;
+    const [dx,dy]=FORMATION_FORWARD[heading],distance=(center.x-actor.x)*dx+(center.y-actor.y)*dy;
+    if(distance<Number(skill.range?.min)||distance>Number(skill.range?.max)||
+       center.x!==actor.x+dx*distance||center.y!==actor.y+dy*distance||!tile(map,center.x,center.y))return null;
+    const ready=u=>chargeFormationRule(u)?.id===rule.id&&!u.moved&&!u.acted&&!u.waited&&
+      !effectMovementRules(u).immobilized&&(!globalThis.BurialEngine?.canMove||BurialEngine.canMove(u))&&
+      (!canUseSkill||canUseSkill(u,skill));
+    const members=lateralFormationMembers(map,units,actor,heading,ready);
+    if(!members.length)return null;
+    return {heading,dx,dy,distance,rule,members};
+  }
+  // The same movement graph owns cost, slopes, real obstacles, snow and
+  // terrain traits. A charge cannot use a shield transit or route around a blocker.
+  function chargeStep(map,units,unit,dx,dy){
+    if(!formationReady(unit)||effectMovementRules(unit).immobilized||
+       (globalThis.BurialEngine?.canMove&&!BurialEngine.canMove(unit)))return null;
+    const from=tile(map,unit.x,unit.y);
+    return movementEdges(map,units,unit,from,{allowStride:false}).find(e=>
+      !e.shieldTransit&&!e.stride&&e.to.x===unit.x+dx&&e.to.y===unit.y+dy)||null;
+  }
+  // Read-only lane forecast, based solely on the caller's known roster.
+  // Useful to AI; commit always traverses the live authoritative roster.
+  function chargeLaneContacts(map,knownUnits,plan){
+    if(!plan)return [];
+    const {dx,dy,distance,members,rule}=plan,result=[];
+    for(const source of members){
+      let unit={...source},budget=globalThis.BurialEngine?.movementAllowance?.(source,source.character.combat.move)??source.character.combat.move,momentum=0;
+      for(let i=0;i<distance;i++){
+        const x=unit.x+dx,y=unit.y+dy,target=occupantAt(knownUnits,x,y);
+        if(target?.team===unit.team)break;
+        const edge=chargeStep(map,target?knownUnits.filter(u=>u.id!==target.id):knownUnits,unit,dx,dy);
+        if(!edge||edge.spent>budget+1e-9)break;
+        if(target){
+          if(!globalThis.VerticalMobilityEngine?.isAirborne?.(target))result.push({source,actor:unit,target,
+            powerMultiplier:1+Math.min(rule.maxPowerBonus,momentum*rule.momentumPower)});
+          break;
+        }
+        momentum=elevation(tile(map,unit.x,unit.y))===elevation(edge.to)?momentum+1/Math.max(1,edge.spent):0;
+        unit={...unit,x,y,z:elevation(edge.to)};budget-=edge.spent;
+      }
+    }
+    return result;
+  }
   function formationRearSkill(unit,rule){
     const spec=rule?.rearSkills?.find(row=>row.characterId===unit?.character?.id);
     const skill=spec&&globalThis.SkillDatabase?.get?.(spec.skillId);
@@ -1099,6 +1151,6 @@ export const TacticalEngine=(()=>{
     return {multiplier,applied};
   }
   function resolve(m,a,d,s,opt={}){ensureFacing(a);ensureFacing(d);const {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance}=combatTerrain(m,a,d,s,opt.environmentState||null,opt.formation||null),arc=relativeArc(contactDefender,contactActor);const conditional=targetDamageRules(a,d,s,{distance}),attackCharacter=conditional.multiplier===1?ac:{...ac,modifiers:{...ac.modifiers,damageDealtMultiplier:Number(ac.modifiers?.damageDealtMultiplier??1)*conditional.multiplier}};let result=BattleEngine.calculate(attackCharacter,dc,s,{...opt,distance,forceCrit:opt.forceCrit===true||arc==="BACK"&&Number(s?.backstabMultiplier||0)>0});if(conditional.applied.length)result={...result,targetDamageMultiplier:conditional.multiplier,targetDamageRules:conditional.applied};if(result.hit&&arc==="BACK"&&Number(s?.backstabMultiplier||0)>0){const mult=Number(s.backstabMultiplier),damage=Math.round(result.damage*mult);result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),backstab:true,backstabMultiplier:mult};}if(result.hit&&Number(s?.onHitBonusDamage?.amount||0)>0){const bonus=Math.max(0,Math.round(Number(s.onHitBonusDamage.amount||0))),damage=result.damage+bonus;result={...result,damage,hpAfter:Math.max(0,d.character.combat.hp-damage),onHitBonusDamage:{...s.onHitBonusDamage,amount:bonus}};}return{result,terrain:{acc,eva,at,dt,attackerPassive:am,defenderPassive:dm},facing:{attacker:a.facing,defender:d.facing,arc}}}
-  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,strideLandings,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
+  return{BASE_VISION_RANGE,LOCAL_AWARENESS_RANGE,tile,objectAt,isBlockedByObject,footprintOf,passageAt,passageContact,occupiedCells,occupiesCell,occupantAt,distanceBetween,targetContactCells,canOccupyFootprint,elevation,elevationDelta,frontThreeTiles,fanTiles,isAreaAimSkill,defaultAreaAim,isFixedAreaSkill,areaImpactTiles,isAquatic,canOccupyTerrain,canTraverseElevation,canActiveMove,canSwapAllies,movementDistances,reachable,strideLandings,pathTo,strategicDestination,lineTiles,canTraverseMoveLine,range,aoeTiles,attackType,attackDelivery,attackVerticalReach,verticalTargetAllowed,terrainTraits,terrainPassiveModifiers,formationRule,formationMembers,formationBonus,formationRearSkill,formationStrike,formationCombat,chargeFormationRule,chargeFormationPlan,chargeStep,chargeLaneContacts,effectMovementRules,effectVisionBonus,nightVisionProfile,visionBlocked,hasLocalOpticalOccluders,aimOpticallyHiddenIds,opticalSilhouetteContacts,opticalOutlineDescriptor,observationRules,observationNodes,connectedObservationNodes,observationNetworkCanObserve,effectiveVisionRange,environmentSightLimited,volcanicRadianceAt,lightTransmission,canObserveFireSource,canSeeLight,canSee,teamVisionSources,teamCanSee,teamVisibleCells,battlefieldIntelMode,teamCanIdentifyUnit,actorCanTrackTarget,teamCanCastSpell,companionVisionSource,hasCompanionVision,indirectObservationSource,hasLineOfSight,canTarget,targets,combatTerrain,resolve,ensureFacing,setFacing,rotateFacing,facingToward,faceToward,relativeArc}
 })();
 globalThis.TacticalEngine=TacticalEngine;

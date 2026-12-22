@@ -213,6 +213,20 @@
           }
           if(skill.target==="TILE"||skill.target==="SELF"&&(TacticalEngine.isFixedAreaSkill?.(skill)||skill.areaDamage||skill.aoeDamage)){
             if(utility){
+              if(utility==="FORMATION_CHARGE"){
+                // Never inspect hidden enemies when deciding whether to charge.
+                const known=[...allies,...foes.filter(u=>u.kind!=="CORE")];
+                let best=null;
+                for(const center of ctx.mapSkillTiles?.(actor,skill)||[]){
+                  const plan=TacticalEngine.chargeFormationPlan(map,known,actor,center,skill,{canUseSkill:ctx.canUseSkill});
+                  const contacts=TacticalEngine.chargeLaneContacts(map,known,plan),base=globalThis.SkillDatabase?.get?.(plan?.rule?.impactSkillId);
+                  if(!base||!contacts.length)continue;
+                  const score=contacts.reduce((sum,row)=>sum+damageValue(row.actor,row.target,{...base,power:base.power*row.powerMultiplier}),0);
+                  if(!best||score>best.score)best={center,score};
+                }
+                if(best)add(skill,actor,best.score,{center:best.center});
+                continue;
+              }
               // Actual movement utility only when it advances the assigned goal;
               // executeMapSkill revalidates the landing and consumes the skill.
               if(ctx.aiIsMapTransitSkill?.(skill)&&mission(actor)?.goals?.length){

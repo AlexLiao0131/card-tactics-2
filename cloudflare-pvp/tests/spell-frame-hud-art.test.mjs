@@ -9,14 +9,14 @@ function render(ids,previewId,{remote=false,detailsOpen=false}={}){
   const state={zones:{hand:ids,deck:[]},crystals:10};
   const regions=new Map();
   const flags=new Set();
-  const ui={runtime:{getCardState:()=>state,getPhase:()=> 'CARD_PHASE',getPendingCard:()=>null,canPlayCard:()=>true},
+  const ui=Object.assign(Object.create(CardHandUI.prototype),{runtime:{getCardState:()=>state,getPhase:()=> 'CARD_PHASE',getPendingCard:()=>null,canPlayCard:()=>true},
     remoteCards:remote?{phase:'CARD_PHASE',handIds:ids,deckCount:0,opponentHandCount:0,canAct:true,playableCardIds:new Set(ids)}:null,
     host:{classList:{toggle(name,on){on?flags.add(name):flags.delete(name);}}},
     regions:new Map([['details',{querySelector:()=>null}]]),mulligan:new Set(),previewId,detailsOpen,
     upgradePreviewArt(){},
     ensureRegions(){},syncRegion(name,markup){regions.set(name,markup);},
     syncHand(markup){regions.set('hand',markup);}
-  };
+  });
   CardHandUI.prototype.render.call(ui);
   return {regions,flags};
 }

@@ -49,7 +49,9 @@ export const PostEngagementEngine=(()=>{
     const visited=new Set(_visited);visited.add(target.id);
     const displacement=DisplacementEngine.resolve(effect,target),distance=displacement.distance,lift=displacement.lift,startZ=groundZ(map,target),trajectory=TrajectoryEngine.begin(map,target,lift),travelZ=trajectory.z;
     target.z=trajectory.z;
-    let dir=direction(source,target,effect.type);
+    const prescribed=effect.direction;
+    let dir=effect.type==="KNOCKBACK"&&DIRS.some(([dx,dy])=>prescribed?.dx===dx&&prescribed?.dy===dy)
+      ?{dx:prescribed.dx,dy:prescribed.dy}:direction(source,target,effect.type);
     if(!dir.dx&&!dir.dy){const f=fallbackDirection(map,units,target,distance,{z:trajectory.z,airborne:isAirborneState(trajectory.state)});dir={dx:f[0],dy:f[1]}}
     const start={x:target.x,y:target.y,z:startZ},steps=[],collisions=[];
     let lastSafeLanding={...start};
