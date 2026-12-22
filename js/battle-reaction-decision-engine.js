@@ -63,7 +63,7 @@ export function chooseAutonomousBattleReaction({map,units,attacker,defender,skil
   // Official linked guardians are applied by BattleResolution.createContext;
   // active guard interception is only chosen when the guardian has more HP to
   // absorb the impact than its protected ally. No new hit/damage rule exists.
-  const guardians=resolution.guardCandidates({map,units,target:defender});
+  const guardians=resolution.guardCandidates({map,units,target:defender,attacker,skill});
   const eligibleGuardian=guardians.find(entry=>
     Number(entry.guardian.hp)>Number(defender.hp) &&
     entry.profiles.some(profile=>profile?.vs?.[attackType]));

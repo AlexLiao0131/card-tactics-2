@@ -929,7 +929,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       const resume=pendingBerserkResume;pendingBerserkResume=null;
       resume();
     }else enemyController?.continuePhase();}
-  function guardCandidates(){if(!pendingEnemyAttack)return[];const {defender}=pendingEnemyAttack;return BattleResolution.guardCandidates({map,units,target:defender});}
+  function guardCandidates(){if(!pendingEnemyAttack)return[];const {defender,attacker,skill}=pendingEnemyAttack;return BattleResolution.guardCandidates({map,units,target:defender,attacker,skill});}
   function chooseGuardian(guardian){selectedGuardian=guardian;selectedGuardInterception=null;pendingReactionType=null;mode="enemy-guard-reaction";render();}
   function chooseEnemyReaction(type){if(!pendingEnemyAttack)return;
     if(type==="EVADE"&&!globalThis.CombatContactRules?.canActiveEvade?.(pendingEnemyAttack.attacker,pendingEnemyAttack.skill))return;pendingReactionType=type;if(type==="EVADE"){executeEnemyAttack(BattleResolution.createReaction("EVADE"));return;}mode=type==="COUNTER"?"enemy-counter-select":"enemy-defense-select";render();}

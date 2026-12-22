@@ -204,7 +204,7 @@ export function pendingReactionOptions(game,seat,engine){
     canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)});
   const counterSkills=prep.counterSkills.filter(s=>TacticalEngine.canTarget(
     game.battlefield.map,defender,attacker,s,game.environmentState));
-  const guardians=resolution.guardCandidates({map:game.battlefield.map,units:game.units,target:defender})
+  const guardians=resolution.guardCandidates({map:game.battlefield.map,units:game.units,target:defender,attacker,skill:attackSkill})
     .filter(candidate=>!isCooperativeNeutralReaction(p)||
       cooperativeActorSeat(game,candidate.guardian)===p.coopDefenderSeat);
   // Do not leak an unseen attacker's stats through a read-only forecast.

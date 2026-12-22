@@ -40,13 +40,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   }
   function passiveGuardRules(u){return SkillDatabase.passiveList(u?.character?.passives).map(p=>p?.guardRules).filter(Boolean)}
   function guardProfiles(u){return defenseMethods(u).filter(p=>p.canGuardAlly===true)}
-  function guardCandidates({map,units,target}){
+  function guardCandidates({map,units,target,attacker=null,skill=null}){
     if(!target?.alive)return[];const tt=TacticalEngine.tile(map,target.x,target.y);
     return(units||[]).filter(g=>{
       if(!g.alive||g.id===target.id||g.team!==target.team)return false;
       const link=globalThis.EffectEngine?.linkedGuardian?.(target,units);
       if(link?.id===g.id)return true;
-      if(distance(g,target)!==1)return false;
+      if(distance(g,target)!==1)return TacticalEngine.formationGuardCovers?.(map,units,g,target,attacker,skill)===true;
       const gt=TacticalEngine.tile(map,g.x,g.y);
       return !!gt&&!!tt&&TacticalEngine.canTraverseElevation(gt,tt,g);
     }).map(guardian=>({guardian,profiles:guardProfiles(guardian)})).filter(x=>x.profiles.length);
@@ -92,7 +92,10 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     [initiator,target,...actions.map(a=>a.actor)].forEach(u=>TacticalEngine.ensureFacing(u));
     const linked=globalThis.EffectEngine?.linkedGuardian?.(target,units);
     const linkMethod=linked?guardProfiles(linked)[0]:null;
-    const resolvedInterception=linked&&linkMethod?createGuardInterception(linked,linkMethod.id):interception;
+    const proposed=interception?.guardian;
+    const validProposed=!proposed||distance(proposed,target)===1||
+      guardCandidates({map,units,target,attacker:initiator,skill}).some(row=>row.guardian.id===proposed.id&&row.profiles.some(p=>p.id===interception.methodId));
+    const resolvedInterception=linked&&linkMethod?createGuardInterception(linked,linkMethod.id):validProposed?interception:null;
     const originalTarget=target,guardian=resolvedInterception?.type==="GUARD_ALLY"&&resolvedInterception.guardian?.alive?resolvedInterception.guardian:null,effectiveTarget=guardian||originalTarget;
     const originalFacing=new Map([initiator,originalTarget,effectiveTarget,...actions.map(a=>a.actor)].filter(Boolean).map(u=>[u.id,u.facing]));
     TacticalEngine.faceToward(initiator,originalTarget);
@@ -641,7 +644,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       // counter, death, forced movement or status can break the line before contact.
       const facing=a.role==='COUNTER'?c.originalFacing?.get(a.actor.id):a.actor.facing;
       const formation=TacticalEngine.formationCombat?.(c.map,c.units,a.actor,action.target,skill,{
-        facing,defenseFacing:action.target.id===c.originalTarget.id?c.originalFacing?.get(action.target.id):action.target.facing,
+        facing,defenseFacing:action.target.id===c.originalTarget.id||TacticalEngine.formationRule?.(action.target)?.guardSupport?c.originalFacing?.get(action.target.id)??action.target.facing:action.target.facing,
         environmentState:c.environmentState,canUseSkill:hooks.canUseSkill,role:a.role,incomingSkill:c.skill});
       const helpers=[],rearCommitted=[];
       // Both offensive and shield-guard support use the same queue, cost,
