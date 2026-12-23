@@ -400,7 +400,7 @@ function create(ctx){
   const vortex=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y).find(effect=>
     effect.type===EnvironmentEngine.EFFECT.WHIRLPOOL&&
     (effect.onlyEnemies!==true||effect.sourceTeam!==unit.team));
-  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));const tile=TacticalEngine.tile(s.map,unit.x,unit.y),trap=globalThis.EnvironmentEngine?.effectAt?.(s.environmentState,unit.x,unit.y)?.find?.(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);if(trap&&profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap)){const triggered=EnvironmentEngine.triggerTrap?.(s.environmentState,unit.x,unit.y,unit);if(triggered){ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱",oldCredit(triggered.trap));if(!unit.alive)return;}}applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER",defeatCredit});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
+  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});globalThis.EffectEngine?.syncTerrainStealth?.(unit,s.map,s.units);const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));const tile=TacticalEngine.tile(s.map,unit.x,unit.y),trap=globalThis.EnvironmentEngine?.effectAt?.(s.environmentState,unit.x,unit.y)?.find?.(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);if(trap&&profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap)){const triggered=EnvironmentEngine.triggerTrap?.(s.environmentState,unit.x,unit.y,unit);if(triggered){ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱",oldCredit(triggered.trap));if(!unit.alive)return;}}applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER",defeatCredit});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
  function publishAlchemyHarvest(unit,x,y,kind){
    const s=state(),name={HERB:'草本',WOOD:'木質',MINERAL:'礦質',CRYSTAL_SAND:'河床晶砂'},
      sourceName={OBJECT:'環境物件',BEDROCK:'天然岩盤',CLIFF_FACE:'崖壁',RIVERBED:'河床',RIVERBANK:'河岸沉積'};
@@ -612,7 +612,7 @@ function create(ctx){
   }
   return count;
  }
- function applyEnvironmentHazards({reason="持續環境傷害"}={}){const s=state(),environmentEvents=EnvironmentEngine.advanceEnvironmentTurn?.(s.map,s.environmentState)||[];globalThis.EffectEngine?.syncConditionalPassives?.(s.units,s.environmentState);environmentEvents.forEach(logEnvironmentEvent);resolveEnvironmentEvents(environmentEvents,{reason:"天候／環境變化"});
+ function applyEnvironmentHazards({reason="持續環境傷害"}={}){const s=state(),environmentEvents=EnvironmentEngine.advanceEnvironmentTurn?.(s.map,s.environmentState)||[];globalThis.EffectEngine?.syncConditionalPassives?.(s.units,s.environmentState,{map:s.map});environmentEvents.forEach(logEnvironmentEvent);resolveEnvironmentEvents(environmentEvents,{reason:"天候／環境變化"});
    // Expired or escaped vortices cannot keep a movement lock alive.
    for(const unit of (s.units||[]).filter(unit=>unit?.alive&&globalThis.EffectEngine?.hasEffect?.(unit,"WHIRLPOOL_TRAPPED"))){
      const active=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y).find(effect=>
@@ -644,6 +644,7 @@ function create(ctx){
  }
  function resolveEnvironmentEvents(events,{reason="環境連鎖",defeatCredit=null,effectCredits=null}={}){
   const list=events||[],s=state();if(!list.length)return 0;let affected=0;
+  if(list.some(e=>["ENV_OBJECT_TRANSFORMED","ENV_OBJECT_DESTROYED","TREE_FELLED","TREE_UPROOTED","TERRAIN_CHANGED","WATER_ACCUMULATED","WATER_REDUCED","HYDROLOGY_REBALANCED"].includes(e.type)))for(const u of s.units||[])globalThis.EffectEngine?.syncTerrainStealth?.(u,s.map,s.units);
   const creditFor=event=>effectCredits?.get(event)??defeatCredit;
   for(const event of list){
     const credit=creditFor(event);

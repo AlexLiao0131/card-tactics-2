@@ -38,7 +38,7 @@ export function chooseAutonomousBattleReaction({map,units,attacker,defender,skil
   // initiative rule. Human PvP choices remain untouched.
   const position=resolution.positionInitiative?.(attacker,defender)||
     {arc:'FRONT',counterSpeedPenalty:0,backFirst:false};
-  const speedOf=(actor,target,ability)=>resolution.actionSpeed({actor,target,skill:ability});
+  const speedOf=(actor,target,ability)=>resolution.actionSpeed({actor,target,skill:ability},map);
   const attackerSpeed=speedOf(attacker,defender,skill);
   const orderedCounters=counters.map((counter,index)=>({counter,index,
     speed:speedOf(defender,attacker,counter)-position.counterSpeedPenalty}))

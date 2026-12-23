@@ -100,3 +100,16 @@ test('deep-water native dive and surface use original vertical engine without sp
   assert.equal('_runtimeMap' in structuredClone(nereia),false);
   assert.doesNotThrow(()=>structuredClone(g));
 });
+
+test('elf beast change uses original canonical controller and consumes all action flags, persists form and heavy armor',()=>{
+ const g=game(),a=spawn(g,'elf-bear','elf_shapeshifter'),hp=a.hp;
+ const shown=tacticalDebugProjection(g,0).units.find(u=>u.id===a.id);
+ assert.ok(shown.selfUtilitySkills.some(s=>s.id==='elf_to_bear'&&s.usable));
+ const r=cast(g,a.id,'elf_to_bear');
+ assert.ok(r.accepted);
+ assert.deepEqual([a.moved,a.acted,a.waited],[true,true,true]);
+ assert.equal(a.currentForm,'BEAR');assert.equal(a.hp,hp);
+ assert.equal(a.character.combat.move,5);assert.ok(a.character.armor.types.includes('HEAVY'));
+ assert.equal(structuredClone(a).currentForm,'BEAR');
+ assert.throws(()=>cast(g,a.id,'elf_to_elf'),{code:'SELF_UTILITY_ACTOR_UNAVAILABLE'});
+});

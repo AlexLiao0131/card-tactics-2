@@ -1,4 +1,5 @@
 export const EQUIPMENT={
+  elf_bear_hide:{id:"elf_bear_hide",name:"熊形厚皮",kind:"ARMOR",type:"HEAVY",types:["HEAVY"],element:"NONE",affixes:[]},
   red_dragon_scales:{id:"red_dragon_scales",name:"玄紅龍鱗",kind:"ARMOR",type:"HEAVY",types:["HEAVY"],element:"FIRE",affixes:[]},
   red_dragon_natural:{id:"red_dragon_natural",name:"紅龍天生武器",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
   ancient_bark:{id:"ancient_bark",name:"遠古樹皮",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},

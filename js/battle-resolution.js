@@ -53,7 +53,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   }
   function createGuardInterception(guardian,methodId){if(!guardian?.alive)throw new Error("Guard Ally requires a living guardian.");const p=guardProfiles(guardian).find(x=>x.id===methodId);if(!p)throw new Error(`Invalid Guard Ally method: ${methodId}`);return{type:"GUARD_ALLY",guardian,methodId:p.id}}
   function reactionTargetable(actor,target,skill){const map=actor?._runtimeMap||target?._runtimeMap;return !map||TacticalEngine.canTarget(map,actor,target,skill,null)}
-  function supportSkills({ally,target,canUseSkill}){return SkillDatabase.list(ally.character.skills).filter(s=>{if(s.utilityAction||s.support!==true||s.target!=="ENEMY"||!isSingleTarget(s))return false;if(canUseSkill&&!canUseSkill(ally,s))return false;const r=s.range||{min:1,max:1},d=distance(ally,target);return d>=r.min&&d<=r.max&&reactionTargetable(ally,target,s)})}
+  function supportSkills({ally,target,canUseSkill}){return SkillDatabase.list(ally.character.skills).filter(s=>{if(s.utilityAction||s.support!==true||s.target!=="ENEMY"||!isSingleTarget(s))return false;if(canUseSkill&&!canUseSkill(ally,s))return false;const r=TacticalEngine.rangeForTarget?.(ally._runtimeMap||target._runtimeMap,ally,target,s)||s.range||{min:1,max:1},d=distance(ally,target);return d>=r.min&&d<=r.max&&reactionTargetable(ally,target,s)})}
   function supportAnchorDistance(ally){let value=1;for(const passive of SkillDatabase.passiveList(ally?.character?.passives)){const n=Number(passive?.supportRules?.allyDistance);if(Number.isFinite(n))value=Math.max(value,n)}return value}
   function supportCandidates({units,initiator,target,canUseSkill}){const out=[];for(const ally of units){if(!ally.alive||ally.id===initiator.id||ally.team!==initiator.team||ally.waited===true)continue;const anchor=Math.max(Math.abs(ally.x-initiator.x),Math.abs(ally.y-initiator.y));if(anchor>supportAnchorDistance(ally))continue;const skills=supportSkills({ally,target,canUseSkill});if(skills.length)out.push({ally,skills})}return out}
   function createSupportAction(ally,target,skill,index=0){return{id:`support-${ally.id}-${index}`,role:"SUPPORT",actor:ally,target,skill}}
@@ -69,7 +69,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       if(s.ganfan&&!CombatContactRules.canGanfanDefend(attacker,defender,attackSkill))return false;
       if(s.evasiveCounter&&!CombatContactRules.canActiveEvade(attacker,attackSkill))return false;
       if(canUseSkill&&!canUseSkill(defender,s))return false;
-      const r=s.range||{min:1,max:1},d=distance(defender,attacker);
+      const r=TacticalEngine.rangeForTarget?.(defender._runtimeMap||attacker._runtimeMap,defender,attacker,s)||s.range||{min:1,max:1},d=distance(defender,attacker);
       if(d<r.min||d>r.max||!reactionTargetable(defender,attacker,s))return false;
       if(s.approach||s.bloodShadow){
         const map=defender._runtimeMap||attacker._runtimeMap;
@@ -104,7 +104,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     [initiator,originalTarget,effectiveTarget,...actions.map(a=>a.actor)].forEach(u=>{if(u&&!seen.has(u.id)){seen.add(u.id);participants.push(u)}});
     return{map,units,environmentState,initiator,target:effectiveTarget,originalTarget,guardian,interception:guardian?resolvedInterception:null,skill,reaction,participants,originalFacing,actions:[primary,...actions]}
   }
-  const actionSpeed=a=>BattleEngine.actionSpeed(a.actor.character,a.skill,a.target?.character||null);
+  const actionSpeed=(a,map=a.actor?._runtimeMap||a.target?._runtimeMap)=>BattleEngine.actionSpeed(a.actor.character,a.skill,a.target?.character||null)+
+    (TacticalEngine.terrainPassiveModifiers?.(a.actor.character,TacticalEngine.tile(map,a.actor.x,a.actor.y),map).speed||0);
   // The defender's original facing belongs to Game State. Snapshot the contact
   // arc BEFORE either actor turns to execute a strike or counter. SIDE only
   // halves the defender's *positive* AGI speed advantage; authored skill,
@@ -146,7 +147,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       .map((a,index)=>{
         const defendingCounter=position&&a.role==='COUNTER'&&
           a.actor.id===c.originalTarget?.id&&a.target.id===c.initiator?.id;
-        return{...a,index,spd:actionSpeed(a)-(defendingCounter?position.counterSpeedPenalty:0),
+        return{...a,index,spd:actionSpeed(a,c.map)-(defendingCounter?position.counterSpeedPenalty:0),
           backFirst:!!position?.backFirst&&a.role==='INITIATOR'&&a.actor.id===c.initiator?.id,
           duelFirst:hasDuel(c,a.actor,a.target,a.skill)&&duelRules(a.actor,a.skill)?.initiative==="FIRST"};
       })

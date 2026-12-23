@@ -39,7 +39,7 @@ export function advanceCanonicalRound(game,engine,callbacks,checkMatchEnd,{onRou
     expireSmoke:()=>fields.expireSmoke(),
     resetActions:()=>{
       engine.unitRuntime.resetActions(game.units,'P');
-      engine.effect.syncConditionalPassives(game.units,game.environmentState,{rearmTeam:'P'});
+      engine.effect.syncConditionalPassives(game.units,game.environmentState,{rearmTeam:'P',map:game.battlefield.map});
     },
     clearInput:()=>{game.pendingMove=null;},
     logRoundStart:()=>callbacks.pushLog(`Round ${game.round}｜我方回合開始。`,'SYSTEM'),

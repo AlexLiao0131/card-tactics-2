@@ -630,7 +630,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     tutorial=createCampaignTutorial(stage);
     if(tutorial)tutorial.serial=++tutorialSerial;
     enchantIdentityById.clear();enchantIdentityCounters.clear();releaseEnchantmentMarkers();
-    EffectEngine.syncConditionalPassives(units,environmentState);
+    EffectEngine.syncConditionalPassives(units,environmentState,{map});
     logState=BattleLog.create();deathLifecycle?.reset?.();selected=null;inspectedTile=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingEngagement=null;supportSelection=new Map();pendingEnemyAttack=null;pendingReactionType=null;selectedGuardian=null;selectedGuardInterception=null;mode="idle";logs=[];grantInitialGeneratedCards();UnitRuntimeEngine.reconcileCompanions(units);round=1;phase=PHASE.CARD;matchResult=null;globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);stageEvent({type:"ROUND_START",round,team:"PLAYER"});if(tutorial){pendingCard=null;startTutorialNode(stage.tutorial[0].id);render();}else cardPhaseController.begin({initial:true});
     const usageMode=requestedStageId!=="versus_core_battle"?"SOLO_CAMPAIGN":
       window.CardTacticsBattleSetup?.scenario?.mode==="PVPVE"?"SOLO_VOLCANO":
@@ -699,10 +699,10 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       unit.resourceMechanicStates[key].round=round;
       globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);
     }
-    EffectEngine.syncConditionalPassives([unit],environmentState);syncSmokeCover(unit);
+    EffectEngine.syncConditionalPassives([unit],environmentState,{map});syncSmokeCover(unit);
     UnitRuntimeEngine.syncForestSouls(map,units,round);
     return unit;}
-  function living(team){return UnitRuntimeEngine.living(units,team);}function turnActors(team){return UnitRuntimeEngine.turnActors(units,team);}function resetActions(team){const result=UnitRuntimeEngine.resetActions(units,team);EffectEngine.syncConditionalPassives(units,environmentState,{rearmTeam:team});return result;}function allFinished(team){return UnitRuntimeEngine.allFinished(units,team);}function resourceFor(unit,skill){return UnitRuntimeEngine.resourceFor(unit,skill);}function canUseSkill(unit,skill){return UnitRuntimeEngine.canUseSkill(unit,skill);}function consumeSkill(unit,skill){
+  function living(team){return UnitRuntimeEngine.living(units,team);}function turnActors(team){return UnitRuntimeEngine.turnActors(units,team);}function resetActions(team){const result=UnitRuntimeEngine.resetActions(units,team);EffectEngine.syncConditionalPassives(units,environmentState,{rearmTeam:team,map});return result;}function allFinished(team){return UnitRuntimeEngine.allFinished(units,team);}function resourceFor(unit,skill){return UnitRuntimeEngine.resourceFor(unit,skill);}function canUseSkill(unit,skill){return UnitRuntimeEngine.canUseSkill(unit,skill);}function consumeSkill(unit,skill){
     const result=UnitRuntimeEngine.consumeSkill(unit,skill);
     if(result){commitHallucinationSkillExpense(unit,result);window.CardTacticsDiagnostics?.gameAction?.("SKILL_COMMIT",{
       unitId:unit?.id,unit:unit?.character?.name,team:unit?.team,skillId:skill?.id,skill:skill?.name,
@@ -1147,7 +1147,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       skill.areaDamage?.footprint==='ADJACENT_8';
     const tiles=state.map.tiles.filter(tile=>{
       const d=dist(tile);
-      return area?d<=radius:(d>=Number(range.min||0)&&d<=Number(range.max||0));
+      const actual=d>range.max&&TacticalEngine.downhillRangeBonus?.(actor,skill)>0?(TacticalEngine.rangeForTarget?.(state.map,actor,tile,skill)||range):range;
+      return area?d<=radius:(d>=Number(range.min||0)&&d<=Number(actual.max||0));
     });
     return {mapId:state.map.id,unitId:actor.id,skillId:skill.id,
       kind:skill.danceAura||skill.channel?'ALLY':'AIM',
@@ -1701,7 +1702,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function debugSetTimeOfDay(value){
     if(!environmentState||!globalThis.EnvironmentEngine?.setTimeOfDay)return false;
     EnvironmentEngine.setTimeOfDay(environmentState,value);
-    EffectEngine.syncConditionalPassives(units,environmentState);
+    EffectEngine.syncConditionalPassives(units,environmentState,{map});
     pushLog(`TEST｜日夜切換為 ${environmentState.timeOfDay}。`,"SYSTEM");
     return debugEmit();
   }

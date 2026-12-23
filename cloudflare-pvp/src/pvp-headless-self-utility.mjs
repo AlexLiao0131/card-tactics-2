@@ -20,6 +20,7 @@ const validId=v=>typeof v==='string'&&v.length>0;
  * existing single-player controller. Unknown utility types fail closed. */
 function supportedAction(action){
   if(!action||typeof action!=='object')return false;
+  if(action.type==='SHAPESHIFT')return exact(action,['type','form','consumeTurn'])&&typeof action.form==='string'&&action.consumeTurn===true;
   if(action.type==='PICKUP_ENV_OBJECT')
     return exact(action,['type','objectType','consumeTurn'])&&action.objectType==='BOULDER'&&action.consumeTurn===true;
   if(action.type==='ENTER_STEALTH')
@@ -119,6 +120,8 @@ export function castCanonicalSelfUtility(game,action,seat,engine,hooks,checkMatc
     if(mode==='PICKUP_ENV_OBJECT'){
       if(!actor.acted||actedBefore||!globalThis.EnvironmentObjectEngine?.carriedObjects?.(map,actor.id)?.some(o=>EnvironmentObjectEngine.normalizeType(o.type)===skill.utilityAction.objectType))
         fail('OFFICIAL_OBJECT_PICKUP_REJECTED');
+    }else if(mode==='SHAPESHIFT'){
+      if(engine.unitRuntime.currentForm(actor)!==skill.utilityAction.form||!actor.acted||actedBefore)fail('OFFICIAL_FORM_REJECTED');
     }else if(mode==='ENTER_STEALTH'){
       if(!engine.effect.isStealthed(actor)||!actor.acted||actedBefore)
         fail('OFFICIAL_STEALTH_REJECTED');

@@ -389,6 +389,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       unit.character.combat.hp=nextMaxHp;
 
     }
+    const formCombat=unit.character?.forms?.[unit.currentForm]?.combatModifiers||{};
+    for(const key of ["hp","atk","matk","def","mdef"])if(Number.isFinite(formCombat[key]))unit.character.combat[key]=Number(unit.character.combat[key]||0)+formCombat[key];
     unit.character.combat.hp=Math.max(1,Math.round(Number(unit.character.combat.hp||1)*maxHpMultiplier));
     if(Number.isFinite(Number(unit.hp)))unit.hp=Math.min(Math.max(0,Number(unit.hp)),unit.character.combat.hp);
     unit.character.combat.move=Math.max(0,Number(unit.character.combat.move||0));
@@ -705,11 +707,12 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   // Synchronize time-conditional passive statuses through the normal effect list.
   // _nightStealthArmed only tracks whether this night has already granted its
   // one automatic activation; breaking stealth never instantly re-applies it.
-  function syncConditionalPassives(units,environmentState,{rearmTeam=null}={}){
+  function syncConditionalPassives(units,environmentState,{rearmTeam=null,map=null}={}){
     const night=environmentState?.timeOfDay==="NIGHT";
     let changed=0;
     for(const unit of units||[]){
       if(!unit?.alive)continue;
+      changed+=syncTerrainStealth(unit,map||unit._runtimeMap,units,{rearm:rearmTeam!=null&&unit.team===rearmTeam})?1:0;
       for(const passive of SkillDatabase.passiveList(unit.character?.passives||[])){
         const rule=passive?.nightStealth;if(!rule)continue;
         const statusId=rule.id||passive.id;
@@ -734,10 +737,39 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     return changed;
   }
+  function syncTerrainStealth(unit,map,units=[],{rearm=false}={}){
+    const rule=SkillDatabase.passiveList(unit?.character?.passives||[]).find(p=>p.terrainStealth)?.terrainStealth;
+    if(!rule||!map||!unit?.alive)return false;
+    if(rearm)unit._terrainStealthSpent=false;
+    const tile=globalThis.TacticalEngine?.tile(map,unit.x,unit.y);
+    const valid=tile?.terrain===rule.terrain&&(!rule.requiresLivingTree||globalThis.TacticalEngine?.livingForest(map,tile));
+    const existing=state(unit).some(e=>e.id===rule.id&&e.type==="STEALTH");
+    if(!valid&&existing){removeEffectById(unit,rule.id);return true;}
+    if(valid&&!existing&&!unit._terrainStealthSpent&&!isStealthed(unit)){
+      applyStealth(unit,{id:rule.id,detectionRange:rule.detectionRange,source:unit});
+      resolveProximityReveal(unit,units);return true;
+    }
+    return false;
+  }
+  function terrainStealthMoveSnapshot(unit){
+    const rule=SkillDatabase.passiveList(unit?.character?.passives||[]).find(p=>p.terrainStealth)?.terrainStealth;
+    if(!rule)return null;
+    const effect=state(unit).find(e=>e.id===rule.id&&e.type==="STEALTH");
+    return {id:rule.id,spent:unit._terrainStealthSpent===true,effect:effect?clone(effect):null};
+  }
+  function restoreTerrainStealthMove(unit,snapshot,map,units){
+    if(!snapshot)return false;
+    removeEffectById(unit,snapshot.id);
+    unit._terrainStealthSpent=snapshot.spent;
+    if(snapshot.effect&&globalThis.TacticalEngine?.livingForest(map,globalThis.TacticalEngine?.tile(map,unit.x,unit.y))){
+      unit.effects.push(clone(snapshot.effect));syncModifiers(unit);return true;
+    }
+    return syncTerrainStealth(unit,map,units);
+  }
   function isStealthed(unit){return state(unit).some(e=>e.type==="STEALTH");}
   function applyStealth(unit,{id="STEALTH",detectionRange=1,source=null}={}){return addEffect(unit,{id,type:"STEALTH",classification:"POSITIVE",detectionRange},source);}
   function breakStealth(unit,reason="ACTION"){
-    if(!unit?.effects)return false;const before=unit.effects.length;unit.effects=unit.effects.filter(e=>e.type!=="STEALTH");if(before!==unit.effects.length){syncModifiers(unit);return true}return false;
+    if(!unit?.effects)return false;if(reason==="ACTION"&&SkillDatabase.passiveList(unit.character?.passives||[]).some(p=>p.terrainStealth))unit._terrainStealthSpent=true;const before=unit.effects.length;unit.effects=unit.effects.filter(e=>e.type!=="STEALTH");if(before!==unit.effects.length){syncModifiers(unit);return true}return false;
   }
   // Stealth is a persistent effect. A spotted contact is scoped to one
   // observer, never broadcast to that observer's team or converted into an
@@ -789,7 +821,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

@@ -161,7 +161,7 @@ function serverCallbacks(game,engine){
       game.units.push(unit);
       engine.unitRuntime.syncLiveRoster(game.units);
       engine.unitRuntime.syncForestSouls(game.battlefield.map,game.units,game.round);
-      engine.effect.syncConditionalPassives([unit],game.environmentState);
+      engine.effect.syncConditionalPassives([unit],game.environmentState,{map:game.battlefield.map});
       if(game.fieldState?.smokeFields?.length)
         createCanonicalAreaFields(game,engine,{pushLog,handleDefeated}).syncSmokeCover(unit);
       pushLog(`${character.name} 出現在 (${action.x},${action.y})。`);
@@ -179,7 +179,7 @@ function serverCallbacks(game,engine){
       },
       onEncounterSpawn:unit=>{
         engine.unitRuntime.syncLiveRoster(game.units);
-        engine.effect.syncConditionalPassives([unit],game.environmentState);
+        engine.effect.syncConditionalPassives([unit],game.environmentState,{map:game.battlefield.map});
         if(game.fieldState?.smokeFields?.length)
           createCanonicalAreaFields(game,engine,{pushLog,handleDefeated}).syncSmokeCover(unit);
         if(game.stageState.coopParty&&game.stageState.expedition?.section==='MAZE'){
@@ -513,7 +513,7 @@ function enterExpeditionPortal(game,action,seat,engine,hooks){
   game.stageState.encounterState=encounters;
   if(nextSection==='ARENA'&&!encounters.spawned.length)fail('EXPEDITION_BOSS_SPAWN_FAILED');
   engine.unitRuntime.syncLiveRoster(game.units);
-  engine.effect.syncConditionalPassives(game.units,environment);
+  engine.effect.syncConditionalPassives(game.units,environment,{map:game.battlefield.map});
   hooks.pushLog(`傳送｜隊伍進入「${fresh.progress.title}」。`,'SYSTEM',{public:true});
   return {accepted:true,state:game};
 }
@@ -649,6 +649,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       }
       createCanonicalEnvironmentController(game,hooks).applyEnvironmentHazardToUnit(
         deployed,{reason:'部署進入環境',waterTrigger:'ENTER'});
+      engine.effect.syncTerrainStealth(deployed,game.battlefield.map,game.units);
       createCanonicalAreaFields(game,engine,hooks).syncSmokeCover(deployed);
       if(!game.perceptionState?.session?.active)EncounterRewardEngine.resolveDominion(deployed,game.units,{
         playerCardState:()=>game.cards[0],enemyCardState:()=>game.cards[1],rng:engine.random,pushLog:(message,type)=>hooks.pushLog(message,type,{viewerTeam:deployed.team})});
@@ -664,7 +665,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         // and re-locks everything deployed this same round.
         engine.unitRuntime.resetActions(game.units,UNIT_TEAM[seat]);
         engine.unitRuntime.resetActions(game.units,'N');
-        engine.effect.syncConditionalPassives(game.units,game.environmentState,{rearmTeam:UNIT_TEAM[seat]});
+        engine.effect.syncConditionalPassives(game.units,game.environmentState,{rearmTeam:UNIT_TEAM[seat],map:game.battlefield.map});
         game.units.filter(u=>u.team===UNIT_TEAM[seat]&&u.deployedRound===game.round)
           .forEach(u=>{u.moved=true;u.acted=true;u.waited=true;});
       }
@@ -792,6 +793,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       const environment=createCanonicalEnvironmentController(game,hooks);
       const passenger=game.units.find(u=>u.id===unit.shieldPassengerId);
       const initial={unitId:unit.id,seat,x:unit.x,y:unit.y,z:unit.z,facing:unit.facing,
+        ...(engine.effect.terrainStealthMoveSnapshot(unit)?{terrainStealth:engine.effect.terrainStealthMoveSnapshot(unit)}:{}),
         passengerId:passenger?.id||null,passengerMoved:!!passenger?.moved,
         passengerRideMoved:!!passenger?.shieldRideMoved};
       const encounters=game.stageState?.encounterState?.spawned;

@@ -1337,7 +1337,7 @@ export class RosterRenderPilot{
   // Unsupported gestures keep their existing authoritative transform and VFX.
   // A migrated actor with valid geometry does not flash the legacy body just
   // because there is no dedicated animation for that one event.
-  const neutralIntegrated=k.integrated&&!k.groups.has(chosen);
+  const neutralIntegrated=(k.integrated||k.spec.keepModelOnUnsupportedCombat&&committed&&eligible&&combat)&&!k.groups.has(chosen);
   if(neutralIntegrated)chosen=k.gait?.ready??k.spec.idle;
   // A late *mapped* clip can lose its wind-up before the model becomes visible.
   // Keep a verified ready pose instead of allocating a second rig for that

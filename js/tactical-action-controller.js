@@ -11,6 +11,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     unit.x=origin.x;unit.y=origin.y;unit.z=origin.z;
     if(origin.facing)unit.facing=origin.facing;
     unit.moved=false;
+    globalThis.EffectEngine?.restoreTerrainStealthMove?.(unit,origin.terrainStealth,map,units||[]);
     // Rewind the entire shield-borne party, not only the carrier's grid tile.
     if(unit.shieldPassengerId&&Array.isArray(units)){
       const rider=units.find(u=>u.id===unit.shieldPassengerId);
@@ -282,13 +283,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       }
       const origins=skill.approach?[{x:unit.x,y:unit.y,cost:0}]:attackOrigins(unit);
       const range=TacticalEngine.range(skill)||{min:0,max:0};
-      const min=Math.max(0,Number(range.min||0)),max=Math.max(min,Number(range.max||0));
+      const min=Math.max(0,Number(range.min||0)),bonus=Number(TacticalEngine.downhillRangeBonus?.(unit,skill)||0),max=Math.max(min,Number(range.max||0)+bonus);
       const tileByKey=new Map(map.tiles.map(tile=>[`${tile.x},${tile.y}`,tile])),seen=new Set(),out=[];
       for(const origin of origins){
         const probe={...unit,x:origin.x,y:origin.y};
         for(let dx=-max;dx<=max;dx++)for(let dy=-max;dy<=max;dy++){
           const distance=Math.abs(dx)+Math.abs(dy);if(distance<min||distance>max)continue;
-          const tile=tileByKey.get(`${origin.x+dx},${origin.y+dy}`);if(!tile)continue;
+          const tile=tileByKey.get(`${origin.x+dx},${origin.y+dy}`);if(!tile||distance>range.max&&distance>(TacticalEngine.rangeForTarget?.(map,probe,tile,skill,bonus)||range).max)continue;
           const key=`${tile.x},${tile.y}`;if(seen.has(key))continue;
           if(!TacticalEngine.hasLineOfSight(map,probe,tile,skill,environmentState))continue;
           seen.add(key);out.push(tile);
@@ -395,6 +396,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(unit?.character?.alchemyHarvest===true&&unit._alchemyHarvestUndo==null)unit._alchemyHarvestUndo=[];
       const rider=state().units.find(u=>u.id===unit.shieldPassengerId);
       pendingMove={unitId:unit.id,x:unit.x,y:unit.y,z:unit.z,facing:unit.facing,
+        ...(globalThis.EffectEngine?.terrainStealthMoveSnapshot?.(unit)?{terrainStealth:EffectEngine.terrainStealthMoveSnapshot(unit)}:{}),
         passengerId:rider?.id||null,passengerMoved:!!rider?.moved,
         passengerRideMoved:!!rider?.shieldRideMoved};
     }
@@ -1241,7 +1243,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           throw new Error("FORM_VALIDATED_BUT_COMMIT_FAILED");
         globalThis.UnitAnimationEngine?.emitAction?.(attacker,attacker,skill,{targetKind:"SELF"});
         ctx.pushLog(`${attacker.character.name} 變身為「${runtime.formSpec(attacker)?.name||action.form}」。`,"BATTLE",{units:[attacker]});
-        return finishFreeUtility(attacker);
+        return action.consumeTurn===true?finishActiveSkill(attacker):finishFreeUtility(attacker);
       }
       if(action.type==="SHARE_VISION"){
         if(!target?.alive||target.team!==attacker.team||target.id===attacker.id||

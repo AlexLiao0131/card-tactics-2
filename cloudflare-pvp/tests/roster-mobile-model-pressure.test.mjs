@@ -102,3 +102,15 @@ test('removed actor cannot be resurrected by delayed legacy fallback',async()=>{
  p.owner.entries=new Map([[unit.id,entry]]);const rec={users:0,settled:true,promise:Promise.reject(Error('invalid model'))};p.cache.set('elf_ranger',rec);p.assetRecord=()=>rec;
  p.create(entry,unit);await flush();p.owner.entries.delete(unit.id);p.drop(entry,true);p.finishWeatherModelFrame();await flush();assert.equal(x.seen.length,0);
 });
+
+test('opted-in elf attack preserves loaded mobile body even when no dedicated motion exists',()=>{
+ const x=actor();x.k.spec.keepModelOnUnsupportedCombat=true;
+ x.go('ATTACK',.1,{skillId:'elf_bear_maul'});
+ assert.equal(x.k.show,true);assert.equal(x.k.clipName,'idle');assert.equal(x.seen.length,0);
+ x.go('IDLE');assert.equal(x.seen.length,0);
+});
+test('bear mobile-only RGBA candidate never escalates to a desktop GLB',async t=>{
+ const f=loader(t,{fail:['elf_shapeshifter_bear-mobile512-rgba.glb']});
+ await assert.rejects(f.p.loadRosterAsset('elf_shapeshifter_bear'),/fixture failure/);
+ assert.deepEqual(f.calls,['elf_shapeshifter_bear-mobile512-rgba.glb']);
+});

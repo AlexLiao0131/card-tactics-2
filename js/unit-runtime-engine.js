@@ -439,12 +439,19 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     char.passives=[...next.passives];
     char.terrainTraits=[...next.terrainTraits];
     char.visualId=next.visualId;
+    if(next.armorId||char.forms?.[before]?.armorId){
+      char.armorId=next.armorId||original.armorId;
+      char.armor=clone(globalThis.EquipmentDatabase?.get?.(char.armorId)||original.armor);
+    }
+    if(next.displacement||original.displacement)char.displacement=clone(next.displacement||original.displacement||{});
+    else if(before&&char.forms?.[before]?.displacement)delete char.displacement;
     char.combat.move=Number(original.move??char.combat.move)+Number(next.movementModifier||0);
     char.verticalMobility=next.verticalMobility?clone(next.verticalMobility):(original.verticalMobility?clone(original.verticalMobility):null);
     char.cargo=next.cargo?clone(next.cargo):(original.cargo?clone(original.cargo):null);
     char.transport=next.transport?clone(next.transport):(original.transport?clone(original.transport):null);
     char.inventorySlots=next.inventorySlots??original.inventorySlots;
     unit.currentForm=form;
+    if(next.combatModifiers||char.forms?.[before]?.combatModifiers)globalThis.EffectEngine?.syncModifiers?.(unit);
     const tile=unit._runtimeMap?.tiles?.find(t=>t.x===unit.x&&t.y===unit.y);
     const vertical=globalThis.VerticalMobilityEngine;
     if(tile&&vertical?.setMode){
@@ -488,7 +495,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     bindRuntimeMap(unit,map);
     if(runtimeCharacter.forms?.[runtimeCharacter.forms.default]?.skillIds){
       const active=runtimeCharacter.forms[runtimeCharacter.forms.default];
-      unit._originalFormProfile={move:runtimeCharacter.combat.move,
+      unit._originalFormProfile={move:runtimeCharacter.combat.move,armorId:runtimeCharacter.armorId,armor:runtimeCharacter.armor?clone(runtimeCharacter.armor):null,displacement:runtimeCharacter.displacement?clone(runtimeCharacter.displacement):null,
         verticalMobility:runtimeCharacter.verticalMobility?clone(runtimeCharacter.verticalMobility):null,
         cargo:runtimeCharacter.cargo?clone(runtimeCharacter.cargo):null,transport:runtimeCharacter.transport?clone(runtimeCharacter.transport):null,
         inventorySlots:runtimeCharacter.inventorySlots};
