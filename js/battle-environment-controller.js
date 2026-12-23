@@ -657,7 +657,7 @@ function create(ctx){
     if(["WATER_BOILING","WATER_EVAPORATION"].includes(event.type))
       stampEffect(s,event.x,event.y,EnvironmentEngine.EFFECT.BOILING,credit);
   }
-  const hasElectric=list.some(event=>event.type==="ELECTRIC_CONDUCTION"),hydrologyChanges=list.filter(event=>["ELEVATION_CHANGED","WATER_FLOW","WATER_ACCUMULATED","WATER_REDUCED","BASIN_FILLED","BASIN_DRAINED","HYDROLOGY_REBALANCED","FLOOD_AREA_RESOLVED","WATER_EVAPORATION","WATER_DRAINED_OFF_MAP","SNOWMELT_WATER","ICE_MELT","ICE_THINNED","WATER_FROZEN","CLIMATE_WATER_CHANGED","FREEZE_PULSE","ICE_THAW","WATER_TORNADO_FORMED","TORNADO_WATER_ENTRAINED","TORNADO_WATER_DEPOSITED"].includes(event.type));
+  const hasElectric=list.some(event=>event.type==="ELECTRIC_CONDUCTION"),hydrologyChanges=list.filter(event=>["ELEVATION_CHANGED","WATER_FLOW","WATER_ACCUMULATED","WATER_REDUCED","BASIN_FILLED","BASIN_DRAINED","HYDROLOGY_REBALANCED","FLOOD_AREA_RESOLVED","WATER_TRANSFER_RESOLVED","WATER_EVAPORATION","WATER_DRAINED_OFF_MAP","SNOWMELT_WATER","ICE_MELT","ICE_THINNED","WATER_FROZEN","CLIMATE_WATER_CHANGED","FREEZE_PULSE","ICE_THAW","WATER_TORNADO_FORMED","TORNADO_WATER_ENTRAINED","TORNADO_WATER_DEPOSITED"].includes(event.type));
   const boilingTiles=new Set(list.filter(event=>event.type==="WATER_BOILING"||event.type==="WATER_EVAPORATION").map(event=>`${event.x},${event.y}`));
   // Each contact emits one blast event. Overlapping cells in a single
   // contact pulse share one pressure front (maximum exposure per unit).

@@ -19,6 +19,7 @@ import '../../js/effect-engine.js';
 import '../../js/tactical-engine.js';
 import { createUnitRuntimeEngine } from '../../js/unit-runtime-engine.js';
 import { DeploymentEngine } from '../../js/deployment-engine.js';
+import { StageDatabase } from "../../js/stage-database.js";
 import { CardDatabase } from '../../js/card-database.js';
 import { createCardPhaseEngine } from '../../js/card-phase-engine.js';
 import { createDeckEngine } from '../../js/deck-engine.js';
@@ -43,17 +44,27 @@ export function projectDeployedUnits(units,seat) {
 /** The same deployment authority as the commit path, projected for the
  * authenticated seat. Only x/y is sent; never trust a browser-computed area.
  */
-export function projectLegalDeploymentTiles(game,seat){
+export function projectLegalDeploymentTiles(game,seat,cardId=null){
   if(seat!==0&&seat!==1)throw new PvpCommandError('BAD_SEAT');
   if(!game?.battlefield?.map||!Array.isArray(game.units))
     throw new PvpCommandError('BATTLEFIELD_NOT_READY');
-  const stage={deploymentPoints:game.battlefield.deploymentPoints};
-  return DeploymentEngine.area(stage,OWNER[seat])
-    .filter(tile=>DeploymentEngine.canDeploy({stage,map:game.battlefield.map,
-      units:game.units,owner:OWNER[seat],x:tile.x,y:tile.y}))
+  const stage={...StageDatabase.get(game.stageId),deploymentPoints:game.battlefield.deploymentPoints};
+  return DeploymentEngine.legalTiles({stage,map:game.battlefield.map,units:game.units,owner:OWNER[seat],
+    card:cardId?CardDatabase.get(cardId):null,cores:game.battlefield.cores||[],environmentState:game.environmentState})
     .map(tile=>({x:tile.x,y:tile.y}));
 }
 
+export function projectCardDeployment(game,seat,cardIds=[]){
+  const normal=projectLegalDeploymentTiles(game,seat),byCard={};
+  const union=new Map(normal.map(t=>[t.x+","+t.y,t]));
+  for(const id of new Set(cardIds)){
+    const card=CardDatabase.get(id);
+    if(!CardDatabase.isCharacter(card)||card.faction!=="SEA_WORLD")continue;
+    const tiles=projectLegalDeploymentTiles(game,seat,id);
+    byCard[id]=tiles;for(const t of tiles)union.set(t.x+","+t.y,t);
+  }
+  return {tiles:[...union.values()],byCard,normal};
+}
 export function deployCanonicalCard(game, action, seat, {cooperativeCardState=null}={}) {
   if(seat!==0 && seat!==1) throw new PvpCommandError('BAD_SEAT');
   if(!game?.battlefield?.map || !Array.isArray(game.units) ||
@@ -72,9 +83,9 @@ export function deployCanonicalCard(game, action, seat, {cooperativeCardState=nu
   const cardState=cooperativeCardState??game.cards[seat];
   if(!cardPhase.canPlay(cardState,card))throw new PvpCommandError('CARD_NOT_PLAYABLE');
   const legal=DeploymentEngine.canDeploy({
-    stage:{deploymentPoints:game.battlefield.deploymentPoints},
+    stage:{...StageDatabase.get(game.stageId),deploymentPoints:game.battlefield.deploymentPoints},
     map:game.battlefield.map,units:game.units,
-    owner:OWNER[seat],x:action.x,y:action.y
+    owner:OWNER[seat],card,cores:game.battlefield.cores||[],environmentState:game.environmentState,x:action.x,y:action.y
   });
   if(!legal)throw new PvpCommandError('ILLEGAL_DEPLOY_TILE');
 
@@ -89,6 +100,7 @@ export function deployCanonicalCard(game, action, seat, {cooperativeCardState=nu
   if(!created)throw new PvpCommandError('CANONICAL_DEPLOY_FAILED');
   // Actual single-player deployment rule: newly deployed units may not move
   // or act until their next beginPlayerTurn reset.
+  DeploymentEngine.applyCardDeploymentMobility(created,game.battlefield.map,card);
   created.cardId=card.id;
   created.deployedRound=game.round;
   created.moved=true;

@@ -64,7 +64,7 @@ export function isCanonicalPerceptionSkill(skill){
      skill.bloodShadow||skill.bloodBurst||skill.sanctuary||skill.smokeField||
      skill.channel||skill.approach||skill.moveToTarget||skill.variants?.length||
      skill.terrainTargeting||skill.areaDamage||skill.aoeDamage||skill.environmentForces||
-     skill.hydrologyFlood||skill.trapPlacement)return false;
+     skill.hydrologyFlood||skill.hydrologyTransfer||skill.trapPlacement)return false;
   return true;
 }
 

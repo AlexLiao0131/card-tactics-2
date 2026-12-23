@@ -36,7 +36,7 @@ export function isCanonicalTransportSkill(skill){
      skill.afterUseEffects||skill.channel||skill.variants?.length||
      skill.trapPlacement||skill.environmentForces||skill.areaDamage||skill.aoeDamage||
      skill.bloodShadow||skill.sanctuary||skill.smokeField||skill.shape||
-     skill.hydrologyFlood||skill.terrainTargeting||skill.environmentTarget||
+     skill.hydrologyFlood||skill.hydrologyTransfer||skill.terrainTargeting||skill.environmentTarget||
      skill.waterContact||Number(skill.power||0)!==0)return false;
   const release=SkillDatabase.get(pickup.releaseSkillId);
   if(!release||release.utilityAction?.type!=='RELEASE_CARRIED'||

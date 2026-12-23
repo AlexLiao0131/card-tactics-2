@@ -75,7 +75,7 @@ export function isCanonicalDirectAttackSkill(skill){
     !skill.utilityAction&&!skill.approach&&!skill.moveToTarget&&!skill.bloodShadow&&
     !skill.channel&&!skill.effects&&!skill.relationEffects&&!skill.bloodBurst&&
     (!skill.verdictCross||globalThis.PostEngagementEngine?.canResolveVerdictCross?.(skill))&&
-    !skill.terrainTargeting&&!skill.hydrologyFlood&&
+    !skill.terrainTargeting&&!skill.hydrologyFlood&&!skill.hydrologyTransfer&&
     !skill.areaDamage&&!skill.aoeDamage&&!skill.trapPlacement&&
     !skill.environmentForces&&!skill.shape&&!skill.sanctuary&&!skill.smokeField&&
     // Water-bullet's optional burning-terrain target is a separate map action;

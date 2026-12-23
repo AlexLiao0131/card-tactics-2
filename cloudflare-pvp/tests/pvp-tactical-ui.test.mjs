@@ -801,3 +801,20 @@ test('selected multi-cell actor can move onto a legal anchor inside its existing
     assert.deepEqual(f.commands,[{type:'MOVE_UNIT',unitId:actor.id,x:3,y:3}]);
   }finally{f.restore()}
 });
+
+test('deep-water deployment highlights and click authorization are selected-card-specific',()=>{
+ const f=fixture();try{
+  const match=game(0,'PLAYER_CARD_PHASE',1,[]);
+  match.view.own.hand=[{id:'sea_merfolk_spearman_card'},{id:'imperial_swordsman_card'}];
+  match.view.normalDeployableTiles=[{x:1,y:2}];
+  match.view.deployableTilesByCard={sea_merfolk_spearman_card:[{x:1,y:2},{x:5,y:5}]};
+  f.ui.receiveMatch(match);
+  f.ui.mode='DEPLOY';f.ui.target={cardId:'imperial_swordsman_card'};
+  assert.deepEqual(f.ui.deploymentTiles(),[{x:1,y:2}]);
+  assert.equal(f.ui.tilePicked({seat:0,x:5,y:5}),false);
+  f.ui.target={cardId:'sea_merfolk_spearman_card'};
+  assert.deepEqual(f.ui.deploymentTiles(),[{x:1,y:2},{x:5,y:5}]);
+  assert.notEqual(f.ui.tilePicked({seat:0,x:5,y:5}),false);
+  assert.deepEqual(f.commands.at(-1),{type:'DEPLOY_CARD',cardId:'sea_merfolk_spearman_card',x:5,y:5});
+ }finally{f.restore()}
+});

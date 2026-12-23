@@ -234,11 +234,12 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     if(status.type==="BURN")return{type:"DAMAGE_OVER_TIME",id:status.id||"BURN",name:status.name||"燃燒",classification:"NEGATIVE",duration:Number(status.duration||2),amount:Number(status.amount||10)};
     const {chance,...effect}=status;return effect;
   }
-  function applyStatuses(entry){
+  function applyStatuses(entry,map=entry?.actor?._runtimeMap){
     if(!entry?.target?.alive||!entry?.result?.hit||Number(entry.result.damage||0)<=0||!globalThis.EffectEngine)return[];const applied=[];
     const coating=weaponCoatingStatus(entry,globalThis.EffectEngine);
     const statuses=entry.skill?.statusEffects||[];
     for(const status of coating?[...statuses.filter(status=>status.id!==coating.id),coating]:statuses){
+      if(status.requiresSourceLiquidWater&&!TacticalEngine.effectiveLiquidWater?.(TacticalEngine.tile(map,entry.actor.x,entry.actor.y)))continue;
       const chance=Math.max(0,Math.min(100,Number(status.chance??100)));
       const effect=normalizeStatus(status);
       if(random()*100>=chance){(entry.statusFailures??=[]).push({effect,reason:'CHANCE'});continue;}
@@ -1017,7 +1018,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         const {formationCommit:committedFormation,...publishedAction}=action;
         const e={...publishedAction,...(hymnSupport?{hymnSupport}:{}),astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
           vengeanceMultiplier:sealMultiplier,formationCount,formationRearCount,formationParticipantIds,formationEnchantments};
-        e.statusEffects=applyStatuses(e);
+        e.statusEffects=applyStatuses(e,c.map);
         if(result.hit&&result.damage>0&&action.target.hp>0){
           for(const element of new Set([result.el,skill.element==="INHERIT"?attackWeaponFor(action.actor,skill)?.element:skill.element,resolved.enchantment?.element])){
             const ignition=globalThis.EffectEngine?.elementalContact?.(action.target,{element,source:action.actor,map:c.map,environmentState:c.environmentState,random});

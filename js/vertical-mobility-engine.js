@@ -84,7 +84,7 @@ export const VerticalMobilityEngine=(()=>{
       if(!hasAquaticFooting(unit,tile))return MODE.GROUND;
       return requested===MODE.DIVING&&caps.canDive?MODE.DIVING:MODE.SWIMMING;
     }
-    if(requested===MODE.DIVING&&caps.canDive&&waterDepth(tile)>=bodyHeight(unit))return MODE.DIVING;
+    if(requested===MODE.DIVING&&caps.canDive&&canSwimAt(unit,tile))return MODE.DIVING;
     if(VALID_MODES.has(requested)&&requested!==MODE.DIVING&&caps.modes.includes(requested))return requested;
     if(traits.has("FLYING")&&caps.canFly)return MODE.FLYING;
     if(waterDepth(tile)>0)return waterStateMode(unit,tile);
@@ -122,7 +122,7 @@ export const VerticalMobilityEngine=(()=>{
       if(aquaticStranded??!hasAquaticFooting(unit,tile))return MODE.GROUND;
       return requested===MODE.DIVING&&caps.canDive?MODE.DIVING:MODE.SWIMMING;
     }
-    if(requested===MODE.DIVING&&caps.canDive&&waterDepth(tile)>=bodyHeight(unit))return MODE.DIVING;
+    if(requested===MODE.DIVING&&caps.canDive&&canSwimAt(unit,tile))return MODE.DIVING;
     if(requested===MODE.WATER_WALK&&traitsOf(unit).has("WATER_WALK")&&waterDepth(tile)>0)return MODE.WATER_WALK;
     return waterStateMode(unit,tile);
   }
@@ -267,7 +267,7 @@ export const VerticalMobilityEngine=(()=>{
     if(!VALID_MODES.has(normalized))return{ok:false,reason:"UNKNOWN_MODE"};
     if((normalized===MODE.FLYING&&!caps.canFly)||(normalized===MODE.DIVING&&!caps.canDive)||(normalized===MODE.BURROWED&&!caps.canBurrow))return{ok:false,reason:"MODE_NOT_AVAILABLE"};
     if(normalized===MODE.DIVING&&waterDepth(tile)<=0)return{ok:false,reason:"NO_WATER"};
-    if(normalized===MODE.DIVING&&waterDepth(tile)<bodyHeight(unit))return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
+    if(normalized===MODE.DIVING&&!canSwimAt(unit,tile))return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
     if(caps.aquaticOnly&&[MODE.SWIMMING,MODE.DIVING].includes(normalized)&&!hasAquaticFooting(unit,tile))
       return{ok:false,reason:"WATER_TOO_SHALLOW",requiredDepth:bodyHeight(unit),waterDepth:waterDepth(tile)};
     if(isDeepVolcanicLava(tile)){

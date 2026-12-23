@@ -25,7 +25,7 @@ export function isCanonicalChargeVariant(base,skill){
      !['ATTACK','MAGIC'].includes(skill.category)||
      skill.utilityAction||skill.channel||skill.verdictCross||skill.bloodShadow||skill.moveToTarget||
      skill.bloodBurst||skill.sanctuary||skill.smokeField||skill.shape||
-     skill.terrainTargeting||skill.hydrologyFlood||skill.environmentForces||
+     skill.terrainTargeting||skill.hydrologyFlood||skill.hydrologyTransfer||skill.environmentForces||
      skill.areaDamage||skill.aoeDamage||skill.relationEffects)return false;
   if(skill.target==='ENEMY')return skill.category==='ATTACK'&&
     !!skill.attackType&&!skill.effects&&

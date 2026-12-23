@@ -40,7 +40,7 @@ function validSelfSkill(skill){
     !skill.bloodBurst&&!skill.bloodShadow&&!skill.channel&&
     !skill.sanctuary&&!skill.smokeField&&!skill.approach&&
     !skill.moveToTarget&&!skill.shape&&!skill.areaDamage&&
-    !skill.terrainTargeting&&!skill.hydrologyFlood&&!skill.waterContact&&
+    !skill.terrainTargeting&&!skill.hydrologyFlood&&!skill.hydrologyTransfer&&!skill.waterContact&&
     !skill.environmentTarget&&!skill.environmentForces&&
     !skill.trapPlacement&&!skill.highDimensional&&!skill.affixes?.length;
 }

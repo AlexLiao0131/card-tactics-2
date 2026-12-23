@@ -1046,6 +1046,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         // Do not turn this into ignoreFogOfWar or a ground-traversal move.
         if(skill.requiresVision!==false&&!skill.jumpShockwave&&
            !TacticalEngine.canSee(map,attacker,tile,environmentState))return false;
+        if(skill.hydrologyTransfer&&!HydrologyEngine.planWaterTransfer(map,tile,skill.hydrologyTransfer))return false;
         if(skill.whirlpool&&!HydrologyEngine.isWater(tile))return false;
         if(skill.tsunamiWave&&!EnvironmentEngine.planTsunami(map,attacker,tile,{width:skill.tsunamiWave.width,surfaceRise:skill.hydrologyFlood?.surfaceRise}).cells.length)return false;
         if(skill.environmentRequirement==="CONDUCTIVE"&&!EnvironmentEngine.isConductive(map,environmentState,tile.x,tile.y))return false;
@@ -1658,6 +1659,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const tsunamiPlan=skill.tsunamiWave?EnvironmentEngine.planTsunami(map,attacker,center,{
         width:skill.tsunamiWave.width,surfaceRise:skill.hydrologyFlood?.surfaceRise}):null;
       if(skill.tsunamiWave&&!tsunamiPlan?.cells.length)return skillFailure(attacker,skill,"TSUNAMI_PATH_BLOCKED",center);
+      if(skill.hydrologyTransfer&&!mapTargetTiles(attacker,skill).some(t=>t.x===center?.x&&t.y===center?.y))return skillFailure(attacker,skill,"WATER_TRANSFER_INVALID",center);
       if(skill.whirlpool&&!HydrologyEngine.isWater(TacticalEngine.tile(map,center.x,center.y)))
         return skillFailure(attacker,skill,"WHIRLPOOL_REQUIRES_WATER",center);
       const transit=skill.shape==="LINE"&&skill.moveToTarget?lineTransitPlan(attacker,center,skill):null;
@@ -1735,13 +1737,10 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         ctx.resolveEnvironmentEvents?.([pulse],{reason:`${skill.name} 迎面巨浪`,defeatCredit});
         // Stage 2: deposit the original authored 1.25 rise as REAL water
         // volume along swept, traversable terrain, not a flat surface cap.
-        const floodEvents=[],rise=Math.max(0,Number(skill.hydrologyFlood?.surfaceRise||0)),
+        const rise=Math.max(0,Number(skill.hydrologyFlood?.surfaceRise||0)),
           fireKeys=EnvironmentEngine.largeFireKeys(environmentState);
-        for(const tile of tsunamiPlan.cells){
-          const remaining=EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,rise,floodEvents,{source:skill.id,clusterKeys:fireKeys});
-          if(remaining>0)HydrologyEngine.addWater(tile,remaining,floodEvents);
-        }
-        HydrologyEngine.redistribute(map,{source:skill.id,events:floodEvents});
+        const floodEvents=HydrologyEngine.floodArea(map,tsunamiPlan.cells,{volumePerTile:rise,source:skill.id,
+          intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,volume,events,{source:skill.id,clusterKeys:fireKeys})});
         EnvironmentEngine.resolveStandingWaterFire(map,environmentState,floodEvents,{source:skill.id});
         floodEvents.forEach(ctx.logEnvironmentEvent);
         ctx.resolveEnvironmentEvents?.(floodEvents,{reason:`${skill.name} 浪後淹水`,defeatCredit});
@@ -1765,6 +1764,16 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         ctx.pushLog(`${attacker.character.name} 施放${skill.name}｜與卡牌相同的 ${effect.affectedTiles} 格龍捲風｜接觸 ${effect.contacts} 名單位。`,"BATTLE");
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
+      }
+      if(skill.hydrologyTransfer){
+        const clusterKeys=EnvironmentEngine.largeFireKeys(environmentState);
+        const events=HydrologyEngine.transferWater(map,center,skill.hydrologyTransfer,{source:skill.id,
+          intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,volume,events,{source:skill.id,clusterKeys})});
+        EnvironmentEngine.resolveStandingWaterFire(map,environmentState,events,{source:skill.id});
+        events.forEach(ctx.logEnvironmentEvent);
+        ctx.resolveEnvironmentEvents?.(events,{reason:`${skill.name} 水量轉移`,defeatCredit});
+        ctx.pushLog(`${skill.name}｜轉移 Water Volume ${Number(events.find(e=>e.type==="WATER_TRANSFER_RESOLVED")?.transferredVolume||0).toFixed(2)}。`,"SYSTEM");
+        UnitRuntimeEngine.endBloodTransaction(attacker);return finishActiveSkill(attacker);
       }
       if(skill.whirlpool){
         if(!environmentState||!HydrologyEngine.isWater(TacticalEngine.tile(map,center.x,center.y))){

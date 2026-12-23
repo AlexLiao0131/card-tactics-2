@@ -2319,19 +2319,83 @@ export const HydrologyEngine=(()=>{
   function addWater(tile,amount,events=[]){if(!tile)return 0;const incoming=Math.max(0,Number(amount||0)),excess=saturateSoil(tile,incoming,events,"ACCUMULATION"),before=waterDepth(tile),next=before+excess;return Math.max(0,setWaterDepth(tile,next,events,"ACCUMULATION"));}
   function removeWater(tile,amount,events=[]){if(!tile)return 0;const before=waterDepth(tile),next=Math.max(frozenDepth(tile),before-Math.max(0,Number(amount||0)));setWaterDepth(tile,next,events,"DRAINAGE");return before-waterDepth(tile);}
 
-  function floodArea(map,tiles,{surfaceRise=1,source="FLOOD",intercept=null}={}){
-    const events=[],area=(tiles||[]).filter(tile=>tile&&canHoldWater(tile));if(!area.length)return events;
-    const existingSurfaces=area.map(waterSurfaceZ).filter(value=>value!=null&&Number.isFinite(value)),baseSurface=existingSurfaces.length?Math.max(...existingSurfaces):Math.min(...area.map(elevation)),targetSurface=baseSurface+Math.max(0,Number(surfaceRise||0));let injectedVolume=0;
-    const ordered=[...area].sort((a,b)=>elevation(a)-elevation(b)||a.y-b.y||a.x-b.x);
+  // Cardinal contact with an existing liquid column establishes the physical
+  // flood reference. A dry isolated basin is still allowed; terrain/flow, not
+  // a synthetic WATER flag or a unit-specific corridor, determines connection.
+  function floodArea(map,tiles,{surfaceRise=1,source="FLOOD",intercept=null,volumePerTile=null}={}){
+    const events=[],area=[...new Set((tiles||[]).filter(tile=>tile&&canHoldWater(tile)))];if(!area.length)return events;
+    const by=new Map((map?.tiles||[]).map(t=>[key(t.x,t.y),t]));
+    const existingSurfaces=area.map(waterSurfaceZ).filter(value=>value!=null&&Number.isFinite(value));
+    for(const tile of area)for(const [dx,dy] of DIRS){
+      const neighbor=by.get(key(tile.x+dx,tile.y+dy));
+      if(!canHoldWater(neighbor)||liquidDepth(neighbor)<=EPSILON||globalThis.ClimateEngine?.isSolidIce?.(neighbor))continue;
+      const surface=waterSurfaceZ(neighbor);
+      if(surface>elevation(tile))existingSurfaces.push(surface);
+    }
+    const baseSurface=existingSurfaces.length?Math.max(...existingSurfaces):Math.min(...area.map(elevation)),
+      targetSurface=baseSurface+Math.max(0,Number(surfaceRise||0));let injectedVolume=0;
+    const ordered=volumePerTile==null?[...area].sort((a,b)=>elevation(a)-elevation(b)||a.y-b.y||a.x-b.x):area;
     for(const tile of ordered){
-      if(elevation(tile)>=targetSurface)continue;
       const before=waterDepth(tile),required=Math.max(before,targetSurface-elevation(tile));
-      const delivered=Math.max(0,required-before);
+      const delivered=volumePerTile==null?Math.max(0,required-before):Math.max(0,Number(volumePerTile)||0);
+      if(!delivered)continue;
       const remaining=typeof intercept==="function"?Math.max(0,Math.min(delivered,Number(intercept(tile,delivered,events)))):delivered;
-      const sediment=captureSediment(tile);tile.waterDepth=before+remaining;setSediment(tile,sediment);
+      if(volumePerTile!=null){if(remaining>0)addWater(tile,remaining,events);}
+      else {const sediment=captureSediment(tile);tile.waterDepth=before+remaining;setSediment(tile,sediment);}
       injectedVolume+=delivered;
     }
-    redistribute(map,{source,events});events.push({type:"FLOOD_AREA_RESOLVED",source,targetSurface,injectedVolume,tiles:(map?.tiles||[]).map(tile=>({x:tile.x,y:tile.y,elevation:elevation(tile),waterDepth:waterDepth(tile),waterSurfaceZ:waterSurfaceZ(tile),soilMoisture:soilMoisture(tile)}))});return events;
+    redistribute(map,{source,events});
+    // A volume pulse (e.g. tsunami) has its own contact receipt already; avoid
+    // allocating a second whole-board snapshot during that animation.
+    if(volumePerTile==null)events.push({type:"FLOOD_AREA_RESOLVED",source,targetSurface,injectedVolume,tiles:(map?.tiles||[]).map(tile=>({x:tile.x,y:tile.y,elevation:elevation(tile),waterDepth:waterDepth(tile),waterSurfaceZ:waterSurfaceZ(tile),soilMoisture:soilMoisture(tile)}))});
+    return events;
+  }
+
+  // Bounded, read-only transfer planning for real water. Gather uses the
+  // selected basin cell; guide distributes into its lower cardinal neighbors.
+  // All donors must touch a receiver and be able to reach its physical bed.
+  // Source-fed baseline/ice and a shallow liquid connection are never drained.
+  function planWaterTransfer(map,center,{mode="GATHER",volume=2,connectionDepth=.25}={}){
+    if(!map?.tiles||!center||!["GATHER","GUIDE"].includes(mode)||!(volume>0))return null;
+    const by=new Map(map.tiles.map(t=>[key(t.x,t.y),t]));
+    const target=by.get(key(center.x,center.y));
+    const usable=t=>canHoldWater(t)&&!globalThis.ClimateEngine?.isSolidIce?.(t)&&!(Number(t.lavaDepth||0)>0);
+    if(!usable(target))return null;
+    const receivers=[target];
+    if(mode==="GUIDE")for(const [dx,dy] of DIRS){
+      const t=by.get(key(target.x+dx,target.y+dy));if(usable(t)&&elevation(t)<=elevation(target)&&liquidDepth(t)<connectionDepth)receivers.push(t);
+    }
+    const receiverKeys=new Set(receivers.map(t=>key(t.x,t.y))),fed=sourceFedWaterKeys(map),deductions=new Map(),transfers=[];
+    let left=Number(volume);
+    for(const receiver of receivers.sort((a,b)=>elevation(a)+waterDepth(a)-elevation(b)-waterDepth(b)||compareTileOrder(a,b))){
+      const donors=DIRS.map(([dx,dy])=>by.get(key(receiver.x+dx,receiver.y+dy))).filter(t=>usable(t)&&!receiverKeys.has(key(t.x,t.y))&&liquidDepth(t)>connectionDepth&&waterSurfaceZ(t)>elevation(receiver))
+        .sort((a,b)=>waterSurfaceZ(b)-waterSurfaceZ(a)||compareTileOrder(a,b));
+      for(const donor of donors){
+        if(left<=EPSILON)break;
+        const floor=Math.max(protectedDepth(donor,fed),frozenDepth(donor)+connectionDepth);
+        const available=Math.max(0,waterDepth(donor)-floor-(deductions.get(donor)||0));
+        const amount=Math.min(left,available,mode==="GUIDE"?Number(volume)/receivers.length:Number(volume));
+        if(amount<=EPSILON)continue;
+        transfers.push({donor,receiver,amount});deductions.set(donor,(deductions.get(donor)||0)+amount);left-=amount;
+      }
+    }
+    return transfers.length?{transfers,volume:Number(volume)-left}:null;
+  }
+  function transferWater(map,center,rule,{source="WATER_TRANSFER",intercept=null}={}){
+    const plan=planWaterTransfer(map,center,rule);if(!plan)return[];
+    const events=[];let evaporated=0;
+    for(const {donor,receiver,amount} of plan.transfers){
+      const before=waterDepth(donor),sediment=captureSediment(donor),carried=before>0?sediment*amount/before:0;
+      donor.waterDepth=before-amount;setSediment(donor,sediment-carried);
+      const remaining=typeof intercept==="function"?Math.max(0,Math.min(amount,Number(intercept(receiver,amount,events)))):amount;
+      const destSediment=captureSediment(receiver);
+      receiver.waterDepth=waterDepth(receiver)+remaining;setSediment(receiver,destSediment+carried);
+      evaporated+=amount-remaining;
+      events.push({type:"WATER_TRANSFER",source,from:{x:donor.x,y:donor.y},to:{x:receiver.x,y:receiver.y},amount,deliveredVolume:remaining});
+    }
+    redistribute(map,{source,events});
+    events.push({type:"WATER_TRANSFER_RESOLVED",source,mode:rule.mode,transferredVolume:plan.volume,interceptedVolume:evaporated,tiles:[...new Set(plan.transfers.flatMap(t=>[t.donor,t.receiver]))].map(({x,y})=>({x,y}))});
+    return events;
   }
 
   // Several changes from the same impact are one terrain operation. Use the
@@ -2385,7 +2449,7 @@ export const HydrologyEngine=(()=>{
     initializeMap,normalizeRiverNetwork,isPhysicalOutlet,outletSpillAudit,refreshRiverChannelCapacity,refreshOutletHydraulics,outletProfile,outletDrainBudgets,reconcileRiverDischarge,releaseStoredRiverWater,riverFlowBudget,activeSourceTiles,updateSourceYields,advanceSources,settleInitialSources,sourceRecessionActive,deactivateSource,advanceSourceRecession,edgeFlowState,reconcilePersistentEdgeDischarge,clearEdgeFlows,tileAt,elevation,waterDepth,waterSurfaceZ,isWater,connectedWaterBody,sourceFedWaterKeys,captureSourceBaselines,fillCapacity,
     hasSoil,soilCapacity,soilMoisture,infiltrationRate,surfaceWaterVolume,soilWaterVolume,totalWater,waterInventory,frozenDepth,liquidDepth,
     beginEnvironmentTurn,endEnvironmentTurn,abortEnvironmentTurn,
-    sedimentMass,suspendSediment,settleSediment,setGroundMaterial,setWaterDepth,addWater,removeWater,redistribute,evaporateUnfedWater,floodArea,deformTerrain,deformTerrainBatch,applyRain,drySoil
+    sedimentMass,suspendSediment,settleSediment,setGroundMaterial,setWaterDepth,addWater,removeWater,redistribute,evaporateUnfedWater,floodArea,planWaterTransfer,transferWater,deformTerrain,deformTerrainBatch,applyRain,drySoil
   });
 })();
 globalThis.HydrologyEngine=HydrologyEngine;

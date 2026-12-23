@@ -27,7 +27,7 @@ export function isCanonicalEnvironmentContactSkill(skill){
     !skill.effects&&!skill.relationEffects&&!skill.statusEffects?.length&&
     !skill.postEffects?.length&&!skill.afterUseEffects?.length&&
     !skill.bloodBurst&&!skill.bloodShadow&&!skill.channel&&!skill.verdictCross&&
-    !skill.terrainTargeting&&!skill.hydrologyFlood&&!skill.areaDamage&&
+    !skill.terrainTargeting&&!skill.hydrologyFlood&&!skill.hydrologyTransfer&&!skill.areaDamage&&
     !skill.aoeDamage&&!skill.trapPlacement&&!skill.environmentForces&&
     !skill.sanctuary&&!skill.smokeField&&!skill.variants?.length;
 }

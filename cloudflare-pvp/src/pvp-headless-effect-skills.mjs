@@ -47,7 +47,7 @@ export function isCanonicalDirectEffectSkill(skill){
       skill.utilityAction||skill.channel||skill.sanctuary||skill.smokeField||
       skill.bloodBurst||skill.bloodShadow||skill.moveToTarget||skill.approach||
       (skill.stance&&!stance)||skill.areaDamage||skill.terrainTargeting||skill.highDimensional||
-      skill.hydrologyFlood||skill.waterContact||skill.relationEffects||
+      skill.hydrologyFlood||skill.hydrologyTransfer||skill.waterContact||skill.relationEffects||
       skill.postEffects?.length||skill.afterUseEffects?.length||
       skill.statusEffects?.length||(skill.variants?.length&&skill.alchemyCast?.mode!=='BASIC')||
       (skill.affixes?.length&&!skill.targeting?.requiresObservationNetwork&&!stance))
@@ -67,7 +67,7 @@ export function isCanonicalSelfChannelSkill(skill){
     !skill.bloodBurst && !skill.bloodShadow && !skill.moveToTarget &&
     !skill.approach && !skill.stance && !skill.areaDamage &&
     !skill.terrainTargeting && !skill.highDimensional &&
-    !skill.hydrologyFlood && !skill.waterContact && !skill.relationEffects &&
+    !skill.hydrologyFlood&&!skill.hydrologyTransfer && !skill.waterContact && !skill.relationEffects &&
     !skill.postEffects?.length && !skill.afterUseEffects?.length &&
     !skill.statusEffects?.length && !skill.variants?.length;
 }

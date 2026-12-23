@@ -182,17 +182,20 @@ export const SKILLS={
 
   sea_trident_thrust:{id:"sea_trident_thrust",name:"制式三叉戟突刺",category:"ATTACK",weapon:"trident",power:1,range:{min:1,max:2},attackType:"PIERCE",element:"INHERIT",target:"ENEMY",support:false,description:"以三叉戟突刺射程內的敵人。"},
   sea_trident_throw:{id:"sea_trident_throw",name:"三叉戟投擲",category:"ATTACK",weapon:"trident",power:.75,range:{min:2,max:3},attackType:"PIERCE",attackClass:"RANGED",element:"INHERIT",target:"ENEMY",support:false,description:"向遠處敵人投擲三叉戟；武器無須拾回。"},
-  sea_pincer_crush:{id:"sea_pincer_crush",name:"巨螯重擊",category:"ATTACK",weapon:"claw",power:1,range:{min:1,max:1},attackType:"STRIKE",element:"INHERIT",target:"ENEMY",support:false,description:"以巨螯重擊相鄰敵人，使用既有打擊對護甲剋制。"},
+  sea_pincer_crush:{id:"sea_pincer_crush",name:"巨螯重擊",category:"ATTACK",weapon:"claw",power:1,range:{min:1,max:1},attackType:"STRIKE",element:"INHERIT",target:"ENEMY",support:false,statusEffects:[{type:"BUFF",id:"SEA_PINCER_SLOW",name:"水域封鎖",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",requiresSourceLiquidWater:true,modifiers:{move:-1}}],description:"以巨螯重擊相鄰敵人。在有效水域命中且造成傷害時，敵軍下個完整回合移動力降低1。"},
   sea_water_bolt:{id:"sea_water_bolt",name:"水彈",category:"MAGIC",weapon:"staff",power:.90,manaCost:10,range:{min:2,max:4},attackType:"MAGIC",element:"WATER",waterMagic:true,waterContact:"RAIN_EVENT",environmentTarget:"BURNING",target:"ENEMY",support:false,description:"發射水彈攻擊敵人，亦可鎖定可感知火源滅火。"},
   sea_siren_song:{id:"sea_siren_song",name:"潮音",category:"MAGIC",power:0,manaCost:18,range:{min:0,max:0},target:"SELF",targetType:"SINGLE",support:false,soundMagic:true,
     channel:{type:"SONG_CHANNEL",id:"SEA_SIREN_SONG",name:"潮音",duration:2,radius:2,rhythm:{evasionBuff:8},
       allyEffects:[{type:"BUFF",id:"SEA_SIREN_BLESSING",name:"潮音庇護",classification:"POSITIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{mdef:5}}],
       enemyEffects:[{type:"BUFF",id:"SEA_SIREN_DISORIENT",name:"潮音迷惑",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{accuracy:-5}}]},
     description:"歌唱期間使附近友軍魔防提高5、敵軍命中降低5；移動或交戰會中斷歌唱。"},
+  sea_siren_heal:{id:"sea_siren_heal",name:"潮聲撫慰",category:"MAGIC",power:0,manaCost:18,range:{min:0,max:3},target:"ALLY",support:false,targeting:{faction:"SEA_WORLD",wounded:true,requiresEitherLiquidWater:true},effects:[{type:"HEAL",amount:60}],description:"治療受傷水族友軍60 HP，自身或目標須位於有效液態水域。"},
   sea_siren_lure:{id:"sea_siren_lure",name:"惑心歌聲",category:"MAGIC",power:0,manaCost:16,range:{min:1,max:3},target:"ENEMY",targetType:"SINGLE",support:false,soundMagic:true,
     effects:[{type:"BUFF",id:"SEA_SIREN_LURE",name:"海妖魅惑",classification:"NEGATIVE",duration:2,durationClock:"FULL_FUTURE_ROUNDS",control:{type:"PURSUIT_SOURCE"}}],description:"迷惑一名敵人，使其追逐並優先攻擊海妖；可被淨化。"},
   sea_tide_pool:{id:"sea_tide_pool",name:"湧潮",category:"MAGIC",weapon:"staff",power:.60,manaCost:18,range:{min:2,max:4},target:"TILE",targetType:"AOE",radius:1,attackType:"MAGIC",element:"WATER",waterMagic:true,support:false,requiresVision:true,
     areaDamage:{mode:"MAGIC_POWER",relation:"ENEMY",hitRule:"AREA_CONTACT"},hydrologyFlood:{surfaceRise:.5},affixes:["WATER_TERRAIN_CONTROL"],description:"在指定區域注入水量並傷害敵軍。積水依既有水文規則流動，環境影響不分敵我。"},
+  sea_tide_gather:{id:"sea_tide_gather",name:"聚潮",category:"MAGIC",power:0,manaCost:18,range:{min:1,max:4},target:"TILE",targetType:"AOE",radius:0,element:"WATER",waterMagic:true,support:false,requiresVision:true,hydrologyTransfer:{mode:"GATHER",volume:2},description:"將相鄰且可供水的水域最多2格體積集中於指定低處，保留原水源、冰層與水域連接；水量依地勢重新分配。"},
+  sea_tide_guide:{id:"sea_tide_guide",name:"引流",category:"MAGIC",power:0,manaCost:20,range:{min:1,max:4},target:"TILE",targetType:"AOE",radius:1,element:"WATER",waterMagic:true,support:false,requiresVision:true,hydrologyTransfer:{mode:"GUIDE",volume:3},description:"將相鄰液態水最多3格體積導向指定低地及其低處鄰格，水量守恆並沿既有水文流動。"},
   sea_tide_whirlpool:{id:"sea_tide_whirlpool",name:"小型漩渦",category:"MAGIC",weapon:"staff",power:0,manaCost:16,range:{min:2,max:4},target:"TILE",targetType:"AOE",radius:1,element:"WATER",waterMagic:true,speed:-5,support:false,requiresVision:true,whirlpool:{duration:1,onlyEnemies:true},affixes:["WATER_TERRAIN_CONTROL"],description:"在連通水域生成小型漩渦，牽引敵軍並限制其移動。"},
   nereia_trident_thrust:{description:"以三叉戟突刺敵人。",id:"nereia_trident_thrust",name:"三叉戟突刺",category:"ATTACK",weapon:"trident",power:1.10,range:{min:1,max:2},attackType:"PIERCE",element:"INHERIT",speed:0,target:"ENEMY",support:false,affixes:[]},
   nereia_trident_throw:{id:"nereia_trident_throw",name:"三叉戟投擲",description:"投擲三叉戟攻擊遠處敵人，武器無須拾回。",category:"ATTACK",weapon:"trident",power:.8,range:{min:2,max:4},attackType:"PIERCE",attackClass:"RANGED",element:"INHERIT",speed:0,target:"ENEMY",support:false,affixes:[]},
@@ -318,7 +321,9 @@ export const PASSIVES={
   NO_CHANT:{description:"魔法技能的負出手速度修正視為零。",id:"NO_CHANT",name:"無詠唱",category:"PASSIVE",magicNegativeSpeedAsZero:true},
   MANA_SENSE:{id:"MANA_SENSE",name:"魔力感知",category:"PASSIVE",description:"每回合在可抵達處生成隱藏魔力井；友軍進入可回復魔力，敵軍無法感知或吸收。"},
   CAPTAIN_HIGHEST_AUTHORITY:{description:"己方回合結束時額外抽牌。",id:"CAPTAIN_HIGHEST_AUTHORITY",name:"最高艦長權限",category:"PASSIVE",turnEndEffect:{type:"DRAW",count:1}},
-  SEA_AMPHIBIOUS:{id:"SEA_AMPHIBIOUS",name:"兩棲體質",category:"PASSIVE",description:"可在陸地與水域行動，不承受一般游泳溺水懲罰；水域移動每格消耗1。"},
+  SEA_AMPHIBIOUS:{id:"SEA_AMPHIBIOUS",name:"水域適應",category:"PASSIVE",description:"可在陸地與水域行動，不承受一般游泳溺水懲罰；液態水深至少0.25時，水域移動每格消耗2/3，蟹衛為4/5；實冰不加成。"},
+  SEA_WATER_AMBUSH:{id:"SEA_WATER_AMBUSH",name:"水中突襲",category:"PASSIVE",requiresLiquidWater:true,modifiers:{speed:12},description:"在有效液態水域作戰時，戰鬥速度提高12。"},
+  SEA_DEEP_MUSTER:{id:"SEA_DEEP_MUSTER",name:"深海集結",category:"PASSIVE",deepWaterDeployment:true,description:"可部署於我方目前可見、符合游泳深度且未被佔據的水域；本回合待命。能潛水者由水下登場。"},
   SEA_SHELL_ARMOR:{id:"SEA_SHELL_ARMOR",name:"堅硬甲殼",category:"PASSIVE",description:"受到斬擊或射擊時減少15%傷害；仍受打擊和穿刺的原有護甲剋制。",damageTakenRules:[{attackTypes:["SLASH","SHOT"],multiplier:.85}]},
   DEEP_SEA_PHYSIQUE:{id:"DEEP_SEA_PHYSIQUE",name:"深海體魄",category:"PASSIVE",description:"降低受到的近戰傷害。",damageTakenRules:[{attackClass:"MELEE",multiplier:.70}]},
   SEA_SOVEREIGN:{id:"SEA_SOVEREIGN",name:"王者",category:"PASSIVE",description:"部署時使中立深潭巨章加入我方，並取得其洪水卡牌。",encounterDominion:{monsterIds:["water_lurker"],fromTeams:["N"],grantEncounterRewards:true}},
@@ -582,7 +587,7 @@ export const SkillDatabase=(()=>{
       for(const e of s.statusEffects||[]){
         // Statuses are applied on successful damaging contacts by the engine.
         if(e.type==='STUN'&&s.id==='colin_shield_bash')continue;
-        const t=effectText(e);if(t)add(`命中造成傷害時，${Number(e.chance??100)<100?`${fmt(e.chance)}% 機率` :''}${t}`);
+        const t=effectText(e);if(t)add(`${e.requiresSourceLiquidWater?"在有效液態水域":""}命中造成傷害時，${Number(e.chance??100)<100?`${fmt(e.chance)}% 機率` :''}${t}`);
       }
       for(const e of s.postEffects||[]){const t=effectText(e);if(t)add(`命中時${t}`);}
       for(const e of s.afterUseEffects||[]){const t=effectText(e);if(t)add(`施放後${t}`);}

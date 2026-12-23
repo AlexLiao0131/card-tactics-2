@@ -174,6 +174,8 @@ export function isCanonicalImmediateMapSkill(skill){
     Number.isFinite(Number(skill.power))&&Number(skill.power)>0;
   const floods=Number.isFinite(Number(skill.hydrologyFlood?.surfaceRise))&&
     Number(skill.hydrologyFlood.surfaceRise)>0;
+  const transfers=skill.hydrologyTransfer&&["GATHER","GUIDE"].includes(skill.hydrologyTransfer.mode)&&Number.isFinite(skill.hydrologyTransfer.volume)&&skill.hydrologyTransfer.volume>0&&Number(skill.power||0)===0;
+  if(skill.hydrologyTransfer&&!transfers)return false;
   const forces=Array.isArray(skill.environmentForces)&&skill.environmentForces.length>0;
   const flat=Number.isFinite(Number(skill.aoeDamage))&&Number(skill.aoeDamage)>0;
   const whirlpool=skill.whirlpool?.onlyEnemies===true&&
@@ -184,7 +186,7 @@ export function isCanonicalImmediateMapSkill(skill){
   if(skill.tsunamiWave&&!(floods&&Number.isSafeInteger(skill.tsunamiWave.width)&&
       skill.tsunamiWave.width>0))return false;
   if(skill.attackType&&!damages)return false;
-  return !!(damages||floods||forces||flat||whirlpool);
+  return !!(damages||floods||transfers||forces||flat||whirlpool);
 }
 export function canonicalImmediateMapSkillOptions(unit,engine){
   if(!unit?.alive||unit.acted||unit.waited)return[];

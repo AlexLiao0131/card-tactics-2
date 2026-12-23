@@ -762,15 +762,10 @@
         },400);
       };
 
-      const deploymentTiles=()=>{
-        const state=ctx.state(),tiles=[];
-        DeploymentEngine.points(state.stage).forEach(point=>{
-          if(point.owner!=="ENEMY")return;
-          (point.area||[]).forEach(pos=>{
-            if(DeploymentEngine.canDeploy({stage:state.stage,map:state.map,units:state.units,owner:"ENEMY",x:pos.x,y:pos.y}))tiles.push(pos);
-          });
-        });
-        return tiles;
+      const deploymentTiles=card=>{
+        const state=ctx.state();
+        return DeploymentEngine.legalTiles({stage:state.stage,map:state.map,units:state.units,owner:"ENEMY",card,
+          cores:state.cores||state.stage?.cores||[],environmentState:state.environmentState});
       };
 
       const runCardPhase=done=>{
@@ -784,7 +779,6 @@
         const rejected=new Set();
         const cardActions=()=>{
           if(!ctx.geminiEnabled?.()||ctx.aiExecuteSkill){
-            const tiles=measured("enemyAI.deploymentTiles",()=>deploymentTiles());
             const core=ctx.coreForOwner("PLAYER"),w=ctx.state();
             const roster=w.units.filter(u=>u.alive&&u.team===ctx.TEAM.ENEMY);
             const playable=[...new Set(cards.zones.hand)].map(id=>CardDatabase.get(id)).filter(card=>CardPhaseEngine.canPlay(cards,card));
@@ -794,7 +788,7 @@
               const profile=globalThis.DeckEngine?.opponentCardProfile?.(card)||{},roleCount=roles.get(profile.role)||0;
               let best=null;
               const character=globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId||null);
-              for(const tile of tiles){
+              for(const tile of measured("enemyAI.deploymentTiles",()=>deploymentTiles(card))){
                 if(rejected.has(`${card.id}:${tile.x},${tile.y}`))continue;
                 const ground=TacticalEngine.tile(w.map,tile.x,tile.y),d=core?distance(tile,core):0;
                 if(character&&TacticalEngine.canOccupyTerrain&&!TacticalEngine.canOccupyTerrain({character},ground))continue;
@@ -814,13 +808,13 @@
             for(const card of playable.filter(c=>c.effect?.type==="TEAM_BUFF"&&!rejected.has(c.id)))if(roster.length&&known.length)picks.push({kind:"TEAM_BUFF",card,label:`施放 ${card.name}`});
             return [...picks,{kind:"END",label:"保留水晶並結束卡牌階段"}];
           }
-          const out=[],tiles=measured("enemyAI.deploymentTiles",()=>deploymentTiles());
+          const out=[];
           const playable=[...new Set(cards.zones.hand)].map(id=>CardDatabase.get(id))
             .filter(card=>CardPhaseEngine.canPlay(cards,card));
           const assignments=teamPlan?.orders||[];
           const plannedObjectives=DeploymentEngine.points(state.stage).filter(pt=>
             assignments.some(o=>o.objective_id===pt.id)).flatMap(pt=>pt.captureTiles||[]);
-          const sortedTiles=plannedObjectives.length?[...tiles].sort((a,b)=>{
+          const sortedTiles=tiles=>plannedObjectives.length?[...tiles].sort((a,b)=>{
             const near=t=>Math.min(...plannedObjectives.map(p=>Math.abs(p.x-t.x)+Math.abs(p.y-t.y)));
             return near(a)-near(b);
           }):tiles;
@@ -828,7 +822,7 @@
           // second deployment position. This prevents the first cheap unit
           // monopolizing the bounded 100-action model request.
           const candidateGroups=playable.map(card=>{
-            if(CardDatabase.isCharacter(card))return sortedTiles.map(tile=>({kind:"DEPLOY",card,tile,
+            if(CardDatabase.isCharacter(card))return sortedTiles(measured("enemyAI.deploymentTiles",()=>deploymentTiles(card))).map(tile=>({kind:"DEPLOY",card,tile,
               label:`${card.name}｜${card.unitType}｜${card.cost} 水晶｜部署 (${tile.x},${tile.y})` }));
             if(card.effect?.type==="TEAM_BUFF"&&!rejected.has(card.id)&&state.units.some(u=>u.alive&&u.team===ctx.TEAM.ENEMY))return[{kind:"TEAM_BUFF",card,label:`施放 ${card.name}｜全軍強化`}];
             if(CardDatabase.isSpell(card)&&card.effect?.type==="WEATHER"&&
@@ -868,11 +862,12 @@
             afterStep(decide,550);return;
           }
           const tile=action.tile;
-          if(!DeploymentEngine.canDeploy({stage:state.stage,map:state.map,units:state.units,owner:"ENEMY",x:tile.x,y:tile.y})){
+          if(!DeploymentEngine.canDeploy({stage:state.stage,map:state.map,units:state.units,owner:"ENEMY",card,cores:state.cores||state.stage?.cores||[],environmentState:state.environmentState,x:tile.x,y:tile.y})){
             rejected.add(`${card.id}:${tile.x},${tile.y}`);afterStep(decide,0);return;
           }
           const unit=ctx.createEnemyCardUnit(card,tile);
           if(!unit||!CardPhaseEngine.commit(cards,card,unit)){rejected.add(`${card.id}:${tile.x},${tile.y}`);afterStep(decide,0);return;}
+          DeploymentEngine.applyCardDeploymentMobility(unit,state.map,card);
           state.units.push(unit);ctx.onUnitCreated?.(unit);
           ctx.pushLog(`敵方使用「${card.name}」部署至 (${tile.x},${tile.y})｜本回合待命｜消耗 ${card.cost} 水晶。`,"SYSTEM",{units:[unit]});
           ctx.applyEnvironmentHazardToUnit(unit,{reason:"部署進入環境",waterTrigger:"ENTER"});

@@ -1,7 +1,7 @@
 import {CardDatabase} from "../../js/card-database.js";
 import {CardPhaseEngine} from "../../js/card-phase-engine.js";
 import {LoadoutDatabase} from "../../js/loadout-database.js";
-import {projectLegalDeploymentTiles} from "./pvp-headless-deployment.mjs";
+import {projectLegalDeploymentTiles,projectCardDeployment} from "./pvp-headless-deployment.mjs";
 import {VOLCANIC_EXPEDITION} from "../../js/stage-database.js";
 import {canonicalDirectEffectSkillOptions} from "./pvp-headless-effect-skills.mjs";
 import {REWARD_RULES} from "../../js/reward-database.js";
@@ -198,11 +198,11 @@ export const cooperativeTacticalCore=Object.freeze({
     const hand=aiSeat(state,seat)||!owner?[]:(cardState?.zones.hand||[]).map(id=>({id}));
     const playableCardIds=!aiSeat(state,seat)&&isActive&&!canReact&&state.phase==='PLAYER_TACTICAL_PHASE'&&
       !state.pendingBloodMemoryChoice&&!state.pendingEnchantmentFollowup?playableGeneratedCards(state,seat):[];
-    const deployableTiles=playableCardIds.length?projectLegalDeploymentTiles(state,teamView):[];
+    const deployment=playableCardIds.length?projectCardDeployment(state,teamView,playableCardIds):{tiles:[],byCard:{},normal:[]};
     return {...view,stageId:state.stageId,seat,activeSeat:active,coop:true,expedition:{leg:state.stageState.expedition?.leg,section:state.stageState.expedition?.section,
         title:state.stageState.expedition?.title},coopAiActive:aiSeat(state,active),canSurrender:false,
       own:{hand,playableCardIds,deckCount:0,discardCount:0,graveyardCount:0,crystals:hand.length?cardState.crystals:0},
-      opponent:{handCount:0,deckCount:0},expeditionClearReward:aiSeat(state,seat)?null:state.expeditionClearReward??null,deployableTiles,reactionOptions:canReact?view.reactionOptions:null,
+      opponent:{handCount:0,deckCount:0},expeditionClearReward:aiSeat(state,seat)?null:state.expeditionClearReward??null,deployableTiles:deployment.normal,deployableTilesByCard:deployment.byCard,normalDeployableTiles:deployment.normal,reactionOptions:canReact?view.reactionOptions:null,
       pendingAttack:canReact?{...view.pendingAttack,defendingSeat:seat,deadlineAt:state.pendingAttack.deadlineAt??null}:null,bloodMemoryChoice:ownChoice(view.bloodMemoryChoice),
       pendingMoveUnitId:isActive?view.pendingMoveUnitId:null,
       enchantmentFollowup:ownChoice(view.enchantmentFollowup),
@@ -223,7 +223,7 @@ function teammateCommand(state,seat,order){
   const deploy=()=>{
     if(!main)return null;
     const [cardId]=playableGeneratedCards(state,seat);
-    const tile=cardId&&projectLegalDeploymentTiles(state,teamView).find(({x,y})=>{
+    const tile=cardId&&projectLegalDeploymentTiles(state,teamView,cardId).find(({x,y})=>{
       const t=TacticalEngine.tile(state.battlefield.map,x,y);
       return t&&!(Number(t.lavaDepth)>0)&&!globalThis.EnvironmentEngine.isBurning(state.environmentState,x,y);
     });

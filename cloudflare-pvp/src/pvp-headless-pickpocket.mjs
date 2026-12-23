@@ -30,7 +30,7 @@ export function isCanonicalPickpocketSkill(skill){
     !skill.bloodBurst&&!skill.areaDamage&&!skill.aoeDamage&&!skill.variants?.length&&
     !skill.stance&&!skill.sanctuary&&!skill.smokeField&&!skill.shape&&
     !skill.terrainTargeting&&!skill.environmentTarget&&!skill.environmentForces&&
-    !skill.waterContact&&!skill.hydrologyFlood&&!skill.trapPlacement;
+    !skill.waterContact&&!skill.hydrologyFlood&&!skill.hydrologyTransfer&&!skill.trapPlacement;
 }
 function ownerSkills(actor,engine){
   if(!actor?.alive||actor.acted||actor.waited)return [];

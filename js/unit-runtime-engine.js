@@ -769,7 +769,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     if(!tile||vertical.waterDepth(tile)<=0)return null;
     const state=vertical.describe(unit,tile);
     return {mode:state.mode,depth:state.depth,maxDepth:state.waterDepth,
-      canDive:state.mode!=="DIVING"&&state.waterDepth>=vertical.bodyHeight(unit),
+      canDive:state.mode!=="DIVING"&&vertical.canSwimAt(unit,tile),
       canSurface:state.mode==="DIVING"};
   }
   function adjustDiveMode(id,steps){

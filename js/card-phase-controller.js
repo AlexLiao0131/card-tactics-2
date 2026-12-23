@@ -21,8 +21,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     if(!s?.cardState||!CardPhaseEngine.canPlay(s.cardState,card))return false;
     const owner=team==="P"||team==="PLAYER"?"PLAYER":team==="E"||team==="ENEMY"?"ENEMY":null;
     if(!owner)return false;
-    if(CardDatabase.isCharacter(card))return DeploymentEngine.area(s.stage,owner).some(tile=>
-      DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner,x:tile.x,y:tile.y}));
+    if(CardDatabase.isCharacter(card))return DeploymentEngine.hasLegalTile({stage:s.stage,map:s.map,units:s.units,owner,card,cores:s.cores||s.stage?.cores||[],environmentState:s.environmentState});
     if(commandKind(card)==="INSTANT")return card.effect?.type!=="STEAL_HAND"||(s.enemyCardState?.zones?.hand?.length||0)>0;
     return commandKind(card)==="TARGETED"&&(s.map?.tiles||[]).some(tile=>canTargetTile(s,card,tile,team));
   }
@@ -248,8 +247,9 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   }
   function deployAt(tile){
     const s=state(),card=ctx.getPendingCard();if(resolvingPresentation||!card||s.phase!==PHASE.CARD)return false;
-    if(!DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",x:tile.x,y:tile.y}))return cardFailure(card,"DEPLOY_TILE_INVALID",tile);
+    if(!DeploymentEngine.canDeploy({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",card,cores:s.cores||s.stage?.cores||[],environmentState:s.environmentState,x:tile.x,y:tile.y}))return cardFailure(card,"DEPLOY_TILE_INVALID",tile);
     const unit=UnitRuntimeEngine.createFromCard({id:ctx.nextUnitId(),team:TEAM.PLAYER,card,x:tile.x,y:tile.y,map:s.map});if(!unit)return false;
+    DeploymentEngine.applyCardDeploymentMobility(unit,s.map,card);
     unit.cardId=card.id;unit.deployedRound=s.round;unit.moved=true;unit.acted=true;unit.waited=true;
     if(!CardPhaseEngine.commit(s.cardState,card,unit))return false;
     const itemIds=globalThis.ItemInventoryEngine?.claimBattleLoadout?.(card.id)||[];

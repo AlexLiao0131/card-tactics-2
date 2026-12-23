@@ -38,7 +38,7 @@ import { BattleObjectiveController } from '../../js/battle-objective-controller.
 import '../../js/objective-engine.js';
 import { CardPhaseEngine } from '../../js/card-phase-engine.js';
 import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
-import { deployCanonicalCard,projectLegalDeploymentTiles } from './pvp-headless-deployment.mjs';
+import { deployCanonicalCard,projectCardDeployment } from './pvp-headless-deployment.mjs';
 import { withCanonicalEngines } from './pvp-engine-context.mjs';
 import { createCanonicalEnvironmentController } from './pvp-environment-controller.mjs';
 import {declareCanonicalAttack,reactCanonicalAttack,pendingReactionOptions,canonicalDirectAttackSkillOptions,commitCanonicalTargetApproach,beginCooperativeNeutralReaction,isCooperativeNeutralReaction} from './pvp-headless-engagement.mjs';
@@ -752,7 +752,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         if(!vertical.capabilities(unit).canDive||waterDepth<=0)
           fail('DIVE_CONTROL_UNAVAILABLE');
         if(action.steps<0
-          ?before.mode==='DIVING'||waterDepth<vertical.bodyHeight(unit)
+          ?before.mode==='DIVING'||!vertical.canSwimAt(unit,tile)
           :before.mode!=='DIVING')fail('DIVE_MODE_UNAVAILABLE');
         const desired=action.steps<0?'DIVING':'SWIMMING';
         const changed=vertical.setMode(unit,tile,desired);
@@ -1016,6 +1016,8 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
       .slice(-160).map(e=>({type:e.type,text:e.text}));
     // Authenticated MATCH_STATE contract marker: lets mobile clients detect
     // that a deployed Worker is older than the canonical tactical projection.
+    const deployments=game.phase===CARD_PHASE[seat]&&game.activeSeat===seat?
+      projectCardDeployment(game,seat,game.cards[seat].zones.hand):{tiles:[],byCard:{},normal:[]};
     return {tacticalProjectionContract:'CT2_NATIVE_TACTICAL_V4',
       phase:game.phase,activeSeat:game.activeSeat,round:game.round,battleLog,
       canSurrender:canSurrenderBattle(game),
@@ -1023,8 +1025,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
         result:game.matchResult==='DRAW'?'DRAW':((game.matchResult==='VICTORY')===(seat===0)?'VICTORY':'DEFEAT'),
         reason:game.matchEndReason||'CORE_DESTROYED'}:null,
        // Authenticated seat's official current deployable tiles.
-       deployableTiles:game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
-         ?projectLegalDeploymentTiles(game,seat):[],
+       deployableTiles:deployments.normal,deployableTilesByCard:deployments.byCard,normalDeployableTiles:deployments.normal,
       // Only the owning seat receives its unit's battle skill options.
       // The resolved runtime character (loadout + effects) is the authority,
       // not the raw CharacterDatabase template.
@@ -1137,7 +1138,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
             if(!tile||!vertical.capabilities(unit).canDive||vertical.waterDepth(tile)<=0)return null;
             const info=vertical.describe(unit,tile);
             return {mode:info.mode,depth:info.depth,maxDepth:info.waterDepth,
-              canDive:info.mode!=='DIVING'&&info.waterDepth>=vertical.bodyHeight(unit),
+              canDive:info.mode!=='DIVING'&&vertical.canSwimAt(unit,tile),
               canSurface:info.mode==='DIVING'};
           })(),
           // Exactly the same official skill metadata as the offline menu,

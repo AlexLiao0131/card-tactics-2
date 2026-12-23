@@ -654,7 +654,7 @@ export class PvpLobbyController {
         this.cardUI.setRemoteCards({phase:open?'CARD_PHASE':'TACTICAL_PHASE',matchId:this.session.code,seat:this.session.seat,
           coopDeploy:true,hand:open?view.own.hand:[],deckCount:0,opponentHandCount:0,hideHand:!open,
           canAct:open&&this.isConnected()&&!this.commandInFlight,crystals:open?view.own.crystals:null,
-          playableCardIds:view.deployableTiles?.length?view.own?.playableCardIds:[],
+          playableCardIds:(view.deployableTiles?.length||Object.values(view.deployableTilesByCard||{}).some(tiles=>tiles.length))?view.own?.playableCardIds:[],
           onDecision:inactive,onPlayCard:id=>this.tacticalUI?.chooseCard(id)||false,
           onEndCard:()=>{this.coopGeneratedHand=null;this.tacticalUI?.cancelCardTarget();this.syncNativeCards();return false;},
           onCancel:()=>this.tacticalUI?.cancelCardTarget()});

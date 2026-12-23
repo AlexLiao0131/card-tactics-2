@@ -28,7 +28,7 @@ export function isCanonicalAreaFieldSkill(skill){
      skill.effects?.length||skill.relationEffects?.length||skill.postEffects?.length||
      skill.afterUseEffects?.length||skill.utilityAction||skill.channel||
      skill.bloodBurst||skill.bloodShadow||skill.moveToTarget||skill.approach||
-     skill.trapPlacement||skill.terrainTargeting||skill.hydrologyFlood||skill.waterContact||
+     skill.trapPlacement||skill.terrainTargeting||skill.hydrologyFlood||skill.hydrologyTransfer||skill.waterContact||
      skill.highDimensional||skill.variants?.length||skill.affixes?.length)
     return false;
   const sanctuary=skill.sanctuary,smoke=skill.smokeField;

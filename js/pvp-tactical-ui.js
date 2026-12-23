@@ -164,8 +164,10 @@ export class PvpTacticalUI {
    * using only server-published map/ownership. The server still validates each
    * command, so this read-only compatibility path grants no gameplay authority.
    */
-  deploymentTiles(){
+  deploymentTiles(cardId=this.target?.cardId){
     const v=this.match?.view;
+    if(cardId&&Array.isArray(v?.deployableTilesByCard?.[cardId]))return v.deployableTilesByCard[cardId];
+    if(cardId&&Array.isArray(v?.normalDeployableTiles))return v.normalDeployableTiles;
     if(Array.isArray(v?.deployableTiles))return v.deployableTiles;
     const battlefield=v?.battlefield;
     const map=battlefield?.map||this.serverSnapshot?.map;
