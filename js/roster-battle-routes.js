@@ -178,11 +178,24 @@ export const GROUND_GAIT=Object.freeze({
  }
 });
 const avreshiForms=Object.freeze({avreshi_raven:'avreshi_raven',avreshi_cheetah:'avreshi_cheetah',avreshi_seal:'avreshi_seal',avreshi_human:'avreshi'});
+// Temporary presentation aliases for mechanics acceptance only. They use
+// the existing mobile and desktop GLBs and shared texture/cache identity.
+export const PROTOTYPE_ACTOR_ALIASES=Object.freeze({
+ vampire_swordsman:"imperial_swordsman",vampire_assassin:"cat_thief_hero",
+ vampire_gargoyle:"angel_archer_hero",vampire_blood_mage:"imperial_mage"
+});
+const PROTOTYPE_MOTIONS=Object.freeze({
+ vampire_swordsman:{...MODEL_ROUTES.imperial_swordsman,skills:{vampire_bleeding_slash:slice},keepModelOnUnsupportedCombat:true},
+ vampire_assassin:{...MODEL_ROUTES.cat_thief_hero,skills:{vampire_night_blades:"CT2_Mila_DualDagger_CrossCut"},keepModelOnUnsupportedCombat:true},
+ vampire_gargoyle:{...MODEL_ROUTES.angel_archer_hero,idle:"CT2_ReadyGround",skills:{},keepModelOnUnsupportedCombat:true},
+ vampire_blood_mage:{...MODEL_ROUTES.imperial_mage,skills:{vampire_blood_needle:shoot,vampire_blood_sacrifice:cast},keepModelOnUnsupportedCombat:true}
+});
+export function resolveMotionSpec(unit,baseSpec){return PROTOTYPE_MOTIONS[unit?.characterId]??baseSpec;}
 export function resolveActor(unit){
  const id=unit?.characterId;if(!id)return null;
  if(id==='avreshi')return unit.visualId?(avreshiForms[unit.visualId]??null):null;
  if(id==='elf_shapeshifter'&&String(unit.currentForm).toUpperCase()==='BEAR')return 'elf_shapeshifter_bear';
- return id;
+ return PROTOTYPE_ACTOR_ALIASES[id]??id;
 }
 // Presentation receipts originate from UnitAnimationEngine.emit and retain
 // type and sequence over the PvP bridge. A preview must never stand in for one.

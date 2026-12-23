@@ -56,6 +56,14 @@ export const EQUIPMENT={
   church_royal_saint_staff:{id:"church_royal_saint_staff",name:"王家聖杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"HOLY",affixes:[],weaponDefense:{"id":"royal_saint_staff_barrier","name":"聖杖屏障","baseline":"STAFF","overrides":{"SHOT":{"damageMultiplier":0.75},"MAGIC":{"damageMultiplier":0.55}}}},
   church_saint_vestment:{id:"church_saint_vestment",name:"聖女禮裝",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"HOLY",affixes:[]},
 
+  vampire_battle_armor:{id:"vampire_battle_armor",name:"血族戰甲",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},
+  vampire_night_leather:{id:"vampire_night_leather",name:"夜影皮甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
+  gargoyle_stone_hide:{id:"gargoyle_stone_hide",name:"石像硬皮",kind:"ARMOR",type:"HEAVY",types:["HEAVY"],element:"NONE",affixes:[]},
+  vampire_blood_robes:{id:"vampire_blood_robes",name:"血術袍",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
+  vampire_longblade:{id:"vampire_longblade",name:"染血長劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{id:"sword_parry",name:"長劍招架",baseline:"SWORD"}},
+  vampire_daggers:{id:"vampire_daggers",name:"夜影雙刃",kind:"WEAPON",weaponKind:"KNIFE",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[]},
+  gargoyle_claws:{id:"gargoyle_claws",name:"石像鬼利爪",kind:"WEAPON",weaponKind:"CLAW",attackType:"SLASH",element:"NONE",affixes:[]},
+  vampire_blood_staff:{id:"vampire_blood_staff",name:"血晶法杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[],weaponDefense:{id:"staff_barrier",name:"法杖屏障",baseline:"STAFF"}},
   seraphina_rapier:{id:"seraphina_rapier",name:"血族細劍",kind:"WEAPON",weaponKind:"RAPIER",attackType:"PIERCE",element:"DARK",affixes:[],weaponDefense:{"id":"seraphina_rapier_parry","name":"細劍招架","baseline":"RAPIER"}},
   velsa_dimension_staff:{id:"velsa_dimension_staff",name:"污染演算法法杖",description:"由遠古運算設備在高維污染後重構而成的法杖。",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[],basicSkillId:"velsa_arcane_bolt",weaponDefense:{"id":"velsa_staff_barrier","name":"高維屏障","baseline":"STAFF","overrides":{"MAGIC":{"damageMultiplier":0.6}}}},
 

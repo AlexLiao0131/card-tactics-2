@@ -33,6 +33,7 @@ const {SkillDatabase}=await import(new URL('skill-database.js',root));
 const {HolyRitualVfx}=await import(new URL('holy-ritual-vfx.js',root));
 const {AquaticMagicVfx}=await import(new URL('aquatic-magic-vfx.js',root));
 const {BladeStealthVfx}=await import(new URL('blade-stealth-vfx.js',root));
+const {BloodRitualVfx}=await import(new URL('blood-ritual-vfx.js',root));
 const {VfxManager,vfxRoutesForEvent}=await import(new URL('vfx-manager.js',root));
 const scene=()=>({onDisposeObservable:{addOnce(){}},materials:[],meshes:[]});
 const actor=(id='caster')=>({id,x:2,y:2,z:0,renderZ:0,alive:true,friendlyToViewer:true,stealthed:false,effects:[],characterId:id});
@@ -207,4 +208,14 @@ test('unused shared skill colors do not allocate Babylon materials', async()=>{
  assert.equal(one.material.alpha,.5);
  handler.dispose();
  assert.equal(one.material.disposed,true);
+});
+
+test('blood mage needle and HP offering use bounded actual target VFX, once per receipt',()=>{
+ const fx=new BloodRitualVfx(scene()),world=snapshot(),before=JSON.stringify(world);
+ const a=event('vampire_blood_needle',901),b=event('vampire_blood_sacrifice',902);
+ fx.sync(world,[a,b,a,b]);assert.equal(fx.active.length,2);
+ assert.equal(fx.active.find(e=>e.kind==='NEEDLE').motes.length,1);
+ assert.equal(fx.active.find(e=>e.kind==='OFFERING').motes.length,3);
+ fx.updateFrame(performance.now()+300);assert.equal(JSON.stringify(world),before);
+ fx.updateFrame(performance.now()+1500);assert.equal(fx.active.length,0);fx.dispose();
 });

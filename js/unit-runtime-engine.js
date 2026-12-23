@@ -540,6 +540,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     for(const unit of roster)if(unit?.id){if(map)bindRuntimeMap(unit,map);liveUnits.set(unit.id,unit);}
     if(roster.some(unit=>unit?.effects?.some(e=>e.control?.type==="PURSUIT_SOURCE")))
       globalThis.EffectEngine?.reconcilePursuitSources?.(roster);
+    globalThis.EffectEngine?.syncRosterPassives?.(roster);
     return roster;
   }
   function reconcileCompanions(units){const roster=syncLiveRoster(units||[]);if(!globalThis.CompanionDatabase?.reconcileUnits)return[];return CompanionDatabase.reconcileUnits(roster)}
@@ -630,6 +631,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     if(skill?.approach&&unit?.moved)return false;
     if(skill?.sanctuary&&faithValue(unit)===unit?.resources?.faith?.max)skill={...skill,manaCost:0};
     const req=skill?.requirements||{};
+    if(Number.isFinite(req.minCurrentHp)&&Number(unit?.hp||0)<req.minCurrentHp)return false;
     if(skill?.utilityAction?.type==="PICKUP_ENV_OBJECT"&&!globalThis.EnvironmentObjectEngine?.adjacentCarryCandidate?.(world?.map||unit?._runtimeMap,unit,skill.utilityAction.objectType))return false;
     if(skill?.carriedObjectType&&!globalThis.EnvironmentObjectEngine?.carriedObjects?.(world?.map||unit?._runtimeMap,unit.id)?.some(o=>EnvironmentObjectEngine.normalizeType(o.type)===skill.carriedObjectType))return false;
     if(req.carrying===true&&!unit?.carryingUnitId)return false;

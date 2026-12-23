@@ -153,6 +153,7 @@
         const rules=[...(skill.effects||[]),...(skill.relationEffects||[]).filter(e=>e.relation===relation)];
         let value=0;
         for(const e of rules){const exists=effects.some(v=>v.id===e.id&&e.id);switch(e.type){
+          case "HP_TRANSFER":if(relation==="ALLY"&&actor.hp>Number(e.cost||0)&&globalThis.EffectEngine?.targetMatches?.(actor,target,e.targetFilter||{}))value+=Math.max(0,Math.min(missing,Number(e.amount||0))/hp-Number(e.cost||0)/Math.max(1,maxHP(actor)));break;
           case "HEAL":case "HEAL_OVER_TIME":if(!exists||e.type==="HEAL")value+=Math.min(missing,Number(e.amount||0)*Math.max(1,e.type==="HEAL_OVER_TIME"?Number(e.duration||1):1))/hp;break;
           case "RESTORE_MANA":value+=Math.max(0,Number(target.maxMana||0)-Number(target.mana||0))/Math.max(1,Number(target.maxMana||0));break;
           case "DISPEL":value+=effects.filter(v=>v.classification==="NEGATIVE").length;break;

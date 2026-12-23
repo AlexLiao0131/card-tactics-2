@@ -66,6 +66,10 @@ export const CARDS={
   church_entrenchment_card:{id:"church_entrenchment_card",name:"陣地戰",type:"SPELL",spellType:"BUFF",faction:"CHURCH",cost:4,effect:{type:"AREA_BUFF",radius:2,duration:3,targetFilter:{relation:"ALLY",faction:"CHURCH"},buff:{id:"CHURCH_ENTRENCHMENT",classification:"POSITIVE",modifiers:{def:15,mdef:10,guardMultiplier:.8}}}},
   church_saint_card:{id:"church_saint_card",name:"伊莉絲・羅恩菲爾",type:"CHARACTER",characterId:"church_saint",loadoutId:"church_saint_default",faction:"CHURCH",unitType:"HERO",cost:6,pack:"SAINT_SUPPLEMENT"},
 
+  vampire_swordsman_card:{id:"vampire_swordsman_card",name:"血族劍士",type:"CHARACTER",characterId:"vampire_swordsman",loadoutId:"vampire_swordsman_default",faction:"VAMPIRE",unitType:"UNIT",cost:3,pack:"VAMPIRE_SUPPLEMENT"},
+  vampire_assassin_card:{id:"vampire_assassin_card",name:"夜影刺客",type:"CHARACTER",characterId:"vampire_assassin",loadoutId:"vampire_assassin_default",faction:"VAMPIRE",unitType:"UNIT",cost:4,pack:"VAMPIRE_SUPPLEMENT"},
+  vampire_gargoyle_card:{id:"vampire_gargoyle_card",name:"石像鬼",type:"CHARACTER",characterId:"vampire_gargoyle",loadoutId:"vampire_gargoyle_default",faction:"VAMPIRE",unitType:"UNIT",cost:4,pack:"VAMPIRE_SUPPLEMENT"},
+  vampire_blood_mage_card:{id:"vampire_blood_mage_card",name:"血術師",type:"CHARACTER",characterId:"vampire_blood_mage",loadoutId:"vampire_blood_mage_default",faction:"VAMPIRE",unitType:"UNIT",cost:4,pack:"VAMPIRE_SUPPLEMENT"},
   seraphina_card:{id:"seraphina_card",name:"瑟拉菲娜",type:"CHARACTER",characterId:"seraphina",loadoutId:"seraphina_default",faction:"VAMPIRE",unitType:"HERO",cost:6,pack:"SERAPHINA_SUPPLEMENT"},
   sea_merfolk_spearman_card:{id:"sea_merfolk_spearman_card",name:"魚人槍兵",type:"CHARACTER",characterId:"sea_merfolk_spearman",loadoutId:"sea_merfolk_spearman_default",faction:"SEA_WORLD",unitType:"UNIT",cost:3,pack:"SEA_WORLD_SUPPLEMENT"},
   sea_crab_guard_card:{id:"sea_crab_guard_card",name:"深海蟹衛",type:"CHARACTER",characterId:"sea_crab_guard",loadoutId:"sea_crab_guard_default",faction:"SEA_WORLD",unitType:"UNIT",cost:4,pack:"SEA_WORLD_SUPPLEMENT"},

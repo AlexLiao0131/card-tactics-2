@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,resolveMotionSpec,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -1000,7 +1000,7 @@ export class RosterRenderPilot{
    return rec;
  }
  warmConfirmedCard(card){
-  const id=card?.characterId;
+  const id=resolveActor(card);
   if(this.closed||!this.enabled||!this.warmEnabled||card?.type!=='CHARACTER'||!Object.hasOwn(MODEL_ROUTES,id)||Object.hasOwn(NATIVE_ROUTES,id))return false;
   if(id==='avreshi'||id==='elf_shapeshifter'||this.warming||this.running||this.pending.length||this.cache.size>=10||this.cache.has(id))return false;
   const rec=this.assetRecord(id),warm=this.warming={id,rec,canceled:false,ready:false};
@@ -1027,8 +1027,8 @@ export class RosterRenderPilot{
  canDeferLegacyBody(unit,kind){
   if(!this.enabled||this.closed||!this.mobileFogCache||this.graphicsProfile?.id!=='performance'||
     unit.monsterId||!['CAPSULE','FIGURE','BIRD'].includes(kind))return false;
-  const id=resolveActor(unit),spec=Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
-    Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null;
+  const id=resolveActor(unit),spec=resolveMotionSpec(unit,Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
+    Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null);
   // Transport and actors without a supported idle keep all their original anchors.
   return !!spec&&!spec.mobility&&(kind!=='BIRD'||!!spec.fly)&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
  }
@@ -1077,7 +1077,7 @@ export class RosterRenderPilot{
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
-  const native=fromNative&&!integrated,spec=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const native=fromNative&&!integrated,spec=resolveMotionSpec(unit,fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id]),owner=this.owner;
   const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.

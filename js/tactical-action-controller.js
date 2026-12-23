@@ -2159,7 +2159,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 
     function logAppliedEffect(skill,target,effect,result,source){
       if(!result?.applied){if(result?.reason==="NEGATIVE_EFFECT_GUARD")ctx.pushLog(`${target.character.name} 的恩寵抵消了「${effect.name||effect.id||effect.type}」。`,"BATTLE",{units:[source,target]});return;}
-      if(effect.type==="HEAL")ctx.pushLog(`${skill.name} → ${target.character.name}｜${result.critical?"治療暴擊｜":""}回復 ${result.amount||0} HP${result.shieldGranted?`｜獲得聖護 ${result.shieldGranted}`:""}｜HP ${target.hp}。`,"BATTLE",{units:[source,target]});
+      if(effect.type==="HP_TRANSFER")ctx.pushLog(`${skill.name}｜${source.character.name} 消耗 ${result.paid} HP，${target.character.name} 回復 ${result.amount} HP。`,"BATTLE",{units:[source,target]});
+      else if(effect.type==="HEAL")ctx.pushLog(`${skill.name} → ${target.character.name}｜${result.critical?"治療暴擊｜":""}回復 ${result.amount||0} HP${result.shieldGranted?`｜獲得聖護 ${result.shieldGranted}`:""}｜HP ${target.hp}。`,"BATTLE",{units:[source,target]});
       else if(effect.type==="RESTORE_MANA")ctx.pushLog(`${skill.name} → ${target.character.name}｜回復 ${result.amount||0} MP。`,"BATTLE",{units:[source,target]});
       else if(effect.type==="DISPEL_POSITIVE")ctx.pushLog(`${skill.name} → ${target.character.name}｜解除「${result.removedName}」${result.refundedMana?`｜回收 ${result.refundedMana} MP`:""}。`,"BATTLE",{units:[source,target]});
       else if(effect.type==="DISPEL"&&result.restoredResource?.amount>0)
@@ -2188,6 +2189,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(skill?.dispelChoice==="POSITIVE"&&
         !EffectEngine.positiveBuffChoices(target).some(buff=>buff.id===buffId))
         return skillFailure(attacker,skill,"POSITIVE_BUFF_NOT_AVAILABLE",target);
+      if(skill.effects?.some(e=>e.type==="HP_TRANSFER")&&!TacticalEngine.canTarget(state().map,attacker,target,skill,state().environmentState))return skillFailure(attacker,skill,"INVALID_HP_TRANSFER",target);
       if(!ctx.canUseSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
       globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
       EffectEngine.interruptChannel(attacker,"ACTION");

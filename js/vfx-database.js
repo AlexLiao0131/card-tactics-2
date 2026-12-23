@@ -80,8 +80,8 @@ const defs={
       CLAW:['avreshi_claw'],SHRED:['avreshi_shred','avreshi_swipe'],HIDE:['avreshi_hide']},
     events:[],status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},
   'blood-ritual':{
-    roles:{RAZOR:['seraphina_rending_claw'],SHADOW:['seraphina_blood_drain'],
-      BURST:['seraphina_blood_burst'],REGEN:['seraphina_regeneration']},events:[],
+    roles:{RAZOR:['seraphina_rending_claw','vampire_bleeding_slash','vampire_night_blades','gargoyle_rend'],SHADOW:['seraphina_blood_drain'],
+      BURST:['seraphina_blood_burst'],REGEN:['seraphina_regeneration'],NEEDLE:['vampire_blood_needle'],OFFERING:['vampire_blood_sacrifice']},events:[],
     status:{BLEED:'BLEEDING',AWAKENED_CHARACTER:'seraphina'},legacy:'seraphinaBloodVfx'}
 };
 const freeze=v=>{

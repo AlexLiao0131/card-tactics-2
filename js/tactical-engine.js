@@ -1017,6 +1017,8 @@ export const TacticalEngine=(()=>{
     if(s.target==="SELF")return target.id===u.id||reject(trace,"SELF_ONLY");
     if(s.target==="ALLY"&&target.team!==u.team)return reject(trace,"ALLY_ONLY");
     if(s.target==="ENEMY"&&target.team===u.team)return reject(trace,"ENEMY_ONLY");
+    if(s.targeting?.notSelf&&target.id===u.id)return reject(trace,"OTHER_ALLY_REQUIRED");
+    if(s.targeting?.trait&&!globalThis.EffectEngine?.hasTrait?.(target,s.targeting.trait))return reject(trace,"TARGET_TRAIT_REQUIRED");
     if(s.targeting?.faction&&target.character?.faction!==s.targeting.faction)return reject(trace,"TARGET_FACTION_REQUIRED");
     if(s.targeting?.wounded&&Number(target.hp)>=Number(target.maxHp??target.character?.combat?.hp))return reject(trace,"TARGET_NOT_WOUNDED");
     if(s.targeting?.requiresEitherLiquidWater&&!effectiveLiquidWater(tile(m,u.x,u.y))&&!effectiveLiquidWater(tile(m,target.x,target.y)))return reject(trace,"TARGET_WATER_REQUIRED");
@@ -1293,12 +1295,14 @@ export const TacticalEngine=(()=>{
   function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at,m,a),dm=terrainPassiveModifiers(d.character,dt,m,d),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
   function targetAttackRules(actor,target,skill,{distance}={}){
     const type=attackType(actor,skill);
-    if(!actor?.alive||!target?.alive||actor.team===target.team||type==="MAGIC")return {multiplier:1,applied:[],accuracyBonus:0,accuracyApplied:[]};
+    if(!actor?.alive||!target?.alive||actor.team===target.team)return {multiplier:1,applied:[],accuracyBonus:0,accuracyApplied:[]};
     const cls=BattleEngine.attackClass(attackWeaponFor(actor,skill),skill,type,{distance});
     const effects=(target.effects||[]).filter(e=>e?.classification==="NEGATIVE"&&(e.remaining==null||Number(e.remaining)>0));
     const maxHp=Number(target.character?.combat?.hp||0),ratio=maxHp>0?Number(target.hp)/maxHp:Infinity;
     const applied=[],accuracyApplied=[];let multiplier=1,accuracyBonus=0;
     for(const passive of globalThis.SkillDatabase?.passiveList?.(actor.character?.passives||[])||[])for(const rule of [...(passive.targetDamageRules||[]),...(passive.targetAccuracyRules||[])]){
+      if(type==="MAGIC"&&rule.includeMagic!==true)continue;
+      if(rule.requiresEffectId&&!effects.some(e=>e.id===rule.requiresEffectId))continue;
       if(rule.skillId&&skill.id!==rule.skillId)continue;
       if(rule.skillCategory&&skill.category!==rule.skillCategory)continue;
       if(rule.attackClass&&cls!==rule.attackClass)continue;
