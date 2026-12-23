@@ -83,3 +83,12 @@ test('server render revision only commits after official Babylon renderer report
  assert.equal(bridge.accept(packet(1,0)),true,'same authoritative revision can retry after a failure');
  assert.equal(bridge.revision,1);
 });
+
+test('public full-map tsunami reaches the original renderer once without unit identity',()=>{
+ const {bridge}=makeBridge();assert.equal(bridge.accept(packet(0)),true);
+ const events=[];bridge.renderer.sync=(snapshot,fresh)=>events.push(...fresh);
+ const wave={type:'ROGUE_WAVE',source:'TSUNAMI',fullMap:true,sequence:31,cells:[{x:0,y:0}],dx:1,dy:0};
+ assert.equal(bridge.accept({...packet(1),presentationEvents:[wave,wave]}),true);
+ assert.deepEqual(events,[wave]);
+ assert.equal(bridge.accept({...packet(1),presentationEvents:[wave]}),false);
+});

@@ -1159,7 +1159,29 @@ export const EnvironmentEngine=(()=>{
   }
   // Magic tsunami is a forward wave front, not a flood rectangle.
   // A single canonical footprint is consumed by combat, hydrology and visuals.
-  function planTsunami(map,origin,target,{width=5,surfaceRise=1.25}={}){
+  function planTsunami(map,origin,target,{width=5,surfaceRise=1.25,fullMap=false}={}){
+    if(fullMap&&map?.tiles?.length&&origin&&target){
+      const heading=origin.facing,vector={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]}[heading];
+      if(!vector)return {fronts:[],cells:[],dx:0,dy:0};
+      const [dx,dy]=vector,steps=dx?map.width:map.height,lanes=dx?map.height:map.width;
+      const by=new Map(map.tiles.map(t=>[`${t.x},${t.y}`,t])),fronts=[],cells=[],visualCells=[];
+      // Full-width crest moves edge-to-edge; walls are not water columns.
+      // Its surface is above the highest passable tile, so slopes do not
+      // truncate the wave like the Queen's smaller five-lane spell.
+      for(let step=0;step<steps;step++){
+        const row=[];
+        for(let lane=0;lane<lanes;lane++){
+          const x=dx?(dx>0?step:steps-1-step):lane,y=dy?(dy>0?step:steps-1-step):lane;
+          const t=by.get(`${x},${y}`);if(!t)continue;
+          visualCells.push({x,y});
+          if(TERRAINS[t.terrain]?.passable===false)continue;
+          row.push({x,y});cells.push(t);
+        }
+        if(row.length)fronts.push(row);
+      }
+      const targetSurface=cells.length?Math.max(...cells.map(elevation))+Math.max(0,Number(surfaceRise||0)):0;
+      return {fronts,cells,visualCells,dx,dy,width:lanes,targetSurface,fullMap:true};
+    }
     if(!map||!origin||!target||width!==5)return{fronts:[],cells:[],dx:0,dy:0};
     const diffX=Number(target.x)-Number(origin.x),diffY=Number(target.y)-Number(origin.y);
     const steps=Math.max(Math.abs(diffX),Math.abs(diffY));

@@ -183,8 +183,7 @@ export function isCanonicalImmediateMapSkill(skill){
     Number(skill.radius)>0&&Number(skill.power||0)===0;
   // These owned effects run exclusively via the original map controller.
   if(skill.whirlpool&&!whirlpool)return false;
-  if(skill.tsunamiWave&&!(floods&&Number.isSafeInteger(skill.tsunamiWave.width)&&
-      skill.tsunamiWave.width>0))return false;
+  if(skill.tsunamiWave&&!(floods&&(skill.tsunamiWave.fullMap===true?skill.id==="sea_cataclysm_tsunami"&&skill.tsunamiWave.formationCount===5:Number.isSafeInteger(skill.tsunamiWave.width)&&skill.tsunamiWave.width>0)))return false;
   if(skill.attackType&&!damages)return false;
   return !!(damages||floods||transfers||forces||flat||whirlpool);
 }

@@ -2322,7 +2322,7 @@ export const HydrologyEngine=(()=>{
   // Cardinal contact with an existing liquid column establishes the physical
   // flood reference. A dry isolated basin is still allowed; terrain/flow, not
   // a synthetic WATER flag or a unit-specific corridor, determines connection.
-  function floodArea(map,tiles,{surfaceRise=1,source="FLOOD",intercept=null,volumePerTile=null}={}){
+  function floodArea(map,tiles,{surfaceRise=1,source="FLOOD",intercept=null,volumePerTile=null,absoluteSurface=null,compactReceipt=false}={}){
     const events=[],area=[...new Set((tiles||[]).filter(tile=>tile&&canHoldWater(tile)))];if(!area.length)return events;
     const by=new Map((map?.tiles||[]).map(t=>[key(t.x,t.y),t]));
     const existingSurfaces=area.map(waterSurfaceZ).filter(value=>value!=null&&Number.isFinite(value));
@@ -2333,7 +2333,7 @@ export const HydrologyEngine=(()=>{
       if(surface>elevation(tile))existingSurfaces.push(surface);
     }
     const baseSurface=existingSurfaces.length?Math.max(...existingSurfaces):Math.min(...area.map(elevation)),
-      targetSurface=baseSurface+Math.max(0,Number(surfaceRise||0));let injectedVolume=0;
+      targetSurface=Number.isFinite(absoluteSurface)?absoluteSurface:baseSurface+Math.max(0,Number(surfaceRise||0));let injectedVolume=0;
     const ordered=volumePerTile==null?[...area].sort((a,b)=>elevation(a)-elevation(b)||a.y-b.y||a.x-b.x):area;
     for(const tile of ordered){
       const before=waterDepth(tile),required=Math.max(before,targetSurface-elevation(tile));
@@ -2347,7 +2347,7 @@ export const HydrologyEngine=(()=>{
     redistribute(map,{source,events});
     // A volume pulse (e.g. tsunami) has its own contact receipt already; avoid
     // allocating a second whole-board snapshot during that animation.
-    if(volumePerTile==null)events.push({type:"FLOOD_AREA_RESOLVED",source,targetSurface,injectedVolume,tiles:(map?.tiles||[]).map(tile=>({x:tile.x,y:tile.y,elevation:elevation(tile),waterDepth:waterDepth(tile),waterSurfaceZ:waterSurfaceZ(tile),soilMoisture:soilMoisture(tile)}))});
+    if(volumePerTile==null)events.push({type:"FLOOD_AREA_RESOLVED",source,targetSurface,injectedVolume,tiles:compactReceipt?area.map(({x,y})=>({x,y})):(map?.tiles||[]).map(tile=>({x:tile.x,y:tile.y,elevation:elevation(tile),waterDepth:waterDepth(tile),waterSurfaceZ:waterSurfaceZ(tile),soilMoisture:soilMoisture(tile)}))});
     return events;
   }
 

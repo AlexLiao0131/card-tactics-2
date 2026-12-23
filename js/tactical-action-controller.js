@@ -997,6 +997,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(skill?.utilityAction?.type==="FORMATION_CHARGE")return chargeLegalTiles(attacker,skill);
       if(skill?.utilityAction?.type==="RANGER_FORMATION_MARCH")return rangerFormationLegalTiles(attacker,skill);
       const {map,units,environmentState}=state();
+      if(skill?.tsunamiWave?.fullMap){
+        const formation=TacticalEngine.tsunamiFormationPlan(map,units,attacker,skill,environmentState,{canUseSkill:ctx.canUseSkill});
+        const own=TacticalEngine.tile(map,attacker.x,attacker.y);
+        return formation&&own?[own]:[];
+      }
       if(skill?.dispelConstruct===AngelWingBarrierEngine.TYPE){
         const range=TacticalEngine.range(skill);
         return map.tiles.filter(tile=>{
@@ -1048,7 +1053,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
            !TacticalEngine.canSee(map,attacker,tile,environmentState))return false;
         if(skill.hydrologyTransfer&&!HydrologyEngine.planWaterTransfer(map,tile,skill.hydrologyTransfer))return false;
         if(skill.whirlpool&&!HydrologyEngine.isWater(tile))return false;
-        if(skill.tsunamiWave&&!EnvironmentEngine.planTsunami(map,attacker,tile,{width:skill.tsunamiWave.width,surfaceRise:skill.hydrologyFlood?.surfaceRise}).cells.length)return false;
+        if(skill.tsunamiWave&&!EnvironmentEngine.planTsunami(map,attacker,tile,{...skill.tsunamiWave,surfaceRise:skill.hydrologyFlood?.surfaceRise}).cells.length)return false;
         if(skill.environmentRequirement==="CONDUCTIVE"&&!EnvironmentEngine.isConductive(map,environmentState,tile.x,tile.y))return false;
         return true;
       });
@@ -1593,7 +1598,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     function executeMapSkill(attacker,center,skill,{impactCells=null}={}){
       // Canonical action gate: stale UI button clicks may never cast after commit.
       if(!skill||!canCommitActiveAction(attacker))return false;
-      const {map,environmentState}=state(),defeatCredit=dragonCredit(attacker,skill);
+      const {map,units,environmentState}=state(),defeatCredit=dragonCredit(attacker,skill);
       if(center&&TacticalEngine.passageContact?.(map,attacker,center)===false)return skillFailure(attacker,skill,"ROOF_COVER",center);
       // A self-centered sweep has no legal remote aim. Reject stale/forged
       // coordinates even when called through the authoritative PvP bridge.
@@ -1657,8 +1662,10 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(skill.tsunamiWave&&!mapTargetTiles(attacker,skill).some(t=>t.x===center?.x&&t.y===center?.y))
         return skillFailure(attacker,skill,"TSUNAMI_TARGET_INVALID",center);
       const tsunamiPlan=skill.tsunamiWave?EnvironmentEngine.planTsunami(map,attacker,center,{
-        width:skill.tsunamiWave.width,surfaceRise:skill.hydrologyFlood?.surfaceRise}):null;
+        ...skill.tsunamiWave,surfaceRise:skill.hydrologyFlood?.surfaceRise}):null;
       if(skill.tsunamiWave&&!tsunamiPlan?.cells.length)return skillFailure(attacker,skill,"TSUNAMI_PATH_BLOCKED",center);
+      const tsunamiFormation=skill.tsunamiWave?.fullMap?TacticalEngine.tsunamiFormationPlan(map,units,attacker,skill,environmentState,{canUseSkill:ctx.canUseSkill}):null;
+      if(skill.tsunamiWave?.fullMap&&!tsunamiFormation)return skillFailure(attacker,skill,"TSUNAMI_FORMATION_UNAVAILABLE",center);
       if(skill.hydrologyTransfer&&!mapTargetTiles(attacker,skill).some(t=>t.x===center?.x&&t.y===center?.y))return skillFailure(attacker,skill,"WATER_TRANSFER_INVALID",center);
       if(skill.whirlpool&&!HydrologyEngine.isWater(TacticalEngine.tile(map,center.x,center.y)))
         return skillFailure(attacker,skill,"WHIRLPOOL_REQUIRES_WATER",center);
@@ -1728,23 +1735,37 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           alchemyQuality:skill.materialCost?.quality||'NORMAL',
           alchemyVariant:skill.variantId||'NORMAL'}:{})});
       if(skill.tsunamiWave){
+        if(tsunamiFormation){
+          // All five were validated before the first resource spend. All
+          // action locks are committed before resolving displacement/water.
+          for(const member of tsunamiFormation.members){
+            if(member!==attacker){
+              if(!ctx.consumeSkill(member,skill))throw Error("TSUNAMI_FORMATION_RESOURCE_CHANGED");
+              EffectEngine.breakStealth(member,"ACTION");EffectEngine.interruptChannel(member,"ACTION");
+              globalThis.UnitAnimationEngine?.emitAction?.(member,{x:member.x,y:member.y},skill,{targetKind:"MAP"});
+            }
+            commitPendingMove(member);member.moved=true;member.acted=true;member.waited=true;
+          }
+          environmentState.formationTsunamiUsed={...environmentState.formationTsunamiUsed,[attacker.team]:true};
+        }
         // Stage 1: contact and knockback, before adding water. This keeps
         // wave impact independent of the hydro's steady water depths.
         const pulse={type:"TSUNAMI_WAVE",sourceUnitId:attacker.id,sourceTeam:attacker.team,
           fronts:tsunamiPlan.fronts,cells:tsunamiPlan.cells.map(t=>({x:t.x,y:t.y})),
-          dx:tsunamiPlan.dx,dy:tsunamiPlan.dy,shieldHp:Math.max(0,Math.round(Number(attacker.character?.combat?.matk||0))),
-          pushDistance:1,waveHeight:.8,durationMs:1600,contactProfile:"WAVE_VOLUME"};
+          ...(tsunamiFormation?{fullMap:true,visualCells:tsunamiPlan.visualCells}:{}),
+          dx:tsunamiPlan.dx,dy:tsunamiPlan.dy,shieldHp:tsunamiFormation?0:Math.max(0,Math.round(Number(attacker.character?.combat?.matk||0))),
+          pushDistance:tsunamiFormation?skill.tsunamiWave.pushDistance:1,waveHeight:tsunamiFormation?skill.tsunamiWave.crestHeight:.8,durationMs:tsunamiFormation?2800:1600,contactProfile:"WAVE_VOLUME"};
         ctx.resolveEnvironmentEvents?.([pulse],{reason:`${skill.name} 迎面巨浪`,defeatCredit});
         // Stage 2: deposit the original authored 1.25 rise as REAL water
         // volume along swept, traversable terrain, not a flat surface cap.
         const rise=Math.max(0,Number(skill.hydrologyFlood?.surfaceRise||0)),
           fireKeys=EnvironmentEngine.largeFireKeys(environmentState);
-        const floodEvents=HydrologyEngine.floodArea(map,tsunamiPlan.cells,{volumePerTile:rise,source:skill.id,
+        const floodEvents=HydrologyEngine.floodArea(map,tsunamiPlan.cells,{...(tsunamiFormation?{absoluteSurface:tsunamiPlan.targetSurface,compactReceipt:true}:{volumePerTile:rise}),source:skill.id,
           intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,volume,events,{source:skill.id,clusterKeys:fireKeys})});
         EnvironmentEngine.resolveStandingWaterFire(map,environmentState,floodEvents,{source:skill.id});
         floodEvents.forEach(ctx.logEnvironmentEvent);
         ctx.resolveEnvironmentEvents?.(floodEvents,{reason:`${skill.name} 浪後淹水`,defeatCredit});
-        ctx.pushLog(`${attacker.character.name} 施放海嘯｜浪牆寬度 ${skill.tsunamiWave.width}、沿地形推進 ${tsunamiPlan.cells.length} 格。`,"BATTLE",{units:[attacker]});
+        ctx.pushLog(`${attacker.character.name} 施放${skill.name}｜浪牆寬度 ${tsunamiPlan.width??skill.tsunamiWave.width}、沿地形推進 ${tsunamiPlan.cells.length} 格。`,"BATTLE",{units:[attacker]});
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
       }

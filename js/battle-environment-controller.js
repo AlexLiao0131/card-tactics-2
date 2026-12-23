@@ -547,7 +547,7 @@ function create(ctx){
   // The water renderer consumes the same documented ROGUE_WAVE presentation
   // primitive, but this gameplay event retains its separate enemy/ally rules.
   globalThis.UnitAnimationEngine?.emitPresentation?.("ROGUE_WAVE",{
-    cells:event.cells||[],dx:event.dx,dy:event.dy,
+    cells:event.visualCells||event.cells||[],dx:event.dx,dy:event.dy,fullMap:event.fullMap===true,
     waveHeight:Number(event.waveHeight||.8),durationMs:Number(event.durationMs||1600),
     source:"TSUNAMI",sourceUnitId:event.sourceUnitId
   });
@@ -556,9 +556,10 @@ function create(ctx){
   for(const row of fronts){
     const keys=new Set(row.map(tile=>`${tile.x},${tile.y}`));
     const contacted=(s.units||[]).filter(unit=>unit?.alive&&
-      !hitIds.has(unit.id)&&keys.has(`${unit.x},${unit.y}`));
+      !hitIds.has(unit.id)&&(event.fullMap?unit.occupiesTile!==false&&!unit.carriedByUnitId&&TacticalEngine.occupiedCells(unit).some(p=>keys.has(`${p.x},${p.y}`)):keys.has(`${unit.x},${unit.y}`)));
     for(const unit of contacted){
       hitIds.add(unit.id);
+      if(event.fullMap&&globalThis.VerticalMobilityEngine?.isAirborne?.(unit))continue;
       if(unit.team===event.sourceTeam){
         const amount=Math.max(0,Math.round(Number(event.shieldHp||0)));
         if(amount>0&&globalThis.EffectEngine){

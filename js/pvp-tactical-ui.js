@@ -1132,6 +1132,7 @@ export class PvpTacticalUI {
       const events=(packet.snapshot?.presentation?.battleEvents||[])
         .filter(event=>event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'||
           event.type==='VOLCANIC_FALLOUT'||event.type==='VOLCANIC_ERUPTION'||
+          (event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
           (previousIds.has(String(event.unitId))&&
           (currentIds.has(String(event.unitId))||event.afterDeath||event.state==='DEATH')));
       const stream=packet.snapshot?.presentation;

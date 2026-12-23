@@ -785,7 +785,7 @@ export class WaterRenderer{
     // only provide sparse breaking spray after the crest starts to curl.
     // No foam strip, ground ribbon, or tube is used to draw the wave front.
     const root=new BABYLON.TransformNode(`rogue-wave-spray-${wave.token}`,this.scene),spray=[];
-    const capacity=Math.max(6,Math.min(18,Math.ceil((Number(wave.maxPerp-wave.minPerp)||0)/TILE_SIZE)+3));
+    const capacity=Math.max(6,Math.min(wave.fullMap?8:18,Math.ceil((Number(wave.maxPerp-wave.minPerp)||0)/TILE_SIZE)+3));
     for(let i=0;i<capacity;i++){
       const droplet=BABYLON.MeshBuilder.CreateSphere(`rogue-wave-spray-${wave.token}-${i}`,{diameter:.07+(i%4)*.018,segments:4},this.scene);
       droplet.parent=root;droplet.material=this.rogueFoamMaterial;droplet.isPickable=false;droplet.visibility=0;droplet.metadata={phase:hash01(`${wave.token}:spray:${i}`)*Math.PI*2};
@@ -799,7 +799,11 @@ export class WaterRenderer{
   updateRogueWaveVisual(wave,age){
     const visual=wave?.visual;if(!visual)return;
     const t=clamp(age/Math.max(.001,wave.duration),0,1),progress=smooth01(t),crestBase=wave.startAlong+(wave.endAlong-wave.startAlong)*progress,curlPhase=smooth01(clamp((t-.50)/.24,0,1)),fade=smooth01(Math.min(1,t*5))*smooth01(Math.min(1,(1-t)*5)),phase=Number(wave.phase||0),frontHalf=TILE_SIZE*.62;
-    let front=(wave.cells||[]).filter(cell=>{
+    // A cardinal full-map crest can only touch the nearby rows. Index once
+    // at event ingestion; per frame does not scan the full 704-cell map.
+    const frontIndex=Math.round(crestBase/TILE_SIZE);
+    const candidates=wave.frontRows?[...(wave.frontRows.get(frontIndex-1)||[]),...(wave.frontRows.get(frontIndex)||[]),...(wave.frontRows.get(frontIndex+1)||[])]:wave.cells||[];
+    let front=candidates.filter(cell=>{
       const warp=TILE_SIZE*(.10*Math.sin(Number(cell.perp)*(1.35/TILE_SIZE)+phase)+.045*Math.sin(Number(cell.perp)*(3.8/TILE_SIZE)+phase*1.73));
       return Math.abs(Number(cell.along)-(crestBase+warp))<=frontHalf;
     }).sort((a,b)=>Number(a.perp)-Number(b.perp));
@@ -832,7 +836,8 @@ export class WaterRenderer{
       this.seenRogueWaveSequences.add(token);while(this.seenRogueWaveSequences.size>64)this.seenRogueWaveSequences.delete(this.seenRogueWaveSequences.values().next().value);
       const cells=event.cells||[],dx=Number(event.dx||0),dz=Number(event.dy||0),length=Math.hypot(dx,dz);if(!cells.length||length<=EPSILON)continue;
       const ux=dx/length,uz=dz/length,px=-uz,pz=ux,cellKeys=new Set(cells.map(cell=>keyOf(cell.x,cell.y))),surfaceIds=new Set();
-      for(const[id,entry]of this.surfaceAnimations)if([...entry.tileKeys].some(tileKey=>cellKeys.has(tileKey)))surfaceIds.add(id);
+      // The full-map wall owns its crest. Do not CPU-deform/re-upload every flooded surface.
+      if(event.fullMap!==true)for(const[id,entry]of this.surfaceAnimations)if([...entry.tileKeys].some(tileKey=>cellKeys.has(tileKey)))surfaceIds.add(id);
       if(!surfaceIds.size&&String(event.source||"")!=="TSUNAMI")continue;
       const stateTiles=new Map(tilesOf(state).map(tile=>[keyOf(tile.x,tile.y),tile]));
       const world=cells.map(cell=>{
@@ -840,7 +845,15 @@ export class WaterRenderer{
         return{key:keyOf(cell.x,cell.y),x,z,along:x*ux+z*uz,perp:x*px+z*pz,surfaceY};
       });
       const along=world.map(point=>point.along),perp=world.map(point=>point.perp),surfaces=world.map(point=>point.surfaceY).filter(Number.isFinite),surfaceY=surfaces.length?average(surfaces):0;
-      const wave={token,surfaceIds,cells:world,tsunami:String(event.source||"")==="TSUNAMI",dx:ux,dz:uz,startAlong:Math.min(...along)-TILE_SIZE*.75,endAlong:Math.max(...along)+TILE_SIZE*.75,minPerp:Math.min(...perp),maxPerp:Math.max(...perp),amplitude:ELEVATION_HEIGHT*clamp(event.waveHeight??.45,.25,.90),duration:Math.max(.9,Number(event.durationMs||1600)/1000),startedAt:this.waveTime,surfaceY,phase:hash01(token)*Math.PI*2};
+      const wave={token,surfaceIds,cells:world,fullMap:event.fullMap===true,tsunami:String(event.source||"")==="TSUNAMI",dx:ux,dz:uz,startAlong:Math.min(...along)-TILE_SIZE*.75,endAlong:Math.max(...along)+TILE_SIZE*.75,minPerp:Math.min(...perp),maxPerp:Math.max(...perp),amplitude:ELEVATION_HEIGHT*clamp(event.waveHeight??.45,.25,event.fullMap===true?2.4:.90),duration:Math.max(.9,Number(event.durationMs||1600)/1000),startedAt:this.waveTime,surfaceY,phase:hash01(token)*Math.PI*2};
+      if(wave.fullMap){
+        wave.frontRows=new Map();
+        for(const cell of world){
+          const row=Math.round(cell.along/TILE_SIZE);
+          if(!wave.frontRows.has(row))wave.frontRows.set(row,[]);
+          wave.frontRows.get(row).push(cell);
+        }
+      }
       wave.visual=this.createRogueWaveVisual(wave);this.rogueWaves.push(wave);
     }
   }

@@ -202,6 +202,7 @@ export const SKILLS={
   nereia_water_bullet:{id:"nereia_water_bullet",name:"水彈",description:"發射水彈攻擊敵人，也可鎖定可感知的火源地格滅火。",waterMagic:true,category:"MAGIC",weapon:"trident",power:1.05,manaCost:12,range:{min:2,max:4},attackType:"MAGIC",element:"WATER",speed:0,target:"ENEMY",support:false,affixes:[],waterContact:"RAIN_EVENT",environmentTarget:"BURNING"},
   nereia_whirlpool:{id:"nereia_whirlpool",name:"漩渦",description:"在連通水域生成漩渦，牽引敵軍並限制其移動。",waterMagic:true,category:"MAGIC",weapon:"trident",power:0,manaCost:20,range:{min:2,max:5},target:"TILE",targetType:"AOE",radius:2,speed:-5,support:false,requiresVision:true,element:"WATER",whirlpool:{duration:2,onlyEnemies:true},affixes:["WATER_TERRAIN_CONTROL"]},
   nereia_deep_drag:{id:"nereia_deep_drag",name:"深潛拖拽",description:"下潛時將鄰近敵人拖入足以淹沒其身體的水中；溺水於後續環境結算時生效。",category:"ATTACK",power:0,range:{min:1,max:1},target:"ENEMY",support:false,requirements:{diving:true},utilityAction:{type:"SUBMERGE_ENEMY",consumeTurn:true}},
+  sea_cataclysm_tsunami:{id:"sea_cataclysm_tsunami",name:"滅世海嘯",description:"五名同高度、同朝向且相鄰並列的潮汐術士共同施放。每人消耗30 MP及本回合行動，每方每場限一次。巨浪從地圖一端橫掃至另一端，沖退敵軍並注入真實水量，依現有水文退潮。",waterMagic:true,element:"WATER",tsunamiWave:{fullMap:true,formationCount:5,characterId:"sea_tide_mage",crestHeight:2.4,pushDistance:2},category:"MAGIC",power:0,manaCost:30,range:{min:0,max:0},target:"TILE",targetType:"AOE",radius:0,support:false,requiresVision:false,hydrologyFlood:{surfaceRise:1}},
   nereia_tsunami:{id:"nereia_tsunami",name:"海嘯",description:"召喚浪潮沖散敵軍，為被浪潮掃過的友軍提供水盾，並留下真實水量。浪潮受地形阻擋。",waterMagic:true,element:"WATER",tsunamiWave:{width:5},category:"MAGIC",weapon:"trident",power:0,manaCost:28,range:{min:2,max:5},target:"TILE",targetType:"AOE",radius:2,speed:-10,support:false,requiresVision:false,hydrologyFlood:{surfaceRise:1.25},affixes:["WATER_TERRAIN_CONTROL"]},
 
   cat_dual_slash:{id:"cat_dual_slash",name:"雙匕首連斬",description:"連續斬擊敵人，任一擊造成傷害時施加流血。敵人最多反擊一次。",category:"ATTACK",weapon:"daggers",power:1.0,hitCount:2,range:{min:1,max:1},attackType:"SLASH",element:"INHERIT",speed:15,target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}],affixes:[]},
@@ -502,7 +503,7 @@ export const SkillDatabase=(()=>{
     const costs=[];
     if(s.sanctuary)costs.push(`滿信仰免費／零信仰 ${s.manaCost} MP`);
     else if(s.forestSoulCast&&!s._bloodMemory){costs.push(`${s.forestSoulCast.cost} 森靈之魂${s.forestSoulCast.mpFallback?`（不足時 ${s.manaCost} MP）`:''}`);}
-    else if(Number(s.manaCost)>0)costs.push(`${fmt(s.manaCost)} MP${s.waterMagic?'（濕度可降低消耗）':''}`);
+    else if(Number(s.manaCost)>0)costs.push(`${fmt(s.manaCost)} MP${s.waterMagic&&!s.tsunamiWave?.fullMap?'（濕度可降低消耗）':''}`);
     if(s.rageSpendAll)costs.push('全部憤怒');
     if(s.forestSoulRelease&&!s._bloodMemory)costs.push('全部森靈之魂');
     for(const [key,value] of Object.entries(s.resourceCosts||{}))if(Number(value)>0)costs.push(`${fmt(value)} ${label(key,context)}`);
@@ -563,7 +564,7 @@ export const SkillDatabase=(()=>{
     if(s.backstep)add(`後躍 ${s.backstep.distance} 格`);
     if(s.whirlpool)add(`持續 ${s.whirlpool.duration} 回合`);
     if(s.smokeField)add(`持續 ${s.smokeField.duration} 回合`);
-    if(s.tsunamiWave)add(`浪潮寬 ${s.tsunamiWave.width} 格，水盾吸收相當於施放時魔法攻擊的傷害，持續 2 回合`);
+    if(s.tsunamiWave&&!s.tsunamiWave.fullMap)add(`浪潮寬 ${s.tsunamiWave.width} 格，水盾吸收相當於施放時魔法攻擊的傷害，持續 2 回合`);
     if(s.feralUltimate)add(`流血目標受到的傷害 +${pct(rp.ferality.ultimateBleedingMultiplier-1)}`);
     if(s.holyPowerOnHit&&!variantParent)add(`命中獲得 ${s.holyPowerOnHit} 聖能`);
     if(s.verdictCross)add(`聖光向四方延伸 ${s.verdictCross.radius} 格，爆炸威力 ${pct(s.verdictCross.blastPower)}`);

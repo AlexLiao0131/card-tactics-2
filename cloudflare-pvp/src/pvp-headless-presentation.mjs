@@ -99,6 +99,18 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           if(projected)safe.push(projected);
           continue;
         }
+        if(event.type==='ROGUE_WAVE'&&event.source==='TSUNAMI'&&event.fullMap===true){
+          // The full-board disaster is public terrain, not evidence of a
+          // hidden caster. Publish only its cardinal direction and map cells,
+          // never caster identities or hit outcomes.
+          if(Math.abs(event.dx)+Math.abs(event.dy)===1&&Number.isInteger(event.dx)&&Number.isInteger(event.dy)&&
+             Number.isFinite(event.waveHeight)&&Number.isFinite(event.durationMs)){
+            safe.push({type:event.type,sequence:event.sequence,source:'TSUNAMI',fullMap:true,
+              dx:event.dx,dy:event.dy,waveHeight:event.waveHeight,durationMs:event.durationMs,
+              cells:map.tiles.map(({x,y})=>({x,y}))});
+          }
+          continue;
+        }
         if(event.type==='VOLCANIC_ERUPTION'){
           // Public terrain event, never include identities or impact outcomes.
           const vents=(event.vents||[]).filter(p=>Number.isSafeInteger(p?.x)&&Number.isSafeInteger(p?.y)&&

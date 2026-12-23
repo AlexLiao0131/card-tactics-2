@@ -1049,7 +1049,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
           perceptionSkills:allowsCommand("CAST_PERCEPTION")?canonicalPerceptionOptions(unit,engine)
             .map(skill=>({id:skill.id,name:skill.name})):[],
           mapSkills:canonicalImmediateMapSkillOptions(unit,engine)
-            .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill))
+            .filter(skill=>engine.unitRuntime.canUseSkill(unit,skill)&&(!skill.tsunamiWave?.fullMap||TacticalEngine.tsunamiFormationPlan(world.map,game.units,unit,skill,game.environmentState,{canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)})))
             .map(skill=>({...officialSkillView(unit,skill,engine),category:skill.category})),
           bloodBurstSkills:canonicalBloodBurstSkills(unit,engine,game.units,{map:world.map,environmentState:game.environmentState})
             .map(skill=>({id:skill.id,name:skill.name})),
@@ -1076,7 +1076,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
              const resolved=engine.unitRuntime.skillForUnit(unit,skill)||skill;
              const changed=resolved.name!==skill.name||resolved.target!==skill.target||resolved.description!==skill.description||resolved._bloodMemory;
              return {...officialSkillView(unit,resolved,engine),category:resolved.category,
-               usable:engine.unitRuntime.canUseSkill(unit,resolved),
+               usable:engine.unitRuntime.canUseSkill(unit,resolved)&&(!resolved.tsunamiWave?.fullMap||!!TacticalEngine.tsunamiFormationPlan(world.map,game.units,unit,resolved,game.environmentState,{canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)})),
                ...(changed?{inspection:SkillDatabase.inspect(resolved,{resourceRules:unit.character.resourceRules})}:{})};
            }),
           // The same DeploymentEngine legality drives the offline and online

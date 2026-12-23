@@ -57,7 +57,7 @@ export class PvpBattleRenderBridge {
     if(!Array.isArray(presentationEvents))throw Error('PVP_PRESENTATION_EVENTS_INVALID');
     const fresh=[],freshKeys=[];
     for(const [index,event] of presentationEvents.entries()){
-      if(!event||!['UNIT_ANIMATION','UNIT_FLOAT_TEXT','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING','VOLCANIC_FALLOUT','VOLCANIC_ERUPTION','OBJECT_THROW'].includes(event.type))continue;
+      if(!event||!(['UNIT_ANIMATION','UNIT_FLOAT_TEXT','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING','VOLCANIC_FALLOUT','VOLCANIC_ERUPTION','OBJECT_THROW'].includes(event.type)||(event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')))continue;
       const key=`${revision}:${event.sequence??index}`;
       if(this.seenPresentationEvents.has(key)||freshKeys.includes(key))continue;
       freshKeys.push(key);
