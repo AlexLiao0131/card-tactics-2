@@ -760,7 +760,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
         return {accepted:true,state:game,verticalMode:changed.state.mode,depth:changed.state.depth};
       }
       const before=VerticalMobilityEngine.describe(unit,tile);
-      const next=VerticalMobilityEngine.adjustFlightAltitude(unit,tile,action.steps);
+      const next=VerticalMobilityEngine.adjustFlightAltitude(unit,tile,action.steps,{map:game.battlefield.map,units:game.units});
       if(!next?.ok||(next.state?.flightAltitude===before.flightAltitude&&next.state?.mode===before.mode))
         fail('FLIGHT_ALTITUDE_UNAVAILABLE');
       return {accepted:true,state:game,flightAltitude:next.state.flightAltitude};

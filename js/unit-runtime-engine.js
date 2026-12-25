@@ -761,8 +761,10 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
   }
   function adjustFlightAltitude(id,steps=1){
     const unit=getLiveUnit(id);if(!unit?.alive||!globalThis.VerticalMobilityEngine?.adjustFlightAltitude)return null;
-    const tile=unit._runtimeMap?.tiles?.find(t=>t.x===unit.x&&t.y===unit.y)||null;if(!tile)return null;
-    const result=VerticalMobilityEngine.adjustFlightAltitude(unit,tile,steps);return result?.ok?result.state:null;
+    const world=currentWorld(),map=world?.map||unit._runtimeMap;
+    const tile=globalThis.TacticalEngine?.tile?.(map,unit.x,unit.y)||null;if(!tile)return null;
+    const units=Array.isArray(world?.units)?world.units:knownUnits();
+    const result=VerticalMobilityEngine.adjustFlightAltitude(unit,tile,steps,{map,units});return result?.ok?result.state:null;
   }
   function diveControl(id){
     const unit=getLiveUnit(id),vertical=globalThis.VerticalMobilityEngine;

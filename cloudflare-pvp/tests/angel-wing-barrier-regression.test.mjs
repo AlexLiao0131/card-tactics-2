@@ -101,7 +101,7 @@ test('real flight engine still allows rising, landing and taking off with altitu
  const m=map(),angel=actor(),tile=TacticalEngine.tile(m,5,5);
  assert.equal(VerticalMobilityEngine.adjustFlightAltitude(angel,tile,-1).ok,true);
  assert.equal(VerticalMobilityEngine.adjustFlightAltitude(angel,tile,-1).ok,true);
- const grounded=VerticalMobilityEngine.adjustFlightAltitude(angel,tile,-1);
+ const grounded=VerticalMobilityEngine.adjustFlightAltitude(angel,tile,-1,{map:m,units:[angel]});
  assert.equal(grounded.ok,true);
  assert.equal(grounded.state.mode,'GROUND');
  assert.equal(VerticalMobilityEngine.adjustFlightAltitude(angel,tile,-1).ok,false);

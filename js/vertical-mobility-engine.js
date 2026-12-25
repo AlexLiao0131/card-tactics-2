@@ -292,7 +292,7 @@ export const VerticalMobilityEngine=(()=>{
     return setMode(unit,tile,MODE.FLYING,{altitude:value});
   }
 
-  function adjustFlightAltitude(unit,tile,steps=1){
+  function adjustFlightAltitude(unit,tile,steps=1,{map=null,units=null}={}){
     const range=flightAltitudeRange(unit);
     if(!range)return{ok:false,reason:"MODE_NOT_AVAILABLE"};
     if(![-1,1].includes(steps))return{ok:false,reason:"INVALID_STEP"};
@@ -311,8 +311,22 @@ export const VerticalMobilityEngine=(()=>{
       }
       return setMode(unit,tile,MODE.FLYING,{altitude});
     }
-    if(steps<0&&current.flightAltitude<=range.min+1e-9)
-      return setMode(unit,tile,MODE.GROUND);
+    if(steps<0&&current.flightAltitude<=range.min+1e-9){
+      // Manual touchdown must validate the actual destination as a grounded
+      // footprint, not as the flight mode that cleared the obstacle. Do not
+      // mutate the live actor or relax ordinary ground occupancy rules.
+      const tactical=globalThis.TacticalEngine,contact=map&&tactical?.tile?.(map,unit.x,unit.y);
+      if(!contact||!Array.isArray(units)||!tactical?.canOccupyFootprint)
+        return{ok:false,reason:"LANDING_CONTEXT_UNAVAILABLE"};
+      if(isDeepVolcanicLava(contact)&&
+         (!canWadeVolcanicLava(unit.character)||globalThis.TERRAINS?.[contact.terrain]?.passable===false))
+        return{ok:false,reason:"DEEP_LAVA"};
+      const projected=describe(unit,contact,{mode:MODE.GROUND});
+      const probe={...unit,z:projected.physicalZ,verticalState:{...projected,requestedMode:MODE.GROUND}};
+      if(!tactical.canOccupyFootprint(map,units,probe,unit.x,unit.y))
+        return{ok:false,reason:"LANDING_BLOCKED"};
+      return setMode(unit,contact,MODE.GROUND);
+    }
     return setFlightAltitude(unit,tile,current.flightAltitude+steps*range.step);
   }
 
