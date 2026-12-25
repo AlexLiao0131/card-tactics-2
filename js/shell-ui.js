@@ -174,8 +174,10 @@ export class ShellUI{
     const result=globalThis.DeckEngine.validate(this.deck);
     const factions=new Set(this.deck.map(id=>globalThis.CardDatabase.get(id)).filter(c=>globalThis.CardDatabase.isCharacter(c)&&c.faction&&c.faction!=="NEUTRAL").map(c=>c.faction));
     const language=document.documentElement?.lang||"zh-Hant";
-    const mixed=factions.size>1?(language.startsWith("en")?"｜Mixed factions":language.startsWith("ja")?"｜混成デッキ":"｜混編牌組"):"";
-    $("deckCount").textContent=`目前牌組 ${this.deck.length}/${result.required} 張${result.valid?"｜整備完成":"｜尚未完成"}${mixed}`;
+    const mixed=factions.size>1,count=`${this.deck.length}/${result.required}`;
+    $("deckCount").textContent=language.startsWith("en")?`Current Deck ${count} cards｜${result.valid?"Ready":"Incomplete"}${mixed?"｜Mixed factions":""}`:
+      language.startsWith("ja")?`現在のデッキ ${count}枚｜${result.valid?"準備完了":"未完成"}${mixed?"｜混成デッキ":""}`:
+        `目前牌組 ${count} 張${result.valid?"｜整備完成":"｜尚未完成"}${mixed?"｜混編牌組":""}`;
     $("deckList").innerHTML=this.deck.length?this.deck.map((id,i)=>`<div class="deck-row deck-row--preview"><button type="button" data-deck-preview="${id}" aria-label="查看 ${globalThis.CardDatabase.get(id)?.name||id} 的卡牌介紹">${globalThis.CardDatabase.get(id)?.name||id}</button><button type="button" data-remove="${i}">移除</button></div>`).join(""):`<div class="deck-empty">尚未加入卡牌</div>`;
     $("deckList").querySelectorAll("[data-deck-preview]").forEach(b=>b.addEventListener("click",()=>this.openCardPreview(b.dataset.deckPreview,{allowAdd:false})));
     $("deckList").querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{this.deck.splice(Number(b.dataset.remove),1);this.renderDeck();this.renderGroup()}));

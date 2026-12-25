@@ -1,4 +1,5 @@
 import { browserDeckStorage } from './deck-browser-storage.js';
+import './card-phase-controller.js';
 
 // Keep the original js/ rule owner. Server instances inject explicit dependencies;
 // the browser singleton keeps the established DeckEngine API and storage keys.
@@ -42,11 +43,14 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
         const characterTarget=Math.min(target,Math.ceil(target*.7));
         let i=0;
         while(out.length<characterTarget)out.push(troops[i++%troops.length].id);
-        // Two copies per authored spell here is an auto-build choice only;
-        // the actual game still permits repeated ordinary cards and spells.
+        // Only spells with an implemented shared command belong in an
+        // automatically recommended mixed deck; do not alter manual legality.
+        const supported=card=>!!globalThis.CardPhaseController?.commandKind?.(card);
+        const authoredSpells=spells.filter(supported);
+        // Two copies per authored spell is a recommendation, not a deck rule.
         for(let copies=0;copies<2&&out.length<target;copies++)
-          for(const card of spells){if(out.length>=target)break;out.push(card.id);}
-        const neutral=fallback.filter(c=>c.type==="SPELL"&&c.faction==="NEUTRAL"&&!spells.some(s=>s.id===c.id))
+          for(const card of authoredSpells){if(out.length>=target)break;out.push(card.id);}
+        const neutral=fallback.filter(c=>c.type==="SPELL"&&c.faction==="NEUTRAL"&&supported(c)&&!authoredSpells.some(s=>s.id===c.id))
           .sort((a,b)=>Number(a.cost||0)-Number(b.cost||0));
         for(const card of neutral){if(out.length>=target)break;out.push(card.id);}
         while(out.length<target)out.push(troops[i++%troops.length].id);
@@ -66,7 +70,7 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
   function opponentCardPool(){
     const db=cardDB();
     return Object.values(cardDefinitions()||{}).filter(card=>db.canPersist(card)&&
-      (db.isCharacter(card)||(db.isSpell(card)&&card.effect?.type==="WEATHER")));
+      (db.isCharacter(card)||(db.isSpell(card)&&["WEATHER","TRAP"].includes(card.effect?.type))));
   }
   function opponentCardProfile(card,{detailed=false}={}){
     const db=cardDB(),character=db.isCharacter(card)?globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId||null):null;

@@ -24,9 +24,19 @@ test('all hero-led supplements receive real troops; authored ordinary factions r
    const deck=DeckEngine.autoBuild(group.id);
    assert.ok(validateOfficialDeck(deck).valid,group.id);
    const characters=deck.map(CardDatabase.get).filter(CardDatabase.isCharacter);
-   if(!unit)assert.ok(characters.length>=14,group.id);
+   if(!unit){
+     assert.ok(characters.length>=14,group.id);
+     assert.ok(deck.map(CardDatabase.get).filter(CardDatabase.isSpell).every(c=>globalThis.CardPhaseController.commandKind(c)),group.id);
+   }
    else assert.ok(deck.every(id=>group.cards.includes(id)),group.id);
  }
+});
+test('hunter mixed suggestions omit the unfinished blessing and retain the now-playable trap',()=>{
+ const deck=DeckEngine.autoBuild('LIVIA_SUPPLEMENT');
+ assert.equal(deck.length,20);
+ assert.ok(deck.includes('bear_trap_card'));
+ assert.ok(!deck.includes('cassandra_blessing_card'));
+ assert.ok(DeckEngine.opponentCardPool().some(c=>c.id==='bear_trap_card'));
 });
 test('manual deck validator and hero uniqueness unchanged; old Beast list still legal but not auto-recommended',()=>{
  const old=['cat_thief_hero_card',...Array(19).fill('steal_hand_card')];
@@ -45,6 +55,8 @@ test('actual shell deck renderer marks mixed factions in Traditional Chinese, En
      shell.deck=DeckEngine.autoBuild('BEAST_SUPPLEMENT');
      shell.renderDeck();
      assert.ok(nodes.get('deckCount').textContent.includes(label));
+     if(lang==='en')assert.match(nodes.get('deckCount').textContent,/^Current Deck 20\/20 cards｜Ready/);
+     if(lang==='ja')assert.match(nodes.get('deckCount').textContent,/^現在のデッキ 20\/20枚｜準備完了/);
      shell.deck=DeckEngine.autoBuild('IMPERIAL');shell.renderDeck();
      assert.ok(!nodes.get('deckCount').textContent.includes(label));
    }
