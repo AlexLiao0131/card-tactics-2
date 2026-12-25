@@ -150,7 +150,9 @@ test('惑心狀態可以正式施加並被淨化，不需要第二份敵方狀�
 });
 
 test('正式 AI 的追逐目標規則與地形／視線判定在共用 tactical-engine 內，不在 VFX',()=>{
- assert.match(tacticalEngine,/PURSUIT_SOURCE|DANCE_BEGUILED/);
+ assert.match(tacticalEngine,/EffectEngine\?\.activePursuit\?\./);
+ assert.match(effectEngine,/PURSUIT_SOURCE/);
+ assert.match(effectEngine,/releasePursuitSource/);
  assert.doesNotMatch(vfxManager,/_dancePartnerId\s*=/);
  assert.match(actionController,/ctx\.traverseUnitPath\(attacker,step\.path/);
 });
