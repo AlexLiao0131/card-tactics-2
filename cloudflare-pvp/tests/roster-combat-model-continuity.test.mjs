@@ -7,7 +7,7 @@ const clip=()=>({from:0,to:100,frame:null,start(){},pause(){},stop(){},goToFrame
 const legacy=()=>({isVisible:true,visibility:1});
 function fixture(id,verticalMode){
  const unit={id:'u',characterId:id,verticalMode},source=[legacy()],spec=MODEL_ROUTES[id],slot={position:vector(),rotation:vector(),scaling:vector(),enabled:false,setEnabled(x){this.enabled=x;}};
- const names=new Set([spec.idle,spec.fly,spec.hurt,spec.death,spec.swim,spec.walk,GROUND_GAIT[id]?.walk,GROUND_GAIT[id]?.ready,...Object.values(spec.skills??{})].filter(Boolean));
+ const names=new Set([spec.idle,spec.fly,spec.hurt,spec.block,spec.parry,spec.death,spec.swim,spec.walk,GROUND_GAIT[id]?.walk,GROUND_GAIT[id]?.ready,...Object.values(spec.skills??{})].filter(Boolean));
  const k={status:'loaded',gait:GROUND_GAIT[id],groups:new Map([...names].map(n=>[n,clip()])),spec,slot,show:false,geometry:[legacy()],source,ground:0,scale:1};
  const entry={rosterPilot:k,root:{position:vector(),rotation:vector(),scaling:{x:1,y:1,z:1}},facingMarker:{root:{position:vector()}},kind:id==='water_lurker'?'AQUATIC_MONSTER':'HUMANOID',height:1,baseScale:1};
  const pilot=Object.create(RosterRenderPilot.prototype);
@@ -94,4 +94,13 @@ test('Viola uses her own authored fall; a missing clip still uses the renderer f
  assert.equal(pilot.usesAuthoredDeath(x.entry,x.unit,{}),true);
  x.k.groups.delete(x.k.spec.death);
  assert.equal(pilot.usesAuthoredDeath(x.entry,x.unit,{}),false);
+});
+
+test('mounted church guard never swaps back to foot model on attack, support, hurt, or procedural defeat',()=>{
+ const x=fixture('church_heavy_knight','GROUND');x.go('IDLE',0);assert.equal(x.visible(),true);
+ x.go('WALK',.15,{kind:'UNIT'});assert.equal(x.k.clipName,'Gallop');assert.equal(x.visible(),true);
+ x.go('ATTACK',.10,{skillId:'church_heavy_slash'});assert.equal(x.k.clipName,'MountedGreatsword');assert.equal(x.visible(),true);
+ x.go('BLOCK',.10);assert.equal(x.k.clipName,'MountedGuard');assert.equal(x.visible(),true);
+ x.go('HURT',.15);assert.equal(x.visible(),true);
+ x.go('DEATH',.30);assert.equal(x.visible(),true);
 });

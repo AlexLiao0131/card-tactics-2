@@ -41,7 +41,7 @@ export const MODEL_ROUTES=Object.freeze({
  elf_priest:{proceduralHumanoidWater:true,skills:{magic_bolt:cast}},
  ophi_eagle:{idle:'Idle',walk:'Walk',fly:'Fly'},
  church_apprentice:{proceduralHumanoidWater:true,attack:slice,skills:{church_slash:slice}},
- church_heavy_knight:{proceduralHumanoidWater:true,attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
+ church_heavy_knight:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',attack:'MountedGreatsword',block:'MountedGuard',parry:'MountedGuard',keepModelOnUnsupportedCombat:true,skills:{church_heavy_slash:'MountedGreatsword'}},
  church_templar:{proceduralHumanoidWater:true,attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
  church_bishop:{proceduralHumanoidWater:true,skills:{church_holy_bolt:cast,church_bishop_heal:raise}},
  church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skills:{templar_holy_slash:twoSlice}},
@@ -127,11 +127,6 @@ export const GROUND_GAIT=Object.freeze({
   "travel": 1.484303
  },
  "church_apprentice": {
-  "walk": "CT2_WalkGround",
-  "ready": "CT2_ReadyGround",
-  "travel": 1.484303
- },
- "church_heavy_knight": {
   "walk": "CT2_WalkGround",
   "ready": "CT2_ReadyGround",
   "travel": 1.484303
