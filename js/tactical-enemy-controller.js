@@ -132,7 +132,7 @@
         let extra=0;
         for(const ally of w.units){
           if(!ally.alive||ally.id===actor.id||ally.team!==actor.team||ally.acted||ally.waited)continue;
-          const rules=(globalThis.SkillDatabase?.passiveList(ally.character?.passives)||[]).flatMap(p=>p.targetDamageRules||[]);
+          const rules=(globalThis.SkillDatabase?.passiveList(ally.character?.passives)||[]).flatMap(p=>[...(p.targetDamageRules||[]),...(p.targetAccuracyRules||[])]);
           if(!rules.some(r=>fresh.includes(r.requiresEffectTag)))continue;
           if(!TacticalEngine.actorCanTrackTarget(w.map,w.units,ally,target,w.environmentState||null,w))continue;
           let best=0;
@@ -933,7 +933,7 @@
           // Curse casters act before nearby curse-dependent attackers when
           // the actual board offers a legal, useful curse this turn. Keep
           // all unrelated slots (including the Imperial formation) intact.
-          const hunters=enemies.filter(u=>!u.acted&&!u.waited&&(globalThis.SkillDatabase?.passiveList(u.character?.passives)||[]).some(p=>(p.targetDamageRules||[]).some(r=>r.requiresEffectTag)));
+          const hunters=enemies.filter(u=>!u.acted&&!u.waited&&(globalThis.SkillDatabase?.passiveList(u.character?.passives)||[]).some(p=>[...(p.targetDamageRules||[]),...(p.targetAccuracyRules||[])].some(r=>r.requiresEffectTag)));
           const casters=hunters.length?enemies.filter(u=>!u.acted&&!u.waited&&!hunters.includes(u)&&activeSkills(u).some(s=>(s.effects||[]).some(e=>e.tags?.length)&&visibleEnemies(u).some(t=>TacticalEngine.canTarget(state.map,u,t,s,state.environmentState)&&curseAssistValue(u,t,s)>0))):[];
           if(casters.length&&hunters.length){
             const members=new Set([...casters,...hunters]),ordered=[...casters,...hunters];

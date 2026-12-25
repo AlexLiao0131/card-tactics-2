@@ -538,6 +538,8 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     const roster=units||[],ids=new Set(roster.map(unit=>unit?.id).filter(Boolean));
     for(const id of [...liveUnits.keys()])if(!ids.has(id))liveUnits.delete(id);
     for(const unit of roster)if(unit?.id){if(map)bindRuntimeMap(unit,map);liveUnits.set(unit.id,unit);}
+    if(roster.some(unit=>unit?.effects?.some(e=>e.control?.type==="PURSUIT_SOURCE")))
+      globalThis.EffectEngine?.reconcilePursuitSources?.(roster);
     return roster;
   }
   function reconcileCompanions(units){const roster=syncLiveRoster(units||[]);if(!globalThis.CompanionDatabase?.reconcileUnits)return[];return CompanionDatabase.reconcileUnits(roster)}

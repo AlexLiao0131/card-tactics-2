@@ -291,6 +291,40 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     removeEffectById(unit,pending.id,{type:"STUN"});
     return true;
   }
+  // Pursuit is a source-bound control, not a lasting debuff when its lure is gone.
+  // Run on the authoritative roster (not filtered visibility projections).
+  const isPursuit=effect=>effect?.classification==="NEGATIVE"&&effect.control?.type==="PURSUIT_SOURCE";
+  function releasePursuitSource(units,sourceId){
+    let removed=0;
+    for(const unit of units||[]){
+      if(!unit?.effects?.some(e=>isPursuit(e)&&e.sourceUnitId===sourceId))continue;
+      const before=unit.effects.length;
+      unit.effects=unit.effects.filter(e=>!(isPursuit(e)&&e.sourceUnitId===sourceId));
+      removed+=before-unit.effects.length;syncModifiers(unit);
+    }
+    return removed;
+  }
+  function reconcilePursuitSources(units){
+    const roster=units||[],liveIds=new Set(roster.filter(u=>u?.alive).map(u=>u.id));
+    let removed=0;
+    for(const unit of roster){
+      if(!unit?.effects?.some(e=>isPursuit(e)&&!liveIds.has(e.sourceUnitId)))continue;
+      const before=unit.effects.length;
+      unit.effects=unit.effects.filter(e=>!isPursuit(e)||liveIds.has(e.sourceUnitId));
+      removed+=before-unit.effects.length;syncModifiers(unit);
+    }
+    return removed;
+  }
+  function activePursuit(unit,units=null,map=unit?._runtimeMap){
+    return (unit?.effects||[]).find(e=>isPursuit(e)&&(e.remaining==null||Number(e.remaining)>0)&&
+      (units?units.some(source=>source?.alive&&source.id===e.sourceUnitId):
+        // Read-only projected combat: keep unknown sources unless authority reconciled them;
+        // a known dead source can never constrain targeting.
+        (()=>{
+          const source=globalThis.UnitRuntimeEngine?.getLiveUnit?.(e.sourceUnitId);
+          return !(source?.alive===false&&(!map||source._runtimeMap===map));
+        })()))||null;
+  }
   // Exact status removal: water cannot dispel unrelated negative effects.
   function removeEffectById(target,id,{type=null}={}){
     if(!target?.effects?.length)return 0;
@@ -840,7 +874,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,releasePursuitSource,reconcilePursuitSources,activePursuit,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

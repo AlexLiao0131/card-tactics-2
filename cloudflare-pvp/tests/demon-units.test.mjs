@@ -105,8 +105,11 @@ test('PVP can deploy a collectible demon from real hand and pay crystal cost',()
  assert.ok(resolveCanonicalPlayerCommand(g,{type:'DEPLOY_CARD',cardId:d[0],x:p.x,y:p.y},0).accepted);assert.equal(g.cards[0].crystals,crystals-2);assert.ok(g.units.some(u=>u.character.id===ids[0]));
 });
 
-test('ordinary AI reorders a useful curse caster before an already-in-range warrior and selects the curse',async()=>{
- const map=flat(),war=add(map,'war','E',ids[1],3,4),imp=add(map,'imp','E',ids[0],4,3),enemy=add(map,'target','P','imperial_swordsman',4,4);const units=[war,imp,enemy],world={map,units,round:3,phase:'P',stage:{ruleset:'VERSUS'},environmentState:null,enemyCardState:null,matchResult:null};
+for(const [hunterId,targetId,attackId,field,expected] of [
+ ['demon_warrior','imperial_swordsman','demon_axe_strike','targetDamageMultiplier',1.25],
+ ['demon_hellhound','livia','demon_hound_bite','targetAccuracyBonus',10],
+])test('ordinary AI reorders a useful curse caster before an already-in-range '+hunterId+' and selects the curse',async()=>{
+ const map=flat(),war=add(map,'war','E',hunterId,3,4),imp=add(map,'imp','E',ids[0],4,3),enemy=add(map,'target','P',targetId,4,4);const units=[war,imp,enemy],world={map,units,round:3,phase:'P',stage:{ruleset:'VERSUS'},environmentState:null,enemyCardState:null,matchResult:null};
  const logs=[],casts=[],timers=new Map();let seq=0,pending=null;const browser={EncounterEngine:{TEAM_NEUTRAL:'N'}};
  const source=fs.readFileSync(new URL('../../js/tactical-enemy-controller.js',import.meta.url),'utf8');
  const sandbox={window:browser,globalThis:{UnitRuntimeEngine,SkillDatabase,BattleResolution:globalThis.BattleResolution},TacticalEngine,DeploymentEngine:globalThis.DeploymentEngine,BattleResolution:globalThis.BattleResolution,performance:{now:()=>0},setTimeout:fn=>{timers.set(++seq,fn);return seq;},clearTimeout:id=>timers.delete(id)};vm.runInNewContext(source,sandbox);
@@ -114,7 +117,7 @@ test('ordinary AI reorders a useful curse caster before an already-in-range warr
  aiExecuteSkill:attack=>{const {attacker,defender,skill}=attack;casts.push([attacker.id,skill.id]);assert.ok(UnitRuntimeEngine.consumeSkill(attacker,skill));for(const effect of skill.effects||[])EffectEngine.apply({source:attacker,target:defender,effect});attacker.acted=true;attacker.waited=true;return true;},aiForecast:(u,t,s)=>officialEngagementForecast({map,units,attacker:u,defender:t,skill:s}),combatTargets:u=>units.filter(v=>v.team!==u.team),traverseUnitPath:(u,[dest])=>{u.x=dest.x;u.y=dest.y;VerticalMobilityEngine.syncUnit(u,dest);return{completed:true};}};
  const controller=browser.TacticalEnemyController.create(ctx);controller.runPhase();
  for(let i=0;i<100&&!pending;i++){const next=timers.entries().next();if(next.done)break;const [id,fn]=next.value;timers.delete(id);fn();for(let j=0;j<10;j++)await Promise.resolve();}
- assert.deepEqual(casts,[['imp','demon_imp_hex']],logs.join('\n'));assert.ok(pending,logs.join('\n'));assert.equal(pending.attacker.id,war.id);assert.equal(pending.skill.id,'demon_axe_strike');assert.equal(hit(map,war,enemy,pending.skill).targetDamageMultiplier,1.25);
+ assert.deepEqual(casts,[['imp','demon_imp_hex']],logs.join('\n'));assert.ok(pending,logs.join('\n'));assert.equal(pending.attacker.id,war.id);assert.equal(pending.skill.id,attackId);assert.equal(hit(map,war,enemy,pending.skill)[field],expected);
 });
 
 test('actual shared quadruped renderer builds canine geometry and articulates the bite jaw',async()=>{
@@ -130,4 +133,94 @@ test('actual shared quadruped renderer builds canine geometry and articulates th
   const muzzle=entry.meshes.find(m=>m.name.startsWith('cat-muzzle-'));assert.ok(muzzle.position.z>.39);assert.ok(entry.quadParts.jaw);assert.ok(entry.quadParts['front-l-paw']);
   const before=entry.quadParts.jaw.rotation.x;renderer.applyQuadrupedAttack(entry,{facing:'E',skillId:'demon_hound_bite',audio:{weaponKind:'FANGS'}},.2);assert.notEqual(entry.quadParts.jaw.rotation.x,before);
  }finally{if(old===undefined)delete globalThis.BABYLON;else globalThis.BABYLON=old;}
+});
+
+test('curse tracker adds exactly ten accuracy rating, never extra HP damage or blood mechanics',()=>{
+ const map=flat(),dog=add(map,'tracker','P','demon_hellhound',3,4),d=add(map,'prey','E','livia',4,4),i=add(map,'imp','P','demon_imp',3,5),succubus=add(map,'succubus','P','demon_succubus',3,6),s=skill('demon_hound_bite');
+ const stat=dog.character.modifiers?.accuracy??0,normal=hit(map,dog,d,s),baseline=officialEngagementForecast({map,units:[dog,d,i,succubus],attacker:dog,defender:d,skill:s});
+ EffectEngine.apply({source:i,target:d,effect:skill('demon_imp_hex').effects[0]});
+ const cursed=hit(map,dog,d,s);assert.equal(cursed.targetAccuracyBonus,10);assert.equal(cursed.targetDamageMultiplier,undefined);assert.equal(cursed.accuracy-normal.accuracy,10);
+ assert.equal(officialEngagementForecast({map,units:[dog,d,i,succubus],attacker:dog,defender:d,skill:s}).hit,Math.min(99,baseline.hit+10));
+ EffectEngine.apply({source:succubus,target:d,effect:skill('demon_enfeeble').effects[0]});
+ const both=hit(map,dog,d,s);assert.equal(both.targetAccuracyBonus,10);assert.equal(both.damage,cursed.damage);assert.equal(dog.character.modifiers?.accuracy??0,stat);
+ EffectEngine.apply({source:i,target:d,effect:{type:'DISPEL',classification:'NEGATIVE'}});
+ assert.equal(hit(map,dog,d,s).targetAccuracyBonus,undefined);assert.equal(hit(map,dog,d,s).hc,normal.hc);
+ d.effects.push({classification:'NEGATIVE',id:'fake-expired-curse',tags:['CURSE'],remaining:0});
+ assert.equal(hit(map,dog,d,s).targetAccuracyBonus,undefined);
+ d.hp=Math.floor(d.character.combat.hp*.35);
+ assert.equal(hit(map,dog,d,s).targetDamageMultiplier,1.25);
+});
+
+test('all pursuit skills release only source-bound control on death, leave curses intact and do not revive old charm',()=>{
+ for(const [casterId,skillId] of [['demon_succubus','demon_seduction'],['sea_siren','sea_siren_lure'],['safiya','safiya_enchantment_dance']]){
+  const map=flat(),caster=add(map,'lure-'+casterId,'P',casterId,3,4),target=add(map,'victim-'+casterId,'E','imperial_swordsman',4,4),other=add(map,'other-'+casterId,'P','demon_warrior',4,5),viola=add(map,'viola-'+casterId,'P','viola',3,6),units=[caster,target,other,viola];
+  const charm=skill(skillId).effects[0];EffectEngine.apply({source:caster,target,effect:charm});EffectEngine.apply({source:viola,target,effect:skill('viola_weakness_curse').effects[0]});
+  assert.equal(TacticalEngine.canTarget(map,target,other,skill('slash')),false,skillId);assert.equal(TacticalEngine.actorCanTrackTarget(map,units,target,other),false);
+  caster.hp=0;
+  const death=DeathLifecycleEngine.create({stageEvent:()=>{},cardStateFor:()=>null,pushLog:()=>{},units:()=>units,allowRewards:()=>false});
+  assert.equal(death.finalize(caster),true);assert.ok(!target.effects.some(e=>e.id===charm.id));assert.ok(target.effects.some(e=>e.id==='CURSE_WEAKNESS'));
+  assert.equal(TacticalEngine.canTarget(map,target,other,skill('slash')),true);assert.ok(TacticalEngine.reachable(map,units,target).size>0);
+  caster.hp=1;caster.alive=true;assert.equal(TacticalEngine.canTarget(map,target,other,skill('slash')),true);
+ }
+});
+
+test('canonical roster rebind removes orphaned pursuit, preserves live source and unrelated control',()=>{
+ const map=flat(),c=add(map,'legacy-lure','P','demon_succubus',3,4),d=add(map,'legacy-victim','E','imperial_swordsman',4,4),v=add(map,'legacy-viola','P','viola',3,5);
+ EffectEngine.apply({source:c,target:d,effect:skill('demon_seduction').effects[0]});
+ EffectEngine.apply({source:v,target:d,effect:skill('viola_slow_curse').effects[0]});
+ UnitRuntimeEngine.syncLiveRoster([c,d,v],map);assert.ok(d.effects.some(e=>e.id==='DEMON_SEDUCTION'));
+ UnitRuntimeEngine.syncLiveRoster([d,v],map);assert.ok(!d.effects.some(e=>e.id==='DEMON_SEDUCTION'));assert.ok(d.effects.some(e=>e.id==='CURSE_SLOW'));
+});
+
+test('PVP curse tracker settles ordinary bite once and uses same forecast, no extra action',()=>{
+ const g=game('demon_hellhound'),a=who(g,'actor'),d=who(g,'enemy');
+ withCanonicalEngines(g,e=>{const imp=e.unitRuntime.create({id:'curse-pvp-imp',team:'P',characterId:'demon_imp',x:3,y:5,map:g.battlefield.map});g.units.push(imp);e.effect.apply({source:imp,target:d,effect:skill('demon_imp_hex').effects[0]});});
+ const expected=hit(g.battlefield.map,a,d,skill('demon_hound_bite'));assert.equal(expected.targetAccuracyBonus,10);
+ const before=d.hp;assert.ok(strike(g,'demon_hound_bite').accepted);assert.ok(a.acted);assert.ok(d.hp<=before);assert.ok(d.effects.some(e=>e.id==='BLEEDING'));
+ assert.throws(()=>strike(g,'demon_hound_bite'));assert.equal(d.effects.filter(e=>e.id==='BLEEDING').length,1);
+});
+
+test('PVP attacker kills lure and freed ally can target another opponent through same command path',()=>{
+ const g=game('demon_warrior'),actor=who(g,'actor'),caster=who(g,'enemy'),map=g.battlefield.map;
+ withCanonicalEngines(g,e=>{
+   const lure=e.unitRuntime.create({id:'lure-pvp',team:'E',characterId:'demon_succubus',x:4,y:4,map});lure.hp=1;g.units.splice(g.units.indexOf(caster),1,lure);
+   const freed=e.unitRuntime.create({id:'freed-pvp',team:'P',characterId:'imperial_swordsman',x:3,y:5,map}),next=e.unitRuntime.create({id:'next-pvp',team:'E',characterId:'imperial_swordsman',x:4,y:5,map});g.units.push(freed,next);
+   for(const u of [lure,freed,next])Object.assign(u,{moved:false,acted:false,waited:false});
+   e.effect.apply({source:lure,target:freed,effect:skill('demon_seduction').effects[0]});
+ });
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'DECLARE_ATTACK',attackerId:'freed-pvp',targetId:'next-pvp',skillId:'slash'},0));
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'DECLARE_ATTACK',attackerId:actor.id,targetId:'lure-pvp',skillId:'demon_axe_strike'},0).accepted);
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'REACT_ATTACK',reaction:'ACCEPT'},1).accepted);
+ assert.equal(who(g,'lure-pvp').alive,false);assert.ok(!who(g,'freed-pvp').effects.some(e=>e.id==='DEMON_SEDUCTION'));
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'DECLARE_ATTACK',attackerId:'freed-pvp',targetId:'next-pvp',skillId:'slash'},0).accepted);
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'REACT_ATTACK',reaction:'ACCEPT'},1).accepted);
+});
+
+test('same PvP RNG contact misses without curse and hits with tracking; dispel removes benefit',()=>{
+ const run=(mode)=>{
+   const g=game('demon_hellhound'),map=g.battlefield.map,old=who(g,'enemy');
+   withCanonicalEngines(g,e=>{
+     const target=e.unitRuntime.create({id:'enemy',team:'E',characterId:'livia',x:4,y:4,map});
+     Object.assign(target,{moved:false,acted:false,waited:false});g.units.splice(g.units.indexOf(old),1,target);
+     const imp=e.unitRuntime.create({id:'tracker-imp',team:'P',characterId:'demon_imp',x:3,y:5,map});g.units.push(imp);
+     if(mode!=='plain')e.effect.apply({source:imp,target,effect:skill('demon_imp_hex').effects[0]});
+     if(mode==='dispel')e.effect.apply({source:imp,target,effect:{type:'DISPEL',classification:'NEGATIVE'}});
+   });
+   g.randomState=1430; // first canonical contact roll 79.03%, between 75% and 85%
+   const out=strike(g,'demon_hound_bite');
+   return out.engagement.find(e=>e.actorId==='actor').hit;
+ };
+ assert.equal(run('plain'),false);assert.equal(run('curse'),true);assert.equal(run('dispel'),false);
+});
+
+test('new passive and source-bound pursuit tooltip descriptions have exact English and Japanese locale entries',()=>{
+ const catalogLine=fs.readFileSync(new URL('../../js/ct2-skill-presentation.js',import.meta.url),'utf8').split('\n')[0];
+ const catalog=JSON.parse(catalogLine.slice('globalThis.CT2SkillLocaleCatalog='.length,-1));
+ for(const id of ['DEMON_CURSE_TRACKER','demon_seduction','safiya_enchantment_dance','sea_siren_lure']){
+   const shown=SkillDatabase.inspect(id);
+   for(const language of ['en','ja']){
+     assert.ok(catalog[language].titles[shown.title],id+':'+language+':title');
+     assert.ok(catalog[language].descriptions[shown.description],id+':'+language+':description');
+   }
+ }
 });

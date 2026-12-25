@@ -22,6 +22,7 @@ export const DeathLifecycleEngine=(()=>{
       if(!unit||Number(unit.hp)>0)return false;
       unit.hp=0;
       unit.alive=false;
+      globalThis.EffectEngine?.releasePursuitSource?.(ctx.units?.()||globalThis.UnitRuntimeEngine?.knownUnits?.()||[],unit.id);
       const scope=finalizationScope();
       if(scope.has(unit.id))return false;
       scope.add(unit.id);
@@ -80,6 +81,7 @@ export const DeathLifecycleEngine=(()=>{
 
       const companions=globalThis.UnitRuntimeEngine?.despawnCompanionsForOwner?.(unit)||[];
       for(const companion of companions){
+        globalThis.EffectEngine?.releasePursuitSource?.(ctx.units?.()||globalThis.UnitRuntimeEngine?.knownUnits?.()||[],companion.id);
         ctx.pushLog(`${companion.character?.name||"伴隨單位"} 因 ${unit.character.name} 離場而撤出戰場。`,"SYSTEM",{units:[unit,companion]});
       }
 
