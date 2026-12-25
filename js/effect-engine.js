@@ -71,6 +71,23 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       e.statusWards.some(id=>matchesNamedStatus(effect,id)))||null;
   }
   function maxHp(unit){return Math.max(1,Number(unit?.character?.combat?.hp||unit?.hp||1));}
+  // Aid is awarded only by successful authoritative healing/dispel receipts.
+  // Card spells, periodic ticks and unrelated heals never carry this authored receipt.
+  function rewardResolvedAid(source,target,effect,amount){
+    if(!source?.alive||!target?.alive||source.team!==target.team||!effect?.aidReceipt||!(amount>0))return;
+    for(const passive of globalThis.SkillDatabase?.passiveList?.(target.character?.passives||[])||[]){
+      for(const rule of passive.aidReceiveRules||[]){
+        if(rule.receipt!==effect.aidReceipt||!rule.types?.includes(effect.type)||
+           rule.sourceCharacterId!==source.character?.id||
+           rule.requiresEffect&&!hasEffect(target,rule.requiresEffect)||
+           rule.unlessEffects?.some(id=>hasEffect(target,id)))continue;
+        const granted={...rule.effect};
+        if(granted.nextAttackInherentMagic)granted.nextAttackInherentMagic={...granted.nextAttackInherentMagic,matkSnapshot:Number(source.character.combat?.matk||0)};
+        const result=apply({source,target,effect:granted});
+        if(result?.applied&&rule.consumeEffect)removeEffectById(target,rule.consumeEffect);
+      }
+    }
+  }
   function heal(unit,amount,source=null){
     const before=unit.hp;
     unit.hp=Math.min(maxHp(unit),unit.hp+Math.max(0,Math.round(Number(amount||0))));
@@ -549,7 +566,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
           random()*100<BattleEngine.critChance(source.character,SkillDatabase.get("saint_hero_heal"));
         return saintHealing({source,target,amount:effect.amount,overflowShield:effect.overflowShield,critical});
       }
-      return{applied:true,type:effect.type,amount:heal(target,effect.amount,source)};
+      const amount=heal(target,effect.amount,source);rewardResolvedAid(source,target,effect,amount);
+      return{applied:true,type:effect.type,amount};
     }
     if(effect.type==="STUN"){
       return {applied:true,type:"STUN",effect:addEffect(target,{
@@ -580,6 +598,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       const restoredResource=recovery?.key?
         {key:recovery.key,amount:globalThis.UnitRuntimeEngine?.changeResource?.(
           target,recovery.key,Number(recovery.amount||0))||0}:null;
+      rewardResolvedAid(source,target,effect,removed);
       return{applied:true,type:effect.type,removed,restoredResource};
     }
     if(effect.type==="HP_LINK")return{applied:true,type:effect.type,effect:addEffect(target,effect,source)};

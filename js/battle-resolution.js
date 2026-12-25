@@ -323,7 +323,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
   }
   function hymnEffects(actor,skill){
     return skill?.weapon&&skill.attackType&&skill.attackType!=="MAGIC"
-      ?(actor.effects||[]).filter(effect=>effect.nextDanceInherentMagic||effect.nextAttackInherentMagic):[];
+      ?(actor.effects||[]).filter(effect=>(effect.nextDanceInherentMagic||effect.nextAttackInherentMagic)&&(!effect.nextAttackSkillId||effect.nextAttackSkillId===skill.id)):[];
   }
   function hymnAttachment(actor,skill,effects){
     if(skill?.inherentMagic||attackWeaponFor(actor,skill)?.inherentMagic)return null;
@@ -1005,7 +1005,10 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         }
         else if(result.hit&&result.damage>0)globalThis.UnitAnimationEngine?.emitHit?.(action.target,{sourceId:action.actor.id,skillId:skill?.id||null,damage:result.damage,
           ...(globalThis.UnitAnimationEngine?.contactLink?.(contactVisualEvent,hitIndex,hitCount)||{})});
-        if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[])EffectEngine.apply({source:action.target,target:action.target,effect});
+        if(action.target.alive&&globalThis.EffectEngine)for(const effect of resolved?.defense?.afterInterceptEffects||[]){
+          if(effect.requiresHpLoss&&!(result.damage>0)||effect.onceWhilePresent&&EffectEngine.hasEffect(action.target,effect.id))continue;
+          EffectEngine.apply({source:action.target,target:action.target,effect});
+        }
         const refund=globalThis.UnitRuntimeEngine?.criticalManaRefund?.(action.actor,skill,spent,result.crit)??0;
         // Keep one authoritative HP/shield transaction. Attribute the actual
         // surviving magic portion proportionally when a separate enchantment
