@@ -36,7 +36,7 @@ export const CARDS={
   snow_card:{id:"snow_card",name:"降雪",type:"SPELL",spellType:"WEATHER",faction:"NEUTRAL",cost:4,effect:{type:"WEATHER",weather:"SNOW",durationTurns:3}},
   scorching_sun_card:{id:"scorching_sun_card",name:"烈日",type:"SPELL",spellType:"WEATHER",faction:"NEUTRAL",cost:5,effect:{type:"WEATHER",weather:"SCORCHING_SUN",durationTurns:3}},
   blizzard_card:{id:"blizzard_card",name:"暴風雪",type:"SPELL",spellType:"WEATHER",faction:"NEUTRAL",cost:6,effect:{type:"WEATHER",weather:"BLIZZARD",durationTurns:2}},
-  bear_trap_card:{id:"bear_trap_card",name:"捕熊陷阱",type:"SPELL",spellType:"TRAP",faction:"HUNTER",cost:2,effect:{type:"TRAP"}},
+  bear_trap_card:{id:"bear_trap_card",name:"捕熊陷阱",description:"在合法空地設置陷阱，維持4回合。首個接觸陷阱的敵方地面單位受到25物理傷害，陷阱消失。友軍不觸發。",type:"SPELL",spellType:"TRAP",faction:"HUNTER",cost:2,effect:{type:"TRAP",durationTurns:4,damage:25}},
   avalanche_card:{id:"avalanche_card",name:"雪崩",type:"SPELL",spellType:"TACTICAL",faction:"HUNTER",cost:6,effect:{type:"AREA_DAMAGE",radius:0,damage:0,forces:["AVALANCHE_TRIGGER"]}},
   cassandra_blessing_card:{id:"cassandra_blessing_card",name:"卡珊多拉的祝福",type:"SPELL",spellType:"BUFF",faction:"HUNTER",cost:4,effect:{type:"BUFF"}},
   rain_card:{id:"rain_card",name:"豪大雨",type:"SPELL",spellType:"WEATHER",faction:"NEUTRAL",cost:4,effect:{type:"WEATHER",weather:"HEAVY_RAIN",durationTurns:2}},

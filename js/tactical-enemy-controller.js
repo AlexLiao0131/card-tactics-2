@@ -806,6 +806,10 @@
             if(rain&&!rejected.has(rain.id)&&w.environmentState&&w.environmentState.weather!=="HEAVY_RAIN"&&roster.filter(waterUser).length>known.filter(waterUser).length)
               picks.push({kind:"WEATHER",card:rain,label:`施放 ${rain.name}`});
             for(const card of playable.filter(c=>c.effect?.type==="TEAM_BUFF"&&!rejected.has(c.id)))if(roster.length&&known.length)picks.push({kind:"TEAM_BUFF",card,label:`施放 ${card.name}`});
+            for(const card of playable.filter(c=>c.effect?.type==="TRAP"&&!rejected.has(c.id))){
+              const tile=globalThis.CardPhaseController?.trapCandidateTiles?.(w,card,ctx.TEAM.ENEMY,known)?.[0];
+              if(tile)picks.push({kind:"TRAP",card,tile,label:`施放 ${card.name}`});
+            }
             return [...picks,{kind:"END",label:"保留水晶並結束卡牌階段"}];
           }
           const out=[];
@@ -825,6 +829,11 @@
             if(CardDatabase.isCharacter(card))return sortedTiles(measured("enemyAI.deploymentTiles",()=>deploymentTiles(card))).map(tile=>({kind:"DEPLOY",card,tile,
               label:`${card.name}｜${card.unitType}｜${card.cost} 水晶｜部署 (${tile.x},${tile.y})` }));
             if(card.effect?.type==="TEAM_BUFF"&&!rejected.has(card.id)&&state.units.some(u=>u.alive&&u.team===ctx.TEAM.ENEMY))return[{kind:"TEAM_BUFF",card,label:`施放 ${card.name}｜全軍強化`}];
+            if(card.effect?.type==="TRAP"&&!rejected.has(card.id)){
+              const roster=state.units.filter(u=>u.alive&&u.team===ctx.TEAM.ENEMY);
+              const known=state.units.filter(u=>u.alive&&u.team!==ctx.TEAM.ENEMY&&roster.some(a=>TacticalEngine.actorCanTrackTarget(state.map,state.units,a,u,state.environmentState,state)));
+              return (globalThis.CardPhaseController?.trapCandidateTiles?.(state,card,ctx.TEAM.ENEMY,known)||[]).slice(0,8).map(tile=>({kind:"TRAP",card,tile,label:`施放 ${card.name}｜(${tile.x},${tile.y})`}));
+            }
             if(CardDatabase.isSpell(card)&&card.effect?.type==="WEATHER"&&
               state.environmentState&&EnvironmentEngine.WEATHER?.[card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather])
               return[{kind:"WEATHER",card,label:`施放 ${card.name}｜${card.cost} 水晶｜改變天氣`}];
@@ -839,7 +848,7 @@
           const choices=cardActions();
           const picked=ctx.aiExecuteSkill?null:await geminiPick("ENEMY_CARD",choices);
           if(marker!==generation)return;
-          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="TEAM_BUFF")||choices.find(a=>a.kind==="WEATHER")||choices[choices.length-1];
+          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="TEAM_BUFF")||choices.find(a=>a.kind==="WEATHER")||choices.find(a=>a.kind==="TRAP")||choices[choices.length-1];
           const action=picked||fallback;
           if(action.kind==="END"){
             CardPhaseEngine.end(cards);showStep("CARD_END","敵方結束卡牌階段");afterStep(done,350);return;
@@ -848,6 +857,11 @@
           if(!CardPhaseEngine.canPlay(cards,card)){afterStep(decide,0);return;}
           if(action.kind==="TEAM_BUFF"){
             if(!globalThis.CardPhaseController?.applyTeamBuff?.({card,cardState:cards,units:state.units,team:ctx.TEAM.ENEMY,pushLog:ctx.pushLog}))rejected.add(card.id);
+            else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
+            afterStep(decide,0);return;
+          }
+          if(action.kind==="TRAP"){
+            if(!globalThis.CardPhaseController?.applyTrapCard?.({world:{...state,trapTile:action.tile},card,cardState:cards,team:ctx.TEAM.ENEMY,pushLog:ctx.pushLog}))rejected.add(card.id);
             else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
             afterStep(decide,0);return;
           }

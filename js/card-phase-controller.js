@@ -1,7 +1,7 @@
 import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 (()=>{
 "use strict";
-  const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL"]);
+  const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL","TRAP"]);
   // Public gameplay capability contract. The browser and authoritative server
   // read this one classification; adding another card with an existing effect
   // automatically uses its official execution path. Unsupported new effects
@@ -13,9 +13,38 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     return null;
   }
   function cardWorld(s){return {...s,cores:s.cores||s.stage?.cores||[]};}
+  function trapPlacementTile(s,tile){
+    const effects=s?.environmentState?.effects;
+    return !!tile&&effects instanceof Map&&!!globalThis.EnvironmentEngine?.createTrap&&
+      globalThis.TERRAINS?.[tile.terrain]?.passable===true&&
+      TacticalEngine.canOccupyTerrain({character:{traits:[]}},tile)&&
+      !globalThis.HydrologyEngine?.isWater?.(tile)&&
+      !TacticalEngine.occupantAt(s.units,tile.x,tile.y)&&
+      !(s.cores||s.stage?.cores||[]).some(c=>c.alive!==false&&Number(c.hp??1)>0&&c.x===tile.x&&c.y===tile.y)&&
+      !TacticalEngine.isBlockedByObject(s.map,tile.x,tile.y)&&
+      !EnvironmentEngine.effectAt(s.environmentState,tile.x,tile.y).some(e=>e.type===EnvironmentEngine.EFFECT.TRAP);
+  }
   function canTargetTile(s,card,tile,team){
-    return !!tile&&!(tile.coveredPassage&&card?.effect?.presentation?.type==="METEOR_STRIKE")&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
+    return !!tile&&!(tile.coveredPassage&&card?.effect?.presentation?.type==="METEOR_STRIKE")&&
+      (card?.effect?.type!=="TRAP"||trapPlacementTile(s,tile))&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
       (String(card.effect?.targetEnvironment||"").toUpperCase()!=="WATER"||!!globalThis.HydrologyEngine?.isWater?.(tile));
+  }
+  // Both the human card controller and autonomous opponents use the same
+  // validated card payment/placement. Physical contact is owned exclusively
+  // by EnvironmentEngine and BattleEnvironmentController.
+  function applyTrapCard({world,card,cardState=world?.cardState,team,pushLog}){
+    if(card?.effect?.type!=="TRAP"||!world||!CardPhaseEngine.canPlay(cardState,card))return false;
+    const tile=world.trapTile;
+    if(!canTargetTile(world,card,tile,team)||!CardPhaseEngine.commit(cardState,card))return false;
+    EnvironmentEngine.createTrap(world.environmentState,tile.x,tile.y,{duration:Number(card.effect.durationTurns||4),damage:Number(card.effect.damage||25),sourceTeam:team,name:card.name});
+    pushLog?.(`施放「${card.name}」｜消耗 ${card.cost} 水晶｜設置於 (${tile.x},${tile.y})。`,"SYSTEM",{viewerTeam:team,cells:[tile]});
+    return true;
+  }
+  function trapCandidateTiles(world,card,team,knownEnemies){
+    const tiles=new Map();
+    for(const enemy of knownEnemies||[])for(const tile of TacticalEngine.aoeTiles(world.map,enemy,1))
+      if(canTargetTile(world,card,tile,team))tiles.set(`${tile.x},${tile.y}`,tile);
+    return [...tiles.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
   }
   function canResolveInWorld(s,card,{team="P"}={}){
     if(!s?.cardState||!CardPhaseEngine.canPlay(s.cardState,card))return false;
@@ -169,6 +198,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
+    if(effect.type==="TRAP"){
+      if(!applyTrapCard({world:{...s,trapTile:centerTile},card,team:TEAM.PLAYER,pushLog:ctx.pushLog})){
+        cardFailure(card,"TRAP_TILE_INVALID",center);
+        ctx.pushLog("捕熊陷阱需要合法、未佔用且沒有陷阱的空地。","SYSTEM");return false;
+      }
+      finishResolvedCard();return true;
+    }
     if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);ctx.pushLog(`${card.name} 只能施放在實際水域。`,"SYSTEM");return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0)).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false);if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
     const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
     if(effect.type==="AREA_DAMAGE"){
@@ -261,5 +297,5 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,applyTeamBuff,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();
