@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CardDatabase} from '../../js/card-database.js';
+import {PackDatabase} from '../../js/pack-database.js';
+import {DeckEngine} from '../../js/deck-engine.js';
+import {ShellUI} from '../../js/shell-ui.js';
+import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
+test('Beast supplement has the real Milah and Steal Hand only; auto-build yields a viable mixed deck',()=>{
+ const group=PackDatabase.cards('BEAST_SUPPLEMENT');
+ assert.deepEqual(group.map(c=>c.id),['cat_thief_hero_card','steal_hand_card']);
+ const deck=DeckEngine.autoBuild('BEAST_SUPPLEMENT');
+ assert.equal(deck.length,20);assert.equal(deck.filter(x=>x==='cat_thief_hero_card').length,1);
+ assert.equal(deck.filter(x=>x==='steal_hand_card').length,2);
+ assert.equal(deck.filter(x=>CardDatabase.isCharacter(CardDatabase.get(x))).length,14);
+ assert.ok(deck.every(x=>CardDatabase.canPersist(CardDatabase.get(x))));
+ assert.ok(DeckEngine.validate(deck).valid);assert.ok(validateOfficialDeck(deck).valid);
+ assert.ok(new Set(deck.filter(x=>CardDatabase.isCharacter(CardDatabase.get(x))).map(x=>CardDatabase.get(x).faction)).size>1);
+ assert.ok(!deck.includes('ophi_eagle_card'));
+});
+test('all hero-led supplements receive real troops; authored ordinary factions remain in-group',()=>{
+ for(const group of PackDatabase.list()){
+   const cards=PackDatabase.cards(group.id).filter(CardDatabase.canPersist),hero=cards.some(c=>c.unitType==='HERO'),unit=cards.some(c=>CardDatabase.isCharacter(c)&&c.unitType!=='HERO');
+   if(!hero)continue;
+   const deck=DeckEngine.autoBuild(group.id);
+   assert.ok(validateOfficialDeck(deck).valid,group.id);
+   const characters=deck.map(CardDatabase.get).filter(CardDatabase.isCharacter);
+   if(!unit)assert.ok(characters.length>=14,group.id);
+   else assert.ok(deck.every(id=>group.cards.includes(id)),group.id);
+ }
+});
+test('manual deck validator and hero uniqueness unchanged; old Beast list still legal but not auto-recommended',()=>{
+ const old=['cat_thief_hero_card',...Array(19).fill('steal_hand_card')];
+ assert.ok(DeckEngine.validate(old).valid);
+ assert.ok(validateOfficialDeck(old).valid);
+ assert.equal(DeckEngine.canAdd(['cat_thief_hero_card'],'cat_thief_hero_card'),false);
+});
+test('actual shell deck renderer marks mixed factions in Traditional Chinese, English and Japanese',()=>{
+ const prior=globalThis.document;
+ let nodes;
+ try{
+   for(const [lang,label] of [['zh-Hant','混編牌組'],['en','Mixed factions'],['ja','混成デッキ']]){
+     nodes=new Map();
+     globalThis.document={documentElement:{lang},querySelectorAll:()=>[],getElementById(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',querySelectorAll:()=>[]});return nodes.get(id);}};
+     const shell=new ShellUI(null,null);
+     shell.deck=DeckEngine.autoBuild('BEAST_SUPPLEMENT');
+     shell.renderDeck();
+     assert.ok(nodes.get('deckCount').textContent.includes(label));
+     shell.deck=DeckEngine.autoBuild('IMPERIAL');shell.renderDeck();
+     assert.ok(!nodes.get('deckCount').textContent.includes(label));
+   }
+ }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
+});

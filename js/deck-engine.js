@@ -29,6 +29,30 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     const cards=PackDatabase.cards(groupId).filter(CardDatabase.canPersist),heroes=cards.filter(c=>c.unitType==="HERO"),units=cards.filter(c=>c.type==="CHARACTER"&&c.unitType!=="HERO"),spells=cards.filter(c=>c.type==="SPELL"),out=[];
     const target=Math.min(BATTLE_DECK_SIZE,Math.max(0,Number(size)||0));
     heroes.slice(0,2).forEach(c=>out.push(c.id));
+    // Hero-led supplements without ordinary troops are mixed decks, not
+    // complete faction rosters. A spell-only remainder (e.g. 19 Steal Hand)
+    // cannot establish a meaningful battlefield. Use only collectible cards,
+    // and keep manual deck validation, faction pools and pack contents intact.
+    if(heroes.length&&!units.length){
+      const available=Object.values(cardDefinitions()||{}).filter(CardDatabase.canPersist);
+      const fallback=available.length?available:[...new Set(PackDatabase.list().flatMap(p=>PackDatabase.cards(p.id)))].filter(CardDatabase.canPersist);
+      const troops=fallback.filter(c=>c.type==="CHARACTER"&&c.unitType!=="HERO")
+        .sort((a,b)=>Number(a.cost||0)-Number(b.cost||0));
+      if(troops.length){
+        const characterTarget=Math.min(target,Math.ceil(target*.7));
+        let i=0;
+        while(out.length<characterTarget)out.push(troops[i++%troops.length].id);
+        // Two copies per authored spell here is an auto-build choice only;
+        // the actual game still permits repeated ordinary cards and spells.
+        for(let copies=0;copies<2&&out.length<target;copies++)
+          for(const card of spells){if(out.length>=target)break;out.push(card.id);}
+        const neutral=fallback.filter(c=>c.type==="SPELL"&&c.faction==="NEUTRAL"&&!spells.some(s=>s.id===c.id))
+          .sort((a,b)=>Number(a.cost||0)-Number(b.cost||0));
+        for(const card of neutral){if(out.length>=target)break;out.push(card.id);}
+        while(out.length<target)out.push(troops[i++%troops.length].id);
+        return normalize(out.slice(0,target));
+      }
+    }
     let i=0;while(out.length<Math.min(target,10)&&units.length)out.push(units[i++%units.length].id);
     i=0;while(out.length<target&&spells.length)out.push(spells[i++%spells.length].id);
     i=0;while(out.length<target&&units.length)out.push(units[i++%units.length].id);
