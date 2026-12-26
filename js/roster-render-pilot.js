@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,resolveMotionSpec,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -261,10 +261,10 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
 
 // Originals remain canonical. Optimize only validated variants and devices
 // with a supported GPU block format; other loads keep the normal path.
-const COMPRESSED_ROSTER_ROUTES=new Set(["ophi_eagle","cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
-const MOBILE512_VARIANTS=new Set(["alchemist", "ancient_treant", "angel_archer_hero", "avreshi", "avreshi_seal", "cassandra", "cat_thief_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "demon_succubus", "demon_warrior", "elf_guard", "elf_priest", "elf_ranger", "elf_shapeshifter", "felguard", "imperial_archer", "imperial_cavalry", "imperial_hammer", "imperial_heavy_guard", "imperial_mage", "imperial_spearman", "imperial_swordsman", "magda", "nereia", "safiya", "sea_crab_guard", "sea_merfolk_spearman", "sea_siren", "sea_tide_mage", "seraphina", "velsa", "viola"]);
+const COMPRESSED_ROSTER_ROUTES=new Set(["vampire_swordsman","vampire_assassin","vampire_blood_mage","ophi_eagle","cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
+const MOBILE512_VARIANTS=new Set(["vampire_swordsman","vampire_assassin","vampire_blood_mage","alchemist", "ancient_treant", "angel_archer_hero", "avreshi", "avreshi_seal", "cassandra", "cat_thief_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "demon_succubus", "demon_warrior", "elf_guard", "elf_priest", "elf_ranger", "elf_shapeshifter", "felguard", "imperial_archer", "imperial_cavalry", "imperial_hammer", "imperial_heavy_guard", "imperial_mage", "imperial_spearman", "imperial_swordsman", "magda", "nereia", "safiya", "sea_crab_guard", "sea_merfolk_spearman", "sea_siren", "sea_tide_mage", "seraphina", "velsa", "viola"]);
 // V11 mobile-only RGBA assets; no speculative KTX2 requests.
-const MOBILE_CREATURE_RGBA_VARIANTS=new Set(["forest_beast","demon_imp","elf_shapeshifter_bear","lava_stone_giant","ancient_red_dragon","ophi_eagle","avreshi_raven","water_lurker"]);
+const MOBILE_CREATURE_RGBA_VARIANTS=new Set(["vampire_gargoyle","forest_beast","demon_imp","elf_shapeshifter_bear","lava_stone_giant","ancient_red_dragon","ophi_eagle","avreshi_raven","water_lurker"]);
 function chooseCompressedRoster(id,policy,caps){
  if(!COMPRESSED_ROSTER_ROUTES.has(id)||policy==='0')return null;
  if(caps?.astc&&(policy==='1'||policy==='mobile')||caps?.bptc&&policy==='1')
@@ -1000,7 +1000,7 @@ export class RosterRenderPilot{
    return rec;
  }
  warmConfirmedCard(card){
-  const id=resolveActor(card);
+  const id=card?.characterId;
   if(this.closed||!this.enabled||!this.warmEnabled||card?.type!=='CHARACTER'||!Object.hasOwn(MODEL_ROUTES,id)||Object.hasOwn(NATIVE_ROUTES,id))return false;
   if(id==='avreshi'||id==='elf_shapeshifter'||this.warming||this.running||this.pending.length||this.cache.size>=10||this.cache.has(id))return false;
   const rec=this.assetRecord(id),warm=this.warming={id,rec,canceled:false,ready:false};
@@ -1027,8 +1027,8 @@ export class RosterRenderPilot{
  canDeferLegacyBody(unit,kind){
   if(!this.enabled||this.closed||!this.mobileFogCache||this.graphicsProfile?.id!=='performance'||
     unit.monsterId||!['CAPSULE','FIGURE','BIRD'].includes(kind))return false;
-  const id=resolveActor(unit),spec=resolveMotionSpec(unit,Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
-    Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null);
+  const id=resolveActor(unit),spec=Object.hasOwn(NATIVE_ROUTES,id)?NATIVE_ROUTES[id]:
+    Object.hasOwn(MODEL_ROUTES,id)?MODEL_ROUTES[id]:null;
   // Transport and actors without a supported idle keep all their original anchors.
   return !!spec&&!spec.mobility&&(kind!=='BIRD'||!!spec.fly)&&!!selectMotion(spec,unit,'IDLE',{},spec.gait??GROUND_GAIT[id]);
  }
@@ -1077,7 +1077,7 @@ export class RosterRenderPilot{
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
-  const native=fromNative&&!integrated,spec=resolveMotionSpec(unit,fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id]),owner=this.owner;
+  const native=fromNative&&!integrated,spec=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
   const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.

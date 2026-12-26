@@ -14,7 +14,7 @@ import {VerticalMobilityEngine} from '../../js/vertical-mobility-engine.js';
 import {EffectEngine} from '../../js/effect-engine.js';
 import {createBattleResolution} from '../../js/battle-resolution.js';
 import {VisualDatabase} from '../../js/visual-database.js';
-import {resolveActor,resolveMotionSpec,PROTOTYPE_ACTOR_ALIASES,MODEL_ROUTES,GROUND_GAIT,selectMotion} from '../../js/roster-battle-routes.js';
+import {resolveActor,MODEL_ROUTES,GROUND_GAIT,selectMotion} from '../../js/roster-battle-routes.js';
 import {PackEngine} from '../../js/pack-engine.js';
 import {DeathLifecycleEngine} from '../../js/death-lifecycle-engine.js';
 const ids=['vampire_swordsman','vampire_assassin','vampire_gargoyle','vampire_blood_mage'];
@@ -44,7 +44,7 @@ test('four ordinary cards and one hero form an official 20-card deck; exact orig
   assert.equal(c.skills.length,i===3?2:1);assert.equal(VisualDatabase.characterBattle(c.visualId).kind,'FIGURE');
   assert.ok(c.passives.includes('BLOOD_PACT')&&c.passives.includes('BLOOD_HUNT'));
   assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get(attacks[i])),true);
-  assert.equal(resolveActor({characterId:ids[i]}),PROTOTYPE_ACTOR_ALIASES[ids[i]]);
+  assert.equal(resolveActor({characterId:ids[i]})[ids[i]]);
  }
  assert.equal(isCanonicalDirectEffectSkill(SkillDatabase.get('vampire_blood_sacrifice')),true);
  assert.deepEqual(LoadoutDatabase.resolveCharacter('vampire_gargoyle').armor.types,['HEAVY']);
@@ -158,11 +158,11 @@ test('Blood sacrifice caps healing to missing HP and cannot target an uninjured 
  assert.equal(w.actor.hp,before-30);assert.equal(w.ally.hp,w.ally.character.combat.hp);
 });
 
-test('all candidate mesh proxies use existing optimized mobile GLBs, actual animations and distinct clearly marked card icons',()=>{
+test('independent blood GLBs preserve mobile routes, authored animation and candidate card placeholders',()=>{
  for(let i=0;i<ids.length;i++){
-  const id=ids[i],actor=resolveActor({characterId:id}),spec=resolveMotionSpec({characterId:id},MODEL_ROUTES[actor]);
-  assert.equal(actor,PROTOTYPE_ACTOR_ALIASES[id]);const names=Object.values(spec.skills||{});
-  for(const ext of ['.glb','-mobile512-rgba.glb']){
+  const id=ids[i],actor=resolveActor({characterId:id}),spec=MODEL_ROUTES[actor];
+  assert.equal(actor,id);const names=Object.values(spec.skills||{});
+  for(const ext of id==='vampire_gargoyle'?['.glb','-mobile512-rgba.glb']:['.glb','-mobile512-rgba.glb','-mobile512.glb']){
    const path=new URL('../../assets/actors/pilot/'+actor+ext,import.meta.url);
    const bytes=fs.readFileSync(path);assert.equal(bytes.readUInt32LE(0),0x46546c67);
    const json=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)));
@@ -171,6 +171,11 @@ test('all candidate mesh proxies use existing optimized mobile GLBs, actual anim
    assert.ok(clips.has(selectMotion(spec,{verticalMode:'GROUND'},'IDLE',{},GROUND_GAIT[actor])));
    if(id==='vampire_gargoyle')assert.ok(clips.has(selectMotion(spec,{verticalMode:'FLYING'},'IDLE',{},GROUND_GAIT[actor])));
    assert.ok(bytes.length>1000);
+   if(ext==='-mobile512-rgba.glb'){
+    const seen=new Set(),stack=[...json.scenes[json.scene??0].nodes];let triangles=0,draws=0;
+    while(stack.length){const i=stack.pop();if(seen.has(i))continue;seen.add(i);const node=json.nodes[i];stack.push(...(node.children||[]));if(node.mesh!=null)for(const p of json.meshes[node.mesh].primitives){triangles+=json.accessors[p.indices??p.attributes.POSITION].count/3;draws++;}}
+    assert.ok(triangles<(22000),id+' '+triangles);assert.ok(draws<=50,id+' '+draws);
+   }
   }
   const art=fs.readFileSync(new URL('../../assets/images/cards/units/'+id+'.svg',import.meta.url),'utf8');
   assert.ok(art.includes('PROTOTYPE'));

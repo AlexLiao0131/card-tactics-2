@@ -837,3 +837,9 @@
 - [meshoptimizer – MIT](./THIRD-PARTY-MESHOPT-MIT.txt)
 
 所列 CC BY 4.0 和 CC0 素材各自連至 Creative Commons 正式授權及其來源。
+
+
+### Vampire Gargoyle (candidate)
+- "Gargoyle" by vinish.dev, https://vinish.dev/free-3d-models/monsters — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Modified for Card Tactics 2.0: optimised mobile geometry, added original Fly body pose and retargeted wing curves from "Fire Dragon" by vinish.dev (CC BY 4.0). Source GLB SHA256: 36013f7375cbae1fc77163e2e31bc768c22d0e48187d9d501f58c734d1c3e876.
+- Desktop preserves authored geometry; mobile compact retains the 66-joint rig and six source clips plus Fly, 19,856 triangles and original 512-or-smaller textures. No asset pack redistribution outside the game is implied.

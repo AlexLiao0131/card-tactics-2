@@ -1011,18 +1011,17 @@ for(const [id,rig,asset] of [
 ]){
   VISUALS.characters[id]={...VISUALS.characters[id],battle:VISUALS.characters[rig].battle,card:campaignArt+asset,portrait:campaignArt+asset};
 }
-// Blood faction gameplay-candidate art. The four proxy rigs are explicitly
-// temporary render-test assets until their independent production GLBs exist.
+// Blood faction candidate uses independent GLB routes. The card icons still require final art; procedural fallback colors remain lightweight.
 for(const [id,baseId,height,palette] of [
   ["vampire_swordsman","imperial_swordsman_default",1.77,{armor:"#54252b",tabard:"#65171e",metal:"#6e696e"}],
   ["vampire_assassin","cat_thief_default",1.65,{cloth:"#291e32",leather:"#36222a",hair:"#34232d"}],
-  ["vampire_gargoyle","angel_archer_default",1.86,{skin:"#62636f",armor:"#4d4b56",metal:"#6a6973",wing:"#56515d"}],
+  ["vampire_gargoyle","demon_warrior_default",1.86,{skin:"#62636f",armor:"#4d4b56",metal:"#6a6973",wing:"#56515d"}],
   ["vampire_blood_mage","imperial_mage_default",1.73,{robe:"#591e31",cloth:"#5d172a",gold:"#a67559"}]
 ]){
   const base=VISUALS.characters[baseId]?.battle;
   const art=`assets/images/cards/units/${id}.png`;
   VISUALS.characters[id+"_default"]={portrait:art,card:art,prototypeArt:true,battle:{...base,height,
-    figure:{...base?.figure,colors:{...base?.figure?.colors,...palette}}}};
+    figure:{...base?.figure,...(id==="vampire_gargoyle"?{fieldWarAxe:false,sideSword:false,bow:false,quiver:false,stoneBody:true}:{}),colors:{...base?.figure?.colors,...palette}}}};
 }
 const campaignSpeakers=Object.freeze({
   "瑟坦":"campaign_seda","德蘭":"campaign_deran","槍兵隊長":"imperial_spearman",
