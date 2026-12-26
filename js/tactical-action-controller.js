@@ -2189,6 +2189,20 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         !EffectEngine.positiveBuffChoices(target).some(buff=>buff.id===buffId))
         return skillFailure(attacker,skill,"POSITIVE_BUFF_NOT_AVAILABLE",target);
       if(!ctx.canUseSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
+      if(skill.moonPrayer){
+        const environment=state().environmentState;
+        const plan=EnvironmentEngine.moonPrayerPreview(environment);
+        if(!plan.ok||attacker.character?.race!=="DEERKIN"||target?.id!==attacker.id)
+          return skillFailure(attacker,skill,plan.reason||"MOON_PRAYER_CASTER_INVALID",target);
+        if(!ctx.consumeSkill(attacker,skill))return false;
+        const event=EnvironmentEngine.prayMoon(environment);
+        if(!event.ok)throw new Error("MOON_PRAYER_COMMIT_MISMATCH");
+        globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
+        EffectEngine.interruptChannel(attacker,"ACTION");
+        globalThis.UnitAnimationEngine?.emitAction?.(attacker,attacker,skill,{targetKind:"UNIT"});
+        ctx.pushLog("祈月｜世界月相："+EnvironmentEngine.moonPhaseState(environment).name,"BATTLE");
+        return finishActiveSkill(attacker);
+      }
       globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
       EffectEngine.interruptChannel(attacker,"ACTION");
       skill=ctx.effectiveSkill(attacker,skill);

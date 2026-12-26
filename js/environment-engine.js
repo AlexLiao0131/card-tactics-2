@@ -272,6 +272,23 @@ export const EnvironmentEngine=(()=>{
     state.moonlight=moonlightForPhase(state.moonPhase);
     return true;
   }
+  // A single shared world ritual per natural night. The skill dispatcher
+  // must authorize the caster and cost before committing this operation.
+  function moonPrayerPreview(state){
+    if(!state||state.timeOfDay!=="NIGHT")return {ok:false,reason:"DAYLIGHT"};
+    const index=moonIndex(state.moonPhase),full=moonIndex("FULL");
+    if(index===full)return {ok:false,reason:"FULL_MOON"};
+    const night=Math.floor(Math.max(0,Number(state.climate?.turn)||0)/DAY_NIGHT_INTERVAL);
+    if(state.moonPrayerNight===night)return {ok:false,reason:"NIGHT_RITUAL_USED"};
+    return {ok:true,night,from:MOON_PHASES[index].id,moonPhase:MOON_PHASES[index+Math.sign(full-index)].id};
+  }
+  function prayMoon(state){
+    const plan=moonPrayerPreview(state);
+    if(!plan.ok)return plan;
+    setMoonPhase(state,plan.moonPhase);
+    state.moonPrayerNight=plan.night;
+    return {...plan,type:"MOON_PHASE_CHANGED",source:"MOON_PRAYER",moonlight:state.moonlight,environmentTurn:Number(state.climate?.turn)||0};
+  }
   function moonExposure(state){
     if(!state||state.timeOfDay!=="NIGHT")return 0;
     const light=MOON_PHASES[moonIndex(state.moonPhase)].illumination;
@@ -1394,6 +1411,6 @@ export const EnvironmentEngine=(()=>{
     return range;
   }
 
-  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
+  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
 })();
 globalThis.EnvironmentEngine=EnvironmentEngine;

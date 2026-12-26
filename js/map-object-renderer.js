@@ -1170,8 +1170,44 @@ export class MapObjectRenderer{
     }
   }
 
+  syncBloodTrailMarkers(state){
+    const marks=state?.presentation?.bloodTrailMarkers||[];
+    if(!marks.length&&!this.bloodTrailMarkerNodes?.size)return;
+    this.bloodTrailMarkerNodes??=new Map();
+    const wanted=new Set(),tiles=state.map?.tiles||[];
+    const width=Number(state.map?.width)||0;
+    // Anonymous, non-pickable map overlays; no texture, rig, particles or
+    // clone of any hidden actor. Update only when a snapshot is committed.
+    for(const mark of marks){
+      const {x,y,z}=mark;
+      if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!Number.isFinite(z))continue;
+      const key=tileKey(x,y)+":"+String(mark.layer||"GROUND");
+      wanted.add(key);let mesh=this.bloodTrailMarkerNodes.get(key);
+      if(!mesh){
+        this.bloodTrailMarkerMaterial??=this.mat("blood-trail-indicator",new BABYLON.Color3(.9,.05,.09));
+        const mat=this.bloodTrailMarkerMaterial;
+        mat.disableLighting=true;mat.emissiveColor=new BABYLON.Color3(.9,.03,.06);
+        mat.alpha=.85;mat.backFaceCulling=false;mat.disableDepthWrite=true;
+        mesh=BABYLON.MeshBuilder.CreateDisc("blood-trail-"+key,{radius:.20,tessellation:10},this.scene);
+        mesh.material=mat;mesh.rotation.x=Math.PI/2;mesh.isPickable=false;
+        mesh.receiveShadows=false;mesh.metadata={kind:"blood-trail-indicator",castShadow:false};
+        mesh.alphaIndex=SURFACE_RENDER_ORDER.TACTICAL_OVERLAY;
+        this.bloodTrailMarkerNodes.set(key,mesh);
+      }
+      const direct=tiles[y*width+x];
+      const tile=direct?.x===x&&direct?.y===y?direct:null;
+      // Surface glyph stays readable even for a submerged scent.
+      const surface=Math.max(z,Number(tile?.elevation||0),Number(tile?.waterSurfaceZ??-Infinity));
+      mesh.position.set(x*TILE_SIZE,surface*ELEVATION_HEIGHT+.08,y*TILE_SIZE);
+    }
+    for(const [key,mesh] of this.bloodTrailMarkerNodes)if(!wanted.has(key)){
+      mesh.dispose();this.bloodTrailMarkerNodes.delete(key);
+    }
+  }
+
   sync(state){
     this.syncOpticalSilhouettes(state);
+    this.syncBloodTrailMarkers(state);
     this.vegetationWind=state?.presentation?.environment?.wind||null;
     const tiles=state?.map?.tiles||[],byKey=new Map(tiles.map(tile=>[tileKey(tile.x,tile.y),tile]));
     this.retireObsoleteBatchesFirst=tiles.length>=32*22&&

@@ -6,6 +6,7 @@ export const POISON_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"POISON",na
 // Only Merlian adds a DEF penalty; keep the canonical POISON ID to prevent stacking.
 export const ALCHEMY_POISON_STATUS=Object.freeze({...POISON_STATUS,modifiers:Object.freeze({def:-12})});
 export const SKILLS={
+  beast_moon_prayer:{id:"beast_moon_prayer",name:"祈月",description:"夜晚使月相向滿月推進一階。每個自然夜晚全場限一次；不重置月相週期。",category:"MAGIC",power:0,manaCost:24,range:{min:0,max:0},target:"SELF",support:false,moonPrayer:true,effects:[]},
   lava_giant_quake:{id:"lava_giant_quake",name:"熔岩震地",category:"ATTACK",weapon:"branch",power:.75,range:{min:0,max:0},attackType:"STRIKE",element:"NONE",ignoreVision:true,target:"TILE",targetType:"AOE",radius:2,areaOrigin:"FOOTPRINT",areaDamage:{mode:"PHYSICAL_IMPACT",relation:"ENEMY",hitRule:"AREA_CONTACT",groundOnly:true},description:"標記身旁地面一回合，下一回合震擊仍在區內、接地的敵人。"},
   lava_giant_smash:{id:"lava_giant_smash",name:"雙拳重砸",category:"ATTACK",weapon:"branch",power:1.04,range:{min:1,max:1},attackType:"STRIKE",element:"NONE",target:"ENEMY",support:false,description:"近身用雙拳重砸；與先預警、波及周身的震地不同。"},
   lava_giant_toss:{id:"lava_giant_toss",name:"抓握拋擲",category:"ATTACK",weapon:"branch",power:.56,range:{min:1,max:2},attackType:"STRIKE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:3,lift:2,force:{minHorizontal:2},resistAxes:{horizontal:true,vertical:true}}],description:"隨機抓起可及的角色向外拋，墜地、撞牆和熔岩依實際落點判定。"},

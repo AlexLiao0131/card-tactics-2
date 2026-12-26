@@ -623,6 +623,8 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
         unit?.controlOverride?.behavior==='PREDATOR'))return false;
     skill=skillForUnit(unit,skill);
     if(skill?._bloodMemoryUnavailable)return false;
+    if(skill?.moonPrayer&&(!unit?.alive||unit.character?.race!=="DEERKIN"||
+      !globalThis.EnvironmentEngine?.moonPrayerPreview?.(world?.environmentState)?.ok))return false;
     if(skill?.areaDamage?.requiredEffectTag&&!knownUnits().some(target=>target.alive&&target.team!==unit.team&&
       Math.abs(target.x-unit.x)+Math.abs(target.y-unit.y)<=Number(skill.radius||0)&&
       target.effects?.some(e=>e.tags?.includes(skill.areaDamage.requiredEffectTag))))return false;
