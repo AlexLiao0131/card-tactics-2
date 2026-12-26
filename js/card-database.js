@@ -1,4 +1,6 @@
 export const CARDS={
+  beast_boarkin_card:{id:"beast_boarkin_card",name:"野豬人破陣兵",type:"CHARACTER",characterId:"beast_boarkin",loadoutId:"beast_boarkin_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
+  beast_catkin_card:{id:"beast_catkin_card",name:"貓人斥候",type:"CHARACTER",characterId:"beast_catkin",loadoutId:"beast_catkin_default",faction:"BEAST",unitType:"UNIT",cost:2,pack:"BEAST_SUPPLEMENT"},
   beast_moon_priest_card:{id:"beast_moon_priest_card",name:"月之祭司",type:"CHARACTER",characterId:"beast_moon_priest",loadoutId:"beast_moon_priest_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
   beast_wolfkin_card:{id:"beast_wolfkin_card",name:"狼人獵兵",type:"CHARACTER",characterId:"beast_wolfkin",loadoutId:"beast_wolfkin_default",faction:"BEAST",unitType:"UNIT",cost:3,pack:"BEAST_SUPPLEMENT"},
   demon_imp_card:{"id":"demon_imp_card","name":"小惡魔","type":"CHARACTER","characterId":"demon_imp","loadoutId":"demon_imp_default","faction":"DEMON","unitType":"UNIT","cost":2,"pack":"DEMON_SUPPLEMENT"},

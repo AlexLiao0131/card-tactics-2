@@ -2,6 +2,8 @@ import {BattleEngine} from "./battle-engine.js";
 import {CARDS} from "./card-database.js";
 import {RESOURCE_PROFILES} from "./resource-profile-database.js";
 export const CHARACTERS={
+  beast_boarkin:{id:"beast_boarkin",name:"野豬人破陣兵",race:"BOARKIN",faction:"BEAST",visualId:"beast_boarkin_default",archetype:"DEFENDER",attributes:{str:14,agi:8,int:5,wil:10,vit:15,luk:6},combat:{move:4},resourceRules:{mana:false},movementProfile:{terrainCosts:{MUD:1}},displacement:{weightClass:"HEAVY"},passives:["BOARKIN_MUD_WALK"]},
+  beast_catkin:{id:"beast_catkin",name:"貓人斥候",race:"CATKIN",faction:"BEAST",visualId:"beast_catkin_default",archetype:"MOBILE",statProfile:"SKIRMISHER",attributes:{str:9,agi:15,int:6,wil:9,vit:8,luk:10},combat:{move:6},resourceRules:{mana:false},passives:["FELINE_BODY","FELINE_NIGHT_VISION"]},
   beast_moon_priest:{id:"beast_moon_priest",name:"月之祭司",race:"DEERKIN",faction:"BEAST",visualId:"beast_moon_priest_default",archetype:"MAGE",attributes:{str:6,agi:10,int:15,wil:17,vit:10,luk:9},combat:{move:4},resourceRules:{mana:true},passives:[]},
   beast_wolfkin:{id:"beast_wolfkin",name:"狼人獵兵",race:"WOLFKIN",faction:"BEAST",visualId:"beast_wolfkin_default",archetype:"MELEE",attributes:{str:15,agi:13,int:5,wil:9,vit:11,luk:8},combat:{move:5},resourceRules:{mana:false},passives:["WOLFKIN_MOON_FURY","WOLFKIN_PACK_HUNT","WOLFKIN_BLOOD_TRAIL"]},
   campaign_gate_commander:{id:"campaign_gate_commander",name:"禁衛長",title:"御前禁衛",visualId:"campaign_gate_commander_default",faction:"IMPERIAL",archetype:"DEFENDER",attributes:{str:18,agi:12,int:8,wil:15,vit:16,luk:9},combat:{move:4},statAdjustments:{hp:95},passives:["SWORDSMAN"]},

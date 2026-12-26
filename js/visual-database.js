@@ -1,4 +1,6 @@
 export const VISUALS={
+  beast_boarkin_default:{portrait:"assets/images/cards/units/beast_boarkin.png",card:"assets/images/cards/units/beast_boarkin.png",battle:{kind:"FIGURE",height:2.0,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:720},HURT:{duration:600},DEATH:{duration:1100}}}},
+  beast_catkin_default:{portrait:"assets/images/cards/units/beast_catkin.png",card:"assets/images/cards/units/beast_catkin.png",battle:{kind:"FIGURE",height:1.85,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:720},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_moon_priest_default:{portrait:"assets/images/cards/units/beast_moon_priest.png",card:"assets/images/cards/units/beast_moon_priest.png",battle:{kind:"FIGURE",height:2.1,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:500},CAST:{duration:650},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_wolfkin_default:{portrait:"assets/images/cards/units/beast_wolfkin.png",card:"assets/images/cards/units/beast_wolfkin.png",battle:{kind:"FIGURE",height:1.94,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:220,loop:true},ATTACK:{duration:720},HURT:{duration:260},DEATH:{duration:850}}}},
   characters:{
@@ -955,6 +957,8 @@ export const VISUALS={
     flood_card:{art:"assets/images/cards/spells/flood_card.png"},
     resurrection_card:{art:"assets/images/cards/spells/resurrection_card.png"},
     steal_hand_card:{art:"assets/images/cards/spells/steal_hand_card.png"},
+    beast_boarkin_card:{art:"assets/images/cards/units/beast_boarkin.png",prototypeArt:true},
+    beast_catkin_card:{art:"assets/images/cards/units/beast_catkin.png",prototypeArt:true},
     beast_moon_priest_card:{art:"assets/images/cards/units/beast_moon_priest.png",prototypeArt:true},
     beast_wolfkin_card:{art:"assets/images/cards/units/beast_wolfkin.png",prototypeArt:true},
     demon_hellhound_card:{art:"assets/images/cards/units/demon_hellhound.png"},

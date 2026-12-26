@@ -6,6 +6,8 @@ export const POISON_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"POISON",na
 // Only Merlian adds a DEF penalty; keep the canonical POISON ID to prevent stacking.
 export const ALCHEMY_POISON_STATUS=Object.freeze({...POISON_STATUS,modifiers:Object.freeze({def:-12})});
 export const SKILLS={
+  beast_boar_tusk:{id:"beast_boar_tusk",name:"獠牙猛撞",description:"以獠牙撞擊敵人，依目標體重擊退最多兩格。",category:"ATTACK",weapon:"tusk",power:1,manaCost:0,range:{min:1,max:1},attackType:"STRIKE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:2}]},
+  beast_cat_stab:{id:"beast_cat_stab",name:"短刃突刺",description:"持短刃近身刺擊。",category:"ATTACK",weapon:"dagger",power:1,manaCost:0,range:{min:1,max:1},attackType:"PIERCE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
   beast_wolf_claw:{id:"beast_wolf_claw",name:"撕裂爪擊",description:"爪擊敵人，命中並造成生命傷害時施加流血。",category:"ATTACK",weapon:"claw",power:1,manaCost:0,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}]},
   beast_moon_prayer:{id:"beast_moon_prayer",name:"祈月",description:"夜晚使月相向滿月推進一階。每個自然夜晚全場限一次；不重置月相週期。",category:"MAGIC",power:0,manaCost:24,range:{min:0,max:0},target:"SELF",support:false,moonPrayer:true,effects:[]},
   lava_giant_quake:{id:"lava_giant_quake",name:"熔岩震地",category:"ATTACK",weapon:"branch",power:.75,range:{min:0,max:0},attackType:"STRIKE",element:"NONE",ignoreVision:true,target:"TILE",targetType:"AOE",radius:2,areaOrigin:"FOOTPRINT",areaDamage:{mode:"PHYSICAL_IMPACT",relation:"ENEMY",hitRule:"AREA_CONTACT",groundOnly:true},description:"標記身旁地面一回合，下一回合震擊仍在區內、接地的敵人。"},
@@ -283,6 +285,7 @@ export const SKILLS={
 };
 export const PASSIVES={
   WOLFKIN_MOON_FURY:{id:"WOLFKIN_MOON_FURY",name:"月相狂化",category:"PASSIVE",description:"夜晚依月相提高爪擊威力，新月0%、眉月／殘月3%、弦月10%、凸月16%、滿月20%。滿月時移動力+1。",moonPower:{skillId:"beast_wolf_claw",maxRatio:.20},moonMovement:{phase:"FULL",bonus:1,id:"WOLFKIN_FULL_MOON_MOVE"}},
+  BOARKIN_MUD_WALK:{id:"BOARKIN_MUD_WALK",name:"踏泥",category:"PASSIVE",description:"泥濘地格基礎移動成本降至1；積雪及其他地形照原規則。"},
   WOLFKIN_PACK_HUNT:{id:"WOLFKIN_PACK_HUNT",name:"群獵",category:"PASSIVE",description:"主動近戰時，若另一名可合法接敵的獸族友軍在目標的不同相鄰方向，命中率增加10點，不疊加。",packHunt:{accuracyBonus:10,faction:"BEAST"}},
   WOLFKIN_BLOOD_TRAIL:{id:"WOLFKIN_BLOOD_TRAIL",name:"血跡追蹤",category:"PASSIVE",description:"只要己方有狼人存活在場，所有流血敵軍皆顯示當前格位血跡；不揭露模型或取得視野，不能直接鎖定攻擊。"},
   CHURCH_BLESSED_BLADE:{id:"CHURCH_BLESSED_BLADE",name:"受祝劍",category:"PASSIVE",description:"主教有效治療或淨化後，下一次斬擊附加18%主教魔攻的聖屬性魔法傷害；未命中亦消耗。祝福不疊加，持續1完整回合。",aidReceiveRules:[{receipt:"CHURCH_PRAYER",types:["HEAL","DISPEL"],sourceCharacterId:"church_bishop",effect:{type:"BUFF",id:"CHURCH_BLESSED_BLADE_READY",name:"受祝劍",classification:"POSITIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",nextAttackInherentMagic:{element:"HOLY",power:.18,scaleDefenseWithPower:true},nextAttackSkillId:"church_slash"}}]},

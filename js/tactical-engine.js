@@ -300,7 +300,7 @@ export const TacticalEngine=(()=>{
     if(isLiveWater(t)&&profile.minimumLiquidDepth!=null&&!effectiveLiquidWater(t,profile.minimumLiquidDepth))return 1;
     if(globalThis.VerticalMobilityEngine?.movementIgnoresTerrainCost?.(u))return 1;
     if(isAquatic(u)&&isLiveWater(t)||tr.includes("IGNORE_GROUND_TERRAIN")||t.terrain==="FOREST"&&tr.includes("FOREST_WALK")||t.terrain==="WATER"&&tr.includes("WATER_WALK")||isMountainTile(t)&&tr.includes("MOUNTAIN_WALK"))return 1;
-    const base=Number(TERRAINS[t.terrain].moveCost||1),snow=Number(t?.snowDepth||0);return base+(snow>=1.5?2:snow>=.5?1:0);
+    const override=profile.terrainCosts?.[t.terrain],base=override!=null&&Number.isFinite(Number(override))?Math.max(.1,Number(override)):Number(TERRAINS[t.terrain].moveCost||1),snow=Number(t?.snowDepth||0);return base+(snow>=1.5?2:snow>=.5?1:0);
   }
   function canStride(unit){
     const {width,height}=footprintOf(unit);

@@ -3,6 +3,18 @@ dictionary.set("敵方接觸地表時觸發一次；友軍不觸發。",'Trigger
 dictionary.set('在合法空地設置陷阱，維持4回合。首個接觸陷阱的敵方地面單位受到25物理傷害，陷阱消失。友軍不觸發。','Place a trap on an empty legal ground tile for 4 rounds. The first enemy ground unit to contact it takes 25 physical damage and the trap disappears. Allies do not trigger it.');
 dictionary.set('捕熊陷阱需要合法、未佔用且沒有陷阱的空地。','Bear Trap requires a legal, unoccupied ground tile without a trap.');
 dictionary.set("觸發積雪地形的雪崩。傷害與位移依積雪量及實際流動路徑決定；無法形成雪崩時不造成傷害。","Trigger an avalanche on snowy terrain. Damage and displacement depend on snow depth and the actual flow path. No damage if an avalanche cannot form.");
+dictionary.set("野豬人破陣兵","Boarkin Breaker");
+dictionary.set("貓人斥候","Catkin Scout");
+dictionary.set("野豬人戰甲","Boarkin Armor");
+dictionary.set("野豬人獠牙","Boarkin Tusks");
+dictionary.set("斥候輕甲","Scout Light Armor");
+dictionary.set("斥候短刃","Scout Dagger");
+dictionary.set("獠牙猛撞","Tusks Impact");
+dictionary.set("短刃突刺","Dagger Thrust");
+dictionary.set("踏泥","Mud Stride");
+dictionary.set("以獠牙撞擊敵人，依目標體重擊退最多兩格。","Impact the enemy with tusks, knocking it back up to two tiles according to weight.");
+dictionary.set("持短刃近身刺擊。","Thrust with a dagger at close range.");
+dictionary.set("泥濘地格基礎移動成本降至1；積雪及其他地形照原規則。","Mud tiles have base movement cost 1; snow and other terrain follow existing rules.");
 dictionary.set("狼人獵兵","Wolfkin Hunter");
 dictionary.set("撕裂爪擊","Rending Claw");
 dictionary.set("獵兵皮甲","Hunter's Hide");

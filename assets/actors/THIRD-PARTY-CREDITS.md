@@ -841,3 +841,6 @@
 - Beast Wolfkin (desktop and mobile): "Werewolf" by vinish.dev (https://vinish.dev/free-3d-models/premium-game-enemies#werewolf), CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. CT2 modifications: leather recolor and skinned equipment; decimated geometry, 512px textures, Blender glTF re-export. Desktop retains original higher-detail source geometry and textures. Card art is an interim render of the modified model.
 
 - Beast Moon Priest (desktop/mobile): Red Deer Stag by vinish.dev (https://vinish.dev/free-3d-models/deer-elk-and-moose#red-deer-stag), CC BY 4.0. Adapted deer head and antlers; original project shared Quaternius humanoid rig and robe base, custom moon mantle, crescent staff, skin and motion, Blender export. Card art is the interim model render.
+
+- Beast boarkin head/tusks: Vinish, [Wild Boar](https://vinish.dev/free-3d-models/premium-wild-animals), CC BY 4.0; adapted geometry, humanoid rig, original CT2 armor and motion.
+- Beast catkin head/tail: Vinish, [Tabby Cat](https://vinish.dev/free-3d-models/premium-farm-animals-and-pets), CC BY 4.0; adapted geometry, humanoid rig, original CT2 scout clothing and motion.
