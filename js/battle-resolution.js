@@ -1059,7 +1059,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         if(c.skill?.danceSequence&&a.role==="COUNTER"&&a.actor.id===c.originalTarget.id&&
           !result.hit&&c.initiator.alive&&c.originalTarget.alive)enqueueDance(index);
         if(!followup&&result.hit&&result.crit&&action.target.alive&&SkillDatabase.passiveList(action.actor.character?.passives||[]).some(passive=>passive.followupOnCritical?.skillId===skill.id)){
-          queue.splice(index+1,0,{...a,id:`${a.id}-fervor`,role:"FERVOR_FOLLOWUP",vengeanceMultiplier:sealMultiplier});
+          // Re-evaluate Vengeance for this separate strike: the prior hit consumed its seal.
+          queue.splice(index+1,0,{...a,id:`${a.id}-fervor`,role:"FERVOR_FOLLOWUP"});
         }
       }
       if(blinkCombo&&blinkPath.length>1){
