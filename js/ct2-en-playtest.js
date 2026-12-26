@@ -2,6 +2,7 @@ const dictionary = new Map(Object.entries({"1 人": "1 player", "2 人": "2 play
 dictionary.set("敵方接觸地表時觸發一次；友軍不觸發。",'Triggers once on enemy surface contact; allies do not trigger it.');
 dictionary.set('在合法空地設置陷阱，維持4回合。首個接觸陷阱的敵方地面單位受到25物理傷害，陷阱消失。友軍不觸發。','Place a trap on an empty legal ground tile for 4 rounds. The first enemy ground unit to contact it takes 25 physical damage and the trap disappears. Allies do not trigger it.');
 dictionary.set('捕熊陷阱需要合法、未佔用且沒有陷阱的空地。','Bear Trap requires a legal, unoccupied ground tile without a trap.');
+dictionary.set("觸發積雪地形的雪崩。傷害與位移依積雪量及實際流動路徑決定；無法形成雪崩時不造成傷害。","Trigger an avalanche on snowy terrain. Damage and displacement depend on snow depth and the actual flow path. No damage if an avalanche cannot form.");
 /* Isolated English playtest entry only; original Chinese entry never includes this script. */
 (() => {
   'use strict';
