@@ -38,10 +38,13 @@ function isCanonicalAppliedStance(skill){
 }
 export function isCanonicalDirectEffectSkill(skill){
   const stance=isCanonicalAppliedStance(skill);
+  const moonPrayer=skill?.moonPrayer===true&&skill.target==='SELF'&&
+    skill.range?.min===0&&skill.range?.max===0&&Array.isArray(skill.effects)&&skill.effects.length===0;
+  if(skill?.moonPrayer&&!moonPrayer)return false;
   if(!skill||!['MAGIC','SPECIAL'].includes(skill.category)||
       !['SELF','ALLY','ENEMY'].includes(skill.target)||
       (skill.targetType&&skill.targetType!=='SINGLE')||
-      !Array.isArray(skill.effects)||!skill.effects.length||
+      !Array.isArray(skill.effects)||(!skill.effects.length&&!moonPrayer)||
       !skill.effects.every(e=>EffectEngine.isStandaloneDirectEffectType(e?.type))||
       Number(skill.power||0)!==0||skill.weapon||skill.attackType||
       skill.utilityAction||skill.channel||skill.sanctuary||skill.smokeField||
@@ -150,6 +153,7 @@ export function castCanonicalDirectEffectSkill(game,action,seat,engine,hooks,che
   const selfDance=isCanonicalSelfDanceSkill(skill);
   // Reject foreign target IDs BEFORE automatic approach commits any movement.
   if(selfDance&&caster.id!==target.id)fail('SELF_DANCE_TARGET_REQUIRED');
+  if(skill.moonPrayer&&caster.id!==target.id)fail('ILLEGAL_EFFECT_TARGET');
   if(skill.dispelChoice==='POSITIVE'){
     if(!exact(action,['type','unitId','targetId','skillId','buffId'])||
        typeof action.buffId!=='string'||!action.buffId||

@@ -1,4 +1,5 @@
 export const CARDS={
+  beast_moon_priest_card:{id:"beast_moon_priest_card",name:"月之祭司",type:"CHARACTER",characterId:"beast_moon_priest",loadoutId:"beast_moon_priest_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
   beast_wolfkin_card:{id:"beast_wolfkin_card",name:"狼人獵兵",type:"CHARACTER",characterId:"beast_wolfkin",loadoutId:"beast_wolfkin_default",faction:"BEAST",unitType:"UNIT",cost:3,pack:"BEAST_SUPPLEMENT"},
   demon_imp_card:{"id":"demon_imp_card","name":"小惡魔","type":"CHARACTER","characterId":"demon_imp","loadoutId":"demon_imp_default","faction":"DEMON","unitType":"UNIT","cost":2,"pack":"DEMON_SUPPLEMENT"},
   demon_warrior_card:{"id":"demon_warrior_card","name":"惡魔戰士","type":"CHARACTER","characterId":"demon_warrior","loadoutId":"demon_warrior_default","faction":"DEMON","unitType":"UNIT","cost":3,"pack":"DEMON_SUPPLEMENT"},

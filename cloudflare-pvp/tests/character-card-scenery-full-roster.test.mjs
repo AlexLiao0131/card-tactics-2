@@ -13,7 +13,7 @@ const groups = Object.freeze({
   "demon-rift": ["demon_imp_card","demon_hellhound_card","demon_warrior_card","demon_succubus_card","velsa_card","felguard_card"],
   "sea-coral-court": ["sea_merfolk_spearman_card","sea_crab_guard_card","sea_siren_card","sea_tide_mage_card","nereia_card"],
   "angel-sky-sanctuary": ["angel_archer_hero_card"],
-  "hunter-frontier": ["kahn_card","beast_wolfkin_card"],
+  "hunter-frontier": ["kahn_card","beast_wolfkin_card","beast_moon_priest_card"],
   "cassandra-observatory": ["cassandra_card"],
   "safiya-moonlit-court": ["safiya_card"],
   "alchemist-workshop": ["alchemist_card"],

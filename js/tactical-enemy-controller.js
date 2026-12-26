@@ -293,6 +293,13 @@
             else if(utility==="ENTER_STEALTH"&&foes.length&&!globalThis.EffectEngine?.isStealthed?.(actor))add(skill,actor,.3);
             continue;
           }
+          if(skill.moonPrayer){
+            const ownWolves=allies.filter(u=>u.character?.race==="WOLFKIN"&&!u.acted&&!u.waited);
+            const hostileWolves=foes.filter(u=>u.character?.race==="WOLFKIN");
+            if(ownWolves.length>hostileWolves.length&&globalThis.EnvironmentEngine?.moonPrayerPreview?.(w.environmentState)?.ok)
+              add(skill,actor,Math.min(2,.55*(ownWolves.length-hostileWolves.length)));
+            continue;
+          }
           if(!(skill.effects||skill.relationEffects))continue;
           const targets=skill.target==="SELF"?[actor]:skill.target==="ALLY"?allies:skill.target==="ENEMY"?foes:[...allies,...foes];
           for(const target of targets){

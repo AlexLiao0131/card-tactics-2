@@ -16,6 +16,9 @@ dictionary.set("夜晚依月相提高爪擊威力，新月0%、眉月／殘月3%
 dictionary.set("主動近戰時，若另一名可合法接敵的獸族友軍在目標的不同相鄰方向，命中率增加10點，不疊加。","When initiating melee, gain 10 percentage points of accuracy if another eligible Beast ally is adjacent to the same target from a different direction. Does not stack.");
 dictionary.set("只要己方有狼人存活在場，所有流血敵軍皆顯示當前格位血跡；不揭露模型或取得視野，不能直接鎖定攻擊。","While an allied Wolfkin is alive on the battlefield, all bleeding enemies leave a marker at their current tile. This does not reveal the unit, grant vision or allow direct targeting.");
 dictionary.set("夜晚使月相向滿月推進一階。每個自然夜晚全場限一次；不重置月相週期。","At night, move the moon phase one step toward full. Once per natural night across both sides; does not reset the lunar cycle.");
+dictionary.set("月之祭司","Moon Priest");
+dictionary.set("月紋祭服","Lunar Vestments");
+dictionary.set("月輪法杖","Crescent Staff");
 /* Isolated English playtest entry only; original Chinese entry never includes this script. */
 (() => {
   'use strict';

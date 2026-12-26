@@ -1,4 +1,5 @@
 export const VISUALS={
+  beast_moon_priest_default:{portrait:"assets/images/cards/units/beast_moon_priest.png",card:"assets/images/cards/units/beast_moon_priest.png",battle:{kind:"FIGURE",height:2.1,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:500},CAST:{duration:650},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_wolfkin_default:{portrait:"assets/images/cards/units/beast_wolfkin.png",card:"assets/images/cards/units/beast_wolfkin.png",battle:{kind:"FIGURE",height:1.94,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:220,loop:true},ATTACK:{duration:720},HURT:{duration:260},DEATH:{duration:850}}}},
   characters:{
     campaign_captive_default:{portrait:"assets/images/campaign-captive.svg",battle:{kind:"FIGURE",baseFacing:"E",height:1.61,figure:{style:"WAYFARER",braid:false,sideSword:false,bow:false,quiver:false,cape:false,colors:{skin:"#b38e72",hair:"#4a3932",hairDark:"#30231d",shirt:"#a99570",pants:"#544d45",leather:"#7a6653",boots:"#513e2e",accent:"#c4a475"}},animations:{IDLE:{duration:1200,loop:true,procedural:"BREATHE"},WALK:{duration:285,loop:true,procedural:"STEP"},HURT:{duration:260,procedural:"RECOIL"},DEATH:{duration:780,procedural:"FALL"}}}},
@@ -954,6 +955,7 @@ export const VISUALS={
     flood_card:{art:"assets/images/cards/spells/flood_card.png"},
     resurrection_card:{art:"assets/images/cards/spells/resurrection_card.png"},
     steal_hand_card:{art:"assets/images/cards/spells/steal_hand_card.png"},
+    beast_moon_priest_card:{art:"assets/images/cards/units/beast_moon_priest.png",prototypeArt:true},
     beast_wolfkin_card:{art:"assets/images/cards/units/beast_wolfkin.png",prototypeArt:true},
     demon_hellhound_card:{art:"assets/images/cards/units/demon_hellhound.png"},
     demon_imp_card:{art:"assets/images/cards/units/demon_imp.png"},
