@@ -90,6 +90,9 @@ export const LoadoutDatabase=(()=>{
     const skillIds=[...new Set([...(loadout.skillIds||[]),...EquipmentDatabase.grantedSkillIds(equipment)])];
     return {
       ...character,
+      passives:CharacterDatabase.inheritedPassives(character,character,{
+        bow:Object.values(equipment.weapons||{}).some(w=>String(w?.weaponKind||"").toUpperCase()==="BOW")
+      }),
       loadoutId:loadout.id,
       armorId:loadout.armorId||null,
       guardId:loadout.guardId||null,

@@ -134,12 +134,14 @@ export const TacticalEngine=(()=>{
     return !!t&&!globalThis.ClimateEngine?.isSolidIce?.(t)&&
       Number(globalThis.HydrologyEngine?.liquidDepth?.(t)||0)>=min;
   }
-  function terrainPassiveModifiers(character,t,m=null){
+  function terrainPassiveModifiers(character,t,m=null,unit=null){
     const out={accuracy:0,evasion:0,crit:0,speed:0};
     if(!character||!t)return out;
     for(const passive of globalThis.SkillDatabase?.passiveList?.(character.passives)||[]){
       if(passive?.terrain&&passive.terrain!==t.terrain)continue;
       if(passive?.requiresLivingTree&&!livingForest(m,t))continue;
+      if(passive?.requiresGroundContact&&unit&&(unit.carriedByUnitId||unit.shieldRidingOn||
+        (globalThis.VerticalMobilityEngine?.effectiveMode?.(unit,t)||unit.verticalState?.mode||"GROUND")!=="GROUND"))continue;
       if(passive?.requiresLiquidWater&&!effectiveLiquidWater(t,character.movementProfile?.minimumLiquidDepth??.25))continue;
       for(const key of Object.keys(out))out[key]+=Number(passive?.modifiers?.[key]||0);
     }
@@ -511,7 +513,7 @@ export const TacticalEngine=(()=>{
   }
   function range(s){return s.range}
   function downhillRangeBonus(u,s){
-    if(!u?.character||!s||s.target!=="ENEMY"||(s.targetType||"SINGLE")!=="SINGLE")return 0;
+    if(!u?.character||!s||s.target!=="ENEMY"||(s.targetType||"SINGLE")!=="SINGLE"||s.targeting?.mode==="INDIRECT_OBSERVED")return 0;
     return Math.max(0,...(globalThis.SkillDatabase?.passiveList?.(u.character.passives)||[])
       .map(p=>p.downhillRange).filter(r=>r&&attackType(u,s)===r.attackType&&
         String(attackWeaponFor(u,s)?.weaponKind||"").toUpperCase()===r.weaponKind).map(r=>Number(r.bonus)||0));
@@ -1265,7 +1267,7 @@ export const TacticalEngine=(()=>{
       formationMembers(map,units,target,{facing:defenseFacing}):[];
     return {...strike,defenseBonus:formationBonus(target,defenseMembers.length)};
   }
-  function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at,m),dm=terrainPassiveModifiers(d.character,dt,m),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
+  function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at,m,a),dm=terrainPassiveModifiers(d.character,dt,m,d),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
   function targetAttackRules(actor,target,skill,{distance}={}){
     const type=attackType(actor,skill);
     if(!actor?.alive||!target?.alive||actor.team===target.team||type==="MAGIC")return {multiplier:1,applied:[],accuracyBonus:0,accuracyApplied:[]};

@@ -105,7 +105,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     return{map,units,environmentState,initiator,target:effectiveTarget,originalTarget,guardian,interception:guardian?resolvedInterception:null,skill,reaction,participants,originalFacing,actions:[primary,...actions]}
   }
   const actionSpeed=(a,map=a.actor?._runtimeMap||a.target?._runtimeMap)=>BattleEngine.actionSpeed(a.actor.character,a.skill,a.target?.character||null)+
-    (TacticalEngine.terrainPassiveModifiers?.(a.actor.character,TacticalEngine.tile(map,a.actor.x,a.actor.y),map).speed||0);
+    (TacticalEngine.terrainPassiveModifiers?.(a.actor.character,TacticalEngine.tile(map,a.actor.x,a.actor.y),map,a.actor).speed||0);
   // The defender's original facing belongs to Game State. Snapshot the contact
   // arc BEFORE either actor turns to execute a strike or counter. SIDE only
   // halves the defender's *positive* AGI speed advantage; authored skill,

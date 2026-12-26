@@ -341,8 +341,8 @@ export const PASSIVES={
   AVRESHI_NATURE_DOMINION:{id:"AVRESHI_NATURE_DOMINION",name:"自然共鳴",category:"PASSIVE",description:"部署時使現存的中立遠古樹人加入我方，並取得古樹之心。不觸發討伐回復。已歸屬的樹人不會被再次招募。",encounterDominion:{monsterIds:["ancient_treant"],fromTeams:["N"],grantEncounterRewards:true}},
   AVRESHI_BARKSKIN:{id:"AVRESHI_BARKSKIN",name:"樹皮術",category:"PASSIVE",description:"所有形態的物理防禦提高。",physicalDefenseBonusRatio:.20},
   ELVEN_PATHFINDER:{id:"ELVEN_PATHFINDER",name:"山林之民",category:"PASSIVE",description:"忽略森林及山地的額外移動成本。",terrainTraits:["FOREST_WALK","MOUNTAIN_WALK"]},
-  ELF_HIGH_POINT:{id:"ELF_HIGH_POINT",name:"制高點",category:"PASSIVE",description:"對實際高度較低的敵人以弓射擊時，最大射程增加1格。",downhillRange:{attackType:"SHOT",weaponKind:"BOW",bonus:1}},
-  ELF_FOREST_AMBUSH:{id:"ELF_FOREST_AMBUSH",name:"林間伏擊",category:"PASSIVE",description:"在有活樹的森林格作戰時，戰鬥速度提高12。",terrain:"FOREST",requiresLivingTree:true,modifiers:{speed:12}},
+  ELF_HIGH_POINT:{id:"ELF_HIGH_POINT",name:"制高點",category:"PASSIVE",description:"對實際高度較低的敵人以弓直射時，最大射程增加1格；觀測曲射除外。",downhillRange:{attackType:"SHOT",weaponKind:"BOW",bonus:1}},
+  ELF_FOREST_AMBUSH:{id:"ELF_FOREST_AMBUSH",name:"林間伏擊",category:"PASSIVE",description:"立足於有活樹的森林格作戰時，戰鬥速度提高12。",terrain:"FOREST",requiresLivingTree:true,requiresGroundContact:true,modifiers:{speed:12}},
   ELF_FOREST_CONCEALMENT:{id:"ELF_FOREST_CONCEALMENT",name:"林間隱蔽",category:"PASSIVE",description:"在有活樹的森林格自動隱蔽，出手或離開後解除；攻擊後下個己方回合才重新隱蔽。",terrainStealth:{id:"ELF_FOREST_STEALTH",terrain:"FOREST",requiresLivingTree:true,detectionRange:1}},
   ELF_BEAR_COORDINATION:{id:"ELF_BEAR_COORDINATION",name:"獸衛協同",category:"PASSIVE",description:"熊掌重擊或反擊時，附近有合法射程且尚未行動的精靈遊俠可消耗自身行動援護。",coordinatedSupport:{skillId:"elf_bear_maul",allyPassive:"ELF_BEAR_ARCHER",allyDistance:2,attackType:"SHOT"}},
   ELF_BEAR_ARCHER:{id:"ELF_BEAR_ARCHER",name:"獸衛援射",category:"PASSIVE",description:"距離熊形幻獸者2格內，可在其重擊時援護射擊。"},
@@ -379,7 +379,7 @@ export const SkillDatabase=(()=>{
       baseSkillId:base.id,variantId:variant.id,variants:undefined};
   }
   function getPassive(id){return PASSIVES[id]||null}
-  function passiveList(ids){return(ids||[]).map(getPassive).filter(Boolean)}
+  function passiveList(ids){return [...new Set(ids||[])].map(getPassive).filter(Boolean)}
   function passiveDefenseProfiles(ids){const profiles=[];for(const passive of passiveList(ids))for(const profile of passive.defenseProfiles||[])profiles.push({...profile,sourceId:passive.id,sourceName:passive.name,sourceType:"PASSIVE"});return profiles}
   // Read-only player-facing text. The official resolved skill/effect remains
   // the only numeric authority; neither the card nor the hold menu formats it again.
