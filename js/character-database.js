@@ -2,6 +2,8 @@ import {BattleEngine} from "./battle-engine.js";
 import {CARDS} from "./card-database.js";
 import {RESOURCE_PROFILES} from "./resource-profile-database.js";
 export const CHARACTERS={
+  beast_centaur_archer:{id:"beast_centaur_archer",name:"人馬弓騎兵",race:"CENTAUR",faction:"BEAST",visualId:"beast_centaur_archer_default",archetype:"RANGED",attributes:{str:12,agi:15,int:6,wil:10,vit:10,luk:10},combat:{move:8},resourceRules:{mana:false},displacement:{weightClass:"MEDIUM"},passives:[]},
+  beast_centaur_axe:{id:"beast_centaur_axe",name:"人馬戰斧兵",race:"CENTAUR",faction:"BEAST",visualId:"beast_centaur_axe_default",archetype:"MOBILE",attributes:{str:14,agi:15,int:6,wil:10,vit:12,luk:9},combat:{move:8},resourceRules:{mana:false},displacement:{weightClass:"MEDIUM"},passives:["CENTAUR_CHARGE"]},
   beast_foxkin:{id:"beast_foxkin",name:"狐人投槍兵",race:"FOXKIN",faction:"BEAST",visualId:"beast_foxkin_default",archetype:"RANGED",attributes:{str:11,agi:15,int:7,wil:9,vit:9,luk:11},combat:{move:5},resourceRules:{mana:false},passives:[]},
   beast_boarkin:{id:"beast_boarkin",name:"野豬人破陣兵",race:"BOARKIN",faction:"BEAST",visualId:"beast_boarkin_default",archetype:"DEFENDER",attributes:{str:14,agi:8,int:5,wil:10,vit:15,luk:6},combat:{move:4},resourceRules:{mana:false},movementProfile:{terrainCosts:{MUD:1}},displacement:{weightClass:"HEAVY"},passives:["BOARKIN_MUD_WALK"]},
   beast_catkin:{id:"beast_catkin",name:"貓人斥候",race:"CATKIN",faction:"BEAST",visualId:"beast_catkin_default",archetype:"MOBILE",statProfile:"SKIRMISHER",attributes:{str:9,agi:15,int:6,wil:9,vit:8,luk:10},combat:{move:6},resourceRules:{mana:false},passives:["FELINE_BODY","FELINE_NIGHT_VISION"]},

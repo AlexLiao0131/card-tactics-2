@@ -1140,7 +1140,7 @@ export const TacticalEngine=(()=>{
     const ready=u=>chargeFormationRule(u)?.id===rule.id&&!u.moved&&!u.acted&&!u.waited&&
       !effectMovementRules(u).immobilized&&(!globalThis.BurialEngine?.canMove||BurialEngine.canMove(u))&&
       (!canUseSkill||canUseSkill(u,skill));
-    const members=lateralFormationMembers(map,units,actor,heading,ready);
+    const members=rule.membership==="SINGLE"?(formationReady(actor)&&ready(actor)?[actor]:[]):lateralFormationMembers(map,units,actor,heading,ready);
     if(!members.length)return null;
     return {heading,dx,dy,distance,rule,members};
   }

@@ -1,4 +1,6 @@
 export const CARDS={
+  beast_centaur_archer_card:{id:"beast_centaur_archer_card",name:"人馬弓騎兵",type:"CHARACTER",characterId:"beast_centaur_archer",loadoutId:"beast_centaur_archer_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
+  beast_centaur_axe_card:{id:"beast_centaur_axe_card",name:"人馬戰斧兵",type:"CHARACTER",characterId:"beast_centaur_axe",loadoutId:"beast_centaur_axe_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
   beast_foxkin_card:{id:"beast_foxkin_card",name:"狐人投槍兵",type:"CHARACTER",characterId:"beast_foxkin",loadoutId:"beast_foxkin_default",faction:"BEAST",unitType:"UNIT",cost:3,pack:"BEAST_SUPPLEMENT"},
   beast_boarkin_card:{id:"beast_boarkin_card",name:"野豬人破陣兵",type:"CHARACTER",characterId:"beast_boarkin",loadoutId:"beast_boarkin_default",faction:"BEAST",unitType:"UNIT",cost:4,pack:"BEAST_SUPPLEMENT"},
   beast_catkin_card:{id:"beast_catkin_card",name:"貓人斥候",type:"CHARACTER",characterId:"beast_catkin",loadoutId:"beast_catkin_default",faction:"BEAST",unitType:"UNIT",cost:2,pack:"BEAST_SUPPLEMENT"},

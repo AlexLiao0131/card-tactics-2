@@ -1,4 +1,6 @@
 export const VISUALS={
+  beast_centaur_archer_default:{portrait:"assets/images/cards/units/beast_centaur_archer.png",card:"assets/images/cards/units/beast_centaur_archer.png",battle:{kind:"FIGURE",height:2.45,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:850},HURT:{duration:600},DEATH:{duration:1100}}}},
+  beast_centaur_axe_default:{portrait:"assets/images/cards/units/beast_centaur_axe.png",card:"assets/images/cards/units/beast_centaur_axe.png",battle:{kind:"FIGURE",height:2.45,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:850},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_foxkin_default:{portrait:"assets/images/cards/units/beast_foxkin.png",card:"assets/images/cards/units/beast_foxkin.png",battle:{kind:"FIGURE",height:1.85,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:840},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_boarkin_default:{portrait:"assets/images/cards/units/beast_boarkin.png",card:"assets/images/cards/units/beast_boarkin.png",battle:{kind:"FIGURE",height:2.0,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:720},HURT:{duration:600},DEATH:{duration:1100}}}},
   beast_catkin_default:{portrait:"assets/images/cards/units/beast_catkin.png",card:"assets/images/cards/units/beast_catkin.png",battle:{kind:"FIGURE",height:1.85,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:260,loop:true},ATTACK:{duration:720},HURT:{duration:600},DEATH:{duration:1100}}}},
@@ -958,6 +960,8 @@ export const VISUALS={
     flood_card:{art:"assets/images/cards/spells/flood_card.png"},
     resurrection_card:{art:"assets/images/cards/spells/resurrection_card.png"},
     steal_hand_card:{art:"assets/images/cards/spells/steal_hand_card.png"},
+    beast_centaur_archer_card:{art:"assets/images/cards/units/beast_centaur_archer.png",prototypeArt:true},
+    beast_centaur_axe_card:{art:"assets/images/cards/units/beast_centaur_axe.png",prototypeArt:true},
     beast_foxkin_card:{art:"assets/images/cards/units/beast_foxkin.png",prototypeArt:true},
     beast_boarkin_card:{art:"assets/images/cards/units/beast_boarkin.png",prototypeArt:true},
     beast_catkin_card:{art:"assets/images/cards/units/beast_catkin.png",prototypeArt:true},

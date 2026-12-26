@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -264,7 +264,7 @@ export function attachRosterTextureRecovery(scene, version, textureDirtyFlag){
 const COMPRESSED_ROSTER_ROUTES=new Set(["ophi_eagle","cassandra", "cat_thief_hero", "safiya", "elf_shapeshifter", "elf_priest", "imperial_swordsman", "imperial_archer", "imperial_spearman", "imperial_hammer", "nereia", "magda", "sea_crab_guard", "avreshi", "alchemist", "angel_archer_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "elf_guard", "imperial_cavalry", "imperial_heavy_guard", "imperial_mage", "seraphina", "velsa", "viola"]);
 const MOBILE512_VARIANTS=new Set(["alchemist", "ancient_treant", "angel_archer_hero", "avreshi", "avreshi_seal", "cassandra", "cat_thief_hero", "church_apprentice", "church_bishop", "church_heavy_knight", "church_saint", "church_templar", "church_templar_hero", "demon_succubus", "demon_warrior", "elf_guard", "elf_priest", "elf_ranger", "elf_shapeshifter", "felguard", "imperial_archer", "imperial_cavalry", "imperial_hammer", "imperial_heavy_guard", "imperial_mage", "imperial_spearman", "imperial_swordsman", "magda", "nereia", "safiya", "sea_crab_guard", "sea_merfolk_spearman", "sea_siren", "sea_tide_mage", "seraphina", "velsa", "viola"]);
 // V11 mobile-only RGBA assets; no speculative KTX2 requests.
-const MOBILE_CREATURE_RGBA_VARIANTS=new Set(["beast_foxkin","beast_boarkin","beast_catkin","beast_moon_priest","beast_wolfkin","forest_beast","demon_imp","elf_shapeshifter_bear","lava_stone_giant","ancient_red_dragon","ophi_eagle","avreshi_raven","water_lurker"]);
+const MOBILE_CREATURE_RGBA_VARIANTS=new Set(["beast_centaur_shared","beast_foxkin","beast_boarkin","beast_catkin","beast_moon_priest","beast_wolfkin","forest_beast","demon_imp","elf_shapeshifter_bear","lava_stone_giant","ancient_red_dragon","ophi_eagle","avreshi_raven","water_lurker"]);
 function chooseCompressedRoster(id,policy,caps){
  if(!COMPRESSED_ROSTER_ROUTES.has(id)||policy==='0')return null;
  if(caps?.astc&&(policy==='1'||policy==='mobile')||caps?.bptc&&policy==='1')
@@ -780,6 +780,7 @@ export class RosterRenderPilot{
   }
  }
  retireTemplate(id,rec){
+  id=rosterAssetId(id);
   if(rec.users!==0||rec===this.warming?.rec||this.cache.get(id)!==rec)return false;
   this.cache.delete(id);
   rec.promise.then(asset=>asset.dispose()).catch(()=>{});
@@ -956,6 +957,7 @@ export class RosterRenderPilot{
   return load(id+'.glb');
  }
  assetRecord(id){
+   id=rosterAssetId(id);
    let rec=this.cache.get(id);
    if(!rec){
     rec={users:0,promise:null};
@@ -1002,15 +1004,15 @@ export class RosterRenderPilot{
  warmConfirmedCard(card){
   const id=card?.characterId;
   if(this.closed||!this.enabled||!this.warmEnabled||card?.type!=='CHARACTER'||!Object.hasOwn(MODEL_ROUTES,id)||Object.hasOwn(NATIVE_ROUTES,id))return false;
-  if(id==='avreshi'||id==='elf_shapeshifter'||this.warming||this.running||this.pending.length||this.cache.size>=10||this.cache.has(id))return false;
-  const rec=this.assetRecord(id),warm=this.warming={id,rec,canceled:false,ready:false};
+  if(id==='avreshi'||id==='elf_shapeshifter'||this.warming||this.running||this.pending.length||this.cache.size>=10||this.cache.has(rosterAssetId(id)))return false;
+  const assetId=rosterAssetId(id),rec=this.assetRecord(assetId),warm=this.warming={id:assetId,rec,canceled:false,ready:false};
   rec.promise.then(()=>{
    if(this.closed||this.warming!==warm)return;
    warm.ready=true;if(warm.canceled)this.cancelConfirmedCard();
   },()=>{
    if(this.closed||this.warming!==warm)return;
    this.warming=null;
-   if(!rec.users&&this.cache.get(id)===rec)this.cache.delete(id);
+   if(!rec.users&&this.cache.get(assetId)===rec)this.cache.delete(assetId);
   });
   return true;
  }
@@ -1122,10 +1124,11 @@ export class RosterRenderPilot{
     imported.animationGroups.forEach(g=>g.stop());
    }
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
+   for(const m of geometry)if(rosterVariantMeshHidden(spec,m.name,`roster-${unit.id}-`))m.setEnabled(false);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
    const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
-   const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|claw|bow|shield|sword/i.test(m.name));
+   const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|centaur_axe_weapon|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
    const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
    const measured=max.y-min.y;

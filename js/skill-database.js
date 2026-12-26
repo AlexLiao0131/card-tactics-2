@@ -6,6 +6,9 @@ export const POISON_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"POISON",na
 // Only Merlian adds a DEF penalty; keep the canonical POISON ID to prevent stacking.
 export const ALCHEMY_POISON_STATUS=Object.freeze({...POISON_STATUS,modifiers:Object.freeze({def:-12})});
 export const SKILLS={
+  beast_centaur_shot:{id:"beast_centaur_shot",name:"人馬騎射",description:"以戰弓射擊距離2至4格敵軍。",category:"ATTACK",weapon:"bow",power:1,manaCost:0,range:{min:2,max:4},attackType:"SHOT",attackClass:"RANGED",element:"NONE",target:"ENEMY",support:false},
+  beast_centaur_cleave:{id:"beast_centaur_cleave",name:"大斧斬擊",description:"以雙手大斧斬擊鄰接敵軍。",category:"ATTACK",weapon:"axe",power:1.1,manaCost:0,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
+  beast_centaur_charge:{id:"beast_centaur_charge",name:"奔蹄衝鋒",description:"由未移動的人馬單獨朝面向直線衝鋒；地形與助跑影響踐踏威力，耗盡行動，不能集體合擊。",category:"SPECIAL",power:0,range:{min:1,max:8},target:"TILE",targetType:"AOE",radius:0,support:false,requiresVision:false,requirements:{notMoved:true},utilityAction:{type:"FORMATION_CHARGE"}},
   beast_fox_javelin:{id:"beast_fox_javelin",name:"絆足投槍",description:"投槍刺擊距離2至3格敵軍；命中且造成生命傷害時，使其下個完整回合移動力降低1，不疊加。",category:"ATTACK",weapon:"spear",power:1,manaCost:0,range:{min:2,max:3},attackType:"PIERCE",attackClass:"RANGED",element:"NONE",target:"ENEMY",support:false,statusEffects:[{type:"BUFF",id:"FOX_JAVELIN_SLOW",name:"絆足",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{move:-1}}]},
   beast_boar_tusk:{id:"beast_boar_tusk",name:"獠牙猛撞",description:"以獠牙撞擊敵人，依目標體重擊退最多兩格。",category:"ATTACK",weapon:"tusk",power:1,manaCost:0,range:{min:1,max:1},attackType:"STRIKE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:2}]},
   beast_cat_stab:{id:"beast_cat_stab",name:"短刃突刺",description:"持短刃近身刺擊。",category:"ATTACK",weapon:"dagger",power:1,manaCost:0,range:{min:1,max:1},attackType:"PIERCE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
@@ -324,6 +327,7 @@ export const PASSIVES={
   ARCHERY:{description:"目前無額外戰鬥效果。",id:"ARCHERY",name:"弓術",category:"PASSIVE"},
   HEAVY_STRIKE:{description:"目前無額外戰鬥效果。",id:"HEAVY_STRIKE",name:"重擊",category:"PASSIVE"},
   ARCANE_TRAINING:{description:"目前無額外戰鬥效果。",id:"ARCANE_TRAINING",name:"魔導",category:"PASSIVE"},
+  CENTAUR_CHARGE:{id:"CENTAUR_CHARGE",name:"奔蹄",category:"PASSIVE",description:"人馬可獨立衝鋒，依地形與助跑累積衝擊力；不可與其他人馬或帝國騎兵集體合擊。",chargeFormationRules:{id:"CENTAUR_SOLO",skillId:"beast_centaur_charge",impactSkillId:"cavalry_trample",membership:"SINGLE",momentumPower:.1,maxPowerBonus:.5,forcePerMomentum:2,maxForce:3}},
   RIDING:{description:"相鄰同向騎兵可集體衝鋒。每騎依行進與地形阻力累積衝擊；同時傷及同一大型敵軍時合力破陣。單騎無法突破重型敵軍。",id:"RIDING",name:"騎乘",category:"PASSIVE",chargeFormationRules:{id:"CAVALRY_LINE",skillId:"cavalry_charge",impactSkillId:"cavalry_trample",momentumPower:.1,maxPowerBonus:.5,forcePerMomentum:2,maxForce:3}},
   FIRST_SWORD:{id:"FIRST_SWORD",name:"天下第一劍",category:"PASSIVE",description:"與相鄰敵人一對一決鬥時，單體劍技優先出手。雙方均不得有其他敵人相鄰。",duelRules:{attackClass:"MELEE",weaponKind:"SWORD",targetType:"SINGLE",initiative:"FIRST",defenseIgnoreRatio:null}},
   OFFENSE_DEFENSE_UNITY:{id:"OFFENSE_DEFENSE_UNITY",name:"攻守一體",category:"PASSIVE",description:"成功招架或完全迴避攻擊後，若敵人在反擊射程內，立即反擊一次。反擊不會再次觸發此效果。",counterOnDefense:{methods:["PARRY","EVADE"],selection:"BEST_ARMOR_MATCH"}},
