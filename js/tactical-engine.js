@@ -142,7 +142,11 @@ export const TacticalEngine=(()=>{
       if(passive?.requiresLivingTree&&!livingForest(m,t))continue;
       if(passive?.requiresGroundContact&&unit&&(unit.carriedByUnitId||unit.shieldRidingOn||
         (globalThis.VerticalMobilityEngine?.effectiveMode?.(unit,t)||unit.verticalState?.mode||"GROUND")!=="GROUND"))continue;
-      if(passive?.requiresLiquidWater&&!effectiveLiquidWater(t,character.movementProfile?.minimumLiquidDepth??.25))continue;
+      if(passive?.requiresLiquidWater){
+        if(!effectiveLiquidWater(t,character.movementProfile?.minimumLiquidDepth??.25))continue;
+        if(unit&&(unit.carriedByUnitId||unit.shieldRidingOn||
+          !["WADING","SWIMMING","DIVING","SINKING"].includes(globalThis.VerticalMobilityEngine?.effectiveMode?.(unit,t)||unit.verticalState?.mode)))continue;
+      }
       for(const key of Object.keys(out))out[key]+=Number(passive?.modifiers?.[key]||0);
     }
     return out;

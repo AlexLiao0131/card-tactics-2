@@ -44,10 +44,10 @@ test('card affiliations reconcile uniquely, races and factions are never conflat
   assert.equal(c.faction,card.faction,card.id);
  }
  assert.equal(C.get('ophi').faction,'ELVEN');assert.equal(C.get('reina').faction,'ELF_EMPIRE');
- assert.equal(C.get('livia').faction,'HUNTER');assert.equal(C.get('livia').race,undefined);
+ assert.equal(C.get('livia').faction,'HUNTER');assert.equal(C.get('livia').race,'ANCIENT_HUMAN');
  assert.equal(C.get('ophi_eagle').race,'ANIMAL');
  assert.equal(C.get('imperial_mage_test'),C.get('imperial_mage'));
- assert.equal(C.get('forest_beast').faction,undefined);
+ assert.equal(C.get('forest_beast').faction,'MONSTER');
 });
 test('transformations preserve appropriate perks and never accumulate them, live tree and contact required',()=>{
  const m=world();forest(m,2,3);
@@ -144,3 +144,45 @@ test('actual browser card detail exposes inherited Ophi passives in all supporte
  }
 });
 
+
+test('lore-confirmed identities stay independent of faction, aliases and unverified entries',()=>{
+ assert.equal(C.get('livia').race,'ANCIENT_HUMAN');
+ assert.equal(C.get('livia').faction,'HUNTER');
+ assert.equal(C.get('leon').race,'HUMAN');
+ assert.equal(C.get('cassandra').race,'HUMAN');
+ for(const kind of ['swordsman','spearman','archer','heavy_guard','hammer','mage','cavalry']){
+  const c=C.get('imperial_'+kind);assert.equal(c.race,'HUMAN');assert.equal(c.faction,'IMPERIAL');
+ }
+ assert.equal(C.get('forest_beast').faction,'MONSTER');
+ assert.equal(C.get('forest_beast').race,undefined);
+ for(const id of ['kahn','church_apprentice','church_heavy_knight','church_templar','church_bishop','campaign_gate_commander']){
+  assert.equal(C.get(id).race,undefined,id);
+ }
+ assert.equal(C.get('seraphina').race,'ANCIENT_HUMAN');assert.equal(C.get('seraphina').faction,'VAMPIRE');
+});
+test('five sea characters inherit water adaptation and faction deployment exactly once',()=>{
+ const ids=['sea_merfolk_spearman','sea_crab_guard','sea_siren','sea_tide_mage','nereia'];
+ const waterPassives=['SEA_WATER_AMBUSH','SEA_AMPHIBIOUS','SEA_DEEP_MUSTER'];
+ const m=world();const t=T.tile(m,2,3);
+ Object.assign(t,{terrain:'WATER',dryTerrain:'PLAIN',waterDepth:3,waterSurfaceZ:3});
+ for(const id of ids){
+  const u=make(m,id,id,2,3);
+  for(const p of waterPassives)assert.equal(u.character.passives.filter(v=>v===p).length,1,id+p);
+  assert.equal(mod(m,u),12,id);
+  u.character.passives.push('SEA_WATER_AMBUSH');assert.equal(mod(m,u),12);
+  u.carriedByUnitId='carrier';assert.equal(mod(m,u),0);delete u.carriedByUnitId;
+  u.shieldRidingOn='carrier';assert.equal(mod(m,u),0);delete u.shieldRidingOn;
+  assert.equal(mod(m,u),12,id);
+ }
+ const octopus=make(m,'o','water_lurker',2,3),elf=make(m,'e','avreshi',2,3);
+ for(const u of [octopus,elf])for(const p of waterPassives)assert.ok(!u.character.passives.includes(p),u.character.id+p);
+});
+test('future aquatic race and Sea World affiliation independently control inherited privileges',()=>{
+ const nonFactionAquatic={race:'AQUATIC',faction:'HUNTER',terrainTraits:['AQUATIC','AMPHIBIOUS'],passives:[]};
+ assert.deepEqual(C.inheritedPassives(nonFactionAquatic),['SEA_WATER_AMBUSH','SEA_AMPHIBIOUS']);
+ const pureAquatic={race:'AQUATIC',faction:'SEA_WORLD',terrainTraits:['AQUATIC'],passives:[]};
+ assert.deepEqual(C.inheritedPassives(pureAquatic),['SEA_WATER_AMBUSH','SEA_DEEP_MUSTER']);
+ const humanMember={race:'HUMAN',faction:'SEA_WORLD',terrainTraits:['AMPHIBIOUS'],passives:[]};
+ assert.deepEqual(C.inheritedPassives(humanMember),[]);
+ assert.deepEqual(C.inheritedPassives({race:'AQUATIC_MONSTER',faction:'MONSTER',terrainTraits:['AQUATIC'],passives:[]}),[]);
+});
