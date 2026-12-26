@@ -11,6 +11,7 @@ const safiyaSwordDance='CT2_Safiya_SwordDance_ThreeBeat';
 // The middle value is the forward contact, matched to each receipt's midpoint.
 const safiyaBeats=Object.freeze([[0,.193,.35],[.35,.512,.725],[.725,.928,1]].map(Object.freeze));
 export const MODEL_ROUTES=Object.freeze({
+ beast_wolfkin:{idle:'Idle',walk:'Walk',attack:'Claw Strike',hurt:'Hit',death:'Death',keepModelOnUnsupportedCombat:true,skills:{beast_wolf_claw:'Claw Strike'}},
  demon_imp:{idle:'Idle',walk:'Walk',death:'Die'},
  demon_warrior:{proceduralHumanoidWater:true,attack:slice,skills:{demon_axe_strike:slice},contact:.57},
  demon_hellhound:{quadrupedWater:'hound',idle:'Idle',walk:'Gallop',attack:'Attack',skills:{demon_hound_bite:'Attack'}},

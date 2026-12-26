@@ -38,7 +38,7 @@ function fixture(run){
  game.environmentState=EnvironmentEngine.create({timeOfDay:'NIGHT',moonPhase:'NEW'});
  return withCanonicalEngines(game,engine=>{
   const spawn=(id,team,x,y)=>engine.unitRuntime.create({id,characterId:'imperial_swordsman',team,x,y,map});
-  const wolf=spawn('wolf-fixture','P',0,0);wolf.character={...wolf.character,race:'WOLFKIN'};
+  const wolf=engine.unitRuntime.create({id:'wolf-fixture',characterId:'beast_wolfkin',team:'P',x:0,y:0,map});assert.equal(wolf.character.race,'WOLFKIN');
   const enemy=spawn('secret-enemy-id','E',map.width-1,map.height-1);
   const other=spawn('other-enemy','E',map.width-2,map.height-1);
   game.units=[wolf,enemy,other];enemy.effects=[{...bleed}];

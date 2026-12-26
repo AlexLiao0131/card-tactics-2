@@ -725,6 +725,13 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
       skill={...skill,power:Number(skill.power||0)*bonus};
     }
     let multiplier=1;
+    if(moon?.timeOfDay==="NIGHT"&&Number(skill.power)>0){
+      const illumination=Number(globalThis.EnvironmentEngine?.moonPhaseState?.(moon)?.illumination||0);
+      for(const passive of globalThis.SkillDatabase?.passiveList?.(unit.character?.passives||[])||[]){
+        const rule=passive.moonPower;
+        if(rule&&(!rule.skillId||skill.id===rule.skillId))multiplier*=1+Math.max(0,Number(rule.maxRatio)||0)*illumination;
+      }
+    }
     const feralBonus=feralityBonus(unit,skill);
     if(feralBonus>0)multiplier*=1+feralBonus;
     const rageSnapshot=rageUser(unit)?rageValue(unit):null;

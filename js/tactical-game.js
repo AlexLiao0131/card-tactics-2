@@ -1342,7 +1342,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   // of live facing/HP, and without dispatching engagement animations.
   function engagementForecast(attacker,defender,skill){
     if(!attacker?.alive||!defender?.alive||!attacker.character||!defender.character||!skill)return null;
-    if(TacticalEngine.formationRule(attacker)||TacticalEngine.formationRule(defender))return officialEngagementForecast({map,attacker,defender,skill,units:units.filter(u=>u.team===TEAM.PLAYER||u.id===attacker.id||u.id===defender.id||TacticalEngine.teamCanIdentifyUnit(currentWorld(),TEAM.PLAYER,u,environmentState)),environmentState});
+    if(TacticalEngine.formationRule(attacker)||TacticalEngine.formationRule(defender)||SkillDatabase.passiveList(attacker.character.passives||[]).some(p=>p.packHunt))return officialEngagementForecast({map,attacker,defender,skill,units:units.filter(u=>u.team===TEAM.PLAYER||u.id===attacker.id||u.id===defender.id||TacticalEngine.teamCanIdentifyUnit(currentWorld(),TEAM.PLAYER,u,environmentState)),environmentState});
     const effective=effectiveSkill(attacker,skill);
     const estimate=(options)=>{const a={...attacker},d={...defender};TacticalEngine.faceToward(a,d);return TacticalEngine.resolve(map,a,d,effective,options).result;};
     const normal=estimate({forceHit:true,disableCrit:true});

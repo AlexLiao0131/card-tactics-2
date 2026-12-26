@@ -2,6 +2,7 @@ import {BattleEngine} from "./battle-engine.js";
 import {CARDS} from "./card-database.js";
 import {RESOURCE_PROFILES} from "./resource-profile-database.js";
 export const CHARACTERS={
+  beast_wolfkin:{id:"beast_wolfkin",name:"狼人獵兵",race:"WOLFKIN",faction:"BEAST",visualId:"beast_wolfkin_default",archetype:"MELEE",attributes:{str:15,agi:13,int:5,wil:9,vit:11,luk:8},combat:{move:5},resourceRules:{mana:false},passives:["WOLFKIN_MOON_FURY","WOLFKIN_PACK_HUNT","WOLFKIN_BLOOD_TRAIL"]},
   campaign_gate_commander:{id:"campaign_gate_commander",name:"禁衛長",title:"御前禁衛",visualId:"campaign_gate_commander_default",faction:"IMPERIAL",archetype:"DEFENDER",attributes:{str:18,agi:12,int:8,wil:15,vit:16,luk:9},combat:{move:4},statAdjustments:{hp:95},passives:["SWORDSMAN"]},
   campaign_captive:{id:"campaign_captive",name:"西渠俘虜",title:"等待撤離",visualId:"campaign_captive_default",race:"HUMAN",faction:"IMPERIAL",archetype:"MELEE",attributes:{str:6,agi:9,int:8,wil:12,vit:10,luk:8},combat:{move:4},resourceRules:{mana:false},canCapture:false,canAttack:false,passives:[]},
   campaign_seda:{id:"campaign_seda",name:"瑟坦",title:"帝國皇女",visualId:"campaign_seda_default",race:"HUMAN",faction:"IMPERIAL",archetype:"MELEE",attributes:{str:12,agi:15,int:9,wil:13,vit:12,luk:10},combat:{move:4},resourceRules:{mana:false},passives:["SWORDSMAN"]},

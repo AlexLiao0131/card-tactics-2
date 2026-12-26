@@ -22,8 +22,8 @@ const simple=['hp','atk','matk','def','mdef'];
 const campaignIds=['campaign_captive','campaign_deran','campaign_gate_commander','campaign_seda'];
 const campaignSet=new Set(campaignIds);
 const baselineIds=Object.keys(CHARACTERS).filter(id=>!campaignSet.has(id));
-check('55 character entries including sea, demon, treant, dragon and stone giant units + 37 independent baselines exactly preserved',()=>{
- assert.equal(baselineIds.length,55);assert.equal(Object.keys(historic).length,37);
+check('55 original entries plus one Wolfkin; 37 independent baselines exactly preserved',()=>{
+ assert.equal(baselineIds.filter(id=>id!=="beast_wolfkin").length,55);assert.equal(baselineIds.length,56);assert.equal(Object.keys(historic).length,37);assert.deepEqual(CHARACTERS.beast_wolfkin.combat,{move:5,hp:236,atk:87,matk:21,def:59,mdef:42});
  for(const [id,stats] of Object.entries(historic)){for(const [key,n] of Object.entries(stats))assert.equal(CHARACTERS[id].combat[key],n,`${id}.${key}`);}
  assert.equal(CHARACTERS.imperial_spearman_test,CHARACTERS.imperial_spearman);
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);

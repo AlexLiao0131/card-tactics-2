@@ -2197,6 +2197,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!ctx.consumeSkill(attacker,skill))return false;
         const event=EnvironmentEngine.prayMoon(environment);
         if(!event.ok)throw new Error("MOON_PRAYER_COMMIT_MISMATCH");
+        EffectEngine.syncConditionalPassives(state().units,environment,{map:state().map});
         globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
         EffectEngine.interruptChannel(attacker,"ACTION");
         globalThis.UnitAnimationEngine?.emitAction?.(attacker,attacker,skill,{targetKind:"UNIT"});

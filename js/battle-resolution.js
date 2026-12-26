@@ -212,7 +212,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // Taking an adjacent attack never cancels the target's stealth status.
     // Individual observers must succeed at probabilistic contact detection.
     if(a.role!=="INITIATOR")TacticalEngine.faceToward(a.actor,a.target);
-    const opt={environmentState:c.environmentState,formation:a.formation};
+    const opt={environmentState:c.environmentState,formation:a.formation,units:c.units,role:a.role};
     const duelBonus=SkillDatabase.passiveList(a.target.character?.passives||[])
       .reduce((v,p)=>Math.max(v,Number(p.duelEvasionBonus||0)),0);
     if(duelBonus>0&&distance(a.actor,a.target)===1&&
@@ -476,7 +476,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const primary=c.actions[0],runtime=globalThis.UnitRuntimeEngine;
     const eligiblePrimary=primary?.actor?.alive&&primary?.target?.alive&&
       (!hooks.canUseSkill||hooks.canUseSkill(primary.actor,primary.skill));
-    const primarySkill=eligiblePrimary?(runtime?.applyResourceScaling?.(primary.actor,primary.skill)||primary.skill):null;
+    const primarySkill=eligiblePrimary?(runtime?.applyResourceScaling?.(primary.actor,primary.skill,c.environmentState)||primary.skill):null;
     const primaryLostControl=eligiblePrimary&&runtime?.rollSanityMisfire?.(primary.actor,primarySkill,random);
     const primaryFriends=primaryLostControl?(c.units||[]).filter(unit=>
       unit?.alive&&unit.id!==primary.actor.id&&unit.team===primary.actor.team&&

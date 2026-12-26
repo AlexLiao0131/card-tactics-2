@@ -1,4 +1,5 @@
 export const VISUALS={
+  beast_wolfkin_default:{portrait:"assets/images/cards/units/beast_wolfkin.png",card:"assets/images/cards/units/beast_wolfkin.png",battle:{kind:"FIGURE",height:1.94,baseFacing:"E",animations:{IDLE:{duration:1100,loop:true},WALK:{duration:220,loop:true},ATTACK:{duration:720},HURT:{duration:260},DEATH:{duration:850}}}},
   characters:{
     campaign_captive_default:{portrait:"assets/images/campaign-captive.svg",battle:{kind:"FIGURE",baseFacing:"E",height:1.61,figure:{style:"WAYFARER",braid:false,sideSword:false,bow:false,quiver:false,cape:false,colors:{skin:"#b38e72",hair:"#4a3932",hairDark:"#30231d",shirt:"#a99570",pants:"#544d45",leather:"#7a6653",boots:"#513e2e",accent:"#c4a475"}},animations:{IDLE:{duration:1200,loop:true,procedural:"BREATHE"},WALK:{duration:285,loop:true,procedural:"STEP"},HURT:{duration:260,procedural:"RECOIL"},DEATH:{duration:780,procedural:"FALL"}}}},
     ancient_red_dragon_default:{battle:{kind:"FIGURE",baseFacing:"E",height:4.10,figure:{style:"WINGED_QUADRUPED",wingedQuadruped:true,creatureActions:{red_dragon_breath:"BREATH",red_dragon_aerial_breath:"BREATH",red_dragon_roar:"ROAR",red_dragon_tail:"TAIL",red_dragon_wing:"WINGS",red_dragon_claw:"CLAW"},wingMotion:{flightFlap:.32,flightSpread:.12,groundFold:.22,groundFlap:.028},colors:{skin:"#8d191e",scale:"#bb3b27",leatherDark:"#34171d",cape:"#952e26",capeDark:"#54232b",horn:"#392829",pearl:"#e7ba85",eyes:"#ffa624",arcane:"#ff6a0e",arcaneEmissive:"#ff520b"}},animations:{IDLE:{duration:1800,loop:true,procedural:"BREATHE"},WALK:{duration:500,loop:true,procedural:"STEP",figureMotion:{legSwing:.23,armSwing:.25,rootSway:0,bodyBob:.019,bodySway:0,torsoBob:0}},ATTACK:{duration:980,procedural:"LUNGE"},CAST:{duration:1020,procedural:"LUNGE"},HURT:{duration:350,procedural:"RECOIL"},DEATH:{duration:1450,procedural:"FALL"}}}},
@@ -953,6 +954,7 @@ export const VISUALS={
     flood_card:{art:"assets/images/cards/spells/flood_card.png"},
     resurrection_card:{art:"assets/images/cards/spells/resurrection_card.png"},
     steal_hand_card:{art:"assets/images/cards/spells/steal_hand_card.png"},
+    beast_wolfkin_card:{art:"assets/images/cards/units/beast_wolfkin.png",prototypeArt:true},
     demon_hellhound_card:{art:"assets/images/cards/units/demon_hellhound.png"},
     demon_imp_card:{art:"assets/images/cards/units/demon_imp.png"},
     demon_succubus_card:{art:"assets/images/cards/units/demon_succubus.png"},
@@ -1104,7 +1106,7 @@ export const VisualDatabase=(()=>{
   const factionScenes=Object.freeze({
     ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp",
     CHURCH:"church-cathedral.webp",DEMON:"demon-rift.webp",SEA_WORLD:"sea-coral-court.webp",
-    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp"
+    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp",BEAST:"hunter-frontier.webp"
   });
   function characterCardScenery(candidate){
     if(candidate?.type!=="CHARACTER")return null;

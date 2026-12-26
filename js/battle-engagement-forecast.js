@@ -23,7 +23,7 @@ export function officialEngagementForecast({map,attacker,defender,skill,units=[]
   const estimate=options=>{
     const a={...attacker},d={...defender};
     TacticalEngine.faceToward(a,d);
-    return TacticalEngine.resolve(map,a,d,effective,{...options,environmentState,formation}).result;
+    return TacticalEngine.resolve(map,a,d,effective,{...options,environmentState,formation,units,role:"INITIATOR"}).result;
   };
   const normal=estimate({forceHit:true,disableCrit:true});
   const critical=estimate({forceHit:true,forceCrit:true});

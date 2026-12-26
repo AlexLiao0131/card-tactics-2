@@ -58,7 +58,10 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
       }
     }
     let i=0;while(out.length<Math.min(target,10)&&units.length)out.push(units[i++%units.length].id);
-    i=0;while(out.length<target&&spells.length)out.push(spells[i++%spells.length].id);
+    // A narrow troop-led supplement with one tactical spell should still
+    // field an army, not turn half the recommended deck into that one spell.
+    const spellLimit=units.length&&spells.length===1?Math.min(target,out.length+2):target;
+    i=0;while(out.length<spellLimit&&spells.length)out.push(spells[i++%spells.length].id);
     i=0;while(out.length<target&&units.length)out.push(units[i++%units.length].id);
     // Group-specific packs can be small. Fill from the same official collection,
     // not from phantom copies of battle-generated or uncollectible cards.

@@ -3,6 +3,19 @@ dictionary.set("敵方接觸地表時觸發一次；友軍不觸發。",'Trigger
 dictionary.set('在合法空地設置陷阱，維持4回合。首個接觸陷阱的敵方地面單位受到25物理傷害，陷阱消失。友軍不觸發。','Place a trap on an empty legal ground tile for 4 rounds. The first enemy ground unit to contact it takes 25 physical damage and the trap disappears. Allies do not trigger it.');
 dictionary.set('捕熊陷阱需要合法、未佔用且沒有陷阱的空地。','Bear Trap requires a legal, unoccupied ground tile without a trap.');
 dictionary.set("觸發積雪地形的雪崩。傷害與位移依積雪量及實際流動路徑決定；無法形成雪崩時不造成傷害。","Trigger an avalanche on snowy terrain. Damage and displacement depend on snow depth and the actual flow path. No damage if an avalanche cannot form.");
+dictionary.set("狼人獵兵","Wolfkin Hunter");
+dictionary.set("撕裂爪擊","Rending Claw");
+dictionary.set("獵兵皮甲","Hunter's Hide");
+dictionary.set("狼人利爪","Wolfkin Claws");
+dictionary.set("月相狂化","Lunar Frenzy");
+dictionary.set("群獵","Pack Hunt");
+dictionary.set("血跡追蹤","Blood Trail");
+dictionary.set("祈月","Moon Prayer");
+dictionary.set("爪擊敵人，命中並造成生命傷害時施加流血。","Rend an enemy with claws; a hit that inflicts HP damage causes Bleeding.");
+dictionary.set("夜晚依月相提高爪擊威力，新月0%、眉月／殘月3%、弦月10%、凸月16%、滿月20%。滿月時移動力+1。","At night, claw power rises with the moon phase: new 0%, crescent 3%, quarter 10%, gibbous 16%, full 20%. Full moon also grants +1 movement.");
+dictionary.set("主動近戰時，若另一名可合法接敵的獸族友軍在目標的不同相鄰方向，命中率增加10點，不疊加。","When initiating melee, gain 10 percentage points of accuracy if another eligible Beast ally is adjacent to the same target from a different direction. Does not stack.");
+dictionary.set("只要己方有狼人存活在場，所有流血敵軍皆顯示當前格位血跡；不揭露模型或取得視野，不能直接鎖定攻擊。","While an allied Wolfkin is alive on the battlefield, all bleeding enemies leave a marker at their current tile. This does not reveal the unit, grant vision or allow direct targeting.");
+dictionary.set("夜晚使月相向滿月推進一階。每個自然夜晚全場限一次；不重置月相週期。","At night, move the moon phase one step toward full. Once per natural night across both sides; does not reset the lunar cycle.");
 /* Isolated English playtest entry only; original Chinese entry never includes this script. */
 (() => {
   'use strict';

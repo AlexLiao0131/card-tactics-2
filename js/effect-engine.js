@@ -767,6 +767,13 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       if(!unit?.alive)continue;
       changed+=syncTerrainStealth(unit,map||unit._runtimeMap,units,{rearm:rearmTeam!=null&&unit.team===rearmTeam})?1:0;
       for(const passive of SkillDatabase.passiveList(unit.character?.passives||[])){
+        const lunar=passive?.moonMovement;
+        if(lunar){
+          const active=night&&environmentState?.moonPhase===lunar.phase;
+          const present=state(unit).some(e=>e.id===lunar.id);
+          if(active&&!present){addEffect(unit,{id:lunar.id,type:"BUFF",classification:"PASSIVE",name:passive.name,modifiers:{move:Number(lunar.bonus)||0}},unit);changed++;}
+          else if(!active&&present){removeEffectById(unit,lunar.id);changed++;}
+        }
         const rule=passive?.nightStealth;if(!rule)continue;
         const statusId=rule.id||passive.id;
         if(!night){
