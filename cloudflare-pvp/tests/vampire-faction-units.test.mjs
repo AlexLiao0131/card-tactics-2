@@ -44,7 +44,7 @@ test('four ordinary cards and one hero form an official 20-card deck; exact orig
   assert.equal(c.skills.length,i===3?2:1);assert.equal(VisualDatabase.characterBattle(c.visualId).kind,'FIGURE');
   assert.ok(c.passives.includes('BLOOD_PACT')&&c.passives.includes('BLOOD_HUNT'));
   assert.equal(isCanonicalDirectAttackSkill(SkillDatabase.get(attacks[i])),true);
-  assert.equal(resolveActor({characterId:ids[i]})[ids[i]]);
+  assert.equal(resolveActor({characterId:ids[i]}),ids[i]);
  }
  assert.equal(isCanonicalDirectEffectSkill(SkillDatabase.get('vampire_blood_sacrifice')),true);
  assert.deepEqual(LoadoutDatabase.resolveCharacter('vampire_gargoyle').armor.types,['HEAVY']);
