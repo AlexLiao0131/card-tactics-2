@@ -251,6 +251,14 @@
                   if(nearbyFoes.length){
                     value=Math.max(value,allies.filter(inArea).reduce((n,u)=>n+healthValue(actor,u,{effects:skill.channel.allyEffects||[]}),0)+
                       nearbyFoes.reduce((n,u)=>n+healthValue(actor,u,{effects:skill.channel.enemyEffects||[]}),0));
+                  }else{
+                    // An unconditional cleanse is useful even outside enemy contact.
+                    // Preserve the existing score for status removal; do not value
+                    // prophylactic buffs here, or a healthy squad may waste MP.
+                    const cleanse=(skill.channel.allyEffects||[]).filter(e=>e.type==="DISPEL"&&!Array.isArray(e.statusIds));
+                    if(cleanse.length)value=Math.max(value,allies
+                      .filter(u=>cells.some(t=>t.x===u.x&&t.y===u.y))
+                      .reduce((n,u)=>n+healthValue(actor,u,{effects:cleanse}),0));
                   }
                 }
               }

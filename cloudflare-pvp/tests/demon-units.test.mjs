@@ -214,13 +214,70 @@ test('same PvP RNG contact misses without curse and hits with tracking; dispel r
 });
 
 test('new passive and source-bound pursuit tooltip descriptions have exact English and Japanese locale entries',()=>{
- const catalogLine=fs.readFileSync(new URL('../../js/ct2-skill-presentation.js',import.meta.url),'utf8').split('\n')[0];
- const catalog=JSON.parse(catalogLine.slice('globalThis.CT2SkillLocaleCatalog='.length,-1));
- for(const id of ['DEMON_CURSE_TRACKER','demon_seduction','safiya_enchantment_dance','sea_siren_lure']){
+ const localeSource=fs.readFileSync(new URL('../../js/ct2-skill-presentation.js',import.meta.url),'utf8');
+ const localeContext=vm.createContext({document:{documentElement:{lang:'en'}}});
+ vm.runInContext(localeSource,localeContext);
+ const catalog=localeContext.CT2SkillLocaleCatalog;
+ for(const id of ['DEMON_CURSE_TRACKER','demon_seduction','safiya_enchantment_dance','sea_siren_lure','angel_bow_shot','angel_holy_shot','angel_heal','angel_lift_drop','angel_carry_ally','angel_holy_arrow_rain','angel_holy_wing_barrier','angel_hymn','angel_drop_enemy','angel_release_ally']){
    const shown=SkillDatabase.inspect(id);
    for(const language of ['en','ja']){
      assert.ok(catalog[language].titles[shown.title],id+':'+language+':title');
      assert.ok(catalog[language].descriptions[shown.description],id+':'+language+':description');
    }
  }
+});
+
+test('AI uses real Holy Hymn to cleanse full-health nearby cursed allies without a nearby enemy, but never pre-buffs an empty healthy squad',async()=>{
+ await import('../../js/tactical-action-controller.js');
+ const run=async cursed=>{
+  const map=flat(),angel=add(map,'singer','E','angel_archer_hero',2,2),ally=add(map,'ally','E','imperial_swordsman',2,3),foe=add(map,'imp','P','demon_imp',6,6);
+  angel.moved=true;ally.acted=true;
+  const units=[angel,ally,foe],world={map,units,round:3,phase:'P',stage:{ruleset:'VERSUS'},environmentState:null,enemyCardState:null,matchResult:null};
+  if(cursed)assert.ok(EffectEngine.apply({source:foe,target:ally,effect:skill('demon_imp_hex').effects[0]}).applied);
+  const mana=angel.mana,calls=[],logs=[],timers=new Map();let seq=0,pending=null;
+  const browser={EncounterEngine:{TEAM_NEUTRAL:'N'}};
+  const source=fs.readFileSync(new URL('../../js/tactical-enemy-controller.js',import.meta.url),'utf8');
+  vm.runInNewContext(source,{window:browser,globalThis:{UnitRuntimeEngine,SkillDatabase,BattleResolution:globalThis.BattleResolution,EffectEngine},TacticalEngine,DeploymentEngine:globalThis.DeploymentEngine,BattleResolution:globalThis.BattleResolution,performance:{now:()=>0},setTimeout:fn=>{timers.set(++seq,fn);return seq;},clearTimeout:id=>timers.delete(id)});
+  const action=globalThis.TacticalActionController.create({
+   TEAM:{PLAYER:'P',ENEMY:'E'},actionState:()=>world,canUseSkill:(u,s)=>UnitRuntimeEngine.canUseSkill(u,s),consumeSkill:(u,s)=>UnitRuntimeEngine.consumeSkill(u,s),effectiveSkill:(u,s)=>UnitRuntimeEngine.applyResourceScaling(u,s),
+   setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},setMode:()=>{},checkMatchEnd:()=>false,maybeAutoEndPlayerTurn:()=>false,render:()=>{},pushLog:m=>logs.push(m)
+  });
+  const ctx={TEAM:{ENEMY:'E',PLAYER:'P'},PHASE:{ENEMY:'E'},state:()=>world,map:()=>map,actionState:()=>world,geminiEnabled:()=>false,skillList:u=>SkillDatabase.list(u.character.skills),targetType:s=>s.targetType||'SINGLE',canUseSkill:(u,s)=>UnitRuntimeEngine.canUseSkill(u,s),consumeSkill:(u,s)=>UnitRuntimeEngine.consumeSkill(u,s),canUnitCapture:()=>false,turnActors:t=>units.filter(u=>u.alive&&u.team===t),living:t=>units.filter(u=>u.alive&&u.team===t),resetActions:()=>{},setPhase:p=>{world.phase=p;},clearSelection:()=>{},clearEnemyReaction:()=>{},pushLog:m=>logs.push(m),setEnemyView:()=>{},render:()=>{},emitState:()=>{},checkMatchEnd:()=>false,pendingEnemyAttack:()=>pending,setPendingEnemyAttack:p=>{pending=p},setMode:()=>{},beginPlayerTurn:()=>{world.phase='P'},coreForOwner:()=>null,aiPreviewArea:(u,s)=>action.previewSkillArea(u,s),
+   aiExecuteSkill:attack=>{calls.push(attack.skill.id);return action.executeAutonomousSkill(attack);},
+   aiForecast:(u,t,s)=>officialEngagementForecast({map,units,attacker:u,defender:t,skill:s}),combatTargets:u=>units.filter(v=>v.team!==u.team),traverseUnitPath:()=>{throw Error('already moved')}}
+  browser.TacticalEnemyController.create(ctx).runPhase();
+  for(let i=0;i<100&&!angel.acted&&!pending;i++){const next=timers.entries().next();if(next.done)break;const [id,fn]=next.value;timers.delete(id);fn();for(let j=0;j<10;j++)await Promise.resolve();}
+  assert.equal(pending,null);
+  return {calls,angel,ally,mana};
+ };
+ const cursed=await run(true);
+ assert.deepEqual(cursed.calls,['angel_hymn']);
+ assert.equal(cursed.angel.mana,cursed.mana-skill('angel_hymn').manaCost);
+ assert.equal(cursed.angel.acted,true);
+ assert.ok(!cursed.ally.effects.some(e=>e.tags?.includes('CURSE')));
+ assert.ok(cursed.ally.effects.some(e=>e.id==='ANGEL_HYMN_BLESSING'));
+ const clean=await run(false);
+ assert.deepEqual(clean.calls,[]);
+ assert.equal(clean.angel.mana,clean.mana);
+});
+
+test('PvP canonical Holy Hymn cleanses demon curses immediately, keeps outside ally cursed, prevents second action',()=>{
+ const g=game('angel_archer_hero',7),a=who(g,'actor'),d=who(g,'enemy'),map=g.battlefield.map;
+ withCanonicalEngines(g,e=>{
+  for(const [id,x,y] of [['near',3,5],['far',3,7]]){
+   const u=e.unitRuntime.create({id,team:'P',characterId:'imperial_swordsman',x,y,map,cores:g.battlefield.cores});
+   delete u._runtimeMap;g.units.push(u);
+   assert.ok(e.effect.apply({source:d,target:u,effect:skill('demon_imp_hex').effects[0]}).applied);
+  }
+ });
+ const initial=a.mana;
+ const command={type:'CAST_EFFECT_SKILL',unitId:a.id,targetId:a.id,skillId:'angel_hymn'};
+ assert.ok(resolveCanonicalPlayerCommand(g,command,0).accepted);
+ assert.equal(a.mana,initial-skill('angel_hymn').manaCost);
+ assert.equal(a.acted,true);
+ assert.ok(!who(g,'near').effects.some(e=>e.tags?.includes('CURSE')));
+ assert.ok(who(g,'near').effects.some(e=>e.id==='ANGEL_HYMN_BLESSING'));
+ assert.ok(who(g,'far').effects.some(e=>e.tags?.includes('CURSE')));
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,command,0));
+ assert.equal(a.mana,initial-skill('angel_hymn').manaCost);
 });
