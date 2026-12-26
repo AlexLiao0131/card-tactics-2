@@ -246,3 +246,5 @@ test('starfall and lightning dispatch from authentic unit-animation-shaped event
  assert.equal(calls[0].event.lunar,true);
  assert.equal(calls[1].event.skillId,'avreshi_lightning');
 });
+
+test('fox javelin reuses shared projectile without magical leaf ring',()=>{const {fx}=draw('beast_fox_javelin');assert.ok(fx.shaft&&fx.point);assert.equal(fx.wind,undefined);});

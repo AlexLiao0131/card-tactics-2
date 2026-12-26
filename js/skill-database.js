@@ -6,6 +6,7 @@ export const POISON_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"POISON",na
 // Only Merlian adds a DEF penalty; keep the canonical POISON ID to prevent stacking.
 export const ALCHEMY_POISON_STATUS=Object.freeze({...POISON_STATUS,modifiers:Object.freeze({def:-12})});
 export const SKILLS={
+  beast_fox_javelin:{id:"beast_fox_javelin",name:"絆足投槍",description:"投槍刺擊距離2至3格敵軍；命中且造成生命傷害時，使其下個完整回合移動力降低1，不疊加。",category:"ATTACK",weapon:"spear",power:1,manaCost:0,range:{min:2,max:3},attackType:"PIERCE",attackClass:"RANGED",element:"NONE",target:"ENEMY",support:false,statusEffects:[{type:"BUFF",id:"FOX_JAVELIN_SLOW",name:"絆足",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{move:-1}}]},
   beast_boar_tusk:{id:"beast_boar_tusk",name:"獠牙猛撞",description:"以獠牙撞擊敵人，依目標體重擊退最多兩格。",category:"ATTACK",weapon:"tusk",power:1,manaCost:0,range:{min:1,max:1},attackType:"STRIKE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:2}]},
   beast_cat_stab:{id:"beast_cat_stab",name:"短刃突刺",description:"持短刃近身刺擊。",category:"ATTACK",weapon:"dagger",power:1,manaCost:0,range:{min:1,max:1},attackType:"PIERCE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
   beast_wolf_claw:{id:"beast_wolf_claw",name:"撕裂爪擊",description:"爪擊敵人，命中並造成生命傷害時施加流血。",category:"ATTACK",weapon:"claw",power:1,manaCost:0,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}]},

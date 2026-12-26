@@ -75,7 +75,7 @@ const defs={
     roles:{MOONBEAM:['avreshi_moonfire'],NATURE_BURST:['avreshi_wrath'],
       TORNADO:['avreshi_tornado'],LIGHTNING:['avreshi_lightning'],
       METEOR:['avreshi_starfall'],REJUVENATION:['avreshi_rejuvenation'],
-      SPEAR_THRUST:['avreshi_spear_thrust'],SPEAR_THROW:['avreshi_spear_throw'],
+      SPEAR_THRUST:['avreshi_spear_thrust'],SPEAR_THROW:['avreshi_spear_throw','beast_fox_javelin'],
       POUNCE:['avreshi_pounce'],BITE:['avreshi_bite','demon_hound_bite'],
       CLAW:['avreshi_claw'],SHRED:['avreshi_shred','avreshi_swipe'],HIDE:['avreshi_hide']},
     events:[],status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},

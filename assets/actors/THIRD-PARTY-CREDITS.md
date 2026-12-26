@@ -844,3 +844,5 @@
 
 - Beast boarkin head/tusks: Vinish, [Wild Boar](https://vinish.dev/free-3d-models/premium-wild-animals), CC BY 4.0; adapted geometry, humanoid rig, original CT2 armor and motion.
 - Beast catkin head/tail: Vinish, [Tabby Cat](https://vinish.dev/free-3d-models/premium-farm-animals-and-pets), CC BY 4.0; adapted geometry, humanoid rig, original CT2 scout clothing and motion.
+
+- Foxkin: jupifox, [Jacob – Game Ready Character](https://jupifox.itch.io/jacob-game-ready-character), CC BY 4.0. Original character and color/medieval texture atlases; adapted rig weighting, removed control rig, original CT2 javelin and animation work.

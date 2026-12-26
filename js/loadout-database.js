@@ -65,6 +65,7 @@ export const LOADOUTS={
   sea_tide_mage_default:{id:"sea_tide_mage_default",characterId:"sea_tide_mage",armorId:"sea_coral_robe",weaponIds:{staff:"sea_coral_staff"},skillIds:["sea_water_bolt","sea_tide_pool","sea_tide_whirlpool","sea_tide_gather","sea_tide_guide","sea_cataclysm_tsunami"]},
   nereia_default:{id:"nereia_default",characterId:"nereia",armorId:"nereia_scale_battle_suit",weaponIds:{trident:"nereia_royal_trident"},equipmentIds:[],skillIds:["nereia_trident_thrust","nereia_trident_throw","nereia_water_bullet","nereia_whirlpool","nereia_tsunami","nereia_deep_drag","nereia_ocean_song"]},
   beast_wolfkin_default:{id:"beast_wolfkin_default",characterId:"beast_wolfkin",armorId:"beast_wolf_hide",weaponIds:{claw:"beast_wolf_claws"},skillIds:["beast_wolf_claw"]},
+  beast_foxkin_default:{id:"beast_foxkin_default",characterId:"beast_foxkin",armorId:"beast_fox_hide",weaponIds:{spear:"beast_fox_spear"},skillIds:["beast_fox_javelin"]},
   beast_boarkin_default:{id:"beast_boarkin_default",characterId:"beast_boarkin",armorId:"beast_boar_hide",weaponIds:{tusk:"beast_boar_tusks"},skillIds:["beast_boar_tusk"]},
   beast_catkin_default:{id:"beast_catkin_default",characterId:"beast_catkin",armorId:"beast_cat_hide",weaponIds:{dagger:"beast_cat_blade"},skillIds:["beast_cat_stab"]},
   beast_moon_priest_default:{id:"beast_moon_priest_default",characterId:"beast_moon_priest",armorId:"beast_moon_robe",weaponIds:{staff:"beast_moon_staff"},skillIds:["magic_bolt","beast_moon_prayer"]},

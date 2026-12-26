@@ -65,6 +65,8 @@ export const EQUIPMENT={
   reina_nature_guard:{id:"reina_nature_guard",name:"精靈祝福之劍・神器招架",kind:"GUARD",affixes:["ARTIFACT_PARRY"],defenseProfiles:[{id:"reina_artifact_parry",method:"PARRY",name:"精靈祝福之劍招架",artifact:true,vs:{SLASH:{chance:90},PIERCE:{chance:85},SHOT:{chance:60},STRIKE:{chance:40},MAGIC:{chance:55}}}]},
   livia_light_armor:{id:"livia_light_armor",name:"輕型防具",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
   nereia_scale_battle_suit:{id:"nereia_scale_battle_suit",name:"深海鱗甲戰衣",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},
+  beast_fox_hide:{id:"beast_fox_hide",name:"狐人皮甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
+  beast_fox_spear:{id:"beast_fox_spear",name:"狐人投槍",kind:"WEAPON",weaponKind:"POLEARM",attackType:"PIERCE",element:"NONE",affixes:[]},
   beast_boar_hide:{id:"beast_boar_hide",name:"野豬人戰甲",kind:"ARMOR",type:"MEDIUM",types:["MEDIUM"],element:"NONE",affixes:[]},
   beast_boar_tusks:{id:"beast_boar_tusks",name:"野豬人獠牙",kind:"WEAPON",attackType:"STRIKE",element:"NONE",affixes:[]},
   beast_cat_hide:{id:"beast_cat_hide",name:"斥候輕甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},

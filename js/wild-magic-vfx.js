@@ -77,7 +77,7 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     else if(role==='CLAW'||role==='SHRED')this.clawMarks(fx,role);
     else if(role==='BITE'||role==='POUNCE')this.biteMarks(fx,role);
     else if(role==='HIDE')this.hideMark(fx);
-    else if(role==='SPEAR_THROW'||role==='SPEAR_THRUST')this.spearMark(fx,role);
+    else if(role==='SPEAR_THROW'||role==='SPEAR_THRUST')this.spearMark(fx,role,event.skillId);
   }
   moonbeam(fx){
     // A high-altitude moon shaft: two tapered overlapping columns descend from
@@ -246,7 +246,7 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     fx.hideMist=Array.from({length:5},(_,i)=>this.shard(fx.root,
       `feline-stealth-shadow-vapor-${i}`,'shadow',.12+(i%3)*.09));
   }
-  spearMark(fx,role){
+  spearMark(fx,role,skillId){
     const flying=role==='SPEAR_THROW';
     if(flying){
       fx.root.position.copyFrom(fx.from);
@@ -256,8 +256,7 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       fx.point=this.mesh(fx.root,'sylvan-spear-head','CreateCylinder',
         {height:.30,diameterTop:0,diameterBottom:.22,tessellation:6},'spear');
       fx.point.rotation.x=Math.PI/2;fx.point.position.z=.81;
-      fx.wind=this.ring(fx.root,'sylvan-spear-flight-ring',.67,'leaf',12);
-      fx.wind.rotation.x=Math.PI/2;
+      if(skillId!=='beast_fox_javelin'){fx.wind=this.ring(fx.root,'sylvan-spear-flight-ring',.67,'leaf',12);fx.wind.rotation.x=Math.PI/2;}
     }else{
       fx.root.position.y+=.16;
       fx.thrust=this.mesh(fx.root,'sylvan-spear-pierce-line','CreateBox',
@@ -375,7 +374,7 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       fx.root.position.copyFrom(BABYLON.Vector3.Lerp(fx.from,fx.to,q));
       fx.root.position.y+=Math.sin(Math.PI*p)*.28;
       const direction=fx.to.subtract(fx.from);fx.root.rotation.y=Math.atan2(direction.x,direction.z);
-      fx.wind.scaling.setAll(.7+.6*Math.sin(Math.PI*p));fx.wind.visibility=(1-p)*.55;
+      if(fx.wind){fx.wind.scaling.setAll(.7+.6*Math.sin(Math.PI*p));fx.wind.visibility=(1-p)*.55;}
     }else if(role==='SPEAR_THRUST'){
       fx.thrust.scaling.y=.4+.7*Math.sin(Math.PI*p);
       fx.thrust.visibility=(1-p)*.72;

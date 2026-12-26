@@ -7,7 +7,7 @@ import {ShellUI} from '../../js/shell-ui.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
 test('Beast supplement now has a real Wolfkin troop; auto-build stays in faction with two theft spells',()=>{
  const group=PackDatabase.cards('BEAST_SUPPLEMENT');
- assert.deepEqual(group.map(c=>c.id),['cat_thief_hero_card','beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','steal_hand_card']);
+ assert.deepEqual(group.map(c=>c.id),['cat_thief_hero_card','beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','steal_hand_card']);
  const deck=DeckEngine.autoBuild('BEAST_SUPPLEMENT');
  assert.equal(deck.length,20);assert.equal(deck.filter(x=>x==='cat_thief_hero_card').length,1);
  assert.equal(deck.filter(x=>x==='steal_hand_card').length,2);
