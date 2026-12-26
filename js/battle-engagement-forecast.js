@@ -6,7 +6,6 @@ import {attackWeaponFor} from './equipment-database.js';
  */
 import {TacticalEngine} from './tactical-engine.js';
 import {BattleResolution} from './battle-resolution.js';
-import {SkillDatabase} from './skill-database.js';
 import {WeaponMaterialEngine} from './weapon-material-engine.js';
 import {CombatContactRules} from './combat-contact-rules.js';
 
@@ -15,17 +14,8 @@ export function officialEngagementForecast({map,attacker,defender,skill,units=[]
   resolution=globalThis.BattleResolution}={}){
   if(!map||!attacker?.alive||!defender?.alive||
     !attacker.character||!defender.character||!skill)return null;
-  // Identical effectiveSkill passive logic as the local engagement preview.
-  let effective=unitRuntime?.applyResourceScaling?.(attacker,skill)||skill;
-  const passives=SkillDatabase.passiveList(attacker.character?.passives);
-  const tile=TacticalEngine.tile(map,attacker.x,attacker.y);
-  const weapon=attackWeaponFor(attacker,effective);
-  const ambush=passives.find(p=>p.id==='AMBUSH');
-  if(ambush&&tile?.terrain===ambush.terrain&&weapon?.weaponKind===ambush.weaponKind){
-    effective={...effective,power:Number(effective.power||0)*Number(ambush.powerMultiplier||1),
-      speed:Number(effective.speed||0)+Number(ambush.speedBonus||0),
-      modifiers:{...(effective.modifiers||{})},ambushActive:true};
-  }
+  const effective=TacticalEngine.applyTerrainSkillModifiers(map,attacker,
+    unitRuntime?.applyResourceScaling?.(attacker,skill,environmentState)||skill);
   const facing=TacticalEngine.facingToward(attacker,defender,attacker.facing);
   const formation=TacticalEngine.formationCombat?.(map,units,attacker,defender,effective,{facing,environmentState,canUseSkill:(u,s)=>unitRuntime?.canUseSkill?.(u,s)??true});
   const helpers=(formation?.contributors||[]).filter(u=>u.id!==attacker.id);
@@ -51,7 +41,7 @@ export function officialEngagementForecast({map,attacker,defender,skill,units=[]
   // participant forecasts its own attack type, terrain, hit and crit.
   const formationRear=(formation?.rear||[]).map(({unit,skill:rearSkill})=>{
     const projected={...unit},target={...defender};TacticalEngine.faceToward(projected,target);
-    const effectiveRear=unitRuntime?.applyResourceScaling?.(unit,rearSkill)||rearSkill;
+    const effectiveRear=TacticalEngine.applyTerrainSkillModifiers(map,unit,unitRuntime?.applyResourceScaling?.(unit,rearSkill,environmentState)||rearSkill);
     const defFormation=TacticalEngine.formationCombat?.(map,units,projected,target,effectiveRear,{environmentState,role:'FORMATION_SUPPORT'});
     const roll=options=>TacticalEngine.resolve(map,projected,target,effectiveRear,{...options,environmentState,formation:defFormation}).result;
     const n=roll({forceHit:true,disableCrit:true}),c=roll({forceHit:true,forceCrit:true});

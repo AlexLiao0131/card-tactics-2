@@ -712,6 +712,9 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     // Month phase is ENVIRONMENT DATA, never a consumable resource.
     // Preserve all existing resource-scaling logic below this phase multiplier.
     skill=skillForUnit(unit,skill);
+    // Worker binds a fresh map for each room command; local play binds the
+    // unit to its map at creation. Terrain modifiers are shared with initiative.
+    skill=globalThis.TacticalEngine?.applyTerrainSkillModifiers?.(unit?._runtimeMap??currentWorld()?.map,unit,skill)||skill;
     if(!skill||skill._resourceScaled)return skill;
     const moon=environmentState??currentWorld()?.environmentState??unit?._runtimeEnvironmentState??
       globalThis.CardTacticsRuntime?.getEnvironmentState?.()??null;

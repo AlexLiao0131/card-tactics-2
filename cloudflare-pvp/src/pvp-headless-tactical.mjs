@@ -92,7 +92,7 @@ export function isCanonicalCoreAttackSkill(unit,skill){
     (!skill.targetType||skill.targetType==='SINGLE')&&!!skill.weapon&&
     !skill.utilityAction&&!skill.approach&&!skill.bloodShadow&&!skill.channel&&
     !skill.effects&&!skill.relationEffects&&!skill.verdictCross&&
-    !skill.affixes?.length&&!unit.character?.passives?.includes('AMBUSH');
+    !skill.affixes?.length;
 }
 function canonicalCoreAttackSkills(unit,engine,{usableOnly=true}={}){
   return SkillDatabase.list(engine.effect.skillIds(unit)).map(skill=>engine.unitRuntime.skillForUnit(unit,skill)||skill)
@@ -895,7 +895,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
       const target=coreHost.coreCombatTarget(enemyCore,UNIT_TEAM[seat]);
       if(!target)fail('CORE_DESTROYED');
       // UnitRuntimeEngine and TacticalEngine are canonical sources; complex
-      // variant/ambush/enchantment follow-ups are not yet permitted here.
+      // variant/enchantment follow-ups are not yet permitted here.
       const skill=canonicalCoreAttackSkills(unit,engine,{usableOnly:false}).find(x=>x.id===action.skillId);
       if(!isCanonicalCoreAttackSkill(unit,skill))fail('FULL_CORE_SKILL_ORCHESTRATION_REQUIRED');
       if(!engine.unitRuntime.canUseSkill(unit,skill))fail('ATTACK_RESOURCES_UNAVAILABLE');

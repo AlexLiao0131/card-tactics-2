@@ -943,7 +943,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   }
   function skillVariants(skill){return Array.isArray(skill?.variants)?skill.variants:[];}
   function executeSelfUtilityVariant(unit,parent,variant){const skill=resolvedSkill(parent,variant);if(skill.target!=="SELF"||!skill.utilityAction)return false;selectedSkillVariant=variant;selectedSkill=skill;commitPendingMove(unit);prepareAttack(unit,unit,skill);return true;}
-  function effectiveSkill(attacker,skill){let out=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(attacker,skill,environmentState)||skill;const passives=SkillDatabase.passiveList(attacker?.character?.passives);const tile=TacticalEngine.tile(map,attacker.x,attacker.y);const weapon=attackWeaponFor(attacker,out);const ambush=passives.find(p=>p.id==="AMBUSH");if(ambush&&tile?.terrain===ambush.terrain&&weapon?.weaponKind===ambush.weaponKind){out={...out,power:Number(out.power||0)*Number(ambush.powerMultiplier||1),speed:Number(out.speed||0)+Number(ambush.speedBonus||0),modifiers:{...(out.modifiers||{})}};out.ambushActive=true;}return out;}
+  function effectiveSkill(attacker,skill){const out=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(attacker,skill,environmentState)||skill;return TacticalEngine.applyTerrainSkillModifiers(map,attacker,out);}
   function lineTiles(attacker,end){return TacticalEngine.lineTiles(map,attacker,end);}
   function canTraverseMoveLine(attacker,end){return TacticalEngine.canTraverseMoveLine(map,attacker,end);}
   function aoeTiles(center,radius){return TacticalEngine.aoeTiles(map,center,radius);}

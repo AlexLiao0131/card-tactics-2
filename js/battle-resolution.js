@@ -104,7 +104,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     [initiator,originalTarget,effectiveTarget,...actions.map(a=>a.actor)].forEach(u=>{if(u&&!seen.has(u.id)){seen.add(u.id);participants.push(u)}});
     return{map,units,environmentState,initiator,target:effectiveTarget,originalTarget,guardian,interception:guardian?resolvedInterception:null,skill,reaction,participants,originalFacing,actions:[primary,...actions]}
   }
-  const actionSpeed=(a,map=a.actor?._runtimeMap||a.target?._runtimeMap)=>BattleEngine.actionSpeed(a.actor.character,a.skill,a.target?.character||null)+
+  const actionSpeed=(a,map=a.actor?._runtimeMap||a.target?._runtimeMap)=>BattleEngine.actionSpeed(a.actor.character,TacticalEngine.applyTerrainSkillModifiers?.(map,a.actor,a.skill)||a.skill,a.target?.character||null)+
     (TacticalEngine.terrainPassiveModifiers?.(a.actor.character,TacticalEngine.tile(map,a.actor.x,a.actor.y),map,a.actor).speed||0);
   // The defender's original facing belongs to Game State. Snapshot the contact
   // arc BEFORE either actor turns to execute a strike or counter. SIDE only
@@ -575,7 +575,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         if(!a.actor.alive||!a.target.alive||!TacticalEngine.canTarget(c.map,a.actor,a.target,a.skill,c.environmentState))continue;
       }
       if(!followup&&!a.formationCommit&&hooks.canUseSkill&&!hooks.canUseSkill(a.actor,a.skill))continue;
-      let skill=a.formationCommit?.skill||globalThis.UnitRuntimeEngine?.applyResourceScaling?.(a.actor,a.skill)||a.skill;
+      let skill=a.formationCommit?.skill||globalThis.UnitRuntimeEngine?.applyResourceScaling?.(a.actor,a.skill,c.environmentState)||a.skill;
+      skill=TacticalEngine.applyTerrainSkillModifiers?.(c.map,a.actor,skill)||skill;
       // Charge and Blood Shadow counterattacks must transit BEFORE the hit.
       // Invalid or interrupted landings do not spend a skill or deal damage.
       if(a.role==="COUNTER"&&(skill.approach||skill.bloodShadow)){
@@ -663,7 +664,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           if(requiresUnitId&&!committed.some(row=>row.actor.id===requiresUnitId))continue;
           if(!available(member)||!TacticalEngine.canTarget(c.map,member,opponent,rearSkill,c.environmentState)||
              hooks.canUseSkill&&!hooks.canUseSkill(member,rearSkill))continue;
-          const effective=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(member,rearSkill)||rearSkill;
+          const scaled=globalThis.UnitRuntimeEngine?.applyResourceScaling?.(member,rearSkill,c.environmentState)||rearSkill;
+          const effective=TacticalEngine.applyTerrainSkillModifiers?.(c.map,member,scaled)||scaled;
           const paid=hooks.consumeSkill?.(member,effective);
           if(paid===null)continue;
           const enchantment=globalThis.EffectEngine?.consumeWeaponEnchantment?.(member,effective.weapon)||null;
