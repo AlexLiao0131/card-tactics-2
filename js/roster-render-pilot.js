@@ -1207,6 +1207,12 @@ export class RosterRenderPilot{
      return BABYLON.Vector3.TransformCoordinates(nock,world);
     };
    }
+   if(spec.bowRelease?.socketBone){
+    const targets=groups.get(spec.bowRelease.clip)?.targetedAnimations??[];
+    const joint=targets.map(a=>a.target).find(n=>n?.name?.endsWith('-'+spec.bowRelease.socketBone)&&typeof n.getAbsolutePosition==='function');
+    if(joint)marker.integratedBowSocket=()=>{joint.computeWorldMatrix(true);return joint.getAbsolutePosition().clone();};
+    else globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MODEL_BOW_SOCKET_UNVERIFIED',{character:id});
+   }
    if(spec.proceduralHumanoidWater||spec.quadrupedWater){
     marker.waterRig=bindWaterRig(marker,groups,unit.id);
     if(marker.waterRig)marker.waterPose={mode:null};

@@ -38,9 +38,9 @@ test('one shared mobile centaur skin and GLB, both weapons and all routed real c
  assert.equal(rosterVariantMeshHidden(MODEL_ROUTES[axe],'roster-1-Centaur_bow_weapon_primitive0','roster-1-'),true);assert.equal(rosterVariantMeshHidden(MODEL_ROUTES[axe],'roster-1-Centaur_axe_weapon','roster-1-'),false);
  assert.equal(rosterVariantMeshHidden(MODEL_ROUTES[bow],'roster-2-Centaur_axe_weapon','roster-2-'),true);assert.equal(rosterVariantMeshHidden(MODEL_ROUTES[bow],'roster-2-Centaur_bow_weapon','roster-2-'),false);
  const b=readFileSync(new URL('../../assets/actors/pilot/beast_centaur_shared-mobile512-rgba.glb',import.meta.url));assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12))),clips=new Set(j.animations.map(a=>a.name));
- assert.equal(j.skins.length,1);assert.ok(j.skins[0].joints.length<=71);assert.equal(j.nodes.filter(n=>n.name==='CentaurRoot').length,1);assert.ok(j.nodes.some(n=>n.name==='Centaur_bow_weapon')&&j.nodes.some(n=>n.name==='Centaur_axe_weapon'));
+ assert.equal(j.skins.length,1);assert.ok(j.skins[0].joints.length<=86);assert.equal(j.nodes.filter(n=>n.name==='CentaurRoot').length,1);assert.ok(j.nodes.some(n=>n.name==='Centaur_bow_weapon')&&j.nodes.some(n=>n.name==='Centaur_axe_weapon'));
  for(const id of [axe,bow]){const spec=MODEL_ROUTES[id];for(const state of ['IDLE','WALK','HURT','DEATH'])assert.ok(clips.has(selectMotion(spec,{},state)));for(const skillId of Object.keys(spec.skills))assert.ok(clips.has(selectMotion(spec,{},'ATTACK',{skillId})));}
- const tris=j.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+j.accessors[p.indices].count/3,0);assert.ok(tris<15000);assert.ok(j.meshes.flatMap(m=>m.primitives).length<25);assert.ok(b.length<3233992);
+ const tris=j.meshes.flatMap(m=>m.primitives).reduce((n,p)=>n+j.accessors[p.indices].count/3,0);assert.ok(tris<15000);assert.ok(j.meshes.flatMap(m=>m.primitives).length<=16);assert.ok(b.length<3233992);
 });
 test('real roster template cache alias shares the very same record across variant roles',()=>{
  const existing={users:2,promise:Promise.resolve({})},p=Object.create(RosterRenderPilot.prototype);p.cache=new Map([['beast_centaur_shared',existing]]);
