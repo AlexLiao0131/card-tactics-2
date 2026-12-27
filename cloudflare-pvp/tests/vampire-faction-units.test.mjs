@@ -158,7 +158,7 @@ test('Blood sacrifice caps healing to missing HP and cannot target an uninjured 
  assert.equal(w.actor.hp,before-30);assert.equal(w.ally.hp,w.ally.character.combat.hp);
 });
 
-test('independent blood GLBs preserve mobile routes, authored animation and candidate card placeholders',()=>{
+test('independent blood GLBs preserve mobile routes, authored animation and normalized release card art',()=>{
  for(let i=0;i<ids.length;i++){
   const id=ids[i],actor=resolveActor({characterId:id}),spec=MODEL_ROUTES[actor];
   assert.equal(actor,id);const names=Object.values(spec.skills||{});
@@ -177,8 +177,13 @@ test('independent blood GLBs preserve mobile routes, authored animation and cand
     assert.ok(triangles<(22000),id+' '+triangles);assert.ok(draws<=50,id+' '+draws);
    }
   }
-  const art=fs.readFileSync(new URL('../../assets/images/cards/units/'+id+'.svg',import.meta.url),'utf8');
-  assert.ok(art.includes('PROTOTYPE'));
+  const art=fs.readFileSync(new URL('../../assets/images/cards/units/'+id+'.png',import.meta.url));
+  assert.equal(art.subarray(0,8).toString('hex'),'89504e470d0a1a0a',id+' PNG signature');
+  assert.equal(art.subarray(12,16).toString('ascii'),'IHDR');
+  assert.equal(art.readUInt32BE(16),1024);
+  assert.equal(art.readUInt32BE(20),1536);
+  assert.equal(art[25],6,id+' RGBA card art');
+  assert.ok(art.length>1000,id+' actual card asset');
  }
  assert.ok(!MODEL_ROUTES.angel_archer_hero.skills.gargoyle_rend,'ordinary prototype must not change hero route');
 });
