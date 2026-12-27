@@ -163,5 +163,25 @@ assert.equal(heroCardFace(CARDS.thunderstorm_card),'');
         with self.assertRaisesRegex(ValueError,'Git working tree'):
             module.build(path)
 
+class NormalizedUnitCardSourceTests(unittest.TestCase):
+    def test_new_beast_blood_and_mounted_card_framing(self):
+        # One validated source-art standard for the recently normalized batch.
+        # Broader creatures retain their actual silhouettes, never distort or clip.
+        ids = ('beast_wolfkin','beast_moon_priest','beast_boarkin','beast_catkin',
+               'beast_foxkin','beast_centaur_archer','beast_centaur_axe',
+               'vampire_swordsman','vampire_assassin','vampire_blood_mage',
+               'vampire_gargoyle','church_heavy_knight')
+        for id in ids:
+            with self.subTest(id=id), Image.open(ROOT/'assets/images/cards/units'/f'{id}.png') as source:
+                self.assertEqual(source.size, (1024,1536))
+                alpha=source.convert('RGBA').getchannel('A')
+                l,t,r,b=alpha.point(lambda x:255 if x>32 else 0).getbbox()
+                self.assertGreaterEqual((b-t)/source.height,.84)
+                self.assertLessEqual((b-t)/source.height,.93)
+                self.assertLessEqual((r-l)/source.width,.95)
+                self.assertLessEqual(abs((l+r)/2-source.width/2),4)
+                self.assertGreaterEqual(b,1468)
+                self.assertLessEqual(b,1488)
+
 if __name__=='__main__':
     unittest.main(verbosity=2)

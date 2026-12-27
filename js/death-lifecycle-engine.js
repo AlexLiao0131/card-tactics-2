@@ -85,6 +85,7 @@ export const DeathLifecycleEngine=(()=>{
         ctx.pushLog(`${companion.character?.name||"伴隨單位"} 因 ${unit.character.name} 離場而撤出戰場。`,"SYSTEM",{units:[unit,companion]});
       }
 
+      globalThis.EffectEngine?.syncRosterPassives?.(ctx.units?.()||[]);
       ctx.onDefeated?.(unit,source,cause);
       ctx.onFinalized?.(unit,source,cause);
       return true;

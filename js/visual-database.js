@@ -926,6 +926,10 @@ export const VISUALS={
     }
   },
   cards:{
+    vampire_swordsman_card:{art:"assets/images/cards/units/vampire_swordsman.png"},
+    vampire_assassin_card:{art:"assets/images/cards/units/vampire_assassin.png"},
+    vampire_gargoyle_card:{art:"assets/images/cards/units/vampire_gargoyle.png"},
+    vampire_blood_mage_card:{art:"assets/images/cards/units/vampire_blood_mage.png"},
     church_apprentice_card:{art:"assets/images/cards/units/church_apprentice.png"},
     church_heavy_knight_card:{art:"assets/images/cards/units/church_heavy_knight.png"},
     church_templar_card:{art:"assets/images/cards/units/church_templar.png"},
@@ -1020,6 +1024,18 @@ for(const [id,rig,asset] of [
   ["imperial_archer_default","imperial_archer_default","archer.svg"]
 ]){
   VISUALS.characters[id]={...VISUALS.characters[id],battle:VISUALS.characters[rig].battle,card:campaignArt+asset,portrait:campaignArt+asset};
+}
+// Blood faction candidate uses independent GLB routes. The card icons still require final art; procedural fallback colors remain lightweight.
+for(const [id,baseId,height,palette] of [
+  ["vampire_swordsman","imperial_swordsman_default",1.77,{armor:"#54252b",tabard:"#65171e",metal:"#6e696e"}],
+  ["vampire_assassin","cat_thief_default",1.65,{cloth:"#291e32",leather:"#36222a",hair:"#34232d"}],
+  ["vampire_gargoyle","demon_warrior_default",1.86,{skin:"#62636f",armor:"#4d4b56",metal:"#6a6973",wing:"#56515d"}],
+  ["vampire_blood_mage","imperial_mage_default",1.73,{robe:"#591e31",cloth:"#5d172a",gold:"#a67559"}]
+]){
+  const base=VISUALS.characters[baseId]?.battle;
+  const art=`assets/images/cards/units/${id}.png`;
+  VISUALS.characters[id+"_default"]={portrait:art,card:art,prototypeArt:true,battle:{...base,height,
+    figure:{...base?.figure,...(id==="vampire_gargoyle"?{fieldWarAxe:false,sideSword:false,bow:false,quiver:false,stoneBody:true}:{}),colors:{...base?.figure?.colors,...palette}}}};
 }
 const campaignSpeakers=Object.freeze({
   "瑟坦":"campaign_seda","德蘭":"campaign_deran","槍兵隊長":"imperial_spearman",
@@ -1118,7 +1134,7 @@ export const VisualDatabase=(()=>{
   const factionScenes=Object.freeze({
     ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp",
     CHURCH:"church-cathedral.webp",DEMON:"demon-rift.webp",SEA_WORLD:"sea-coral-court.webp",
-    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp",BEAST:"hunter-frontier.webp"
+    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp",BEAST:"hunter-frontier.webp",VAMPIRE:"seraphina-gothic-castle.webp"
   });
   function characterCardScenery(candidate){
     if(candidate?.type!=="CHARACTER")return null;

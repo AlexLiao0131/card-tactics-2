@@ -846,3 +846,8 @@
 - Beast catkin head/tail: Vinish, [Tabby Cat](https://vinish.dev/free-3d-models/premium-farm-animals-and-pets), CC BY 4.0; adapted geometry, humanoid rig, original CT2 scout clothing and motion.
 
 - Foxkin: jupifox, [Jacob – Game Ready Character](https://jupifox.itch.io/jacob-game-ready-character), CC BY 4.0. Original character and color/medieval texture atlases; adapted rig weighting, removed control rig, original CT2 javelin and animation work.
+
+### Vampire Gargoyle (candidate)
+- "Gargoyle" by vinish.dev, https://vinish.dev/free-3d-models/monsters — CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Modified for Card Tactics 2.0: optimised mobile geometry, added original Fly body pose and retargeted wing curves from "Fire Dragon" by vinish.dev (CC BY 4.0). Source GLB SHA256: 36013f7375cbae1fc77163e2e31bc768c22d0e48187d9d501f58c734d1c3e876.
+- Desktop preserves authored geometry; mobile compact retains the 66-joint rig and six source clips plus Fly, 19,856 triangles and original 512-or-smaller textures. No asset pack redistribution outside the game is implied.

@@ -9,7 +9,7 @@ import {HeroCombatVfxBase,VFX_TAU,vfxClamp,vfxLerp,vfxSmooth,vfxVec} from './her
 
 const MODULE='blood-ritual';
 const SPELLS=VfxDatabase.skillIds(MODULE);
-const LIFE=Object.freeze({RAZOR:730,SHADOW:1050,BURST:1100,REGEN:960});
+const LIFE=Object.freeze({RAZOR:730,SHADOW:1050,BURST:1100,REGEN:960,NEEDLE:650,OFFERING:850});
 const MAX_BURST_CENTERS=20; // presentation GPU cap; no change to official hits
 
 export class BloodRitualVfx extends HeroCombatVfxBase{
@@ -29,6 +29,8 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
       else if(VfxDatabase.roleFor(MODULE,e.skillId)==='SHADOW')this.startShadow(e,snapshot,now);
       else if(VfxDatabase.roleFor(MODULE,e.skillId)==='BURST')this.startBurst(e,snapshot,now);
       else if(VfxDatabase.roleFor(MODULE,e.skillId)==='REGEN')this.startRegen(e,snapshot,now);
+      else if(VfxDatabase.roleFor(MODULE,e.skillId)==='NEEDLE')this.startTransfer(e,snapshot,now,'NEEDLE');
+      else if(VfxDatabase.roleFor(MODULE,e.skillId)==='OFFERING')this.startTransfer(e,snapshot,now,'OFFERING');
     }
     const wanted=new Set();
     for(const unit of snapshot?.units||[]){
@@ -101,6 +103,15 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
     fx.droplets=Array.from({length:9},(_,i)=>this.orb(fx.root,
       `returning-blood-${i}`,.14,i%3?'mist':'crimson'));
   }
+  // One small bolt / three droplets, using actual source and target receipts.
+  // No per-tile meshes, duplicate emitter, or independent gameplay state.
+  startTransfer(e,s,now,kind){
+    const fx=this.createEffect(kind,e,s,now,LIFE[kind]);
+    fx.motes=Array.from({length:kind==='NEEDLE'?1:3},(_,i)=>this.orb(fx.root,
+      `blood-flow-${i}`,kind==='NEEDLE'?.11:.14,i?'blood':'crimson'));
+    fx.ring=this.ring(fx.root,'blood-flow-contact',.65,'blood',8);
+    fx.ring.rotation.x=Math.PI/2;
+  }
   awakenAura(key){
     const root=this.node(`blood-five-v-awakening-${key}`);
     const outer=this.ring(root,'awakened-outer-circle',1.45,'blood',16);
@@ -162,6 +173,15 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
           m.visibility=detonate*fade;
         });
       });
+    }else if(fx.kind==='NEEDLE'||fx.kind==='OFFERING'){
+      const fade=1-vfxSmooth((p-.72)/.28);
+      fx.motes.forEach((m,i)=>{
+        const q=vfxSmooth((p-i*.09)/.65),pt=BABYLON.Vector3.Lerp(fx.from,fx.to,q);
+        m.position.set(pt.x-fx.to.x,pt.y-fx.to.y+Math.sin(q*Math.PI)*.32,pt.z-fx.to.z);
+        m.visibility=fade*(1-vfxSmooth((q-.88)/.12));
+      });
+      fx.ring.scaling.setAll(.16+vfxSmooth((p-.54)/.35)*1.1);
+      fx.ring.visibility=vfxSmooth((p-.52)/.2)*fade;
     }else if(fx.kind==='REGEN'){
       const rise=vfxSmooth(p/.68),fade=1-vfxSmooth((p-.65)/.35);
       fx.ring.scaling.setAll(.18+rise*1.05);fx.ring.visibility=fade;

@@ -54,7 +54,7 @@ test('retired units do not trigger a fallback download',async t=>{
 test('every standard mobile route ships a fallback GLB and all fallback texture URLs',()=>{
  const pilot=readFileSync(new URL('../../js/roster-render-pilot.js',import.meta.url),'utf8');
  const ids=JSON.parse(/MOBILE512_VARIANTS=new Set\((\[[^\]]+\])\)/.exec(pilot)[1]);
- assert.equal(ids.length,37);
+ assert.deepEqual(ids,["vampire_swordsman","vampire_assassin","vampire_blood_mage","alchemist","ancient_treant","angel_archer_hero","avreshi","avreshi_seal","cassandra","cat_thief_hero","church_apprentice","church_bishop","church_heavy_knight","church_saint","church_templar","church_templar_hero","demon_succubus","demon_warrior","elf_guard","elf_priest","elf_ranger","elf_shapeshifter","felguard","imperial_archer","imperial_cavalry","imperial_hammer","imperial_heavy_guard","imperial_mage","imperial_spearman","imperial_swordsman","magda","nereia","safiya","sea_crab_guard","sea_merfolk_spearman","sea_siren","sea_tide_mage","seraphina","velsa","viola"]);
  const base=new URL('../../assets/actors/pilot/',import.meta.url);
  for(const id of ids){
   const bytes=readFileSync(new URL(id+'-mobile512-rgba.glb',base));assert.equal(bytes.toString('ascii',0,4),'glTF');

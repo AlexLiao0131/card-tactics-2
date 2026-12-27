@@ -22,8 +22,9 @@ const simple=['hp','atk','matk','def','mdef'];
 const campaignIds=['campaign_captive','campaign_deran','campaign_gate_commander','campaign_seda'];
 const campaignSet=new Set(campaignIds);
 const baselineIds=Object.keys(CHARACTERS).filter(id=>!campaignSet.has(id));
-check('55 original entries plus seven Beast units; 37 independent baselines exactly preserved',()=>{
- assert.equal(baselineIds.filter(id=>!["beast_wolfkin","beast_moon_priest","beast_boarkin","beast_catkin","beast_foxkin","beast_centaur_archer","beast_centaur_axe"].includes(id)).length,55);assert.equal(baselineIds.length,62);assert.equal(Object.keys(historic).length,37);assert.deepEqual(CHARACTERS.beast_wolfkin.combat,{move:5,hp:236,atk:87,matk:21,def:59,mdef:42});
+check('55 original entries plus seven Beast and four Vampire units; 37 independent baselines exactly preserved',()=>{
+ assert.equal(baselineIds.filter(id=>!["beast_wolfkin","beast_moon_priest","beast_boarkin","beast_catkin","beast_foxkin","beast_centaur_archer","beast_centaur_axe","vampire_swordsman","vampire_assassin","vampire_gargoyle","vampire_blood_mage"].includes(id)).length,55);assert.equal(baselineIds.length,66);assert.equal(Object.keys(historic).length,37);assert.deepEqual(CHARACTERS.beast_wolfkin.combat,{move:5,hp:236,atk:87,matk:21,def:59,mdef:42});
+ for(const id of ["vampire_swordsman","vampire_assassin","vampire_gargoyle","vampire_blood_mage"]){const c=CHARACTERS[id];assert.ok(c&&c.attributes&&c.combat);assert.deepEqual(BattleEngine.deriveCombatFromAttributes({move:c.combat.move},c.attributes,c.attributes,c),c.combat,id);}
  for(const [id,stats] of Object.entries(historic)){for(const [key,n] of Object.entries(stats))assert.equal(CHARACTERS[id].combat[key],n,`${id}.${key}`);}
  assert.equal(CHARACTERS.imperial_spearman_test,CHARACTERS.imperial_spearman);
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);

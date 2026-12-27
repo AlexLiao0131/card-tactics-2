@@ -251,6 +251,7 @@ export const VerticalMobilityEngine=(()=>{
       waterDepth:next.waterDepth,
       physicalZ:next.physicalZ
     };
+    if(previous.mode!==next.mode)globalThis.EffectEngine?.syncVerticalPassives?.(unit);
     return unit.verticalState;
   }
 
@@ -274,6 +275,13 @@ export const VerticalMobilityEngine=(()=>{
       const wades=normalized===MODE.GROUND&&canWadeVolcanicLava(unit.character)&&globalThis.TERRAINS?.[tile.terrain]?.passable!==false;
       const clears=normalized===MODE.FLYING&&describe(unit,tile,{mode:normalized,altitude}).physicalZ>groundZ(tile)+Number(tile.lavaDepth);
       if(!wades&&!clears)return {ok:false,reason:"DEEP_LAVA"};
+    }
+    // Native flight-to-ground transition must obey the same terrain/object
+    // rules as any grounded unit; it cannot bypass a wall or solid prop.
+    if(normalized===MODE.GROUND&&unit.verticalState?.mode===MODE.FLYING){
+      const grounded={...unit,verticalState:{...unit.verticalState,requestedMode:MODE.GROUND,mode:MODE.GROUND}};
+      if(!canOccupyTerrain(grounded,tile)||unit._runtimeMap&&globalThis.TacticalEngine?.isBlockedByObject?.(unit._runtimeMap,tile.x,tile.y,grounded))
+        return{ok:false,reason:"GROUND_FOOTING_BLOCKED"};
     }
     unit.verticalState={
       ...(unit.verticalState||{}),
