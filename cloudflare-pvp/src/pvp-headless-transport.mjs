@@ -37,7 +37,8 @@ export function isCanonicalTransportSkill(skill){
      skill.trapPlacement||skill.environmentForces||skill.areaDamage||skill.aoeDamage||
      skill.bloodShadow||skill.sanctuary||skill.smokeField||skill.shape||
      skill.hydrologyFlood||skill.hydrologyTransfer||skill.terrainTargeting||skill.environmentTarget||
-     skill.waterContact||Number(skill.power||0)!==0)return false;
+     skill.waterContact||Number(skill.power||0)!==0||
+     (skill.maxTargetHpRatio!==undefined&&(pickup.type!=='CARRY_ALLY'||!Number.isFinite(skill.maxTargetHpRatio)||skill.maxTargetHpRatio<0||skill.maxTargetHpRatio>1)))return false;
   const release=SkillDatabase.get(pickup.releaseSkillId);
   if(!release||release.utilityAction?.type!=='RELEASE_CARRIED'||
      release.category!=='SPECIAL'||release.target!=='TILE'||

@@ -107,8 +107,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(!silent)ctx.pushLog(`已取消空運 ${passenger?.character?.name||"目標"}，位置與技能資源保持不變。`,"SYSTEM");
       pendingTransport=null;return true;
     }
-    function canPickupFrom(carrier,passenger,origin,environmentState,kind="ALLY"){
+    function canPickupFrom(carrier,passenger,origin,environmentState,kind="ALLY",skill=null){
       if(!carrier?.alive||carrier.acted||!passenger?.alive||(kind==="ENEMY"?carrier.team===passenger.team:carrier.team!==passenger.team)||carrier.id===passenger.id||!canLiftTarget(carrier,passenger))return false;
+      if(Number.isFinite(skill?.maxTargetHpRatio)){
+        const ratio=skill.maxTargetHpRatio,maxHp=Number(passenger.character?.combat?.hp||0);
+        if(kind!=="ALLY"||ratio<0||ratio>1||maxHp<=0||Number(passenger.hp)>maxHp*ratio)return false;
+      }
+      if(passenger.carriedByUnitId||passenger.transportHidden||passenger.shieldRidingOn)return false;
       if(Math.abs(origin.x-passenger.x)+Math.abs(origin.y-passenger.y)!==1)return false;
       // Flight pickup is a controlled descent/ascent beside the passenger,
       // not a ground melee attack. Ground height must not gate this utility.
@@ -120,7 +125,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       const {map,units,environmentState}=state();
       if(!carrier?.alive||carrier.acted||!ctx.canUseSkill(carrier,skill)||!canLiftTarget(carrier,passenger))return null;
       const kind=skill.utilityAction?.type==="CARRY_ENEMY"?"ENEMY":"ALLY";
-      const candidates=(origins||attackOrigins(carrier)).filter(origin=>canPickupFrom(carrier,passenger,origin,environmentState,kind));
+      const candidates=(origins||attackOrigins(carrier)).filter(origin=>canPickupFrom(carrier,passenger,origin,environmentState,kind,skill));
       if(!candidates.length)return null;
       candidates.sort((a,b)=>a.cost-b.cost||a.y-b.y||a.x-b.x);
       const anchor=candidates[0];
@@ -1463,7 +1468,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!moved.completed){pendingTransport=null;ctx.setSelectedSkill(null);ctx.setSelectedSkillVariant(null);ctx.setMode(attacker.alive?"command":"inspect");ctx.pushLog(`${attacker.character.name} 接近隊友途中被環境阻斷，未消耗空運技能。`,"SYSTEM",{units:[attacker]});ctx.render();return false;}
       }
       // Commit one skill action only after arrival beside a still-valid ally.
-      if(!canPickupFrom(attacker,passenger,attacker,state().environmentState,pending.pickupSkill.utilityAction?.type==="CARRY_ENEMY"?"ENEMY":"ALLY")||!ctx.canUseSkill(attacker,pending.pickupSkill)){
+      if(!canPickupFrom(attacker,passenger,attacker,state().environmentState,pending.pickupSkill.utilityAction?.type==="CARRY_ENEMY"?"ENEMY":"ALLY",pending.pickupSkill)||!ctx.canUseSkill(attacker,pending.pickupSkill)){
         pendingTransport=null;ctx.setSelectedSkill(null);ctx.setSelectedSkillVariant(null);ctx.setMode("command");ctx.pushLog(`${attacker.character.name} 無法在目前位置抓起友軍。`,"SYSTEM",{units:[attacker]});ctx.render();return false;
       }
       globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");

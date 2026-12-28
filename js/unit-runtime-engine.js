@@ -418,7 +418,9 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
   function canShiftForm(unit,form){
     const target=formSpec(unit,form);
     if(!unit?.alive||!target||unit.acted||currentForm(unit)===form)return false;
-    if(unit.carryingUnitId||unit.shieldRidingOn)return false;
+    if(unit.carryingUnitId||unit.shieldRidingOn||unit.carriedByUnitId||unit.transportHidden)return false;
+    if(target.allowedFrom&&!target.allowedFrom.includes(currentForm(unit)))return false;
+    if(target.requiresResource&&Number(ResourceEngine.value(unit,target.requiresResource.key)||0)<Number(target.requiresResource.minimum||0))return false;
     // A loaded raven cannot discard its cargo by leaving its carrying body.
     if(unit?.cargo?.length&&form!=='RAVEN')return false;
     if(form==='RAVEN'&&unit?.inventory?.length>1)return false;
@@ -429,6 +431,13 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     const map=unit._runtimeMap, tile=map?.tiles?.find(t=>t.x===unit.x&&t.y===unit.y);
     if(!tile)return false;
     if(form==='SEAL'&&mode==='DIVING'&&Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0)<=0)return false;
+    if(target.startMode==='FLYING'){
+      if(mode!=='GROUND'||unit.waited||unit.character?.traits?.includes('NO_FLIGHT'))return false;
+      const probe={...unit,character:{...unit.character,terrainTraits:[...target.terrainTraits],verticalMobility:clone(target.verticalMobility)},verticalState:{...unit.verticalState}};
+      const vertical=globalThis.VerticalMobilityEngine;
+      if(!vertical?.setMode(probe,tile,'FLYING',{altitude:target.verticalMobility?.flightAltitude}).ok||
+         !TacticalEngine.canOccupyFootprint(map,knownUnits(),probe,unit.x,unit.y))return false;
+    }
     return true;
   }
   function shiftForm(unit,form,{emit=true}={}){
@@ -455,8 +464,8 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     const tile=unit._runtimeMap?.tiles?.find(t=>t.x===unit.x&&t.y===unit.y);
     const vertical=globalThis.VerticalMobilityEngine;
     if(tile&&vertical?.setMode){
-      const mode=form==='RAVEN'?'FLYING':form==='SEAL'&&Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0)>0?'SWIMMING':'GROUND';
-      vertical.setMode(unit,tile,mode);
+      const mode=next.startMode||(form==='RAVEN'?'FLYING':form==='SEAL'&&Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0)>0?'SWIMMING':'GROUND');
+      vertical.setMode(unit,tile,mode,next.startMode==='FLYING'?{altitude:next.verticalMobility?.flightAltitude}:{});
     }
     if(form==='CHEETAH'){
       if(unit._autoStealthEpoch!==(unit._formActionEpoch||0)){

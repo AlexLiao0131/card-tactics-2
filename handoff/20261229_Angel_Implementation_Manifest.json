@@ -1,0 +1,268 @@
+{
+  "base": "174a913f40cefdff4219c3c53d5a037c67d9c14f",
+  "scope": "Angel faction offline candidate; no main change",
+  "originalSources": [
+    {
+      "path": "assets/actors/pilot/church_templar.glb",
+      "sha256": "479bf547966ee7077a93dcbc3fd53cabb117062f1c8c7a9eb537913ca064599c",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/church_templar-mobile512-rgba.glb",
+      "sha256": "10e343bf45022f4605b7591c87d7cdb9fe1f75bdfba7493e6b66cedbd695250d",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/imperial_spearman.glb",
+      "sha256": "e203953cc443611a64a3284d09f53684b124c760b1c86804192210f78b63a056",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/imperial_spearman-mobile512-rgba.glb",
+      "sha256": "0201d2fded76dcc79ce9c44358c7096080c0034b7451edef6092f0e06ca8a10f",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/imperial_archer.glb",
+      "sha256": "262bb3366f7719f0250b30c6eec6eda8e25376f8109a0aee2a0a2f1990f062bd",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/imperial_archer-mobile512-rgba.glb",
+      "sha256": "40d5d76e6d3b01ca5d0ecdea1f801161cff5d3cf3757dcf89a14fd696655b940",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/church_bishop.glb",
+      "sha256": "e67ae90cefa45f1fdd7cdc526ebffa0c307b7741c2404bf16fb26a8b43086b34",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/church_bishop-mobile512-rgba.glb",
+      "sha256": "2ad41ebb4c9de14635c1777733e70407ed34aff8d5f123c98e999da3cc8cf8f5",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/angel_archer_hero.glb",
+      "sha256": "ef7779d996c1abde2e98846556c45b66321a1e8be74afc5519fe6a9b06461669",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    },
+    {
+      "path": "assets/actors/pilot/angel_archer_hero-mobile512-rgba.glb",
+      "sha256": "200a81eb15e5a3ede3f3e9aff43b50fdd59048a4206a23d82d39a186b104915b",
+      "baseCommit": "174a913f40cefdff4219c3c53d5a037c67d9c14f"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/actors/pilot/angel_judicator-mobile512-rgba.glb",
+      "sha256": "378899b7f40496589a08fdf95e698c95de8b48f1b5bfc1a71895c80da10b8e50",
+      "bytes": 2614380,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_judicator.glb",
+      "sha256": "954b644b7f37bd52a0a4f6eacdeb817b74c17ecb2b768a39c3754490e451becd",
+      "bytes": 2840288,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_penitent-mobile512-rgba.glb",
+      "sha256": "51cbed500a3580bf7f18c7d2b481f1b22e2f20e1f774abda2a419dc6cbfac1fd",
+      "bytes": 2667676,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_penitent.glb",
+      "sha256": "4c0631649c29906ea60ecbe4c461d3651573e6f2fb4bff6ac830462c3d70c635",
+      "bytes": 2806096,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_penitent_redeemed-mobile512-rgba.glb",
+      "sha256": "16147db43e8c16d58db37c52af757c026e2567a1b5afd34332cc3f7170fc6887",
+      "bytes": 2798420,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_penitent_redeemed.glb",
+      "sha256": "def9a78dd278b1c60599730f6f1f8cc0c7b6c3015bfc621b1b7628008002cc19",
+      "bytes": 2940008,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_sentinel-mobile512-rgba.glb",
+      "sha256": "e47178d98acfd75a0dc7a5f71a47047f1de2114fb59ba4c64d05d1dc6d1cea52",
+      "bytes": 2483984,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_sentinel.glb",
+      "sha256": "f94f3152fab9e7dd0ca239fe278932b46754c39683d358be0922fbfce3865f35",
+      "bytes": 2710044,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_soulkeeper-mobile512-rgba.glb",
+      "sha256": "bc83752a5eb3ee7470fc919a16fabb3675374426345cd1b11e44402720cb5181",
+      "bytes": 1767908,
+      "status": "added"
+    },
+    {
+      "path": "assets/actors/pilot/angel_soulkeeper.glb",
+      "sha256": "cc41c800f6f31e3e25a17b2b3e395f16bac6d8e8c7953daed47ac5799bfaef4b",
+      "bytes": 1742412,
+      "status": "added"
+    },
+    {
+      "path": "assets/images/cards/units/angel_judicator.png",
+      "sha256": "256f7170080bf0bb06b69825168d859c220abbc9ea43745cdd7e87e27b70d5aa",
+      "bytes": 548930,
+      "status": "added"
+    },
+    {
+      "path": "assets/images/cards/units/angel_penitent.png",
+      "sha256": "a82ce860cc2f6db94671949266cbc5c9a53ff6e19243a273d2643ff4459acbd9",
+      "bytes": 424623,
+      "status": "added"
+    },
+    {
+      "path": "assets/images/cards/units/angel_sentinel.png",
+      "sha256": "26cb584b3ea9de41d5b18db464e380f928904ce63228db64f4afb62095ef416c",
+      "bytes": 568308,
+      "status": "added"
+    },
+    {
+      "path": "assets/images/cards/units/angel_soulkeeper.png",
+      "sha256": "fb0ceb961d438d554fdbc4ccce06b2bb0f8e109b358c65d7602f1daf9a9ca62e",
+      "bytes": 545714,
+      "status": "added"
+    },
+    {
+      "path": "cloudflare-pvp/src/pvp-headless-transport.mjs",
+      "sha256": "f1c979a395fb19369c2a24c6c8b5ddc53325209730777ad96b7c2f817a4a9ccf",
+      "bytes": 10586,
+      "status": "modified"
+    },
+    {
+      "path": "cloudflare-pvp/tests/angel-faction-models.test.mjs",
+      "sha256": "319632f88f1587368010c67477c3c65cc8d60b90ad4a952f660e90d0182f3e0f",
+      "bytes": 5734,
+      "status": "added"
+    },
+    {
+      "path": "cloudflare-pvp/tests/angel-faction-units.test.mjs",
+      "sha256": "6cb45ba5bf57f57df0393324ed88edf10c1467bf357ba6e5a00ed8cd7eaaa7dc",
+      "bytes": 11468,
+      "status": "added"
+    },
+    {
+      "path": "cloudflare-pvp/tests/hero-supplement-mixed-deck.test.mjs",
+      "sha256": "e9c6ef594de54041162f4075cffb044f3c6d55717c4b7afc8265808f665bed49",
+      "bytes": 4119,
+      "status": "modified"
+    },
+    {
+      "path": "cloudflare-pvp/tests/sixdim-derived-combat.test.mjs",
+      "sha256": "85fe17f10863da0ee097de6711b86d66e33433dca9cac13a6ea417bcbf72e18b",
+      "bytes": 14254,
+      "status": "modified"
+    },
+    {
+      "path": "js/battle-resolution.js",
+      "sha256": "536a086996db622b8073881eef1edd0588325d962596af56c3c0e1453fb54642",
+      "bytes": 90773,
+      "status": "modified"
+    },
+    {
+      "path": "js/card-database.js",
+      "sha256": "514d43b42e2bbca2a5d0ea067ed3d0243d0b721a88e32e749c1f2a056e9e1776",
+      "bytes": 20821,
+      "status": "modified"
+    },
+    {
+      "path": "js/character-database.js",
+      "sha256": "f6cef01a5a5c3fd0ce561d5ca51b66cf3c70f61a9bc3019a5e9ed897ed20e7b2",
+      "bytes": 39142,
+      "status": "modified"
+    },
+    {
+      "path": "js/ct2-en-playtest.js",
+      "sha256": "13842c0a747bd21ed05e337d7c4aec1182437ce6ce7a99928a1a52eaa5247d6e",
+      "bytes": 42525,
+      "status": "modified"
+    },
+    {
+      "path": "js/ct2-ja-playtest.js",
+      "sha256": "96835eab7e023ecadef40ea50eb10acc72387aecea504a1edd07ef56f681cb8b",
+      "bytes": 44815,
+      "status": "modified"
+    },
+    {
+      "path": "js/ct2-skill-presentation.js",
+      "sha256": "4902d53f263120b1ca240e9e51e0baa9381ffc37d8dd18e05db49f6438c760b5",
+      "bytes": 227972,
+      "status": "modified"
+    },
+    {
+      "path": "js/equipment-database.js",
+      "sha256": "40c6169a41fd930954607edbcc85f7f398ec48618dccee3324c6671d945620e1",
+      "bytes": 27950,
+      "status": "modified"
+    },
+    {
+      "path": "js/loadout-database.js",
+      "sha256": "9ac610ea4d15f88ee6285b759b4f3491f214ea70ec7170446b252303292e8002",
+      "bytes": 21587,
+      "status": "modified"
+    },
+    {
+      "path": "js/pack-database.js",
+      "sha256": "fce22a6a54026c5fd341e44eef3b150e0d85b5bee988660ea66b84ed310cd507",
+      "bytes": 9312,
+      "status": "modified"
+    },
+    {
+      "path": "js/resource-profile-database.js",
+      "sha256": "7d72fdb51b59c5b2a604ad75452f110371b6217f734c82a576c2cb760bbdf89b",
+      "bytes": 4627,
+      "status": "modified"
+    },
+    {
+      "path": "js/roster-battle-routes.js",
+      "sha256": "ed3e389618cada8ceb43afcf913caae961928111f7f47f6198e4d54920ab1c84",
+      "bytes": 17535,
+      "status": "modified"
+    },
+    {
+      "path": "js/roster-render-pilot.js",
+      "sha256": "df477e125052ea705364b31daac8513218b1d458943c9e0fb64a2a7622bb8e96",
+      "bytes": 86307,
+      "status": "modified"
+    },
+    {
+      "path": "js/skill-database.js",
+      "sha256": "5c0ca4e55de71f46ed1dbc380b3f11868025bf015f2914373bbac9c4574d24cb",
+      "bytes": 148336,
+      "status": "modified"
+    },
+    {
+      "path": "js/tactical-action-controller.js",
+      "sha256": "e31b0672832145213a706a34b65849801d0d1a7b69076338b04edde135ee0444",
+      "bytes": 189244,
+      "status": "modified"
+    },
+    {
+      "path": "js/unit-runtime-engine.js",
+      "sha256": "1aa30c1587d00f49d5378b19293c3797df53499efc7142b3f7d974aaaf35c67e",
+      "bytes": 55669,
+      "status": "modified"
+    },
+    {
+      "path": "js/visual-database.js",
+      "sha256": "d73a715330d7d872e0f150018000344c771faf200f8bc9ad7cdf08733aba4919",
+      "bytes": 71705,
+      "status": "modified"
+    }
+  ]
+}

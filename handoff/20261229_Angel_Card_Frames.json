@@ -1,0 +1,34 @@
+[
+  {
+    "id": "angel_penitent",
+    "heightRatio": 0.9004,
+    "widthRatio": 0.541,
+    "bottom": 1476,
+    "sha256": "a82ce860cc2f6db94671949266cbc5c9a53ff6e19243a273d2643ff4459acbd9",
+    "source": "Blender V3 actual optimized model render"
+  },
+  {
+    "id": "angel_judicator",
+    "heightRatio": 0.9017,
+    "widthRatio": 0.8564,
+    "bottom": 1478,
+    "sha256": "256f7170080bf0bb06b69825168d859c220abbc9ea43745cdd7e87e27b70d5aa",
+    "source": "Blender V3 actual optimized model render"
+  },
+  {
+    "id": "angel_sentinel",
+    "heightRatio": 0.901,
+    "widthRatio": 0.7197,
+    "bottom": 1477,
+    "sha256": "26cb584b3ea9de41d5b18db464e380f928904ce63228db64f4afb62095ef416c",
+    "source": "Blender V3 actual optimized model render"
+  },
+  {
+    "id": "angel_soulkeeper",
+    "heightRatio": 0.8431,
+    "widthRatio": 0.9316,
+    "bottom": 1478,
+    "sha256": "fb0ceb961d438d554fdbc4ccce06b2bb0f8e109b358c65d7602f1daf9a9ca62e",
+    "source": "Blender V3 actual optimized model render"
+  }
+]

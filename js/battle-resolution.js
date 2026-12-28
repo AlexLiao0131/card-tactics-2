@@ -519,7 +519,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // Astral credit on actual contact. The action ID, not the engagement ID,
     // prevents duplicate credits from multi-hit sequences. DOT and lightning
     // environment propagation remain outside the attack credit owner.
-    const astralHitGranted=new Set();
+    const astralHitGranted=new Set(),interceptionCredits=new Set(),flightReductionApplied=new Set();
     let ganfanFirstStrikeCommitted=false,ganfanParryResolved=false,defensiveGanfanChecked=false;
     let primaryAnimationSequence=null;
     let evasiveCounterChecked=false,evasiveCounterSucceeded=true;
@@ -933,6 +933,17 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         if(isPrimary&&original.hit&&c.interception?.type==="GUARD_ALLY"&&
            c.guardian===action.target&&c.originalTarget!==action.target)
           globalThis.EffectEngine?.recordAllyInterception?.(action.actor,action.target,physLoss+magicLoss);
+        if(isPrimary&&!action.misfire&&original.hit&&physLoss+magicLoss>0&&action.target.hp>0&&
+           action.actor.team!==action.target.team&&c.interception?.type==="GUARD_ALLY"&&c.guardian===action.target&&
+           c.originalTarget!==action.target&&[action.actor,c.originalTarget].every(u=>
+             u&&!u.companionId&&!u.summonerId&&!u.ownerUnitId&&!["COMPANION","SUMMON","SUMMONED"].includes(u.unitRole)&&!u.hallucination)&&
+           !interceptionCredits.has(action.target.id)){
+          const rule=SkillDatabase.passiveList(action.target.character?.passives||[]).find(p=>p.interceptionResource)?.interceptionResource;
+          if(rule){
+            interceptionCredits.add(action.target.id);
+            runtime?.changeResource?.(action.target,rule.key,Number(rule.amount||0));
+          }
+        }
         const physicalCrit=original.type!=="MAGIC"&&(original.physicalCrit??original.crit)===true;
         const magicCrit=original.type==="MAGIC"&&original.crit===true||original.magicCrit===true;
         const result={...original,damage:physLoss+magicLoss,shieldAbsorbed:absorbed,
@@ -951,6 +962,22 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           element:original.el||skill.element,componentElements:{
             physical:original.type==="MAGIC"?null:original.el||skill.element,
             magic:original.enchantmentElement||original.inherentMagicElement||(original.type==="MAGIC"?original.el||skill.element:null)},skillId:skill.id}),contactVisualEvent,hitIndex,hitCount);
+        if(!action.misfire&&result.damage>0&&action.target.hp>0&&action.actor.alive&&action.target.team!==action.actor.team&&
+           Number.isFinite(skill.flightAltitudeReduction)&&skill.flightAltitudeReduction>0&&
+           action.target.verticalState?.mode==="FLYING"&&!flightReductionApplied.has(action.actor.id)){
+          const target=action.target,vertical=globalThis.VerticalMobilityEngine,tile=TacticalEngine.tile(c.map,target.x,target.y);
+          const limits=vertical?.flightAltitudeRange?.(target);
+          if(tile&&limits){
+            const before=Number(target.verticalState.altitude),next=Math.max(limits.min,before-skill.flightAltitudeReduction*limits.step);
+            if(next<before){
+              const probe={...target,verticalState:{...target.verticalState}};
+              if(vertical.setFlightAltitude(probe,tile,next).ok&&TacticalEngine.canOccupyFootprint(c.map,c.units,probe,target.x,target.y)){
+                vertical.setFlightAltitude(target,tile,next);
+                flightReductionApplied.add(action.actor.id);
+              }
+            }
+          }
+        }
         if(!action.misfire&&result.damage>0&&action.actor.alive&&action.target.team!==action.actor.team){
           const recovery=SkillDatabase.passiveList(action.actor.character?.passives||[]).map(p=>p.directDamageRecovery)
             .filter(r=>r&&(!r.requiresEffectId||EffectEngine.hasEffect(action.target,r.requiresEffectId)));

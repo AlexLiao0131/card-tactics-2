@@ -1,0 +1,675 @@
+[
+  {
+    "name": "angel_judicator-mobile512-rgba.glb",
+    "sourceBytes": 4813812,
+    "optimizedBytes": 2614380,
+    "triangles": 21582,
+    "draws": 21,
+    "materials": 14,
+    "textures": 13,
+    "estimatedRGBA8MiB_before": 15.33,
+    "estimatedRGBA8MiB_after": 8.33,
+    "images": [
+      [
+        256,
+        256,
+        116898,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        40018,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        7818,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        5719,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        105807,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        31067,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81201,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        96716,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        30011,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81768,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        111034,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        58744,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        82813,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ]
+    ],
+    "clips": [
+      "CT2_WalkGround",
+      "CT2_ReadyGround",
+      "Melee_2H_Attack_Chop",
+      "Melee_2H_Attack_Stab",
+      "CT2_Angel_Airborne",
+      "CT2_Angel_Hurt",
+      "CT2_Angel_Block",
+      "CT2_Angel_Dodge",
+      "CT2_Angel_Death"
+    ],
+    "sha256": "378899b7f40496589a08fdf95e698c95de8b48f1b5bfc1a71895c80da10b8e50",
+    "animationSamplerDataIdentical": true
+  },
+  {
+    "name": "angel_penitent-mobile512-rgba.glb",
+    "sourceBytes": 5243528,
+    "optimizedBytes": 2667676,
+    "triangles": 21254,
+    "draws": 22,
+    "materials": 10,
+    "textures": 16,
+    "estimatedRGBA8MiB_before": 19.33,
+    "estimatedRGBA8MiB_after": 10.33,
+    "images": [
+      [
+        256,
+        256,
+        50802,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        51827,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        29872,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        116898,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        40018,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        7818,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        5719,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        105807,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        31185,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81201,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        96716,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        30120,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81768,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        111034,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        58744,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        82813,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ]
+    ],
+    "clips": [
+      "CT2_WalkGround",
+      "CT2_ReadyGround",
+      "Melee_2H_Attack_Slice",
+      "Melee_2H_Attack_Chop",
+      "CT2_Angel_Hurt",
+      "CT2_Angel_Block",
+      "CT2_Angel_Dodge",
+      "CT2_Angel_Death"
+    ],
+    "sha256": "51cbed500a3580bf7f18c7d2b481f1b22e2f20e1f774abda2a419dc6cbfac1fd",
+    "animationSamplerDataIdentical": true
+  },
+  {
+    "name": "angel_penitent_redeemed-mobile512-rgba.glb",
+    "sourceBytes": 5377424,
+    "optimizedBytes": 2798420,
+    "triangles": 22190,
+    "draws": 24,
+    "materials": 13,
+    "textures": 16,
+    "estimatedRGBA8MiB_before": 19.33,
+    "estimatedRGBA8MiB_after": 10.33,
+    "images": [
+      [
+        256,
+        256,
+        50802,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        51827,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        29872,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        116898,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        40018,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        7818,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        5719,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        105807,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        31185,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81201,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        96716,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        30120,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81768,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        111034,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        58744,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        82813,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ]
+    ],
+    "clips": [
+      "CT2_WalkGround",
+      "CT2_ReadyGround",
+      "Melee_2H_Attack_Slice",
+      "Melee_2H_Attack_Chop",
+      "CT2_Angel_Airborne",
+      "CT2_Angel_Hurt",
+      "CT2_Angel_Block",
+      "CT2_Angel_Dodge",
+      "CT2_Angel_Death"
+    ],
+    "sha256": "16147db43e8c16d58db37c52af757c026e2567a1b5afd34332cc3f7170fc6887",
+    "animationSamplerDataIdentical": true
+  },
+  {
+    "name": "angel_sentinel-mobile512-rgba.glb",
+    "sourceBytes": 4679492,
+    "optimizedBytes": 2483984,
+    "triangles": 19393,
+    "draws": 20,
+    "materials": 16,
+    "textures": 13,
+    "estimatedRGBA8MiB_before": 15.33,
+    "estimatedRGBA8MiB_after": 8.33,
+    "images": [
+      [
+        256,
+        256,
+        116898,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        40018,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        7818,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        5719,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        105807,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        31154,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81201,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        96716,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        29868,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81768,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        111034,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        58744,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        82813,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ]
+    ],
+    "clips": [
+      "CT2_WalkGround",
+      "CT2_ReadyGround",
+      "Ranged_Bow_Release",
+      "Ranged_Bow_Aiming_Idle",
+      "CT2_Angel_Airborne",
+      "CT2_Angel_Hurt",
+      "CT2_Angel_Block",
+      "CT2_Angel_Dodge",
+      "CT2_Angel_Death"
+    ],
+    "sha256": "e47178d98acfd75a0dc7a5f71a47047f1de2114fb59ba4c64d05d1dc6d1cea52",
+    "animationSamplerDataIdentical": true
+  },
+  {
+    "name": "angel_soulkeeper-mobile512-rgba.glb",
+    "sourceBytes": 3310272,
+    "optimizedBytes": 1767908,
+    "triangles": 15738,
+    "draws": 17,
+    "materials": 11,
+    "textures": 10,
+    "estimatedRGBA8MiB_before": 11.33,
+    "estimatedRGBA8MiB_after": 6.33,
+    "images": [
+      [
+        256,
+        256,
+        103597,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        36394,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        41264,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        116898,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        40018,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        7818,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        5719,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        105807,
+        [
+          "normalTexture"
+        ]
+      ],
+      [
+        512,
+        512,
+        31142,
+        [
+          "baseColorTexture"
+        ]
+      ],
+      [
+        256,
+        256,
+        81201,
+        [
+          "metallicRoughnessTexture"
+        ]
+      ]
+    ],
+    "clips": [
+      "CT2_WalkGround",
+      "CT2_ReadyGround",
+      "Ranged_Magic_Raise",
+      "Ranged_Magic_Spellcasting",
+      "CT2_Angel_Airborne",
+      "CT2_Angel_Hurt",
+      "CT2_Angel_Block",
+      "CT2_Angel_Dodge",
+      "CT2_Angel_Death"
+    ],
+    "sha256": "bc83752a5eb3ee7470fc919a16fabb3675374426345cd1b11e44402720cb5181",
+    "animationSamplerDataIdentical": true
+  }
+]

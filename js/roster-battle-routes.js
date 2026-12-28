@@ -68,6 +68,11 @@ export const MODEL_ROUTES=Object.freeze({
  sea_tide_mage:{proceduralHumanoidWater:true,skills:{sea_water_bolt:cast,sea_tide_pool:cast,sea_tide_whirlpool:cast,sea_tide_gather:cast,sea_tide_guide:cast,sea_cataclysm_tsunami:cast}},
  nereia:{proceduralHumanoidWater:true,skills:{nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release'}},
  cat_thief_hero:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{cat_dual_slash:'CT2_Mila_DualDagger_CrossCut'},wholeSequence:['cat_dual_slash']},
+ angel_penitent:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:twoSlice,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_penitent_slash:twoSlice,angel_redemption:'CT2_ReadyGround'}},
+ angel_penitent_redeemed:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:twoSlice,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_penitent_slash:twoSlice,angel_redemption:'CT2_Angel_Airborne'}},
+ angel_judicator:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:stab,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_judicator_thrust:stab}},
+ angel_sentinel:{idle:aim,walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:bow,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_sentinel_shot:bow}},
+ angel_soulkeeper:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:cast,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_soulkeeper_bolt:cast,angel_rescue_wounded:'CT2_Angel_Airborne',angel_release_ally:'CT2_Angel_Airborne'}},
  angel_archer_hero:{proceduralHumanoidWater:true,idle:aim,fly:'CT2_Aelesia_Airborne',flightCycleMs:2000/4.45,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise}},
  velsa:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse'}},
 });
@@ -193,6 +198,7 @@ export function resolveActor(unit){
  const id=unit?.characterId;if(!id)return null;
  if(id==='avreshi')return unit.visualId?(avreshiForms[unit.visualId]??null):null;
  if(id==='elf_shapeshifter'&&String(unit.currentForm).toUpperCase()==='BEAR')return 'elf_shapeshifter_bear';
+ if(id==='angel_penitent'&&(String(unit.currentForm).toUpperCase()==='REDEEMED'||unit.visualId==='angel_penitent_redeemed'))return 'angel_penitent_redeemed';
  return id;
 }
 // Presentation receipts originate from UnitAnimationEngine.emit and retain

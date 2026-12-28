@@ -225,6 +225,12 @@ export const SKILLS={
   cat_pickpocket:{id:"cat_pickpocket",name:"妙手空空",description:"偷取敵人持有的道具與尚未領取的金幣。每名敵人每場只能成功偷取一次。",category:"SPECIAL",power:0,manaCost:18,range:{min:1,max:1},target:"ENEMY",support:false,utilityAction:{type:"STEAL_LOOT",consumeTurn:true}},
   cat_hide:{description:"進入潛行，消耗本次行動。",id:"cat_hide",name:"潛行",category:"SPECIAL",power:0,range:{min:0,max:0},target:"SELF",support:false,utilityAction:{type:"ENTER_STEALTH",consumeTurn:true}},
 
+  angel_penitent_slash:{id:"angel_penitent_slash",name:"束罪斬",description:"以雙手巨劍斬擊相鄰敵人。",category:"ATTACK",weapon:"sword",power:1,range:{min:1,max:1},attackType:"SLASH",element:"NONE",target:"ENEMY",support:true},
+  angel_redemption:{id:"angel_redemption",name:"赦免",description:"累積三點罪印後展翼。消耗本次行動，保留生命及異常狀態，飛行高度上限一階。",category:"SPECIAL",power:0,manaCost:0,range:{min:0,max:0},target:"SELF",support:false,utilityAction:{type:"SHAPESHIFT",form:"REDEEMED",consumeTurn:true}},
+  angel_judicator_thrust:{id:"angel_judicator_thrust",name:"裁翼",description:"長槍擊中飛行敵人並造成生命傷害時，降低其飛行高度一階，不強迫落地。",category:"ATTACK",weapon:"spear",power:1.03,range:{min:1,max:2},attackType:"PIERCE",element:"NONE",verticalReach:2.5,target:"ENEMY",support:false,flightAltitudeReduction:1},
+  angel_sentinel_shot:{id:"angel_sentinel_shot",name:"巡天射擊",description:"以長弓射擊敵人。",category:"ATTACK",weapon:"bow",power:1,range:{min:2,max:4},attackType:"SHOT",element:"NONE",target:"ENEMY",support:true},
+  angel_soulkeeper_bolt:{id:"angel_soulkeeper_bolt",name:"引魂光",description:"對敵人施放神聖魔法。",category:"MAGIC",weapon:"staff",power:.78,manaCost:0,range:{min:2,max:3},attackType:"MAGIC",element:"HOLY",target:"ENEMY",support:false},
+  angel_rescue_wounded:{id:"angel_rescue_wounded",name:"引渡",description:"空運生命不高於一半的相鄰輕裝友軍至合法落點。消耗本次行動，不恢復生命或行動。",category:"SPECIAL",power:0,range:{min:1,max:1},target:"ALLY",support:false,requirements:{notCarrying:true,flying:true},maxTargetHpRatio:.5,utilityAction:{type:"CARRY_ALLY",releaseSkillId:"angel_release_ally",consumeTurn:false}},
   angel_bow_shot:{description:"以長弓射擊敵人。",id:"angel_bow_shot",name:"天使弓射",category:"ATTACK",weapon:"bow",power:1.05,range:{min:2,max:5},attackType:"SHOT",element:"INHERIT",speed:10,target:"ENEMY",support:true,affixes:[]},
   angel_holy_shot:{description:"射出帶有神聖力量的箭矢攻擊敵人。",id:"angel_holy_shot",name:"神聖附魔射擊",category:"MAGIC",weapon:"bow",power:1.15,manaCost:14,range:{min:2,max:5},attackType:"SHOT",attackClass:"RANGED",element:"HOLY",speed:5,target:"ENEMY",support:false,affixes:["HOLY_ENCHANT"]},
   angel_heal:{description:"以神聖魔法治療友軍。",id:"angel_heal",name:"治療魔法",category:"MAGIC",power:0,manaCost:20,range:{min:0,max:4},target:"ALLY",support:false,effects:[{type:"HEAL",amount:80}]},
@@ -324,6 +330,8 @@ export const PASSIVES={
     description:"提高對暈眩、恐懼、束縛及定身的抵抗，並降低強制位移的影響。",
     controlResistanceTypes:['STUN','FEAR','ROOT','ENTANGLED','IMMOBILIZE'],
     displacementResistance:true},
+  ANGEL_ATONEMENT:{id:"ANGEL_ATONEMENT",name:"代償",category:"PASSIVE",description:"替友軍援護且實際承受敵方生命傷害時獲得一點罪印，每次敵方戰鬥行動至多一次。三點解鎖赦免，不因盾牌吸收、召喚物或反擊重複累積。",interceptionResource:{key:"redemption",amount:1}},
+  ANGEL_SKY_WATCH:{id:"ANGEL_SKY_WATCH",name:"巡天",category:"PASSIVE",description:"飛行高度每提高一階，可視距離增加一格。仍受地形、天候與視線限制。"},
   GUARDIAN_INSTINCT:{description:"可為相鄰友軍援護格擋，替其承受攻擊。",id:"GUARDIAN_INSTINCT",name:"守護本能",category:"PASSIVE",defenseProfiles:[{id:"guardian_instinct_guard",method:"GUARD",name:"守護本能",canGuardAlly:true,vs:{SLASH:{damageMultiplier:.70},PIERCE:{damageMultiplier:.75},SHOT:{damageMultiplier:.70},STRIKE:{damageMultiplier:.80},MAGIC:{damageMultiplier:.90}}}]},
   GUARD_ALLY:{description:"可為相鄰友軍援護格擋，替其承受攻擊。",id:"GUARD_ALLY",name:"援護防禦",category:"PASSIVE",defenseProfiles:[{id:"guard_ally",method:"GUARD",name:"援護防禦",canGuardAlly:true,vs:{SLASH:{damageMultiplier:.65},PIERCE:{damageMultiplier:.70},SHOT:{damageMultiplier:.60},STRIKE:{damageMultiplier:.75},MAGIC:{damageMultiplier:.90}}}]},
   SHIELD_PHALANX:{id:"SHIELD_PHALANX",name:"盾槍聯防",category:"PASSIVE",description:"同高度、同朝向的重甲盾兵橫向相連時，每多一人正面物防提高25%，最多75%，不提高攻擊。可援護同列槍兵及其後方弓手、法師。正面格擋成功時，後排在自身射程內反擊；遠程攻擊可由弓手、法師直接還擊，不要求槍兵出手。近戰合擊、射程、命中、傷害與行動消耗均沿用原技能。",formationRules:{id:"PHALANX_SHIELD",family:"PHALANX",skillId:"heavy_slash",weaponKind:"SWORD",requiredArmorTypes:["HEAVY","SHIELD"],memberBonus:.25,maxBonus:.75,independentRear:true,rearFacingRequired:true,guardSupport:true,rearSkills:[{characterId:"imperial_spearman",skillId:"thrust",weaponKind:"POLEARM"}],rangedRearSkills:[{characterId:"imperial_archer",skillId:"imperial_bow_shot",weaponKind:"BOW"},{characterId:"imperial_mage",skillId:"magic_bolt",weaponKind:"STAFF"}]}},
@@ -606,7 +614,7 @@ export const SkillDatabase=(()=>{
     if(s.requirements?.flying)add('僅飛行時可施放');
     if(s.requirements?.diving&&!body.includes('下潛'))add('僅下潛時可施放');
     if(s.utilityAction?.minDrop!=null)add(`最低摔落高度 ${s.utilityAction.minDrop}`);
-    if(s.utilityAction?.consumeTurn===false&&!body.includes('不重置'))add('不結束本次行動');
+    if(s.utilityAction?.consumeTurn===false&&!body.includes('不重置')&&!body.includes('消耗本次行動'))add('不結束本次行動');
     if(s.id==='ophi_forest_entangle'){const t=s.targeting?.treeProximity;if(t)add(`目標須在存活樹木 ${t.radius} 格內（含斜角）`);}
     if(!variantParent){
       const effects=(s.effects||[]).map(effectText).filter(Boolean);

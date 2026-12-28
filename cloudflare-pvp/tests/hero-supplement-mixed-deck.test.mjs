@@ -52,7 +52,7 @@ test('actual shell deck renderer marks mixed factions in Traditional Chinese, En
      nodes=new Map();
      globalThis.document={documentElement:{lang},querySelectorAll:()=>[],getElementById(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',querySelectorAll:()=>[]});return nodes.get(id);}};
      const shell=new ShellUI(null,null);
-     shell.deck=DeckEngine.autoBuild('ANGEL_SUPPLEMENT');
+     shell.deck=DeckEngine.autoBuild('LIVIA_SUPPLEMENT');
      shell.renderDeck();
      assert.ok(nodes.get('deckCount').textContent.includes(label));
      if(lang==='en')assert.match(nodes.get('deckCount').textContent,/^Current Deck 20\/20 cards｜Ready/);

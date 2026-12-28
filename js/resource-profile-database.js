@@ -4,6 +4,7 @@ const LIVIA_RESOURCE_LABEL="水晶掛墜";
 
 export const RESOURCE_PROFILES=Object.freeze({
   // Presentation colors use the historical authored palette, independently of resource math.
+  redemption:Object.freeze({label:"罪印",max:3,initial:0,naturalRecovery:0,color:"#b3a3d9"}),
   sanity:Object.freeze({color:"#8D5BD6"}),
   faith:Object.freeze({color:"#E4B448",cardColor:"#B78318"}),
   humidity:Object.freeze({color:"#14B8E6"}),

@@ -85,6 +85,10 @@ export const CARDS={
   nereia_card:{id:"nereia_card",name:"深海女王・涅瑞雅",type:"CHARACTER",characterId:"nereia",loadoutId:"nereia_default",faction:"SEA_WORLD",unitType:"HERO",cost:6,pack:"SEA_WORLD_SUPPLEMENT"},
   steal_hand_card:{id:"steal_hand_card",name:"偷竊",description:"隨機奪取敵方一張尚未使用的手牌；若敵人沒有手牌則不可施放。",type:"SPELL",spellType:"TACTICAL",faction:"BEAST",pack:"BEAST_SUPPLEMENT",cost:5,effect:{type:"STEAL_HAND"}},
   cat_thief_hero_card:{id:"cat_thief_hero_card",name:"米菈",type:"CHARACTER",characterId:"cat_thief_hero",loadoutId:"cat_thief_hero_default",faction:"BEAST",unitType:"HERO",cost:6,pack:"BEAST_SUPPLEMENT"},
+  angel_penitent_card:{id:"angel_penitent_card",name:"折翼贖罪者",type:"CHARACTER",characterId:"angel_penitent",loadoutId:"angel_penitent_default",faction:"ANGEL",unitType:"UNIT",cost:4,pack:"ANGEL_SUPPLEMENT"},
+  angel_judicator_card:{id:"angel_judicator_card",name:"天槍裁決者",type:"CHARACTER",characterId:"angel_judicator",loadoutId:"angel_judicator_default",faction:"ANGEL",unitType:"UNIT",cost:4,pack:"ANGEL_SUPPLEMENT"},
+  angel_sentinel_card:{id:"angel_sentinel_card",name:"巡天弓衛",type:"CHARACTER",characterId:"angel_sentinel",loadoutId:"angel_sentinel_default",faction:"ANGEL",unitType:"UNIT",cost:3,pack:"ANGEL_SUPPLEMENT"},
+  angel_soulkeeper_card:{id:"angel_soulkeeper_card",name:"引魂使者",type:"CHARACTER",characterId:"angel_soulkeeper",loadoutId:"angel_soulkeeper_default",faction:"ANGEL",unitType:"UNIT",cost:3,pack:"ANGEL_SUPPLEMENT"},
   angel_archer_hero_card:{id:"angel_archer_hero_card",name:"天使族弓箭手",type:"CHARACTER",characterId:"angel_archer_hero",loadoutId:"angel_archer_hero_default",faction:"ANGEL",unitType:"HERO",cost:6,pack:"ANGEL_SUPPLEMENT"},
   velsa_card:{id:"velsa_card",name:"薇爾莎・奈赫爾",type:"CHARACTER",characterId:"velsa",loadoutId:"velsa_default",faction:"DEMON",unitType:"HERO",cost:6}
 };
