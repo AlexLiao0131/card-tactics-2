@@ -10,7 +10,7 @@ import {TacticalEngine} from '../../js/tactical-engine.js';
 // 606ecc8dc1c6bd59dc4970ce417f2ef3bf9db885. Its immutable test-only
 // fixture is checked into this repo, not read from an untracked ROLLBACK_MAIN.
 const source=new URL('./fixtures/original-sanctuaryTiles-606ecc8d.txt',import.meta.url);
-const originalSource=fs.readFileSync(source,'utf8');
+const originalSource=fs.readFileSync(source,'utf8').replace(/\r\n/g,'\n');
 assert.equal(crypto.createHash('sha256').update(originalSource).digest('hex'),
   '6ae59443c7b550df921b631132b7ff64cbc9991d175761d0a2eafab60933dbf6',
   'canonical original sanctuary flood-fill fixture must not drift');

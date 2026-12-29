@@ -21,7 +21,10 @@ for(const [role,bone,prop] of [['oathblade','hand_r','sword_1h'],['wayfarer','ha
      assert.ok(Math.max(png.readUInt32BE(16),png.readUInt32BE(20))<=512);
    }
    const skills=LOADOUTS[id+'_default'].skillIds;
-   const motions=[selectMotion(spec,{characterId:id},'IDLE',{},gait),
+   assert.equal(spec.keepModelOnUnsupportedCombat,true);
+   const reactions=['HURT','BLOCK','DODGE','DEATH'].map(state=>selectMotion(spec,{characterId:id},state,{},gait));
+   assert.deepEqual(reactions,['CT2_Common_Hurt','CT2_Common_Block','CT2_Common_Dodge','CT2_Common_Death']);
+   const motions=[...reactions,selectMotion(spec,{characterId:id},'IDLE',{},gait),
      selectMotion(spec,{characterId:id},'WALK',{},gait),
      ...skills.map(skillId=>selectMotion(spec,{characterId:id},'ATTACK',{skillId},gait))];
    for(const clip of motions)assert.ok(clip&&d.animations.some(a=>a.name===clip&&a.channels.length),String(clip));

@@ -1165,7 +1165,7 @@ export const VisualDatabase=(()=>{
   const factionScenes=Object.freeze({
     ELVEN:"elf-forest.webp",ELF_EMPIRE:"elf-forest.webp",IMPERIAL:"imperial-capital.webp",
     CHURCH:"church-cathedral.webp",DEMON:"demon-rift.webp",SEA_WORLD:"sea-coral-court.webp",
-    ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp",BEAST:"hunter-frontier.webp",VAMPIRE:"seraphina-gothic-castle.webp"
+    DARK_ELF:"viola-eclipse-sanctuary.webp",ANGEL:"angel-sky-sanctuary.webp",HUNTER:"hunter-frontier.webp",BEAST:"hunter-frontier.webp",VAMPIRE:"seraphina-gothic-castle.webp"
   });
   function characterCardScenery(candidate){
     if(candidate?.type!=="CHARACTER")return null;

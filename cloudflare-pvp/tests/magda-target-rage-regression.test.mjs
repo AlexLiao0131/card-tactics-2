@@ -126,7 +126,7 @@ test('高怒：一般技能加成最高30%，斬殺線及 Rage 其他數值不�
   assert.equal(profile.shockwaveLift,3);
   // Execute the real UnitRuntimeEngine source with minimal injected owners.
   // We only call its official applyResourceScaling; combat/targeting remain unchanged.
-  const runtimeSource=src('js/unit-runtime-engine.js').replace(/^import .*;\n/gm,'')
+  const runtimeSource=src('js/unit-runtime-engine.js').replace(/^import .*;\r?\n/gm,'')
     .replace('export function createUnitRuntimeEngine','function createUnitRuntimeEngine')
     .replace('export const UnitRuntimeEngine','const UnitRuntimeEngine');
   const resource={RESOURCE_MANA:{base:0,intFactor:0,wilFactor:0},

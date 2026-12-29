@@ -102,7 +102,7 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
       entry.role=character.archetype||"UNIT";
       entry.stats=Object.fromEntries(["hp","atk","matk","def","mdef","move"].filter(k=>Number.isFinite(Number(combat[k]))).map(k=>[k,Number(combat[k])]));
       entry.capabilities=capabilities;
-      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,power:s.power,mp:s.manaCost||0,range:s.range?[s.range.min,s.range.max]:null,tags:tags(s)}));
+      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,power:s.power,mp:s.manaCost||0,range:s.range?[s.range.min,s.range.max]:null,...(detailed||tags(s).length?{tags:tags(s)}:{})}));
       entry.passives=(character.passives||[]).map(id=>({id}));
       entry.equipment={armor:character.armorId||null,weapons:Object.values(character.weaponIds||{})};
       if(character.companionIds?.length)entry.companions=[...character.companionIds];

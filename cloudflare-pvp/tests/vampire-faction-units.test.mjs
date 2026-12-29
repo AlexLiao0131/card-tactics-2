@@ -38,7 +38,7 @@ test('four ordinary cards and one hero form an official 20-card deck; exact orig
  assert.equal(LoadoutDatabase.validate(),true);assert.equal(validateOfficialDeck(deck).valid,true);
  assert.equal(DeckEngine.validate(DeckEngine.autoBuild('VAMPIRE_SUPPLEMENT')).valid,true);
  assert.ok(DeckEngine.autoBuild('VAMPIRE_SUPPLEMENT').every(id=>CardDatabase.get(id).faction==='VAMPIRE'));
- assert.deepEqual(PackEngine.open('VAMPIRE_FIXED').cards,ids.map(id=>id+'_card'));
+ assert.deepEqual(PackEngine.open('VAMPIRE_FIXED').cards,[...ids.map(id=>id+'_card'),'spell_vampire_blood_trace','spell_vampire_pact_ward']);
  for(let i=0;i<ids.length;i++){
   const c=LoadoutDatabase.resolveCharacter(ids[i]);assert.equal(c.faction,'VAMPIRE');assert.equal(CardDatabase.get(ids[i]+'_card').unitType,'UNIT');
   assert.equal(c.skills.length,i===3?2:1);assert.equal(VisualDatabase.characterBattle(c.visualId).kind,'FIGURE');

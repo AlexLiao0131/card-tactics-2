@@ -46,7 +46,7 @@ const volume=g=>g.battlefield.map.tiles.reduce((n,t)=>n+Number(t.waterDepth||0),
 test('four collectible cards are valid in the browser and Worker, one sea-only 20 card deck, full fixed pack',()=>{
  assert.equal(LoadoutDatabase.validate(),true);
  assert.equal(validateOfficialDeck(deck).valid,true);
- const group=PackDatabase.cards('SEA_WORLD_SUPPLEMENT');assert.equal(group.length,5);
+ const group=PackDatabase.cards('SEA_WORLD_SUPPLEMENT');assert.equal(group.length,7);assert.deepEqual(group.filter(c=>c.type==='SPELL').map(c=>c.id),['spell_sea_floodbank','spell_sea_redirect']);
  assert.deepEqual(PackEngine.open('SEA_WORLD_FIXED').cards,group.map(c=>c.id));
  const auto=DeckEngine.autoBuild('SEA_WORLD_SUPPLEMENT');assert.equal(DeckEngine.validate(auto).valid,true);assert.ok(auto.every(id=>group.some(c=>c.id===id)));
  for(const id of ids){const card=CardDatabase.get(id+'_card'),c=LoadoutDatabase.resolveCharacter(id);assert.equal(card.unitType,'UNIT');assert.equal(CardDatabase.canPersist(card),true);assert.equal(c.faction,'SEA_WORLD');assert.ok(DeckEngine.opponentCardPool().some(c=>c.id===card.id));assert.ok(c.skills.every(id=>SkillDatabase.get(id)));assert.ok(c.passives.every(id=>SkillDatabase.getPassive(id)));assert.equal(VisualDatabase.characterBattle(c.visualId).kind,'FIGURE');}

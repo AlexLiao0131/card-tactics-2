@@ -19,7 +19,7 @@ const groups = Object.freeze({
   "alchemist-workshop": ["alchemist_card"],
   "magda-arena": ["magda_card"],
   "milah-rooftop-market": ["cat_thief_hero_card"],
-  "viola-eclipse-sanctuary": ["viola_card"]
+  "viola-eclipse-sanctuary": ["viola_card","darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card"]
 });
 test("new backgrounds match exact official faction members and named override cards",()=>{
   for(const [name,ids] of Object.entries(groups)){

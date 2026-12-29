@@ -43,7 +43,7 @@ const strike=(g,id)=>{assert.equal(resolveCanonicalPlayerCommand(g,{type:'DECLAR
 
 test('four collectible units, valid twenty-card faction deck, no summon-card leakage',()=>{
  assert.equal(LoadoutDatabase.validate(),true);assert.equal(validateOfficialDeck(deck).valid,true);
- const group=PackDatabase.cards('DEMON_SUPPLEMENT');assert.deepEqual(group.map(c=>c.id),['velsa_card',...cards]);assert.deepEqual(PackEngine.open('DEMON_FIXED').cards,group.map(c=>c.id));
+ const group=PackDatabase.cards('DEMON_SUPPLEMENT');assert.deepEqual(group.map(c=>c.id),['velsa_card',...cards,'spell_demon_doom_mark','spell_demon_contract_call']);assert.deepEqual(PackEngine.open('DEMON_FIXED').cards,group.map(c=>c.id));
  const auto=DeckEngine.autoBuild('DEMON_SUPPLEMENT');assert.ok(DeckEngine.validate(auto).valid);assert.ok(auto.every(id=>group.some(c=>c.id===id)));
  assert.equal(CardDatabase.canPersist(CardDatabase.get('felguard_card')),false);assert.deepEqual(PackDatabase.cards('WARLOCK_SUPPLEMENT').map(c=>c.id),['viola_card']);
  for(const [i,id] of ids.entries()){
