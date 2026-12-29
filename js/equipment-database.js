@@ -23,6 +23,7 @@ export const EQUIPMENT={
   black_sword:{id:"black_sword",name:"父親留下的黑劍",kind:"WEAPON",weaponKind:"SWORD",attackType:"SLASH",element:"NONE",affixes:["PHYSICAL_DEFENSE_IGNORE","IGNORE_ARMOR_DISADVANTAGE"],
     grantedSkillIds:["ganfan"],weaponDefense:{counterOnly:true,id:"livia_black_sword_parry",name:"黑劍招架",baseline:"SWORD",overrides:{SLASH:{chance:80},PIERCE:{chance:75},STRIKE:{chance:45},SHOT:{chance:0},MAGIC:{chance:0}}}},
   imperial_mount_hooves:{id:"imperial_mount_hooves",name:"戰馬蹄",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
+  oath_sabre:{id:"oath_sabre",name:"離誓短曲劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"sword_parry","name":"曲劍招架","baseline":"SWORD"}},
   imperial_sword:{id:"imperial_sword",name:"帝國制式長劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"sword_parry","name":"長劍招架","baseline":"SWORD"}},
   imperial_spear:{id:"imperial_spear",name:"帝國制式長槍",kind:"WEAPON",weaponKind:"POLEARM",materialId:"COMMON_METAL",attackType:"PIERCE",element:"NONE",affixes:[],weaponDefense:{"id":"spear_deflect","name":"長槍偏斜","baseline":"POLEARM"}},
   imperial_bow:{id:"imperial_bow",name:"帝國制式弓",kind:"WEAPON",weaponKind:"BOW",attackType:"SHOT",element:"NONE",affixes:[]},

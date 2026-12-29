@@ -870,8 +870,16 @@ export class PvpTacticalUI {
       return;
     }
     if(this.isCardPhase()){
-      // CardHandUI already renders the ORIGINAL bottom targeting strip,
-      // including cancellation. A second floating #skillBar duplicates it.
+      if(canAct&&this.menu==='positive-dispel-select'&&this.target?.cardId){
+        const choice=this.target,target=v.units?.find(u=>u.id===choice.targetId);
+        this.menuUI.heading("\u9078\u64c7\u89e3\u9664\u589e\u76ca");
+        for(const buff of target?.positiveBuffs||[])this.add("\u89e3\u9664\uff5c"+buff.name,()=>{
+          if(this.request({type:'PLAY_TARGET_CARD',cardId:choice.cardId,x:choice.x,y:choice.y,buffId:buff.id})){
+            this.cancelTarget();this.update();this.refreshNativePresentation();
+          }
+        });
+        this.add("\u53d6\u6d88\u65bd\u653e",()=>this.cancelCardTarget());
+      }
       return;
     }
     if(!this.isTacticalPhase()||!canAct)return;
@@ -985,8 +993,14 @@ export class PvpTacticalUI {
       if(!legal.some(tile=>tile.x===x&&tile.y===y))return false;
       action={type:'DEPLOY_CARD',cardId:choice.cardId,x,y};
     }
-    else if(this.isCardPhase()&&type==='TARGET_CARD'&&choice?.cardId)
-      action={type:'PLAY_TARGET_CARD',cardId:choice.cardId,x,y};
+    else if(this.isCardPhase()&&type==='TARGET_CARD'&&choice?.cardId){
+      if(CardDatabase.get(choice.cardId)?.effect?.operation==='DISPEL_SELECTED'){
+        const buffs=unit?.positiveBuffs||[];
+        if(!unit||unit.team===UNIT_TEAM[this.teamIndex()]||!buffs.length)return false;
+        if(buffs.length===1)action={type:'PLAY_TARGET_CARD',cardId:choice.cardId,x,y,buffId:buffs[0].id};
+        else {this.mode='SELECT';this.menu='positive-dispel-select';this.target={...choice,targetId:unit.id,x,y};this.update();this.refreshNativePresentation();return true;}
+      }else action={type:'PLAY_TARGET_CARD',cardId:choice.cardId,x,y};
+    }
     else if(this.isTacticalPhase()&&choice?.unitId){
       if(type==='MOVE_UNIT')action={type,unitId:choice.unitId,x,y};
       else if(type==='DECLARE_ATTACK'){

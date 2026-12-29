@@ -903,7 +903,7 @@ export class RosterRenderPilot{
   };
   // Eagle already has a GPU-compressed original. Preserve that route on
   // supported devices; only its uncompressed fallback uses the new asset.
-  if(profile?.id==='performance'&&this.mobileFogCache&&MOBILE512_VARIANTS.has(id)||mobileCreature&&id!=='ophi_eagle')return loadMobileRgba();
+  if(profile?.id==='performance'&&this.mobileFogCache&&(MOBILE512_VARIANTS.has(id)||MODEL_ROUTES[id]?.mobileRgba)||mobileCreature&&id!=='ophi_eagle')return loadMobileRgba();
 
   const caps=id==='viola'&&profile?.id==='performance'?this.scene.getEngine?.()?.getCaps?.():null;
   if(id==='viola'&&profile?.id==='performance'&&(caps?.astc||caps?.bptc)&&!this.failedMobileGpuRoster?.has(id)){

@@ -33,8 +33,8 @@ function setup(id='angel_soulkeeper',passengerId='imperial_archer'){
 test('all five cards in official faction pack, legal diverse 20-card deck and distinct launch profiles',()=>{
  assert.equal(LoadoutDatabase.validate(),true);assert.ok(validateOfficialDeck(deck).valid);
  const auto=DeckEngine.autoBuild('ANGEL_SUPPLEMENT');
- assert.ok(DeckEngine.validate(auto).valid);assert.equal(new Set(auto).size,5);assert.ok(auto.every(x=>CardDatabase.get(x).faction==='ANGEL'));
- assert.deepEqual(PackDatabase.cards('ANGEL_SUPPLEMENT').map(c=>c.id),['angel_archer_hero_card',...ids.map(id=>id+'_card')]);
+ assert.ok(DeckEngine.validate(auto).valid);assert.equal(new Set(auto).size,7);assert.ok(auto.every(x=>CardDatabase.get(x).faction==='ANGEL'));
+ assert.deepEqual(PackDatabase.cards('ANGEL_SUPPLEMENT').map(c=>c.id),['angel_archer_hero_card',...ids.map(id=>id+'_card'),'spell_angel_last_mercy','spell_angel_sky_edict']);
  for(const id of ids){const c=LoadoutDatabase.resolveCharacter(id);assert.equal(c.race,'ANGEL');assert.equal(c.faction,'ANGEL');assert.equal(VisualDatabase.characterBattle(c.visualId).kind,'FIGURE');}
 });
 test('skywatch height increases only its vision; hero range and vision unchanged',()=>{

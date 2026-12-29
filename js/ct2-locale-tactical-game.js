@@ -801,7 +801,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(!completed)render();
   }
   function applySulfurTeamTurnEnd(team){
-    EffectEngine.expireTeamSpells(units,team);
+    EffectEngine.expireTeamEffects(units,team);
     EnvironmentEngine.applySulfurEndTurn({map,state:environmentState,units,team,
       onExposure:unit=>pushLog(`${unit.character.name} 滯留硫霧，陷入中毒。`,"BATTLE",{units:[unit]})});
   }
@@ -1039,7 +1039,14 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(stage?.mode==="CAMPAIGN"&&phase===PHASE.PLAYER&&!engagementPlayback?.isActive())checkMatchEnd();
     tutorialCheckArrival();tickPalaceFinale();
     AngelWingBarrierEngine.reconcile(map,units);renderRevision++;areaAimCache=null;areaAimConfirmButton=null;renderTurnStatus();renderPanel();window.dispatchEvent(new CustomEvent("cardtactics:battle-render",{detail:{revision:renderRevision}}));}
-  function handleTileClick(tile,unit,core,reachable,targets){if(engagementPlayback?.isActive()||tutorial?.step==="dialogue")return;inspectedTile=tile;window.dispatchEvent(new CustomEvent("cardtactics:inspection"));if(matchResult){render();return;}if(phase===PHASE.CARD){if(pendingCard&&CardDatabase.isSpell(pendingCard)){cardPhaseController.resolveAt(pendingCard,tile);return;}if(pendingCard&&CardDatabase.isCharacter(pendingCard)&&!unit)cardPhaseController.deployAt(tile);return;}if(phase!==PHASE.PLAYER)return;
+  function handleTileClick(tile,unit,core,reachable,targets){if(engagementPlayback?.isActive()||tutorial?.step==="dialogue")return;inspectedTile=tile;window.dispatchEvent(new CustomEvent("cardtactics:inspection"));if(matchResult){render();return;}if(phase===PHASE.CARD){if(pendingCard&&CardDatabase.isSpell(pendingCard)){
+      if(pendingCard.effect?.operation==="DISPEL_SELECTED"){
+        const options=CardPhaseController.fieldSpellChoices({map,units,stage,round,environmentState,cardState},pendingCard,TEAM.PLAYER,tile);
+        if(options.length===1)cardPhaseController.resolveAt(pendingCard,tile,{buffId:options[0].id});
+        else if(options.length>1){pendingPositiveDispel={card:pendingCard,tile};render();}
+        return;
+      }
+      cardPhaseController.resolveAt(pendingCard,tile);return;}if(pendingCard&&CardDatabase.isCharacter(pendingCard)&&!unit)cardPhaseController.deployAt(tile);return;}if(phase!==PHASE.PLAYER)return;
     if(mode==="enchant-weapon-select"){
       const pending=actionController?.enchantmentSelection?.();
       if(pending&&unit&&pending.candidates.some(entry=>entry.target.id===unit.id)){
@@ -1432,7 +1439,18 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     skillBar.style.removeProperty("display");
     if(mode!=="enchant-weapon-select"&&enchantMenuCandidates.length)releaseEnchantmentMarkers();
     dismissSkillInspection();skillBar.innerHTML="";skillBar.classList.remove("enemy-reaction-panel","command-panel-collapsed","engagement-overlay");
-    if(matchResult||phase===PHASE.CARD)return;
+    if(matchResult)return;
+    if(phase===PHASE.CARD){
+      const pending=pendingPositiveDispel;
+      if(pending?.card&&pending.card===pendingCard){
+        const options=CardPhaseController.fieldSpellChoices({map,units,stage,round,environmentState,cardState},pending.card,TEAM.PLAYER,pending.tile);
+        for(const buff of options)addActionButton("\u89e3\u9664\uff5c"+buff.name,()=>{
+          pendingPositiveDispel=null;cardPhaseController.resolveAt(pending.card,pending.tile,{buffId:buff.id});render();
+        });
+        addActionButton("\u53d6\u6d88\u65bd\u653e",()=>{pendingPositiveDispel=null;cardPhaseController.cancel();render();});
+      }
+      return;
+    }
     if(phase===PHASE.ENEMY){if(pendingEnemyAttack&&targetType(pendingEnemyAttack.skill)==="SINGLE"){commandPanelCollapsed=false;skillBar.classList.add("enemy-reaction-panel");const model=engagementPresentation();if(model?.invalidGuardian){selectedGuardian=null;selectedGuardInterception=null;mode="enemy-reaction";render();return;}window.TacticalUIController?.renderEngagement?.();}return;}
     if(phase!==PHASE.PLAYER||!selected)return;
     if(mode==="support-select"&&pendingEngagement){window.TacticalUIController?.renderEngagement?.();return;}
@@ -1668,7 +1686,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   if(!window.TacticalEnemyController?.create)throw new Error("TacticalEnemyController is not loaded.");enemyController=window.TacticalEnemyController.create(battleContext);
   if(!window.CardPhaseController?.create)throw new Error("CardPhaseController is not loaded.");cardPhaseController=window.CardPhaseController.create({TEAM,PHASE,state:()=>({map,units,stage,round,phase,matchResult,cardState,enemyCardState,pendingCard,environmentState}),canEndPhase:()=>!tutorialCardLocked(),
   allowCard:card=>!tutorialCardLocked()||(tutorial.step==="deploy"&&campaignBeat(tutorial,stage).cards.includes(card?.id)),
-  afterDeployment:onTutorialDeployment,setPhase:value=>{phase=value;},getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;},clearSelection,pushLog,render,emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),onUnitCreated:unit=>{
+  afterDeployment:onTutorialDeployment,setPhase:value=>{phase=value;},getPendingCard:()=>pendingCard,setPendingCard:value=>{pendingCard=value;if(pendingPositiveDispel?.card&&pendingPositiveDispel.card!==value)pendingPositiveDispel=null;},activateSmoke,clearSelection,pushLog,render,emitState:()=>window.dispatchEvent(new CustomEvent("cardtactics:state")),onUnitCreated:unit=>{
     onUnitCreated(unit);
     if(unit?.team===TEAM.PLAYER&&unit.cardId)
       window.dispatchEvent(new CustomEvent("cardtactics:solo-deploy",{detail:{character:unit.character?.id}}));

@@ -17,6 +17,7 @@ export const CARD_GROUPS={
   ANGEL_SUPPLEMENT:{id:"ANGEL_SUPPLEMENT",name:"天使族補充包",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]},
   DEMON_SUPPLEMENT:{id:"DEMON_SUPPLEMENT",name:"魔族補充包",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
   WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",cards:["viola_card"]},
+  DARK_ELF:{recommendedCopies:[4,4,4,2,2,2,2],"id":"DARK_ELF","name":"黑暗精靈・離誓者","cards":["darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card","darkelf_veil_card","darkelf_sever_card"]},
   OTHER:{id:"OTHER",name:"其他／測試",cards:["rain_card","resurrection_card"]}
 };
 export const PACK_PRODUCTS={

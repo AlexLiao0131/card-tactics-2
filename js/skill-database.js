@@ -1,4 +1,6 @@
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
+export const SEVER_MARK=Object.freeze({type:"BUFF",id:"DARK_ELF_SEVER_MARK",name:"暗紋",
+  classification:"NEGATIVE",visionBonus:-2,untilTeamEnd:true});
 const BLEEDING_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"BLEEDING",name:"流血",classification:"NEGATIVE",amount:12,duration:3,chance:100});
 const POISON_THROW_TOTAL_DAMAGE=18; // Existing poison knife bonus, distributed over its newly specified 3 ticks.
 const POISON_THROW_DURATION=3;
@@ -221,6 +223,8 @@ export const SKILLS={
     requirements:{feralityFull:true},affixes:[]},
   cat_backstab:{description:"突刺敵人，從背後命中時提高傷害。",id:"cat_backstab",name:"背刺",category:"ATTACK",weapon:"daggers",power:1.05,range:{min:1,max:1},attackType:"PIERCE",element:"INHERIT",speed:20,target:"ENEMY",support:false,backstabMultiplier:1.65,affixes:["BACKSTAB"]},
   cat_poison_knife:{description:"投擲淬毒飛刀，使受傷的敵人中毒。",id:"cat_poison_knife",name:"淬毒投擲刀",category:"ATTACK",weapon:"throwing_knife",power:.8,manaCost:12,range:{min:2,max:4},attackType:"PIERCE",attackClass:"RANGED",element:"INHERIT",speed:10,target:"ENEMY",support:false,statusEffects:[{...POISON_STATUS}],affixes:["POISON"]},
+  darkelf_smoke:{aiCoverWounded:true,"id":"darkelf_smoke","name":"煙紋法陣","description":"自身周圍一格展開兩回合煙幕。","category":"SPECIAL","power":0,"manaCost":18,"range":{"min":0,"max":0},"target":"SELF","targetType":"SINGLE","radius":1,"support":false,"smokeField":{"duration":2}},
+  darkelf_unbind:{"id":"darkelf_unbind","name":"解誓","description":"解除一項敵方增益後施加暗紋。","category":"MAGIC","power":0,"manaCost":26,"range":{"min":2,"max":4},"target":"ENEMY","targetType":"SINGLE","support":false,"dispelChoice":"POSITIVE","effects":[{"type":"DISPEL_POSITIVE",afterDispel:SEVER_MARK}]},
   cat_smoke_bomb:{id:"cat_smoke_bomb",name:"煙霧彈",description:"在自身周圍展開煙幕，掩護範圍內的友軍；離開煙幕或出手會暴露。",category:"SPECIAL",power:0,manaCost:16,range:{min:0,max:0},target:"SELF",targetType:"SINGLE",radius:2,support:false,smokeField:{duration:2}},
   cat_pickpocket:{id:"cat_pickpocket",name:"妙手空空",description:"偷取敵人持有的道具與尚未領取的金幣。每名敵人每場只能成功偷取一次。",category:"SPECIAL",power:0,manaCost:18,range:{min:1,max:1},target:"ENEMY",support:false,utilityAction:{type:"STEAL_LOOT",consumeTurn:true}},
   cat_hide:{description:"進入潛行，消耗本次行動。",id:"cat_hide",name:"潛行",category:"SPECIAL",power:0,range:{min:0,max:0},target:"SELF",support:false,utilityAction:{type:"ENTER_STEALTH",consumeTurn:true}},
@@ -334,6 +338,9 @@ export const PASSIVES={
   ANGEL_SKY_WATCH:{id:"ANGEL_SKY_WATCH",name:"巡天",category:"PASSIVE",description:"飛行高度每提高一階，可視距離增加一格。仍受地形、天候與視線限制。"},
   GUARDIAN_INSTINCT:{description:"可為相鄰友軍援護格擋，替其承受攻擊。",id:"GUARDIAN_INSTINCT",name:"守護本能",category:"PASSIVE",defenseProfiles:[{id:"guardian_instinct_guard",method:"GUARD",name:"守護本能",canGuardAlly:true,vs:{SLASH:{damageMultiplier:.70},PIERCE:{damageMultiplier:.75},SHOT:{damageMultiplier:.70},STRIKE:{damageMultiplier:.80},MAGIC:{damageMultiplier:.90}}}]},
   GUARD_ALLY:{description:"可為相鄰友軍援護格擋，替其承受攻擊。",id:"GUARD_ALLY",name:"援護防禦",category:"PASSIVE",defenseProfiles:[{id:"guard_ally",method:"GUARD",name:"援護防禦",canGuardAlly:true,vs:{SLASH:{damageMultiplier:.65},PIERCE:{damageMultiplier:.70},SHOT:{damageMultiplier:.60},STRIKE:{damageMultiplier:.75},MAGIC:{damageMultiplier:.90}}}]},
+  DARK_ELF_SEVER:{primaryContact:{weaponKind:"SWORD",flank:true,consumeForRearSuppression:SEVER_MARK.id,aiBonus:.2},"id":"DARK_ELF_SEVER","name":"斷援","description":"側背斬擊消耗暗紋，阻止這次方陣後排援擊。","category":"PASSIVE"},
+  DARK_ELF_IMPRINT:{primaryContact:{weaponKind:"KNIFE",flank:true,onHpLoss:SEVER_MARK},"id":"DARK_ELF_IMPRINT","name":"拓印","description":"側背近身獵殺造成生命損失時施加暗紋，視野減少2。","category":"PASSIVE"},
+  DARK_ELF_HEX:{primaryContact:{weaponKind:"BOW",onHpLoss:SEVER_MARK},"id":"DARK_ELF_HEX","name":"蝕目箭","description":"弓射造成生命損失時施加暗紋，視野減少2。","category":"PASSIVE"},
   SHIELD_PHALANX:{id:"SHIELD_PHALANX",name:"盾槍聯防",category:"PASSIVE",description:"同高度、同朝向的重甲盾兵橫向相連時，每多一人正面物防提高25%，最多75%，不提高攻擊。可援護同列槍兵及其後方弓手、法師。正面格擋成功時，後排在自身射程內反擊；遠程攻擊可由弓手、法師直接還擊，不要求槍兵出手。近戰合擊、射程、命中、傷害與行動消耗均沿用原技能。",formationRules:{id:"PHALANX_SHIELD",family:"PHALANX",skillId:"heavy_slash",weaponKind:"SWORD",requiredArmorTypes:["HEAVY","SHIELD"],memberBonus:.25,maxBonus:.75,independentRear:true,rearFacingRequired:true,guardSupport:true,rearSkills:[{characterId:"imperial_spearman",skillId:"thrust",weaponKind:"POLEARM"}],rangedRearSkills:[{characterId:"imperial_archer",skillId:"imperial_bow_shot",weaponKind:"BOW"},{characterId:"imperial_mage",skillId:"magic_bolt",weaponKind:"STAFF"}]}},
   SWORDSMAN:{description:"目前無額外戰鬥效果。",id:"SWORDSMAN",name:"劍術",category:"PASSIVE"},
   POLEARM:{id:"POLEARM",name:"方陣",category:"PASSIVE",description:"同高度的同陣營槍兵橫向相連時，正面攻擊及物防每多一人提高25%，最多75%。主動突刺時，符合射程且尚可行動的鄰兵自動轉向並合擊。緊鄰前排正後方的帝國弓手、法師可分別射擊、施法支援；各自判定命中、傷害並消耗行動及資源。正面近戰反擊也可觸發；防禦須保持同面向。",formationRules:{id:"PHALANX",skillId:"thrust",weaponKind:"POLEARM",memberBonus:.25,maxBonus:.75,rearSkills:[{characterId:"imperial_archer",skillId:"imperial_bow_shot",weaponKind:"BOW"},{characterId:"imperial_mage",skillId:"magic_bolt",weaponKind:"STAFF"}]}},

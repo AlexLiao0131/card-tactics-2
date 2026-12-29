@@ -98,7 +98,7 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
       center,cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round()+skill.smokeField.duration,lastAdvectionRound:round()};
     cells.smokeFields.push(field);publishSmokeFootprints();
     getUnits().forEach(syncSmokeCover);
-    pushLog(`${caster.character.name} 投出煙霧彈｜範圍 ${tiles.length} 格｜維持 ${skill.smokeField.duration} 回合。`,'BATTLE');
+    pushLog(`${caster.character.name} 施放${skill.name||"煙霧彈"}｜範圍 ${tiles.length} 格｜維持 ${skill.smokeField.duration} 回合。`,'BATTLE');
     return field;
   }
   function expireSmoke(){

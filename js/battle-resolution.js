@@ -719,6 +719,13 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       // revoke a planned landing; only actual movement legality/death can.
       if(plannedBackstep&&!followup)
         backsteps.push({unit:action.actor,tile:plannedBackstep});
+      const contactRule=isPrimary&&!followup&&!action.misfire&&!c.interception&&
+        action.target.id===c.originalTarget.id&&action.target.team!==action.actor.team&&
+        skill.category==="ATTACK"&&SkillDatabase.passiveList(action.actor.character?.passives||[])
+          .map(p=>p.primaryContact).find(rule=>rule&&rule.weaponKind===attackWeaponFor(action.actor,skill)?.weaponKind&&
+            (!rule.flank||distance(action.actor,action.target)===1&&
+              TacticalEngine.relativeArc({...action.target,facing:c.originalFacing.get(action.target.id)},action.actor)!=="FRONT"));
+      let severed=false;
       let friendlyHpLoss=0,successfulDefenseForCounter=false,shieldGuardContact=false;
       let ganfanGuardContact=false;
       const enchantment=a.formationCommit?a.formationCommit.enchantment:followup?null:globalThis.EffectEngine?.consumeWeaponEnchantment?.(action.actor,skill.weapon)||null;
@@ -855,6 +862,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
             enchantmentDamage:Number(original.enchantmentDamage||0)+extra,damage:original.damage+extra,magicCrit}};
         }
         const original=resolved.result;
+        if(hitIndex===0&&contactRule?.consumeForRearSuppression)
+          severed=EffectEngine.removeEffectById(action.target,contactRule.consumeForRearSuppression)>0;
         if(isPrimary&&!action.misfire&&original.hit===true&&
            (c.reaction?.type==='DEFENSE'||c.interception?.type==='GUARD_ALLY')&&
            resolved.defense?.method?.method==='GUARD'&&resolved.defense.triggered===true&&resolved.defense.success===true)
@@ -1062,6 +1071,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         const e={...publishedAction,...(hymnSupport?{hymnSupport}:{}),astralGained,refundedMana:refund,enchantment:resolved.enchantment||null,resolved:{...resolved,result},result,hpAfter:action.target.hp,
           vengeanceMultiplier:sealMultiplier,formationCount,formationRearCount,formationParticipantIds,formationEnchantments};
         e.statusEffects=applyStatuses(e,c.map);
+        if(severed)e.severedRearSupport=true;
+        if(contactRule?.onHpLoss&&hitIndex===0&&result.hit&&result.damage>0&&action.target.hp>0)
+          e.contactEffect=EffectEngine.apply({source:action.actor,target:action.target,effect:contactRule.onHpLoss});
         if(result.hit&&result.damage>0&&action.target.hp>0){
           for(const element of new Set([result.el,skill.element==="INHERIT"?attackWeaponFor(action.actor,skill)?.element:skill.element,resolved.enchantment?.element])){
             const ignition=globalThis.EffectEngine?.elementalContact?.(action.target,{element,source:action.actor,map:c.map,environmentState:c.environmentState,random});
@@ -1135,7 +1147,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       }
       // Blocking remains the guard's chosen reaction, never a free sword hit.
       // An aligned ready rear rank may counter with its own legal skills only.
-      if(isPrimary&&shieldGuardContact&&action.target.alive&&action.target.hp>0&&action.actor.alive&&action.actor.hp>0){
+      if(isPrimary&&!severed&&shieldGuardContact&&action.target.alive&&action.target.hp>0&&action.actor.alive&&action.actor.hp>0){
         const guardRear=TacticalEngine.formationGuardSupport?.(c.map,c.units,action.target,action.actor,skill,{
           facing:c.originalFacing?.get(action.target.id),environmentState:c.environmentState,canUseSkill:hooks.canUseSkill})||[];
         const committed=commitRear(guardRear,action.actor);

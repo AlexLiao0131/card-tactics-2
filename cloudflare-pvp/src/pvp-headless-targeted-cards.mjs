@@ -11,6 +11,7 @@ import {TacticalEngine} from '../../js/tactical-engine.js';
 import '../../js/card-phase-controller.js';
 import {PvpCommandError} from '../../shared/pvp-command-contract.mjs';
 import {createCanonicalEnvironmentController} from './pvp-environment-controller.mjs';
+import {createCanonicalAreaFields} from './pvp-field-controller.mjs';
 
 const PHASE=['PLAYER_CARD_PHASE','ENEMY_CARD_PHASE'];
 const fail=code=>{throw new PvpCommandError(code)};
@@ -22,7 +23,9 @@ export function isCanonicalSynchronousTargetCard(card){
 
 export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMatchEnd){
   if(game.phase!==PHASE[seat]||game.activeSeat!==seat)fail('NOT_CARD_PHASE');
-  if(!exact(action,['type','cardId','x','y'])||action.type!=='PLAY_TARGET_CARD'||
+  const hasChoice=CardDatabase.get(action?.cardId)?.effect?.operation==='DISPEL_SELECTED';
+  if(!exact(action,['type','cardId','x','y',...(hasChoice?['buffId']:[])])||
+     (hasChoice&&(typeof action.buffId!=='string'||!action.buffId))||action.type!=='PLAY_TARGET_CARD'||
      typeof action.cardId!=='string'||!Number.isSafeInteger(action.x)||!Number.isSafeInteger(action.y))
     fail('INVALID_TARGET_CARD_COMMAND');
   const card=CardDatabase.get(action.cardId);
@@ -49,6 +52,7 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
     resolveEnvironmentEvents:environment.resolveEnvironmentEvents,
     applyEnvironmentHazardToUnit:environment.applyEnvironmentHazardToUnit,
     applyForcedMovement:environment.applyForcedMovement,
+    activateSmoke:createCanonicalAreaFields(game,engine,hooks).activateSmoke,
     damageUnitFlat:hooks.damageUnitFlat,
     handleDefeated:hooks.handleDefeated,
     unitAt:(x,y)=>TacticalEngine.occupantAt(game.units,x,y),
@@ -58,7 +62,7 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
   });
   if(ctrl.select(card.id)!==true)fail('OFFICIAL_TARGET_CARD_SELECT_REJECTED');
   const before=cards.crystals;
-  const ok=ctrl.resolveAt(card,{x:action.x,y:action.y});
+  const ok=ctrl.resolveAt(card,{x:action.x,y:action.y},{buffId:action.buffId??null});
   if(ok!==true)fail('OFFICIAL_TARGET_CARD_REJECTED');
   return {accepted:true,state:game,cardId:card.id,x:action.x,y:action.y,
     crystalsBefore:before,crystalsAfter:cards.crystals};

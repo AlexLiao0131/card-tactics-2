@@ -271,8 +271,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       .reduce((sum,passive)=>Math.max(sum,Math.max(0,Number(passive.dispelManaRefund||0))),0);
     return refund>0?(globalThis.UnitRuntimeEngine?.restoreMana?.(source,refund)||0):0;
   }
-  function dispelPositive(source,target,id){
-    if(!source||!target?.alive||source.team===target.team||typeof id!=="string"||!id)
+  function dispelPositive(source,target,id,team=source?.team){
+    if(team==null||!target?.alive||team===target.team||typeof id!=="string"||!id)
       return{applied:false,reason:"INVALID_POSITIVE_DISPEL_TARGET"};
     const candidates=state(target).filter(e=>e.classification==="POSITIVE"&&e.undispellable!==true&&e.id===id);
     // An explicit instance key is required. Never guess the first buff.
@@ -575,7 +575,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     return (globalThis.SkillDatabase?.passiveList?.(target.character?.passives)||[])
       .some(p=>p.statusWards?.some(id=>matchesNamedStatus(dot,id)))?null:dot;
   }
-  function expireTeamSpells(units,team){
+  function expireTeamEffects(units,team){
     for(const u of units)if(u.team===team&&u.effects?.some(e=>e.untilTeamEnd)){
       u.effects=u.effects.filter(e=>!e.untilTeamEnd);
       syncModifiers(u);
@@ -657,7 +657,11 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     if(effect.type==="RESTORE_MANA"){const amount=globalThis.UnitRuntimeEngine?.restoreMana?.(target,effect.amount)||0;return{applied:true,type:effect.type,amount,mana:target.mana,maxMana:target.maxMana};}
     if(effect.type==="MAGIC_DAMAGE"||effect.type==="DAMAGE"){let m=1;for(const [trait,value] of Object.entries(effect.traitMultipliers||{}))if(hasTrait(target,trait))m*=Number(value||1);const amount=damage(target,Number(effect.amount||0)*m,{source,charge:"DIRECT",damageType:effect.type==="MAGIC_DAMAGE"?"MAGIC":"PHYSICAL"});if(amount>0)globalThis.UnitAnimationEngine?.emitResolvedHit?.(target,{damage:amount,components:{physical:effect.type==="MAGIC_DAMAGE"?0:amount},element:effect.element||null});return{applied:true,type:effect.type,amount,multiplier:m};}
-    if(effect.type==="DISPEL_POSITIVE")return dispelPositive(source,target,effect.buffId);
+    if(effect.type==="DISPEL_POSITIVE"){
+      const result=dispelPositive(source,target,effect.buffId);
+      if(result.applied&&effect.afterDispel)result.followup=apply({source,target,effect:effect.afterDispel});
+      return result;
+    }
     if(effect.type==="DISPEL"){
       const removed=removeNegative(target,effect.statusIds);
       if(removed)syncModifiers(target);
@@ -946,7 +950,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{extendableBleed,expireTeamSpells,cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,releasePursuitSource,reconcilePursuitSources,activePursuit,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncRosterPassives,syncVerticalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{extendableBleed,expireTeamEffects,cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,releasePursuitSource,reconcilePursuitSources,activePursuit,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncRosterPassives,syncVerticalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

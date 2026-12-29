@@ -859,7 +859,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           return {accepted:true,state:game};
         }
       }
-      engine.effect.expireTeamSpells(game.units,UNIT_TEAM[seat]);
+      engine.effect.expireTeamEffects(game.units,UNIT_TEAM[seat]);
       if(seat===1){
         createCanonicalPerception(game,engine).end('E');
         return continueCanonicalNeutralPhase(game,engine,hooks);

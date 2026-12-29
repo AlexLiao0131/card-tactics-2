@@ -931,6 +931,13 @@ export const VISUALS={
     }
   },
   cards:{
+    darkelf_oathblade_card:{art:"assets/images/cards/units/darkelf_oathblade.png"},
+    darkelf_wayfarer_card:{art:"assets/images/cards/units/darkelf_wayfarer.png"},
+    darkelf_hexarcher_card:{art:"assets/images/cards/units/darkelf_hexarcher.png"},
+    darkelf_veilweaver_card:{art:"assets/images/cards/units/darkelf_veilweaver.png"},
+    darkelf_bondbreaker_card:{art:"assets/images/cards/units/darkelf_bondbreaker.png"},
+    darkelf_veil_card:{art:"assets/images/cards/spells/darkelf_veil.png"},
+    darkelf_sever_card:{art:"assets/images/cards/spells/darkelf_sever.png"},
     angel_penitent_card:{art:"assets/images/cards/units/angel_penitent.png"},
     angel_judicator_card:{art:"assets/images/cards/units/angel_judicator.png"},
     angel_sentinel_card:{art:"assets/images/cards/units/angel_sentinel.png"},
@@ -1046,6 +1053,11 @@ for(const [id,rig,asset] of [
 }
 // Blood faction candidate uses independent GLB routes. The card icons still require final art; procedural fallback colors remain lightweight.
 for(const [id,baseId,height,palette] of [
+  ["darkelf_oathblade","imperial_swordsman_default",1.78,{"armor":"#3b354c","metal":"#807884"}],
+  ["darkelf_wayfarer","cat_thief_default",1.71,{"cloth":"#292d3b","leather":"#394050"}],
+  ["darkelf_hexarcher","imperial_archer_default",1.73,{"armor":"#413b57","leather":"#282839"}],
+  ["darkelf_veilweaver","imperial_mage_default",1.74,{"robe":"#333d4c","cloth":"#34344f"}],
+  ["darkelf_bondbreaker","imperial_mage_default",1.75,{"robe":"#443b4f","metal":"#8d777e"}],
   ["vampire_swordsman","imperial_swordsman_default",1.77,{armor:"#54252b",tabard:"#65171e",metal:"#6e696e"}],
   ["vampire_assassin","cat_thief_default",1.65,{cloth:"#291e32",leather:"#36222a",hair:"#34232d"}],
   ["vampire_gargoyle","demon_warrior_default",1.86,{skin:"#62636f",armor:"#4d4b56",metal:"#6a6973",wing:"#56515d"}],

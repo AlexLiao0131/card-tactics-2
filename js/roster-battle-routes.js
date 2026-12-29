@@ -11,6 +11,11 @@ const safiyaSwordDance='CT2_Safiya_SwordDance_ThreeBeat';
 // The middle value is the forward contact, matched to each receipt's midpoint.
 const safiyaBeats=Object.freeze([[0,.193,.35],[.35,.512,.725],[.725,.928,1]].map(Object.freeze));
 export const MODEL_ROUTES=Object.freeze({
+ darkelf_oathblade:{mobileRgba:true,proceduralHumanoidWater:true,skills:{slash:slice}},
+ darkelf_wayfarer:{mobileRgba:true,proceduralHumanoidWater:true,skills:{kahn_knife:slice}},
+ darkelf_hexarcher:{mobileRgba:true,proceduralHumanoidWater:true,idle:aim,skills:{imperial_bow_shot:bow}},
+ darkelf_veilweaver:{mobileRgba:true,proceduralHumanoidWater:true,skills:{magic_bolt:shoot,darkelf_smoke:cast}},
+ darkelf_bondbreaker:{mobileRgba:true,proceduralHumanoidWater:true,skills:{magic_bolt:shoot,darkelf_unbind:cast}},
  beast_centaur_archer:{assetId:'beast_centaur_shared',hiddenMeshPrefixes:['Centaur_axe_weapon'],idle:'CT2_Centaur_BOW_Ready',walk:'CT2_Centaur_BOW_Gallop',attack:'CT2_Centaur_BOW_Attack',hurt:'CT2_Centaur_BOW_Hurt',death:'CT2_Centaur_BOW_Death',keepModelOnUnsupportedCombat:true,skills:{beast_centaur_shot:'CT2_Centaur_BOW_Attack'},contact:.55,bowRelease:{skillId:'beast_centaur_shot',clip:'CT2_Centaur_BOW_Attack',phase:.55,socketBone:'CentaurBowArrow'}},
  beast_centaur_axe:{assetId:'beast_centaur_shared',hiddenMeshPrefixes:['Centaur_bow_weapon'],idle:'CT2_Centaur_AXE_Ready',walk:'CT2_Centaur_AXE_Gallop',attack:'CT2_Centaur_AXE_Attack',hurt:'CT2_Centaur_AXE_Hurt',death:'CT2_Centaur_AXE_Death',keepModelOnUnsupportedCombat:true,skills:{beast_centaur_cleave:'CT2_Centaur_AXE_Attack',beast_centaur_charge:'CT2_Centaur_AXE_Gallop',cavalry_trample:'CT2_Centaur_AXE_Trample'},contact:.55},
  beast_foxkin:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:'CT2_Fox_JavelinThrow',hurt:'CT2_Fox_Hurt',death:'CT2_Fox_Death',keepModelOnUnsupportedCombat:true,skills:{beast_fox_javelin:'CT2_Fox_JavelinThrow'},contact:.50},
@@ -77,6 +82,11 @@ export const MODEL_ROUTES=Object.freeze({
  velsa:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse'}},
 });
 export const GROUND_GAIT=Object.freeze({
+ darkelf_oathblade:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
+ darkelf_wayfarer:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
+ darkelf_hexarcher:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
+ darkelf_veilweaver:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
+ darkelf_bondbreaker:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
  "demon_warrior": {
   "walk": "CT2_WalkGround",
   "ready": "CT2_ReadyGround",

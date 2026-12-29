@@ -29,6 +29,13 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     const CardDatabase=cardDB(),PackDatabase=packDB();
     const cards=PackDatabase.cards(groupId).filter(CardDatabase.canPersist),heroes=cards.filter(c=>c.unitType==="HERO"),units=cards.filter(c=>c.type==="CHARACTER"&&c.unitType!=="HERO"),spells=cards.filter(c=>c.type==="SPELL"),out=[];
     const target=Math.min(BATTLE_DECK_SIZE,Math.max(0,Number(size)||0));
+    const copies=PackDatabase.get?.(groupId)?.recommendedCopies;
+    if(copies&&units.length){
+      const roster=cards.flatMap((card,i)=>card.type==="SPELL"&&!globalThis.CardPhaseController?.commandKind?.(card)?
+        []:Array(copies[i]||0).fill(card));
+      while(roster.length<target)roster.push(units[roster.length%units.length]);
+      return normalize(roster.slice(0,target).map(card=>card.id));
+    }
     heroes.slice(0,2).forEach(c=>out.push(c.id));
     // Hero-led supplements without ordinary troops are mixed decks, not
     // complete faction rosters. A spell-only remainder (e.g. 19 Steal Hand)

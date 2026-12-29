@@ -265,6 +265,13 @@
               }
               add(skill,actor,value);continue;
             }
+            if(skill.smokeField&&skill.aiCoverWounded){
+              const exposed=allies.filter(u=>distance(actor,u)<=1&&u.hp<maxHP(u)&&
+                !(u.effects||[]).some(e=>e.id==="SMOKE_COVER")&&
+                !foes.some(f=>distance(f,u)<=1)&&foes.some(f=>distance(f,u)<=4));
+              if(own&&exposed.length)add(skill,actor,.5*exposed.length,{center:own});
+              continue;
+            }
             if(skill.sanctuary){
               const tiles=ctx.aiPreviewArea?.(actor,skill)?.tiles||[];
               const inside=u=>tiles.some(t=>t.x===u.x&&t.y===u.y);
@@ -321,7 +328,13 @@
             if(skill.approach&&(target.kind==="CORE"||!ctx.aiApproachPlan?.(actor,target,skill)))continue;
             try{
               const plan=TacticalEngine.formationRule?.(actor)?TacticalEngine.formationStrike(ctx.map(),ctx.state().units,actor,target,skill,{facing:TacticalEngine.facingToward(actor,target,actor.facing),environmentState:ctx.state().environmentState,canUseSkill:ctx.canUseSkill}):null;
-              out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill),formationCount:plan?.participantCount>1?plan.participantCount:0});
+              const supportRule=skill.category==="ATTACK"&&target.kind!=="CORE"&&
+                globalThis.SkillDatabase.passiveList(actor.character?.passives||[]).map(p=>p.primaryContact)
+                  .find(rule=>rule?.consumeForRearSuppression&&actor.character?.weapons?.[skill.weapon]?.weaponKind===rule.weaponKind&&distance(actor,target)===1&&
+                    target.effects?.some(e=>e.id===rule.consumeForRearSuppression)&&
+                    (!rule.flank||TacticalEngine.relativeArc(target,actor)!=="FRONT"));
+              out.push({attacker:actor,defender:target,skill,score:damageValue(actor,target,skill)+
+                Number(supportRule?.aiBonus||0),formationCount:plan?.participantCount>1?plan.participantCount:0});
             }
             catch(error){
               const message=String(error?.message||error);
@@ -883,7 +896,7 @@
             afterStep(decide,0);return;
           }
           if(action.kind==="FIELD_SPELL"){
-            if(!globalThis.CardPhaseController.applyFieldSpell({ctx,world:state,card,cardState:cards,team:ctx.TEAM.ENEMY,tile:action.tile}))rejected.add(card.id);
+            if(!globalThis.CardPhaseController.applyFieldSpell({ctx,world:state,card,cardState:cards,team:ctx.TEAM.ENEMY,tile:action.tile,buffId:globalThis.CardPhaseController.fieldSpellChoices(state,card,ctx.TEAM.ENEMY,action.tile)[0]?.id??null}))rejected.add(card.id);
             else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
             afterStep(decide,0);return;
           }

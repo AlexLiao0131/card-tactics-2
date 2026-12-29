@@ -1,4 +1,5 @@
 import {AreaSpellMechanics} from "./area-spell-mechanics.js";
+import {sanctuaryFootprint} from './battle-area-field-engine.js';
 (()=>{
 "use strict";
   const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL","TRAP","FIELD_SPELL"]);
@@ -63,6 +64,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     if(e.operation==="WATER")return globalThis.HydrologyEngine?.planLocalWater(s.map,tile,e);
     const owner=e.center?matchesFieldUnit(s,card,team,tile,e.center):null;
     if(e.center&&!owner||e.hpCost&&!(owner?.hp>e.hpCost))return null;
+    if(e.operation==="SMOKE")return owner&&sanctuaryFootprint(s.map,owner,e.radius).length?{owner}:null;
+    if(e.operation==="DISPEL_SELECTED"){
+      if(!owner||!EffectEngine.hasEffect(owner,e.requiredStatus))return null;
+      const choices=EffectEngine.positiveBuffChoices(owner).filter(buff=>owner.effects.filter(x=>x.id===buff.id&&x.classification==="POSITIVE"&&!x.undispellable).length===1);
+      return choices.length?{owner,choices}:null;
+    }
     if(e.operation==="GRANT"){
       const hand=s.castHand??s.cardState;
       if(!owner||owner.contractGrant||!CardDatabase.get(e.grant)||hand?.contractHeroes?.includes(owner.character.id)||
@@ -88,16 +95,26 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     for(const event of events)ctx.logEnvironmentEvent?.(event);
     ctx.resolveEnvironmentEvents?.(events,{reason:card.name});
   }
-  function applyFieldSpell({world,card,team,tile,ctx,cardState=world.cardState}){
+  function applyFieldSpell({world,card,team,tile,ctx,cardState=world.cardState,buffId=null}){
     const e=card.effect;
     if(e?.type!=="FIELD_SPELL"||!legalCenter(world,card,tile,team)||!CardPhaseEngine.canPlay(cardState,card))return false;
     const plan=planField({...world,castHand:cardState},card,tile,team);
-    if(!plan||!CardPhaseEngine.commit(cardState,card))return false;
+    if(!plan||((e.operation==="SMOKE")&&typeof ctx.activateSmoke!=="function")||
+       (e.operation==="DISPEL_SELECTED"&&!plan.choices.some(c=>c.id===buffId))||
+       (e.operation!=="DISPEL_SELECTED"&&buffId!==null)||!CardPhaseEngine.commit(cardState,card))return false;
     if(e.operation==="WATER"){
       castWater(world,card,tile,plan,ctx);
       return true;
     }
     const {owner,targets}=plan;
+    if(e.operation==="SMOKE"){
+      return !!ctx.activateSmoke(owner,{name:card.name,radius:e.radius,smokeField:{duration:e.duration}});
+    }
+    if(e.operation==="DISPEL_SELECTED"){
+      const result=EffectEngine.dispelPositive(null,owner,buffId,team);
+      if(!result.applied)throw Error("FIELD_DISPEL_COMMIT_REJECTED");
+      EffectEngine.removeEffectById(owner,e.requiredStatus);return true;
+    }
     if(e.hpCost)owner.hp-=e.hpCost;
     if(e.operation==="GRANT"){
       (cardState.contractHeroes??=[]).push(owner.character.id);
@@ -109,6 +126,10 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     const effect=e.status.type==="EXTEND_BLEED"?{...e.status,round:world.round}:e.status;
     for(const target of targets)EffectEngine.apply({source,target,effect});
     return true;
+  }
+  function fieldSpellChoices(world,card,team,tile){
+    if(card?.effect?.operation!=="DISPEL_SELECTED"||!legalCenter(world,card,tile,team))return [];
+    return planField(world,card,tile,team)?.choices||[];
   }
   function fieldSpellTiles(world,card,team,known){
     world={...world,castHand:world.enemyCardState};
@@ -293,7 +314,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
     ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}
   }
 
-  function resolveAt(card,center){
+  function resolveAt(card,center,{buffId=null}={}){
     const s=state();if(resolvingPresentation||!card||s.phase!==PHASE.CARD||ctx.getPendingCard()!==card)return false;const effect=card.effect||{},centerTile=TacticalEngine.tile(s.map,center.x,center.y);
     // Authority belongs at commit, never the highlight or terrain intel mode.
     // Resolve positional cards from a real allied source with LOS + cast distance.
@@ -302,7 +323,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
     if(effect.type==="FIELD_SPELL"){
-      if(!applyFieldSpell({world:s,ctx,card,team:TEAM.PLAYER,tile:centerTile}))return false;
+      if(!applyFieldSpell({world:s,ctx,card,team:TEAM.PLAYER,tile:centerTile,buffId}))return false;
       ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");
       finishResolvedCard();return true;
     }
@@ -405,5 +426,5 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();
