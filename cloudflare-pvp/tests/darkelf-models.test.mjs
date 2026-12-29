@@ -32,3 +32,26 @@ for(const [role,bone,prop] of [['oathblade','hand_r','sword_1h'],['wayfarer','ha
    console.log(filename,tris,d.materials.length,primitives.length,d.animations.map(a=>a.channels.length),buf.length);
  });
 }
+
+import {VisualDatabase} from '../../js/visual-database.js';
+test('all twelve faction magic cards use authored PNG sources of the existing Pages image pipeline',()=>{
+ const rows=[["spell_imperial_hold_line", "spell_imperial_hold_line.png"], ["spell_imperial_flank_order", "spell_imperial_flank_order.png"], ["spell_sea_floodbank", "spell_sea_floodbank.png"], ["spell_sea_redirect", "spell_sea_redirect.png"], ["spell_vampire_blood_trace", "spell_vampire_blood_trace.png"], ["spell_vampire_pact_ward", "spell_vampire_pact_ward.png"], ["spell_angel_last_mercy", "spell_angel_last_mercy.png"], ["spell_angel_sky_edict", "spell_angel_sky_edict.png"], ["spell_demon_doom_mark", "spell_demon_doom_mark.png"], ["spell_demon_contract_call", "spell_demon_contract_call.png"], ["darkelf_veil_card", "darkelf_veil.png"], ["darkelf_sever_card", "darkelf_sever.png"]];
+ for(const [id,file] of rows){
+  assert.equal(VisualDatabase.card(id)?.art,'assets/images/cards/spells/'+file);
+  const image=fs.readFileSync(new URL('../../assets/images/cards/spells/'+file,import.meta.url));
+  assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(image.readUInt32BE(16),512);
+  assert.equal(image.readUInt32BE(20),768);
+ }
+});
+
+test('all five Dark Elf collectible portraits share the authored full-size card art route',()=>{
+ for(const name of ['oathblade','wayfarer','hexarcher','veilweaver','bondbreaker']){
+  const id='darkelf_'+name;
+  assert.equal(VisualDatabase.card(id+'_card')?.art,'assets/images/cards/units/'+id+'.png');
+  const image=fs.readFileSync(new URL('../../assets/images/cards/units/'+id+'.png',import.meta.url));
+  assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(image.readUInt32BE(16),1024);
+  assert.equal(image.readUInt32BE(20),1536);
+ }
+});
