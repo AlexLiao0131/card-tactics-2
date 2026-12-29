@@ -1,7 +1,7 @@
 import {AreaSpellMechanics} from "./area-spell-mechanics.js";
 (()=>{
 "use strict";
-  const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL","TRAP"]);
+  const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL","TRAP","FIELD_SPELL"]);
   // Public gameplay capability contract. The browser and authoritative server
   // read this one classification; adding another card with an existing effect
   // automatically uses its official execution path. Unsupported new effects
@@ -24,7 +24,110 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       !TacticalEngine.isBlockedByObject(s.map,tile.x,tile.y)&&
       !EnvironmentEngine.effectAt(s.environmentState,tile.x,tile.y).some(e=>e.type===EnvironmentEngine.EFFECT.TRAP);
   }
+  function identifiedEnemy(s,tile,team){
+    const u=TacticalEngine.occupantAt(s.units,tile.x,tile.y);
+    return u?.alive&&u.team!==team&&TacticalEngine.teamCanIdentifyUnit(cardWorld(s),team,u,s.environmentState)&&TacticalEngine.teamCanSee(s.map,s.units,team,u,s.environmentState,cardWorld(s))?u:null;
+  }
+  // Static requirements are shared by deck planning and live casts.
+  function matchesRoster(card,filter,def,c){
+    if(!filter||!c)return false;
+    const armor=filter.armor;
+    return (!filter.characterId||c.id===filter.characterId)&&
+      (!filter.sameFaction||(def?.faction??c.faction)===card.faction)&&
+      (!filter.unitType||def?.unitType===filter.unitType)&&
+      (!filter.excludeRole||c.archetype!==filter.excludeRole)&&
+      (!filter.formation||TacticalEngine.formationRule({character:c})?.id===filter.formation)&&
+      (!armor||c.armor?.type===armor||c.armorType===armor||c.armorTypes?.includes(armor)||
+        globalThis.EquipmentDatabase?.get?.(c.armorId)?.type===armor);
+  }
+  function matchesFieldUnit(s,card,team,tile,filter,owner){
+    const u=TacticalEngine.occupantAt(s.units,tile.x,tile.y);
+    if(!u?.alive||!filter||(filter.excludeCenter&&u===owner))return null;
+    const friendly=u.team===team;
+    if(filter.side!=="ANY"&&filter.side!==(friendly?"ALLY":"ENEMY"))return null;
+    if(!friendly&&identifiedEnemy(s,tile,team)!==u)return null;
+    const c=u.character,status=card.effect.status;
+    if(!c||!matchesRoster(card,filter,CardDatabase.get(u.cardId||c.id+"_card"),c))return null;
+    if(filter.unmounted&&(u.transportHidden||u.carriedByUnitId||u.shieldRidingOn))return null;
+    if(filter.maxHpRatio!=null&&!(u.hp>0&&u.hp<=c.combat.hp*filter.maxHpRatio))return null;
+    if(filter.airborne&&!globalThis.VerticalMobilityEngine?.isAirborne(u))return null;
+    if(filter.controlSusceptible&&c.controlImmunity)return null;
+    if(filter.braced&&!TacticalEngine.formationBraced(s.map,s.units,u))return null;
+    if(filter.extendableBleed&&!EffectEngine.extendableBleed(u,s.round))return null;
+    if(filter.skipExisting&&u.effects?.some(e=>e.id===status.id))return null;
+    if(filter.skipFullShield&&u.effects?.some(e=>e.id===status.id&&e.shieldHp>=status.amount))return null;
+    return u;
+  }
+  function planField(s,card,tile,team){
+    const e=card.effect;
+    if(e.operation==="WATER")return globalThis.HydrologyEngine?.planLocalWater(s.map,tile,e);
+    const owner=e.center?matchesFieldUnit(s,card,team,tile,e.center):null;
+    if(e.center&&!owner||e.hpCost&&!(owner?.hp>e.hpCost))return null;
+    if(e.operation==="GRANT"){
+      const hand=s.castHand??s.cardState;
+      if(!owner||owner.contractGrant||!CardDatabase.get(e.grant)||hand?.contractHeroes?.includes(owner.character.id)||
+        s.units.some(u=>u.team===team&&u.character?.id===owner.character.id&&u.contractGrant))return null;
+      return {owner};
+    }
+    if(e.operation!=="STATUS"||!e.status||(!owner&&!e.targets))return null;
+    if(!e.targets)return {owner,targets:[owner]};
+    const targets=new Set();
+    for(const t of TacticalEngine.aoeTiles(s.map,tile,e.radius)){
+      if(TacticalEngine.passageContact?.(s.map,tile,t)===false)continue;
+      const u=matchesFieldUnit(s,card,team,t,e.targets,owner);
+      if(u)targets.add(u);
+      if(targets.size>=e.limit)break;
+    }
+    return targets.size?{owner,targets:[...targets]}:null;
+  }
+  function castWater(world,card,tile,plan,ctx){
+    const {map,environmentState:env}=world,source=card.id,clusterKeys=EnvironmentEngine.largeFireKeys(env);
+    const intercept=(t,v,events)=>EnvironmentEngine.exchangeWaterFire(map,env,t,v,events,{source,clusterKeys});
+    const events=HydrologyEngine.applyLocalWater(map,tile,card.effect,plan,{source,intercept});
+    EnvironmentEngine.resolveStandingWaterFire(map,env,events,{source});
+    for(const event of events)ctx.logEnvironmentEvent?.(event);
+    ctx.resolveEnvironmentEvents?.(events,{reason:card.name});
+  }
+  function applyFieldSpell({world,card,team,tile,ctx,cardState=world.cardState}){
+    const e=card.effect;
+    if(e?.type!=="FIELD_SPELL"||!legalCenter(world,card,tile,team)||!CardPhaseEngine.canPlay(cardState,card))return false;
+    const plan=planField({...world,castHand:cardState},card,tile,team);
+    if(!plan||!CardPhaseEngine.commit(cardState,card))return false;
+    if(e.operation==="WATER"){
+      castWater(world,card,tile,plan,ctx);
+      return true;
+    }
+    const {owner,targets}=plan;
+    if(e.hpCost)owner.hp-=e.hpCost;
+    if(e.operation==="GRANT"){
+      (cardState.contractHeroes??=[]).push(owner.character.id);
+      owner.contractGrant=e.grant;
+      CardPhaseEngine.grantGeneratedCards(cardState,[e.grant],owner.id,{ownerLimited:true});
+      return true;
+    }
+    const source=e.status.requiresOwner?owner:{team};
+    const effect=e.status.type==="EXTEND_BLEED"?{...e.status,round:world.round}:e.status;
+    for(const target of targets)EffectEngine.apply({source,target,effect});
+    return true;
+  }
+  function fieldSpellTiles(world,card,team,known){
+    world={...world,castHand:world.enemyCardState};
+    const e=card.effect;
+    const candidates=new Set();
+    const anchors=e.center?.side==="ALLY"?world.units.filter(u=>u.alive&&u.team===team):known;
+    for(const u of anchors){
+      if(e.targets?.airborne&&!globalThis.VerticalMobilityEngine?.isAirborne(u))continue;
+      if(e.operation==="WATER"){
+        for(const t of TacticalEngine.aoeTiles(world.map,u,e.radius))candidates.add(t);
+        if(candidates.size>=64)break;
+      }else candidates.add(TacticalEngine.tile(world.map,u.x,u.y));
+    }
+    return [...candidates].filter(t=>canTargetTile(world,card,t,team));
+  }
   function canTargetTile(s,card,tile,team){
+    return legalCenter(s,card,tile,team)&&(card.effect?.type!=="FIELD_SPELL"||!!planField(s,card,tile,team));
+  }
+  function legalCenter(s,card,tile,team){
     return !!tile&&!(tile.coveredPassage&&card?.effect?.presentation?.type==="METEOR_STRIKE")&&
       (card?.effect?.type!=="TRAP"||trapPlacementTile(s,tile))&&TacticalEngine.teamCanCastSpell(s.map,s.units,team,tile,s.environmentState,cardWorld(s),card)&&
       (String(card.effect?.targetEnvironment||"").toUpperCase()!=="WATER"||!!globalThis.HydrologyEngine?.isWater?.(tile));
@@ -198,6 +301,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
+    if(effect.type==="FIELD_SPELL"){
+      if(!applyFieldSpell({world:s,ctx,card,team:TEAM.PLAYER,tile:centerTile}))return false;
+      ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");
+      finishResolvedCard();return true;
+    }
     if(effect.type==="TRAP"){
       if(!applyTrapCard({world:{...s,trapTile:centerTile},card,team:TEAM.PLAYER,pushLog:ctx.pushLog})){
         cardFailure(card,"TRAP_TILE_INVALID",center);
@@ -297,5 +405,5 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();

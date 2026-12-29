@@ -57,6 +57,13 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
         return normalize(out.slice(0,target));
       }
     }
+    if(units.length&&spells.some(c=>c.effect?.type==="FIELD_SPELL")){
+      const legal=spells.filter(c=>globalThis.CardPhaseController?.commandKind?.(c));
+      const count=Math.min(Math.floor(target*.2),2*legal.length,target-out.length);
+      for(let i=0;out.length<target-count;i++)out.push(units[i%units.length].id);
+      for(let i=0;i<count;i++)out.push(legal[i%legal.length].id);
+      return normalize(out);
+    }
     let i=0;while(out.length<Math.min(target,10)&&units.length)out.push(units[i++%units.length].id);
     // A narrow troop-led supplement with one tactical spell should still
     // field an army, not turn half the recommended deck into that one spell.
@@ -73,7 +80,7 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
   function opponentCardPool(){
     const db=cardDB();
     return Object.values(cardDefinitions()||{}).filter(card=>db.canPersist(card)&&
-      (db.isCharacter(card)||(db.isSpell(card)&&["WEATHER","TRAP"].includes(card.effect?.type))));
+      (db.isCharacter(card)||(db.isSpell(card)&&["WEATHER","TRAP","FIELD_SPELL"].includes(card.effect?.type))));
   }
   function opponentCardProfile(card,{detailed=false}={}){
     const db=cardDB(),character=db.isCharacter(card)?globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId||null):null;
@@ -92,7 +99,7 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
       entry.passives=(character.passives||[]).map(id=>({id}));
       entry.equipment={armor:character.armorId||null,weapons:Object.values(character.weaponIds||{})};
       if(character.companionIds?.length)entry.companions=[...character.companionIds];
-    }else entry.effect={type:card.effect?.type,weather:card.effect?.weather,duration:card.effect?.durationTurns};
+    }else entry.effect={type:card.effect?.type,operation:card.effect?.operation,radius:card.effect?.radius,weather:card.effect?.weather,duration:card.effect?.durationTurns};
     return entry;
   }
   // Policy, not game stats: balance role coverage and the opening crystal budget.
@@ -119,6 +126,17 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     if(rain&&deck.some(id=>profiles.find(p=>p.id===id)?.capabilities?.includes("WATER_MAGIC"))){
       const duplicate=deck.findLastIndex((id,i)=>i>=Math.ceil(BATTLE_DECK_SIZE/2)&&deck.indexOf(id)!==i);
       if(duplicate>=0)deck[duplicate]=rain.id;
+    }
+    // Retain the affordable opening half and build from cards in the retained roster.
+    const roster=deck.slice(0,-2).map(id=>cardDB().get(id)).filter(c=>cardDB().isCharacter(c));
+    const fields=opponentCardPool().filter(c=>c.effect?.type==="FIELD_SPELL"&&globalThis.CardPhaseController?.commandKind(c));
+    const members=roster.map(def=>({def,character:globalThis.LoadoutDatabase?.resolveCharacter?.(def.characterId,def.loadoutId)}));
+    const useful=fields.filter(card=>card.effect.recommend!==false&&(card.effect.roster||[]).every(filter=>
+      members.filter(({def,character})=>globalThis.CardPhaseController.matchesRoster(card,filter,def,character)).length>=(filter.count??1)));
+    const options=useful.map(c=>({c,tie:random()})).sort((a,b)=>a.tie-b.tie);
+    for(let i=0;i<Math.min(2,options.length);i++){
+      const pos=deck.length-1-i;
+      if(cardDB().isCharacter(cardDB().get(deck[pos])))deck[pos]=options[i].c.id;
     }
     const result=validate(deck);if(!result.valid)throw Error(result.errors.join(" "));return result.deck;
   }

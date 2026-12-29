@@ -47,7 +47,13 @@ export const PostEngagementEngine=(()=>{
     if(target.character?.displacement?.anchored===true)return{type:effect.type,applied:false,reason:"DISPLACEMENT_IMMUNE",collisions:[],steps:[],falls:[]};
     if(_depth>CollisionEngine.MAX_CHAIN_DEPTH||_visited.has(target.id))return{type:effect.type,applied:false,reason:"CHAIN_LIMIT",collisions:[]};
     const visited=new Set(_visited);visited.add(target.id);
-    const displacement=DisplacementEngine.resolve(effect,target),distance=displacement.distance,lift=displacement.lift,startZ=groundZ(map,target),trajectory=TrajectoryEngine.begin(map,target,lift),travelZ=trajectory.z;
+    const displacement=DisplacementEngine.resolve(effect,target);
+    const brace=target.effects?.find(e=>e.bracedReduction>0);
+    if(brace&&effect.type==="KNOCKBACK"&&displacement.distance>0&&TacticalEngine.formationBraced(map,units,target)){
+      displacement.distance=Math.max(0,displacement.distance-brace.bracedReduction);
+      EffectEngine.removeEffectById(target,brace.id);
+    }
+    const distance=displacement.distance,lift=displacement.lift,startZ=groundZ(map,target),trajectory=TrajectoryEngine.begin(map,target,lift),travelZ=trajectory.z;
     target.z=trajectory.z;
     const prescribed=effect.direction;
     let dir=effect.type==="KNOCKBACK"&&DIRS.some(([dx,dy])=>prescribed?.dx===dx&&prescribed?.dy===dy)

@@ -568,6 +568,19 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     }
     return Math.min(100,Math.max(0,best));
   }
+  function extendableBleed(target,round){
+    if(!target?.alive||target.lastBleedExtension===round||!Number.isFinite(round))return null;
+    const dot=state(target).find(e=>e.id==="BLEEDING"&&e.type==="DAMAGE_OVER_TIME"&&e.remaining>0&&e.remaining<3);
+    if(!dot||negativeStatusWard(target,dot))return null;
+    return (globalThis.SkillDatabase?.passiveList?.(target.character?.passives)||[])
+      .some(p=>p.statusWards?.some(id=>matchesNamedStatus(dot,id)))?null:dot;
+  }
+  function expireTeamSpells(units,team){
+    for(const u of units)if(u.team===team&&u.effects?.some(e=>e.untilTeamEnd)){
+      u.effects=u.effects.filter(e=>!e.untilTeamEnd);
+      syncModifiers(u);
+    }
+  }
   function apply({source,target,effect,chooseSkill}={}){
     if(!target||!effect)return{applied:false,reason:"INVALID_TARGET"};
     if(effect.targetFilter&&!targetMatches(source,target,effect.targetFilter))return{applied:false,reason:"TARGET_FILTER"};
@@ -590,6 +603,13 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     if(resistance>0&&random()*100<resistance)return{applied:false,reason:"STATUS_RESISTED",chance:resistance};
     const guardedBy=effect.type==="DISPEL"?null:consumeNegativeEffectGuard(target,effect);
     if(guardedBy)return{applied:false,reason:"NEGATIVE_EFFECT_GUARD",blockedBy:guardedBy.id||guardedBy.name||"GUARD"};
+    if(effect.type==="EXTEND_BLEED"){
+      const dot=extendableBleed(target,effect.round);
+      if(!dot)return {applied:false};
+      dot.remaining++;
+      target.lastBleedExtension=effect.round;
+      return {applied:true};
+    }
     if(effect.type==="WEAPON_ENCHANT"){
       if(!effect.weaponSlot||!["FIRE","THUNDER"].includes(effect.element)||!Number.isFinite(effect.matkSnapshot)||!Number.isFinite(effect.bonusPower))return{applied:false,reason:"INVALID_WEAPON_ENCHANT"};
       return{applied:true,type:effect.type,effect:addEffect(target,effect,source)};
@@ -926,7 +946,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function skillIds(unit){return [...(unit?.character?.skills||[]),...(unit?.grantedSkills||[]).filter(g=>!g.bloodMemory||unit?._bloodAwakened).map(g=>g.skillId)];}
   function bloodMemorySkills(unit){return (unit?.grantedSkills||[]).filter(g=>g.bloodMemory).map(g=>SkillDatabase.get(g.skillId));}
-  return{cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,releasePursuitSource,reconcilePursuitSources,activePursuit,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncRosterPassives,syncVerticalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
+  return{extendableBleed,expireTeamSpells,cooperativeThreat:!!cooperativeThreat,recordAllyInterception,commandStatusResistance,isStandaloneDirectEffectType,isSupportedChannelRule,isInvulnerable,linkedGuardian,markVengeance,vengeanceMultiplier,consumeVengeance,saintHealing,applyDamage,elementalContact,bloodBurstCenters,rememberBloodSkill,bloodMemorySkills,interruptChannel,weaponEnchantment,consumeWeaponEnchantment,relation,traits,hasTrait,state,targetMatches,heal,damage,hasEffect,shieldHp,positiveBuffChoices,dispelPositive,rewardDispel,resolveIncomingDamage,consumeActionSkip,releasePursuitSource,reconcilePursuitSources,activePursuit,removeEffectById,exchangeWaterBurn,removeNegative,consumeNegativeEffectGuard,addEffect,syncModifiers,attributeView,grantSkill,copyableSkills,apply,resolveRelationEffects,pulseSongOnCast,tick,syncConditionalPassives,syncRosterPassives,syncVerticalPassives,syncTerrainStealth,terrainStealthMoveSnapshot,restoreTerrainStealthMove,isStealthed,applyStealth,breakStealth,directTargetAllowed,resolveProximityReveal,skillIds};
 }
 export const EffectEngine=createEffectEngine();
 globalThis.EffectEngine=EffectEngine;

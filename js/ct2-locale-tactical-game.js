@@ -801,6 +801,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(!completed)render();
   }
   function applySulfurTeamTurnEnd(team){
+    EffectEngine.expireTeamSpells(units,team);
     EnvironmentEngine.applySulfurEndTurn({map,state:environmentState,units,team,
       onExposure:unit=>pushLog(`${unit.character.name} 滯留硫霧，陷入中毒。`,"BATTLE",{units:[unit]})});
   }

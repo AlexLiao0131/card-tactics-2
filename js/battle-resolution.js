@@ -642,7 +642,14 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         for(const effect of hymn)
           globalThis.EffectEngine?.removeEffectById?.(a.actor,effect.id);
       }
-      const action={...a,skill,target:redirected||a.target,misfire:!!redirected};
+      const flank=a.actor.effects?.find(e=>e.flankAccuracy>0),contact=redirected||a.target;
+      if(flank&&a.role==="INITIATOR"&&skill.weapon&&skill.attackType&&attackType(a.actor,skill)!=="MAGIC"&&
+         !skill.charge&&!skill.approach&&!skill.multiHit&&!skill.areaDamage&&!skill.aoeDamage&&
+         TacticalEngine.relativeArc({...contact,facing:c.originalFacing?.get(contact.id)??contact.facing},a.actor)!=="FRONT"){
+        skill={...skill,modifiers:{...skill.modifiers,accuracy:Number(skill.modifiers?.accuracy||0)+flank.flankAccuracy}};
+        EffectEngine.removeEffectById(a.actor,flank.id);
+      }
+      const action={...a,skill,target:contact,misfire:!!redirected};
       // The current authoritative roster owns formation membership. A prior
       // counter, death, forced movement or status can break the line before contact.
       const facing=a.role==='COUNTER'?c.originalFacing?.get(a.actor.id):a.actor.facing;

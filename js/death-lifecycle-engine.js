@@ -26,6 +26,18 @@ export const DeathLifecycleEngine=(()=>{
       const scope=finalizationScope();
       if(scope.has(unit.id))return false;
       scope.add(unit.id);
+      for(const ally of ctx.units?.()||[])for(const e of ally.effects||[])
+        if(e.requiresOwner&&e.sourceUnitId===unit.id)globalThis.EffectEngine.removeEffectById(ally,e.id);
+      if(unit.contractGrant){
+        for(const team of ["P","E"]){
+          const state=ctx.cardStateFor({team}),owners=state?.generatedCardOwners?.[unit.contractGrant];
+          const index=owners?.indexOf(unit.id)??-1;
+          if(index<0)continue;
+          const hand=state.zones.hand,slot=hand.indexOf(unit.contractGrant);
+          if(slot>=0)hand.splice(slot,1);
+          owners.splice(index,1);
+        }
+      }
       const map=unit._runtimeMap,objects=globalThis.EnvironmentObjectEngine;
       if(map&&objects)for(const object of objects.carriedObjects(map,unit.id)){
         objects.releaseObject(map,object,unit.x,unit.y,{reason:"CARRIER_DEFEATED"});

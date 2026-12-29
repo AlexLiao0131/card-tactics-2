@@ -305,6 +305,7 @@ export const VerticalMobilityEngine=(()=>{
     if(!range)return{ok:false,reason:"MODE_NOT_AVAILABLE"};
     if(![-1,1].includes(steps))return{ok:false,reason:"INVALID_STEP"};
     const current=describe(unit,tile);
+    if(steps>0&&current.mode===MODE.FLYING&&unit.effects?.some(e=>e.preventClimb))return{ok:false,reason:"CLIMB_BLOCKED"};
     // Ground-to-air and air-to-ground are native vertical transitions, not
     // auxiliary hero skills. Keep the same height controls at every altitude.
     if(current.mode!==MODE.FLYING){

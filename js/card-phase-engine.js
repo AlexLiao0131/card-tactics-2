@@ -10,15 +10,15 @@ export function createCardPhaseEngine({deckEngine=null,cardDatabase=null,loadout
   function create({deck=[],startingCrystals=DEFAULT_STARTING_CRYSTALS,maxCrystals=DEFAULT_MAX_CRYSTALS,crystalGrowth=DEFAULT_CRYSTAL_GROWTH,handSize=DEFAULT_HAND_SIZE}={}){return{zones:deckRules().create(deck),crystals:0,crystalCapacity:0,startingCrystals,maxCrystals,crystalGrowth,turnsStarted:0,handSize,active:false,played:[],generatedCardsGranted:[],lastGeneratedCards:[],mulliganAvailable:true,mulliganDone:false};}
   function expireTurnCards(state){const expired=[];for(const zoneName of ["hand","deck","discard"]){const zone=state?.zones?.[zoneName];if(!Array.isArray(zone))continue;for(let i=zone.length-1;i>=0;i--){const card=cards().get(zone[i]);if(card&&cards().lifetime(card)===cards().LIFETIME.TURN){expired.push(zone[i]);zone.splice(i,1);}}}return expired;}
   function handSizeCount(state){return(state?.zones?.hand||[]).reduce((count,id)=>count+(cards().get(id)?.handSizeExempt===true?0:1),0);}
-  function grantGeneratedCards(state,cardIds=[],ownerId=null){
+  function grantGeneratedCards(state,cardIds=[],ownerId=null,{ownerLimited=false}={}){
     if(!state?.zones?.hand)return[];
     state.generatedCardsGranted??=[];
     const granted=[];
     state.generatedCardOwners??={};
     const previous=new Set(state.generatedCardsGranted);
     for(const cardId of cardIds||[]){
-      const card=cards().get(cardId);if(!card||previous.has(card.id))continue;
-      state.zones.hand.push(card.id);if(!state.generatedCardsGranted.includes(card.id))state.generatedCardsGranted.push(card.id);granted.push(card);
+      const card=cards().get(cardId);if(!card||(!ownerLimited&&previous.has(card.id)))continue;
+      state.zones.hand.push(card.id);if(!ownerLimited&&!state.generatedCardsGranted.includes(card.id))state.generatedCardsGranted.push(card.id);granted.push(card);
       if(ownerId)(state.generatedCardOwners[card.id]??=[]).push(ownerId);
     }
     state.lastGeneratedCards=granted.map(card=>card.id);
