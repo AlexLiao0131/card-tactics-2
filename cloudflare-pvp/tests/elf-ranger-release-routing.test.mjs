@@ -57,3 +57,43 @@ test('Ophi basic support shot has existing measured .63 clip contact',()=>{
  assert.ok(NATIVE_ROUTES.ophi.bowRelease.skillIds.includes(e.skillId));
  UnitAnimationEngine.clear();
 });
+
+import {RosterRenderPilot} from '../../js/roster-render-pilot.js';
+const mul=(a,b)=>{const[x,y,z,w]=a,[X,Y,Z,W]=b;return [w*X+x*W+y*Z-z*Y,w*Y+y*W+z*X-x*Z,w*Z+z*W+x*Y-y*X,w*W-x*X-y*Y-z*Z]};
+const rot=(q,p)=>mul(mul(q,[...p,0]),[-q[0],-q[1],-q[2],q[3]]).slice(0,3);
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sc=(a,b)=>a.map((v,i)=>v*b[i]);
+test('the actual copied release reaches peak draw at frame 4/41, and both routes capture the moving bow grip at midpoint',()=>{
+ const g=glb(report[2].file),a=g.j.animations.find(a=>a.name==='Ranged_Bow_Release'),parents=new Map(g.j.nodes.flatMap((n,i)=>(n.children??[]).map(c=>[c,i]))),ids=new Map(g.j.nodes.map((n,i)=>[n.name,i]));
+ const floats=b=>Array.from({length:b.length/4},(_,i)=>b.readFloatLE(i*4));
+ const data=a.channels.map(c=>{const s=a.samplers[c.sampler];return {node:c.target.node,path:c.target.path,ts:floats(values(g,s.input)),vs:floats(values(g,s.output)),width:widths[g.j.accessors[s.output].type]};});
+ const times=data.reduce((a,b)=>b.ts.length>a.length?b.ts:a,[]);
+ assert.equal(times.length,42);
+ const distances=[],bow=[];
+ for(const t of times){
+  const pose=new Map(data.map(c=>{
+   const ix=c.ts.reduce((best,x,i)=>Math.abs(x-t)<Math.abs(c.ts[best]-t)?i:best,0);
+   return [c.node+'-'+c.path,c.vs.slice(ix*c.width,(ix+1)*c.width)];
+  }));
+  const world=i=>{
+   if(i==null)return {p:[0,0,0],q:[0,0,0,1],s:[1,1,1]};
+   const n=g.j.nodes[i],par=world(parents.get(i)),get=(k,d)=>pose.get(i+'-'+k)??n[k]??d;
+   return {p:add(par.p,rot(par.q,sc(par.s,get('translation',[0,0,0])))),q:mul(par.q,get('rotation',[0,0,0,1])),s:sc(par.s,get('scale',[1,1,1]))};
+  };
+  const l=world(ids.get('hand_l')).p,r=world(ids.get('hand_r')).p;distances.push(Math.hypot(...l.map((v,i)=>v-r[i])));
+  bow.push(world(ids.get('imperial-bow')).p);
+ }
+ assert.equal(distances.indexOf(Math.max(...distances)),4);
+ assert.ok(distances[4]>.92&&distances[21]<.4);
+ assert.ok(Math.hypot(...bow[4].map((v,i)=>v-bow[21][i]))>.2);
+ const spec=MODEL_ROUTES.elf_ranger,pilot=Object.create(RosterRenderPilot.prototype);
+ assert.equal(spec.bowRelease.socketBone,'imperial-bow');assert.ok(a.channels.some(c=>c.target.node===ids.get('imperial-bow')&&c.target.path==='rotation'));
+ for(const [i,id] of ['imperial_bow_shot','reina_command_shot'].entries()){
+  const event={type:'UNIT_ANIMATION',sequence:i+1,skillId:id,hitCount:1},active={event,startedAt:100,duration:400},frames=[];
+  assert.ok(Math.abs(sampleMotionPhase(spec,'ATTACK',event,.5)-4/41)<1e-10);
+  const [x,y,z]=bow[4],point={x,y,z,clone(){return {x,y,z}}};
+  const entry={rosterPilot:{status:'loaded',spec,integratedBowSocket:()=>point,activeTicket:active,clipName:'Ranged_Bow_Release',active:{from:0,to:41,goToFrame:f=>frames.push(f)}}};
+  pilot.captureBowRelease(entry,active,300,1);
+  assert.deepEqual(frames,[4]);assert.equal(pilot.bowReleaseCapture(entry,{sequence:event.sequence,shotIndex:0}).time,300);
+  assert.deepEqual(pilot.bowReleaseCapture(entry,{sequence:event.sequence,shotIndex:0}).point,{x,y,z});
+ }
+});
