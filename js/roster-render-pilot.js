@@ -1200,7 +1200,7 @@ export class RosterRenderPilot{
    if(integrated&&spec.bowRelease){
     const string=geometry.find(mesh=>mesh.name.endsWith('-Livia-bow-string'));
     if(!string)throw Error('Integrated bow release socket missing');
-    // Ophi's authored Shot at phase .63. glTF mirrors the local X basis.
+    // Ophi and Reina's shared retargeted Shot at phase .63 has identical measured nock. glTF mirrors local X.
     const nock=new BABYLON.Vector3(-.03341768280118249,-.5706769678885836,.04783283538404392);
     marker.integratedBowSocket=()=>{
      const world=string.computeWorldMatrix(true);

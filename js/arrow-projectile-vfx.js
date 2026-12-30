@@ -84,7 +84,7 @@ export class ArrowProjectileVfx{
         root.setEnabled(false);this.active.push({root,from,to,started:now+180,duration:Math.max(430,Math.min(950,420+BABYLON.Vector3.Distance(from,to)*50)),sourceId:String(unit.id),targetX:x,targetY:y,boulder:true});continue;
       }
       if(!isBowProjectileEvent(event))continue;
-      const sourceIds=Array.isArray(event.projectileSources)&&event.projectileSources.length
+      const sourceIds=!event.volleyPerSource&&Array.isArray(event.projectileSources)&&event.projectileSources.length
         ?event.projectileSources:[event.unitId];
       for(let index=0;index<sourceIds.length;index++){
         const id=sourceIds[index],unit=this.unit(snapshot,id);

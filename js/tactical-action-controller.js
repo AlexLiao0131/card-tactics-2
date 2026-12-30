@@ -762,9 +762,15 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(!ctx.consumeSkill(commander,skill))return skillFailure(commander,skill,"RESOURCE_OR_REQUIREMENT",center);
       EffectEngine.breakStealth(commander,"ACTION");EffectEngine.interruptChannel(commander,"ACTION");
       TacticalEngine.faceToward(commander,center);
-      globalThis.UnitAnimationEngine?.emitAction?.(commander,center,skill,{
-        targetKind:"MAP",projectileKind:attackWeaponFor(commander,skill)?.weaponKind||null,
-        projectileSources:archers.map(item=>item.unit.id)});
+      // One official body-motion receipt per actual bow contributor; retain the
+      // commander source list for old playback and diagnostics, but do not emit
+      // more than one projectile per source or any additional gameplay attack.
+      for(const {unit,slot,weapon} of archers){
+        globalThis.UnitAnimationEngine?.emitAction?.(unit,center,{...skill,weapon:slot,animationState:"ATTACK"},{
+          targetKind:"MAP",projectileKind:weapon.weaponKind,volleyPerSource:true,
+          facing:TacticalEngine.faceToward({...unit},center)??unit.facing,
+          ...(unit.id===commander.id?{projectileSources:archers.map(item=>item.unit.id)}:{})});
+      }
       // All participants spend exactly one arrow attack and one enchantment.
       const contributors=archers.map(({unit,slot,weapon})=>({unit,slot,weapon,
         enchant:EffectEngine.consumeWeaponEnchantment(unit,slot)}));

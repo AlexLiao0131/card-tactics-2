@@ -47,7 +47,9 @@ for(const u of [commander,ally]) assert.deepEqual([u.moved,u.acted,u.waited],[tr
 assert.equal(controller.pendingMove(),null,'commander movement is finalized by canonical finish');
 assert.equal(mode,'inspect');
 assert.equal(auto,1,'auto-end checked once');
-assert.equal(presentation.length,1,'one projectile action, not two separate target selections');
+assert.equal(presentation.length,2,'one visual receipt for each actual archer');
+assert.equal(presentation.filter(a=>a[3].projectileSources).length,1,'only one canonical group action');
+assert.ok(presentation.every(a=>a[3].volleyPerSource),'one arrow per source, not duplicate group VFX');
 assert.equal(controller.executeMapSkill(commander,center,skill),false,'second map selection rejected');
 assert.equal(controller.prepareAttack(commander,enemies[0],{id:'reina_blessed_bow',category:'ATTACK',target:'ENEMY'}),false,
  'stale ordinary attack rejected even when resource-check callback allows it');

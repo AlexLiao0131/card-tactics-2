@@ -91,3 +91,94 @@ test('two archers pool one official volley per distinct enemy, not per occupied 
  const action=visuals.drain().find(event=>event.skillId===skill.id&&event.projectileSources);
  assert.deepEqual(action.projectileSources,[reina.id,ophi.id]);
 }));
+import {ArrowProjectileVfx} from '../../js/arrow-projectile-vfx.js';
+import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
+import {MODEL_ROUTES,selectMotion,sampleMotionPhase} from '../../js/roster-battle-routes.js';
+import {RosterRenderPilot} from '../../js/roster-render-pilot.js';
+import {readFileSync,readdirSync} from 'node:fs';
+
+for(const size of [2,3])test(`actual canonical volley ${size} archers emits one committed body receipt and one arrow each without new attacks`,()=>fixture(30,t=>{
+ const {reina,ophi,e,map,state,controller,skill,visuals,survivor,enemy}=t;
+ const archers=[reina,ophi];
+ if(size===3){
+  const archer=e.unitRuntime.create({id:'archer3',characterId:'imperial_archer',team:'P',x:2,y:1,map,cores:state.battlefield.cores});
+  assert.ok(archer);state.units.push(archer);archers.push(archer);
+ }
+ const before=reina.mana,prior=survivor.hp;
+ assert.equal(controller.executeMapSkill(reina,TacticalEngine.tile(map,4,2),skill),true);
+ const receipts=visuals.drain().filter(x=>x.type==='UNIT_ANIMATION'&&x.skillId===skill.id&&x.volleyPerSource);
+ assert.deepEqual(receipts.map(x=>x.unitId),archers.map(x=>x.id));
+ assert.deepEqual(receipts[0].projectileSources,archers.map(x=>x.id));
+ assert.ok(receipts.slice(1).every(x=>!x.projectileSources));
+ assert.equal(new Set(receipts.map(x=>x.sequence)).size,size);
+ const clips=['Shot','Shot','Ranged_Bow_Release'];
+ const pilot=Object.create(RosterRenderPilot.prototype),entries=new Map();
+ for(let i=0;i<size;i++){
+  const unit={characterId:archers[i].character.id,verticalMode:'GROUND'},ev=receipts[i];
+  const spec=NATIVE_ROUTES[unit.characterId]??MODEL_ROUTES[unit.characterId];
+  assert.equal(ev.state,'ATTACK');assert.equal(ev.hitCount,1);
+  assert.equal(selectMotion(spec,unit,ev.state,ev),clips[i]);
+  if(i<2)assert.equal(sampleMotionPhase(spec,ev.state,ev,.5),.63);
+  entries.set(ev.unitId,{rosterPilot:{status:'loaded',spec,integratedBowSocket:()=>({x:i,y:1,z:2,clone(){return {x:i,y:1,z:2}}})}});
+ }
+ assert.equal(reina.mana,before-skill.manaCost);
+ assert.ok(survivor.hp<prior);assert.equal(enemy.alive,false);
+ for(const u of archers)assert.deepEqual([u.moved,u.acted,u.waited],[true,true,true]);
+ const old=globalThis.BABYLON;
+ class V{constructor(x,y,z){Object.assign(this,{x,y,z})}clone(){return new V(this.x,this.y,this.z)}static Distance(){return 2}}
+ globalThis.BABYLON={Vector3:V};
+ try{
+  const vfx=new ArrowProjectileVfx({},{units:{entries,rosterPilot:pilot}});
+  vfx.bowOrigin=u=>new V(u.x,1,u.y);vfx.impact=()=>new V(4,1,2);vfx.createArrow=()=>({});
+  const snapshot={round:1,map:{id:'test'},units:archers};
+  vfx.sync(snapshot,receipts);vfx.sync(snapshot,receipts);
+  assert.equal(vfx.active.length,size);
+  assert.equal(new Set(vfx.active.map(x=>x.sourceId)).size,size);
+  assert.equal(vfx.active.filter(x=>x.release).length,2);
+  for(let i=0;i<2;i++){
+   const ev=receipts[i],entry=entries.get(ev.unitId),frames=[];
+   const active={event:ev,startedAt:100,duration:600};
+   Object.assign(entry.rosterPilot,{activeTicket:active,clipName:'Shot',active:{from:0,to:100,goToFrame(f){frames.push(f)}}});
+   pilot.captureBowRelease(entry,active,400,1);
+   const capture=pilot.bowReleaseCapture(entry,{sequence:ev.sequence,shotIndex:0});
+   assert.deepEqual(capture.point,{x:i,y:1,z:2});assert.equal(capture.time,400);
+   assert.deepEqual(frames,[63]);
+  }
+ }finally{globalThis.BABYLON=old;}
+}));
+
+test('Reina reference rig has actual draw-side socket at the calibrated release',async()=>{
+ const base=new URL('../../assets/actors/native/reina/',import.meta.url);
+ const {parseGLB,retarget}=await import(new URL('reference-model.js',base));
+ const read=name=>{const bytes=readFileSync(new URL('reference-assets/'+name+'.glb',base));return parseGLB(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));};
+ const rig=retarget(read('motion'),read('head')),duration=rig.clips.Shot.duration;
+ const draw=rig.sample('Shot',duration*.60),release=rig.sample('Shot',duration*.63),recover=rig.sample('Shot',duration*.70);
+ assert.ok(release.bowNock?.length===3&&release.bowNock.every(Number.isFinite));
+ assert.deepEqual(release.bowNock,[.03341768280118249,-.5706769678885836,.04783283538404392]);
+ for(const suffix of ['integrated.glb','integrated-mobile512.glb','integrated-mobile512-rgba.glb']){
+  const bytes=readFileSync(new URL('../../assets/actors/pilot/reina-'+suffix,import.meta.url));
+  const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  assert.ok(j.nodes.some(n=>n.name.endsWith('-Livia-bow-string')),suffix);
+  assert.ok(j.animations.some(a=>a.name==='Shot'&&a.channels.length>0),suffix);
+ }
+ assert.notDeepEqual(draw.bowNock,recover.bowNock);
+ assert.equal(rig.sample('Shot',duration*.90).bowNock,null);
+ const source=readFileSync(new URL('reference-model.js',base),'utf8');
+ assert.match(source,/props,bowNock:\(\)=>lastBowNock/);
+});
+
+test('all eligible bow contributors are accounted for: nine real clip routes, one missing authored asset',()=>{
+ const cases=[['livia','Shot'],['kahn','Shot'],['darkelf_hexarcher','Ranged_Bow_Release'],['imperial_archer','Ranged_Bow_Release'],['reina','Shot'],['ophi','Shot'],['beast_centaur_archer','CT2_Centaur_BOW_Attack'],['angel_sentinel','Ranged_Bow_Release'],['angel_archer_hero','Ranged_Bow_Release']];
+ const inventory=new URL('../../assets/actors/pilot/',import.meta.url);
+ for(const [id,clip] of cases){
+  const spec=NATIVE_ROUTES[id]??MODEL_ROUTES[id],base=(spec.assetId??id)+(NATIVE_ROUTES[id]?'-integrated':'');
+  assert.equal(selectMotion(spec,{characterId:id,verticalMode:'GROUND'},'ATTACK',{type:'UNIT_ANIMATION',sequence:1,skillId:'reina_command_shot'}),clip);
+  const files=readdirSync(inventory).filter(f=>f===base+'.glb'||f.startsWith(base+'-'));
+  assert.ok(files.length>=2);
+  for(const f of files){
+   const buf=readFileSync(new URL(f,inventory)),json=JSON.parse(buf.subarray(20,20+buf.readUInt32LE(12)).toString());
+   assert.ok(json.animations.some(a=>a.name===clip&&a.channels.length>0),f);
+  }
+ }
+ assert.equal(selectMotion(MODEL_ROUTES.elf_ranger,{characterId:'elf_ranger',verticalMode:'GROUND'},'ATTACK',{type:'UNIT_ANIMATION',sequence:1,skillId:'reina_command_shot'}),null);
+});
