@@ -3813,6 +3813,42 @@ export class UnitRenderer{
     return false;
   }
 
+  transportBodyEnvelope(entry){
+    const k=entry?.rosterPilot;
+    const height=Math.max(.01,Number(entry?.height)||1),scale=Math.max(.01,Number(entry?.baseScale)||1);
+    // The roster model is an independent world-space slot. Reuse its actual
+    // loaded geometry bounds and ground normalization, not a guessed unit
+    // type or a per-frame CPU skin/vertex pass. Ignore its held weapons.
+    if(k?.status==='loaded'&&k.slot&&k.geometry?.length&&globalThis.BABYLON?.Mesh?.MinMax){
+      const body=k.geometry.filter(m=>m.isEnabled?.(false)!==false&&m.isVisible!==false&&
+        !/war_maul|gear-axe|centaur_axe_weapon|claw|bow|shield|sword|arrow|weapon/i.test(m.name));
+      if(body.length){
+        for(const m of body)m.computeWorldMatrix?.(true);
+        const {min,max}=BABYLON.Mesh.MinMax(body);
+        const floor=Number(k.ground||0)*scale+(entry.kind==='CAPSULE'?height/2:0);
+        const lower=Number(min?.y)-Number(k.slot.position.y)-floor;
+        const upper=Number(max?.y)-Number(k.slot.position.y)-floor;
+        if(Number.isFinite(lower)&&Number.isFinite(upper)&&upper>lower&&upper-lower<height*3)
+          return {min:lower,max:upper,source:'roster-bounds'};
+      }
+    }
+    return {min:0,max:height*scale,source:'entry-height'};
+  }
+
+  transportAttachmentOffset(entry,carrier,event){
+    const cached=entry.transportVisualAnchor;
+    if(cached&&cached.group===event.transportGroup&&cached.carrier===event.transportCarrierId)return cached.offset;
+    const a=this.transportBodyEnvelope(carrier),b=this.transportBodyEnvelope(entry);
+    // An aerial passenger stays below the carrier's lowest body point,
+    // not intersecting the carrier's boots/head. A seal carries above its
+    // back surface. A small positive clearance handles floating precision.
+    const clearance=.025;
+    const offset=event.transportMode==='AIR'?a.min-b.max-clearance:a.max-b.min+clearance;
+    entry.transportVisualAnchor={group:event.transportGroup,carrier:event.transportCarrierId,offset,
+      carrierBounds:a,passengerBounds:b};
+    return offset;
+  }
+
   applyWalk(entry,unit,event,progress,definition={}){
     const points=event.path||[];
     if(points.length<2)return;
@@ -3827,7 +3863,7 @@ export class UnitRenderer{
       };
       const attachment=point=>{
         const p=this.positionFor(entry,point);
-        p.y+=event.transportMode==='AIR'?-Math.max(.25,entry.height*.72):Math.max(.18,carrier.height*.68);
+        p.y+=this.transportAttachmentOffset(entry,carrier,event);
         return p;
       };
       const t=clamp01(progress);
@@ -4587,6 +4623,8 @@ export class UnitRenderer{
       // While the carrier is still approaching, retain the passenger's
       // original visible pose rather than snapping the final snapshot early.
       const waitingTransport=!active&&this.animationQueues.get(id)?.[0];
+      if(event.kind!=="TRANSPORT_PASSENGER"&&waitingTransport?.kind!=="TRANSPORT_PASSENGER")
+        entry.transportVisualAnchor=null;
       if(waitingTransport?.kind==="TRANSPORT_PASSENGER")
         this.applyWalk(entry,unit,waitingTransport,0,definition);
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.pose(entry,now,state,progress);

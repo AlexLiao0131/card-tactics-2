@@ -149,3 +149,21 @@ test('lethal hostile drop retains only linked visible transport and landing deat
  r.enqueueEvents(rendered,new Set(snapshot.units.map(u=>u.id)),new Set([actor.id,passenger.id]));
  assert.ok(r.hasDeathPending(passenger.id));assert.ok(r.animationQueues.get(passenger.id).some(e=>e.transportStage==='RELEASE'));
 });
+
+test('transport anchor uses existing visible body bounds, separates air bodies and supports seal back, caches one envelope per action',()=>{
+ let reads=0;
+ globalThis.BABYLON={Mesh:{MinMax:body=>{reads++;return body[0].bounds;}}};
+ const model=(min,max)=>({kind:'FIGURE',height:2,baseScale:1,rosterPilot:{status:'loaded',ground:.1,slot:{position:{y:10}},geometry:[
+  {name:'body',isEnabled:()=>true,bounds:{min:{y:min+10.1},max:{y:max+10.1}}},
+  {name:'bow',isEnabled:()=>true,bounds:{min:{y:5},max:{y:30}}}
+ ]}});
+ const r=Object.create(UnitRenderer.prototype),a=model(-.2,1.7),p=model(.05,1.8);
+ const air={transportGroup:1,transportCarrierId:'a',transportMode:'AIR'};
+ const offset=r.transportAttachmentOffset(p,a,air);
+ assert.ok(Math.abs(offset-(-.2-1.8-.025))<1e-10);
+ assert.equal(reads,2);assert.equal(r.transportAttachmentOffset(p,a,air),offset);assert.equal(reads,2);
+ assert.ok(p.transportVisualAnchor.carrierBounds.source==='roster-bounds');
+ const water={transportGroup:2,transportCarrierId:'a',transportMode:'WATER'};
+ assert.ok(Math.abs(r.transportAttachmentOffset(p,a,water)-(1.7-.05+.025))<1e-10);
+ assert.equal(reads,4);
+});

@@ -1,0 +1,2941 @@
+[
+  {
+    "label": "angel_carry_ally",
+    "report": {
+      "renderer": {
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "frames": [
+        {
+          "phase": 0,
+          "stage": "CARRY",
+          "carrier": [
+            2,
+            2.4000000000000004,
+            0
+          ],
+          "passenger": [
+            4,
+            -0.37312,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.125,
+          "stage": "CARRY",
+          "carrier": [
+            2.5,
+            2.233655153037031,
+            0
+          ],
+          "passenger": [
+            3.330357142857143,
+            0.0016442516094717363,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.25,
+          "stage": "CARRY",
+          "carrier": [
+            3,
+            2.0673103060740625,
+            0
+          ],
+          "passenger": [
+            3.107142857142857,
+            0.2278863184305785,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.375,
+          "stage": "CARRY",
+          "carrier": [
+            3.5,
+            1.9009654591110938,
+            0
+          ],
+          "passenger": [
+            3.5,
+            0.13366222967927932,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            1.734620612148125,
+            0
+          ],
+          "passenger": [
+            4,
+            -0.0326826172836896,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.625,
+          "stage": "CARRY",
+          "carrier": [
+            4.5,
+            1.76503007472992,
+            0
+          ],
+          "passenger": [
+            4.5,
+            -0.0022731547018945975,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.75,
+          "stage": "CARRY",
+          "carrier": [
+            5,
+            1.7954395373117145,
+            0
+          ],
+          "passenger": [
+            5,
+            0.028136307879899958,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.875,
+          "stage": "CARRY",
+          "carrier": [
+            5.5,
+            1.825848999893509,
+            0
+          ],
+          "passenger": [
+            5.5,
+            0.05854577046169451,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9060911295913021,
+            0
+          ],
+          "passenger": [
+            6,
+            0.08895523304348951,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.13333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9087429167565622,
+            0
+          ],
+          "passenger": [
+            6.266666666666667,
+            0.02905186863769091,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.26666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.910463028444552,
+            0
+          ],
+          "passenger": [
+            6.533333333333333,
+            -0.030851495768107695,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.4,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9112209301684453,
+            0
+          ],
+          "passenger": [
+            6.8,
+            -0.09075486017390633,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9110031680691895,
+            0
+          ],
+          "passenger": [
+            7.066666666666666,
+            -0.1506582245797049,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.6666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.909813607741093,
+            0
+          ],
+          "passenger": [
+            7.333333333333333,
+            -0.21056158898550348,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.8,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9076733656118983,
+            0
+          ],
+          "passenger": [
+            7.6,
+            -0.27046495339130217,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.9333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9046204340954447,
+            0
+          ],
+          "passenger": [
+            7.866666666666667,
+            -0.33036831779710074,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 1,
+            "carrier": "angel",
+            "offset": -1.7673032294318145,
+            "carrierBounds": {
+              "min": -0.022303253814568286,
+              "max": 1.5692967439267866,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -7.154149303783414e-09,
+              "max": 1.7199999756172464,
+              "source": "roster-bounds"
+            }
+          }
+        }
+      ],
+      "beforeMeshCount": 63,
+      "finalMeshCount": 63,
+      "finalEntries": 2,
+      "finalDelta": [
+        0,
+        0.04445054469570492,
+        0
+      ]
+    },
+    "errors": []
+  },
+  {
+    "label": "angel_lift_drop",
+    "report": {
+      "renderer": {
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "frames": [
+        {
+          "phase": 0,
+          "stage": "CARRY",
+          "carrier": [
+            2,
+            2.4000000000000004,
+            0
+          ],
+          "passenger": [
+            4,
+            -0.37312,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.125,
+          "stage": "CARRY",
+          "carrier": [
+            2.5,
+            2.233655153037031,
+            0
+          ],
+          "passenger": [
+            3.330357142857143,
+            0.02330659806184998,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.25,
+          "stage": "CARRY",
+          "carrier": [
+            3,
+            2.0673103060740625,
+            0
+          ],
+          "passenger": [
+            3.107142857142857,
+            0.2712110113353351,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.375,
+          "stage": "CARRY",
+          "carrier": [
+            3.5,
+            1.9009654591110938,
+            0
+          ],
+          "passenger": [
+            3.5,
+            0.18218588573260663,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            1.734620612148125,
+            0
+          ],
+          "passenger": [
+            4,
+            0.015841038769637716,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.625,
+          "stage": "CARRY",
+          "carrier": [
+            4.5,
+            1.76503007472992,
+            0
+          ],
+          "passenger": [
+            4.5,
+            0.046250501351432716,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.75,
+          "stage": "CARRY",
+          "carrier": [
+            5,
+            1.7954395373117145,
+            0
+          ],
+          "passenger": [
+            5,
+            0.07665996393322727,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.875,
+          "stage": "CARRY",
+          "carrier": [
+            5.5,
+            1.825848999893509,
+            0
+          ],
+          "passenger": [
+            5.5,
+            0.10706942651502183,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8023308405973635,
+            0
+          ],
+          "passenger": [
+            6,
+            0.13747888909681683,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.09523809523809523,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8042462803499915,
+            0
+          ],
+          "passenger": [
+            6.018140589569161,
+            0.132963706429272,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.19047619047619047,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8070850120615252,
+            0
+          ],
+          "passenger": [
+            6.072562358276644,
+            0.11941815842663753,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.2857142857142857,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8107966441110859,
+            0
+          ],
+          "passenger": [
+            6.163265306122449,
+            0.09684224508891341,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.38095238095238093,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8153152896259115,
+            0
+          ],
+          "passenger": [
+            6.290249433106576,
+            0.06523596641609965,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.47619047619047616,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8205607360692744,
+            0
+          ],
+          "passenger": [
+            6.453514739229025,
+            0.024599322408196234,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5714285714285714,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8264398691297938,
+            0
+          ],
+          "passenger": [
+            6.653061224489796,
+            -0.02506768693479683,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.6666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8328483256360297,
+            0
+          ],
+          "passenger": [
+            6.888888888888889,
+            -0.08376506161287955,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.7619047619047619,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8396723461547215,
+            0
+          ],
+          "passenger": [
+            7.160997732426304,
+            -0.1514928016260519,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.8571428571428571,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8467907943863553,
+            0
+          ],
+          "passenger": [
+            7.469387755102041,
+            -0.22825090697431388,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.9523809523809523,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8540773075108454,
+            0
+          ],
+          "passenger": [
+            7.814058956916099,
+            -0.31403937765766554,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 4,
+            "carrier": "angel",
+            "offset": -1.7187795733784872,
+            "carrierBounds": {
+              "min": 0.02622041065991902,
+              "max": 1.617820408401274,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 1.2670108543062775e-09,
+              "max": 1.7199999840384064,
+              "source": "roster-bounds"
+            }
+          }
+        }
+      ],
+      "beforeMeshCount": 63,
+      "finalMeshCount": 63,
+      "finalEntries": 2,
+      "finalDelta": [
+        0,
+        0.042865552096473525,
+        0
+      ]
+    },
+    "errors": []
+  },
+  {
+    "label": "avreshi_carry",
+    "report": {
+      "renderer": {
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "frames": [
+        {
+          "phase": 0,
+          "stage": "CARRY",
+          "carrier": [
+            2,
+            0.8,
+            0
+          ],
+          "passenger": [
+            4,
+            -0.37312,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.125,
+          "stage": "CARRY",
+          "carrier": [
+            2.5,
+            0.55172,
+            0
+          ],
+          "passenger": [
+            3.330357142857143,
+            0.36761215932700564,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.25,
+          "stage": "CARRY",
+          "carrier": [
+            3,
+            0.21344000000000005,
+            0
+          ],
+          "passenger": [
+            3.107142857142857,
+            0.8464871757968685,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.375,
+          "stage": "CARRY",
+          "carrier": [
+            3.5,
+            -0.03483999999999991,
+            0
+          ],
+          "passenger": [
+            3.5,
+            0.6995600368924927,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            -0.37312,
+            0
+          ],
+          "passenger": [
+            4,
+            0.4062800368924927,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.625,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            -0.32972,
+            0.5
+          ],
+          "passenger": [
+            4,
+            0.40468003689249266,
+            0.5
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.75,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            -0.37632,
+            1
+          ],
+          "passenger": [
+            4,
+            0.4030800368924927,
+            1
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.875,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            -0.33292000000000005,
+            1.5
+          ],
+          "passenger": [
+            4,
+            0.4014800368924927,
+            1.5
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            0.3998800368924927,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.13333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            0.2951066986401603,
+            2.2666666666666666
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.26666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            0.19033336038782797,
+            2.533333333333333
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.4,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            0.08556002213549557,
+            2.8
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            -0.019213316116836743,
+            3.0666666666666664
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.6666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            -0.12398665436916906,
+            3.333333333333333
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.8,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            -0.22875999262150154,
+            3.6
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.9333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            4,
+            -0.37952,
+            2
+          ],
+          "passenger": [
+            4,
+            -0.3335333308738338,
+            3.8666666666666667
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 10,
+            "carrier": "angel",
+            "offset": 0.7794000368924927,
+            "carrierBounds": {
+              "min": 1.1118186149516873e-08,
+              "max": 0.7544000357028835,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -1.1896091642142614e-09,
+              "max": 1.7199999815817864,
+              "source": "roster-bounds"
+            }
+          }
+        }
+      ],
+      "beforeMeshCount": 61,
+      "finalMeshCount": 61,
+      "finalEntries": 2,
+      "finalDelta": [
+        0,
+        0.04836482901333006,
+        0
+      ]
+    },
+    "errors": []
+  },
+  {
+    "label": "angel_lift_drop-lethal",
+    "report": {
+      "renderer": {
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "frames": [
+        {
+          "phase": 0,
+          "stage": "CARRY",
+          "carrier": [
+            2,
+            2.4000000000000004,
+            0
+          ],
+          "passenger": [
+            4,
+            -0.37312,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.125,
+          "stage": "CARRY",
+          "carrier": [
+            2.5,
+            2.233655153037031,
+            0
+          ],
+          "passenger": [
+            3.330357142857143,
+            0.025577958572336912,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.25,
+          "stage": "CARRY",
+          "carrier": [
+            3,
+            2.0673103060740625,
+            0
+          ],
+          "passenger": [
+            3.107142857142857,
+            0.27575373235630896,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.375,
+          "stage": "CARRY",
+          "carrier": [
+            3.5,
+            1.9009654591110938,
+            0
+          ],
+          "passenger": [
+            3.5,
+            0.18727373327609742,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5,
+          "stage": "CARRY",
+          "carrier": [
+            4,
+            1.734620612148125,
+            0
+          ],
+          "passenger": [
+            4,
+            0.020928886313128503,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.625,
+          "stage": "CARRY",
+          "carrier": [
+            4.5,
+            1.76503007472992,
+            0
+          ],
+          "passenger": [
+            4.5,
+            0.0513383488949235,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.75,
+          "stage": "CARRY",
+          "carrier": [
+            5,
+            1.7954395373117145,
+            0
+          ],
+          "passenger": [
+            5,
+            0.08174781147671806,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.875,
+          "stage": "CARRY",
+          "carrier": [
+            5.5,
+            1.825848999893509,
+            0
+          ],
+          "passenger": [
+            5.5,
+            0.11215727405851261,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.880799602631429,
+            0
+          ],
+          "passenger": [
+            6,
+            0.1425667366403076,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.09523809523809523,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8871251886607658,
+            0
+          ],
+          "passenger": [
+            6.018140589569161,
+            0.13800540569572434,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.19047619047619047,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8929028453604675,
+            0
+          ],
+          "passenger": [
+            6.072562358276644,
+            0.12432141286197446,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.2857142857142857,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.8980300109122408,
+            0
+          ],
+          "passenger": [
+            6.163265306122449,
+            0.10151475813905803,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.38095238095238093,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9024156706627395,
+            0
+          ],
+          "passenger": [
+            6.290249433106576,
+            0.069585441526975,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.47619047619047616,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9059819727661713,
+            0
+          ],
+          "passenger": [
+            6.453514739229025,
+            0.028533463025725403,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5714285714285714,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9086656101679083,
+            0
+          ],
+          "passenger": [
+            6.653061224489796,
+            -0.02164117736469076,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.6666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.910418944396877,
+            0
+          ],
+          "passenger": [
+            6.888888888888889,
+            -0.08093847964427353,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.7619047619047619,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9112108512177786,
+            0
+          ],
+          "passenger": [
+            7.160997732426304,
+            -0.14935844381302282,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.8571428571428571,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9110272731315796,
+            0
+          ],
+          "passenger": [
+            7.469387755102041,
+            -0.22690106987093872,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.9523809523809523,
+          "stage": "RELEASE",
+          "carrier": [
+            6,
+            1.9098714689165872,
+            0
+          ],
+          "passenger": [
+            7.814058956916099,
+            -0.3135663578180212,
+            0
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 63,
+          "anchor": {
+            "group": 13,
+            "carrier": "angel",
+            "offset": -1.7136917258349964,
+            "carrierBounds": {
+              "min": 0.03130826313794636,
+              "max": 1.6229082608793013,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": 6.2015473004280175e-09,
+              "max": 1.719999988972943,
+              "source": "roster-bounds"
+            }
+          }
+        }
+      ],
+      "beforeMeshCount": 63,
+      "finalMeshCount": 41,
+      "finalEntries": 1,
+      "finalDelta": null
+    },
+    "errors": []
+  },
+  {
+    "label": "avreshi_carry-water",
+    "report": {
+      "renderer": {
+        "vendor": "Google Inc. (NVIDIA)",
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "frames": [
+        {
+          "phase": 0,
+          "stage": "CARRY",
+          "carrier": [
+            10,
+            -0.2934355309848637,
+            2
+          ],
+          "passenger": [
+            12,
+            -1.1244,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.125,
+          "stage": "CARRY",
+          "carrier": [
+            10.5,
+            -0.45617664823864773,
+            2
+          ],
+          "passenger": [
+            11.330357142857142,
+            -0.49822885398446004,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.25,
+          "stage": "CARRY",
+          "carrier": [
+            11,
+            -0.7089177654924318,
+            2
+          ],
+          "passenger": [
+            11.107142857142858,
+            -0.05754084837408424,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.375,
+          "stage": "CARRY",
+          "carrier": [
+            11.5,
+            -0.8716588827462158,
+            2
+          ],
+          "passenger": [
+            11.5,
+            -0.1372588674327584,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5,
+          "stage": "CARRY",
+          "carrier": [
+            12,
+            -1.1244,
+            2
+          ],
+          "passenger": [
+            12,
+            -0.3449999846865426,
+            2
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.625,
+          "stage": "CARRY",
+          "carrier": [
+            12,
+            -0.5982999999999999,
+            2.5
+          ],
+          "passenger": [
+            12,
+            0.1361000153134575,
+            2.5
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.75,
+          "stage": "CARRY",
+          "carrier": [
+            12,
+            -0.1622,
+            3
+          ],
+          "passenger": [
+            12,
+            0.6172000153134576,
+            3
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.875,
+          "stage": "CARRY",
+          "carrier": [
+            12,
+            0.3639,
+            3.5
+          ],
+          "passenger": [
+            12,
+            1.0983000153134577,
+            3.5
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            12,
+            1.5794000153134575,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.13333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            12.266666666666667,
+            1.58214667993833,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.26666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            12.533333333333333,
+            1.5848933445632023,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.4,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            12.8,
+            1.5876400091880745,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.5333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            13.066666666666666,
+            1.5903866738129468,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.6666666666666666,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            13.333333333333334,
+            1.5931333384378192,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.8,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            13.6,
+            1.5958800030626916,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        },
+        {
+          "phase": 0.9333333333333333,
+          "stage": "RELEASE",
+          "carrier": [
+            12,
+            0.8,
+            4
+          ],
+          "passenger": [
+            13.866666666666667,
+            1.598626667687564,
+            4
+          ],
+          "carrierShown": true,
+          "passengerShown": true,
+          "entryCount": 2,
+          "meshes": 61,
+          "anchor": {
+            "group": 20,
+            "carrier": "angel",
+            "offset": 0.7794000153134575,
+            "carrierBounds": {
+              "min": 1.3077236515890434e-09,
+              "max": 0.7544000109912599,
+              "source": "roster-bounds"
+            },
+            "passengerBounds": {
+              "min": -4.32219763061778e-09,
+              "max": 1.719999978449198,
+              "source": "roster-bounds"
+            }
+          }
+        }
+      ],
+      "beforeMeshCount": 61,
+      "finalMeshCount": 61,
+      "finalEntries": 2,
+      "finalDelta": [
+        0,
+        0.007703056651809925,
+        0
+      ]
+    },
+    "errors": []
+  }
+]
