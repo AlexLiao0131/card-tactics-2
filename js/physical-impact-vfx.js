@@ -28,6 +28,11 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     this.shakeUndo=null;this.shakeObserver=null;
   }
 
+  hasEntry(id){
+    const entries=this.units?.entries;
+    return !!(entries?.has?.(id)||entries?.has?.(String(id)));
+  }
+
   sync(snapshot,events=[]){
     const previous=this.lastMapId,previousRound=this.lastRound;
     this.prepare(snapshot);
@@ -41,7 +46,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
           this.seen.add(key);
           if(this.seen.size>192)this.seen.delete(this.seen.values().next().value);
           this.pending.set(event.sequence,{event:{...event,targetX:end.x,targetY:end.y},
-            role:event.kind==="BOSS_AERIAL_SWEEP"?"AERIAL_SWEEP":event.kind==="BOSS_LAND"?"HEAVY_LAND":"HEAVY_STEP",snapshot,received:now});
+            role:event.kind==="BOSS_AERIAL_SWEEP"?"AERIAL_SWEEP":event.kind==="BOSS_LAND"?"HEAVY_LAND":"HEAVY_STEP",snapshot,received:now,hadEntry:this.hasEntry(event.unitId)});
         }
         continue;
       }
@@ -50,7 +55,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       if(!role)continue;
       // A leap animation and its CAST are queued at the same commit. Merely
       // seeing CAST in the presentation stream must NOT crack the ground yet.
-      this.pending.set(event.sequence,{event,role,snapshot,received:now});
+      this.pending.set(event.sequence,{event,role,snapshot,received:now,hadEntry:this.hasEntry(event.unitId)});
     }
     while(this.pending.size>24)this.pending.delete(this.pending.keys().next().value);
   }
@@ -170,12 +175,13 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       const queued=this.units?.animationQueues?.get?.(unitId)||
         this.units?.animationQueues?.get?.(pending.event.unitId)||[];
       const expected=queued.some(e=>e.sequence===sequence);
-      // Keep the grace period for receipts arriving before their first queue entry.
-      // A removed actor or a withdrawn queue entry no longer needs the snapshot.
+      // An unmounted actor may still be waiting for its first presentation.
+      // A queued action remains authoritative even across model replacement.
+      const mounted=this.hasEntry(pending.event.unitId);
       if(expected)pending.wasQueued=true;
-      else if(pending.wasQueued||now-pending.received>12000||
-        (typeof this.units.entries.has==='function'&&!this.units.entries.has(unitId)&&!this.units.entries.has(pending.event.unitId)))
+      else if(pending.wasQueued||(pending.hadEntry&&!mounted)||now-pending.received>12000)
         this.pending.delete(sequence);
+      if(mounted)pending.hadEntry=true;
     }
     super.updateFrame(now);
     this.shakeView(now);

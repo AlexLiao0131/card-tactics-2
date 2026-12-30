@@ -198,3 +198,64 @@ test('skipped draws share one shake observer and map reset detaches it',()=>{
     assert.deepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
   }finally{f.restore()}
 });
+
+test('receipt before first model and queue survives delayed publication and plays once',async()=>{
+  const {UnitRenderer}=await import('../../js/unit-renderer.js');
+  const f=fixture();
+  try{
+    const renderer=Object.assign(Object.create(UnitRenderer.prototype),f.units);
+    const ids=new Set(['magda']);
+    const e=f.action('magda_leap_quake');
+    renderer.entries.clear();
+    f.effect.sync(f.snapshot,[e]);f.advance(8100);
+    assert.equal(f.effect.pending.size,1);
+    renderer.entries.set('magda',{rosterPilot:{status:'loading'}});
+    f.advance(8500);
+    renderer.enqueueEvents([e],ids,ids);
+    f.advance(22000); // grace expires, but the real queue still owns the receipt
+    assert.equal(f.effect.pending.size,1);
+    assert.equal(f.effect.active.length,0);
+    renderer.entries.clear(); // temporary model replacement with queue intact
+    f.advance(22005);
+    assert.equal(f.effect.pending.size,1);
+    renderer.entries.set('magda',{rosterPilot:{status:'loaded'}});
+    renderer.startNext('magda',22010);
+    f.advance(22010);f.advance(22011);
+    assert.equal(f.effect.pending.size,0);
+    assert.equal(f.effect.active.length,1);
+    assert.equal(f.effect.active[0].started,22010);
+  }finally{f.restore()}
+});
+
+test('concealment retires a withdrawn action and reveal does not replay it',async()=>{
+  const {UnitRenderer}=await import('../../js/unit-renderer.js');
+  const f=fixture();
+  try{
+    const renderer=Object.assign(Object.create(UnitRenderer.prototype),f.units);
+    const ids=new Set(['magda']);
+    const e=f.action('magda_leap_quake');
+    renderer.enqueueEvents([e],ids,ids);
+    f.effect.sync(f.snapshot,[e]);f.advance(8100);
+    renderer.entries.clear();renderer.animationQueues.clear();
+    f.effect.sync({...f.snapshot,units:[]},[]);f.advance(8200);
+    assert.equal(f.effect.pending.size,0);
+    renderer.entries.set('magda',{kind:'FIGURE'});
+    renderer.enqueueEvents([e],ids,new Set());
+    f.effect.sync(f.snapshot,[e]);f.advance(8300);
+    assert.equal(renderer.startNext('magda',8300),null);
+    assert.equal(f.effect.active.length,0);
+  }finally{f.restore()}
+});
+
+test('unmatched early receipts still expire, including boss landings',()=>{
+  const f=fixture();
+  try{
+    f.units.entries.clear();
+    const e={...f.action('magda_leap_quake'),state:'WALK',kind:'BOSS_LAND',path:[{x:2,y:2}]};
+    f.effect.sync(f.snapshot,[e]);f.advance(9000);
+    assert.equal(f.effect.pending.size,1);
+    f.advance(20001);
+    assert.equal(f.effect.pending.size,0);
+    assert.equal(f.effect.active.length,0);
+  }finally{f.restore()}
+});
