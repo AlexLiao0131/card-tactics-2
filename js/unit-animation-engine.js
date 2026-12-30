@@ -333,6 +333,52 @@ export const UnitAnimationEngine=(()=>{
   }
 
 
+  // Presentation only: attach the already-existing passenger entry to the exact
+  // committed carrier movement receipts, never recompute a tactical path.
+  const transportCheckpoint=()=>{
+    // Approach and loaded travel must not merge into a single receipt.
+    const previous=queue.at(-1);
+    if(previous?.traversal===true)delete previous.traversal;
+    return sequence;
+  };
+  function emitTransport(carrier,passenger,{checkpoint,origin,landing,mode,drop=false,fromZ=null}={}){
+    if(!carrier?.id||!passenger?.id||!origin||!landing||!Number.isSafeInteger(checkpoint))return null;
+    const point=p=>({x:Number(p.x),y:Number(p.y),z:Number(p.renderZ??p.z??0)});
+    const valid=p=>[p.x,p.y,p.z].every(Number.isFinite);
+    origin=point(origin);landing=point(landing);
+    if(!valid(origin)||!valid(landing))return null;
+    const travel=queue.filter(e=>e.sequence>checkpoint&&e.unitId===carrier.id&&e.state===STATE.WALK&&
+      e.kind==='UNIT'&&Array.isArray(e.path)&&e.path.length>=2);
+    if(!travel.length){
+      const at=point(carrier);
+      if(!valid(at))return null;
+      // Adjacent pickup/release can require no carrier displacement. The
+      // stationary existing fly/swim pose provides the genuine time window.
+      travel.push(emit(carrier,STATE.WALK,{kind:'UNIT',path:[at,at],duration:300}));
+    }
+    const transportGroup=travel[0].sequence;
+    travel.forEach((e,i)=>{
+      const path=e.path.map(point);
+      emit(passenger,STATE.WALK,{kind:'TRANSPORT_PASSENGER',transportGroup,transportCarrierId:carrier.id,
+        transportMode:mode,transportStage:'CARRY',...(i===0?{transportOrigin:origin}:{}),
+        path,duration:e.duration,afterSequence:e.sequence,afterProgress:0});
+    });
+    const last=travel.at(-1),end=point(last.path.at(-1));
+    return emit(passenger,STATE.WALK,{kind:'TRANSPORT_PASSENGER',transportGroup,transportCarrierId:carrier.id,
+      transportMode:mode,transportStage:'RELEASE',transportDrop:drop===true,
+      ...(Number.isFinite(fromZ)?{transportFallFromZ:fromZ}:{}),
+      path:[end,landing],duration:drop?420:300,afterSequence:last.sequence,afterProgress:1});
+  }
+  function linkTransportOutcome(unit,release){
+    if(!unit?.id||!Number.isSafeInteger(release?.sequence))return;
+    for(const e of queue){
+      if(e.unitId!==unit.id||e.sequence<=release.sequence)continue;
+      if(e.state===STATE.DEATH||e.state===STATE.HURT||e.type==='UNIT_FLOAT_TEXT'){
+        e.afterSequence=release.sequence;e.afterProgress=1;
+      }
+    }
+  }
+
   function queued(unitId,...states){
     const wanted=new Set(states.map(normalizeState));
     return queue.some(event=>String(event.unitId)===String(unitId)&&wanted.has(event.state));
@@ -388,7 +434,7 @@ export const UnitAnimationEngine=(()=>{
 
   return Object.freeze({
     STATE,DEFAULTS,normalizeState,normalizeFacing,visualDefinition,skillState,
-    emit,emitPresentation,emitAction,describeAction,motionForSkill,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,abnormalStatuses,statusIndicators,observe,drain,clear
+    emit,emitPresentation,emitAction,describeAction,motionForSkill,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,transportCheckpoint,emitTransport,linkTransportOutcome,abnormalStatuses,statusIndicators,observe,drain,clear
   });
 })();
 

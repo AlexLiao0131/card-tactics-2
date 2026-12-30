@@ -3182,11 +3182,15 @@ export class UnitRenderer{
       if(event?.type!=="UNIT_ANIMATION"||!event.unitId)continue;
       const id=String(event.unitId);
       if(!previouslyRenderedIds.has(id))continue;
+      if(event.kind==='TRANSPORT_PASSENGER'&&(!previouslyRenderedIds.has(String(event.transportCarrierId))||
+         !visibleIds.has(String(event.transportCarrierId))))continue;
       if(!visibleIds.has(id)&&event.state!=="DEATH"){
         const death=deaths.get(id);
-        if(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
+        const carried=event.kind==='TRANSPORT_PASSENGER'&&death&&event.sequence<=death.afterSequence&&
+          previouslyRenderedIds.has(String(event.transportCarrierId))&&visibleIds.has(String(event.transportCarrierId));
+        if(!carried&&(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
           !["ATTACK","CAST","PARRY","BLOCK","DODGE","HURT"].includes(event.state)||event.path||
-          (event.targetId&&!previouslyRenderedIds.has(String(event.targetId))))continue;
+          (event.targetId&&!previouslyRenderedIds.has(String(event.targetId)))))continue;
       }
       const queue=this.animationQueues.get(id)||[];
       // The same committed event can be offered again on a render retry.
@@ -3812,6 +3816,39 @@ export class UnitRenderer{
   applyWalk(entry,unit,event,progress,definition={}){
     const points=event.path||[];
     if(points.length<2)return;
+    if(event.kind==="TRANSPORT_PASSENGER"){
+      const carrier=this.entries.get(String(event.transportCarrierId));
+      if(!carrier)return;
+      // Both models are existing visible entries. This only changes passenger
+      // transforms; it never allocates a duplicate, skin, material or mesh.
+      const sample=(path,p)=>{
+        const n=clamp01(p)*(path.length-1),i=Math.min(path.length-2,Math.floor(n)),t=n-i;
+        return {x:lerp(path[i].x,path[i+1].x,t),y:lerp(path[i].y,path[i+1].y,t),z:lerp(path[i].z,path[i+1].z,t)};
+      };
+      const attachment=point=>{
+        const p=this.positionFor(entry,point);
+        p.y+=event.transportMode==='AIR'?-Math.max(.25,entry.height*.72):Math.max(.18,carrier.height*.68);
+        return p;
+      };
+      const t=clamp01(progress);
+      if(event.transportStage==='RELEASE'){
+        const a=attachment(points[0]),b=this.positionFor(entry,points.at(-1));
+        const q=event.transportDrop?t*t:t;
+        entry.root.position.copyFrom(BABYLON.Vector3.Lerp(a,b,q));
+      }else{
+        // Read the actual carrier receipt's phase when still active; don't
+        // guess from the passenger's later final snapshot or actor order.
+        const driver=this.activeAnimations.get(String(event.transportCarrierId));
+        const phase=driver?.event?.sequence===event.afterSequence?clamp01((this.frameNow-driver.startedAt)/driver.duration):t;
+        const p=attachment(sample(points,phase));
+        if(event.transportOrigin){
+          const a=this.positionFor(entry,event.transportOrigin),lift=clamp01(phase/.28);
+          entry.root.position.copyFrom(BABYLON.Vector3.Lerp(a,p,lift));
+        }else entry.root.position.copyFrom(p);
+      }
+      entry.facingMarker.root.position.copyFrom(entry.root.position);
+      return;
+    }
     if(String(event?.kind||"").toUpperCase()==="TELEPORT"){
       // Instant relocation is never interpolated through intervening terrain.
       // The combat position has already been committed by the gameplay engine.
@@ -4507,6 +4544,7 @@ export class UnitRenderer{
   }
 
   updateFrame(now=performance.now()){
+    this.frameNow=now;
     this.aquaticMonsterRig?.restoreOffsets();
     // Deleting a finished DEATH entry during Map iteration is safe and avoids
     // allocating a fresh array of all visible units every rendered frame.
@@ -4546,6 +4584,11 @@ export class UnitRenderer{
       // procedural fall to its root as well would tilt/sink the body twice.
       if(state!=="DEATH"||!this.rosterPilot?.usesAuthoredDeath(entry,unit,event))
         this.applyProcedural(entry,unit,state,progress,now,event,definition);
+      // While the carrier is still approaching, retain the passenger's
+      // original visible pose rather than snapping the final snapshot early.
+      const waitingTransport=!active&&this.animationQueues.get(id)?.[0];
+      if(waitingTransport?.kind==="TRANSPORT_PASSENGER")
+        this.applyWalk(entry,unit,waitingTransport,0,definition);
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.pose(entry,now,state,progress);
       // Authoritative resource snapshot drives the catkin pose in all modes.
       // Overlay the pose AFTER the existing animation; no new mesh or material.
@@ -4642,6 +4685,24 @@ export class UnitRenderer{
     const releaseFirst=this.rosterPilot?.configureMapLoadPressure?.(state?.map?.tiles?.length??0)===true;
     if(this.groundHealthTarget!==null&&!visible.has(this.groundHealthTarget))this.groundHealthTarget=null;
     const previouslyRendered=new Set([...this.entries.keys()].map(String));
+    // Local single-player receives the same authoritative snapshot but not
+    // the Worker event filter. Hide the WHOLE enemy transport if any part
+    // crosses an unidentified tile; do not disclose its intermediate path.
+    if(events.some(e=>e?.kind==='TRANSPORT_PASSENGER')){
+      const tiles=new Map((state?.map?.tiles||[]).map(t=>[t.x+','+t.y,t]));
+      const units=new Map((state?.units||[]).map(u=>[String(u.id),u]));
+      const blocked=new Set();
+      for(const e of events){
+        if(e?.kind!=='TRANSPORT_PASSENGER')continue;
+        const carrier=units.get(String(e.transportCarrierId));
+        const passenger=units.get(String(e.unitId))??this.entries.get(String(e.unitId))?.lastUnit;
+        const own=carrier?.friendlyToViewer===true&&passenger?.friendlyToViewer===true;
+        const known=p=>p&&tiles.get(p.x+','+p.y)?.atmosphericVisible===true;
+        if(!carrier||!passenger||!own&&(!e.path?.every(known)||e.transportOrigin&&!known(e.transportOrigin)))
+          blocked.add(e.transportGroup);
+      }
+      events=events.filter(e=>e?.kind!=='TRANSPORT_PASSENGER'||!blocked.has(e.transportGroup));
+    }
     this.enqueueEvents(events,visible,previouslyRendered);
     // Purge pending and active animations for disappeared units, including
     // units that never had a mesh. Preserve only visible deaths in progress.

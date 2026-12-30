@@ -1150,12 +1150,16 @@ export class PvpTacticalUI {
       const previousIds=new Set((previous?.map?.id&&previous?.map?.id===packet.snapshot?.map?.id&&
         previous.revision<packet.revision?previous.units:[]).map(unit=>String(unit.id)));
       const currentIds=new Set((packet.snapshot?.units||[]).map(unit=>String(unit.id)));
-      const events=(packet.snapshot?.presentation?.battleEvents||[])
+      const delivered=packet.snapshot?.presentation?.battleEvents||[];
+      const transportDeaths=new Set(delivered.filter(e=>e.type==='UNIT_ANIMATION'&&e.state==='DEATH').map(e=>String(e.unitId)));
+      const events=delivered
         .filter(event=>event.type==='CARD_EFFECT'||event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'||
           event.type==='VOLCANIC_FALLOUT'||event.type==='VOLCANIC_ERUPTION'||
           (event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
           (previousIds.has(String(event.unitId))&&
-          (currentIds.has(String(event.unitId))||event.afterDeath||event.state==='DEATH')));
+          (currentIds.has(String(event.unitId))||event.afterDeath||event.state==='DEATH'||
+           event.kind==='TRANSPORT_PASSENGER'&&transportDeaths.has(String(event.unitId))&&
+           previousIds.has(String(event.transportCarrierId))&&currentIds.has(String(event.transportCarrierId)))));
       const stream=packet.snapshot?.presentation;
       if(this.lastEventAuditRevision!==packet.revision){
         this.lastEventAuditRevision=packet.revision;

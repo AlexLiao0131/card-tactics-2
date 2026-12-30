@@ -1488,6 +1488,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
       ctx.consumeSkill(attacker,pending.pickupSkill);pending.committed=true;
       attacker.carryingUnitId=passenger.id;passenger.carriedByUnitId=attacker.id;
+      const transportCheckpoint=globalThis.UnitAnimationEngine?.transportCheckpoint?.();
       passenger.transportHidden=true;passenger.x=-9999;passenger.y=-9999;passenger.z=attacker.z;
       if(plan.flightPath.length){
         const moved=ctx.traverseUnitPath(attacker,plan.flightPath,{kind:"UNIT"});
@@ -1500,6 +1501,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       ctx.consumeSkill(attacker,skill);
       passenger.x=destination.x;passenger.y=destination.y;
       delete passenger.carriedByUnitId;delete passenger.transportHidden;delete attacker.carryingUnitId;
+      let transportReceipt=null;
+      const transportMode=pending.pickupSkill.utilityAction?.type==="CARRY_ENEMY"||
+        attacker.verticalState?.mode==="FLYING"?"AIR":"WATER";
+      const transportVisual=(landingZ,drop,fromZ=null)=>globalThis.UnitAnimationEngine?.emitTransport?.(
+        attacker,passenger,{checkpoint:transportCheckpoint,origin:pending.origin,
+          landing:{x:destination.x,y:destination.y,z:landingZ},mode:transportMode,drop,fromZ});
       if(skill.utilityAction?.mode==="DROP"){
         // The transport route is shared. Only its final release is hostile:
         // FallEngine is the sole authority for real elevation, equipment and
@@ -1508,6 +1515,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const landingZ=Number(landing?.physicalZ??destination.elevation??0);
         const minDrop=Number(pending.pickupSkill.utilityAction?.minDrop??0);
         const fromZ=Math.max(Number(attacker.z||0),landingZ+minDrop,landingZ+FallEngine.FALL_THRESHOLD+1);
+        transportReceipt=transportVisual(landing?.renderZ??landingZ,true,fromZ);
         const fall=FallEngine.resolveLanding({map,target:passenger,fromZ,
           applyDamage:(unit,damage)=>ctx.damageUnitFlat(unit,damage,pending.pickupSkill.name,
             {unit:attacker,cause:pending.pickupSkill})});
@@ -1515,9 +1523,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       }else{
         if(globalThis.VerticalMobilityEngine?.syncUnit)VerticalMobilityEngine.syncUnit(passenger,destination);
         else passenger.z=Number(destination.elevation||0);
+        const shown=globalThis.VerticalMobilityEngine?.describe?.(passenger,destination);
+        transportReceipt=transportVisual(shown?.renderZ??passenger.z,false);
         ctx.pushLog(`${attacker.character.name} 將 ${passenger.character.name} 安全空運至 (${destination.x},${destination.y})｜無墜落傷害。`,"BATTLE",{units:[attacker,passenger]});
       }
       if(passenger.alive)ctx.enterTile(passenger);
+      globalThis.UnitAnimationEngine?.linkTransportOutcome?.(passenger,transportReceipt);
       pendingTransport=null;
       return finishActiveSkill(attacker);
     }

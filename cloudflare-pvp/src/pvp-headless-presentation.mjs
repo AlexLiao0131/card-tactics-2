@@ -91,6 +91,12 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
       // Never publish a disappeared living unit's animation or hidden route.
       const deaths=new Map(record.events.filter(e=>e?.type==='UNIT_ANIMATION'&&e.state==='DEATH'&&Number.isSafeInteger(e.afterSequence)&&previous.has(e.unitId)).map(e=>[e.unitId,e]));
       const safe=[];
+      const transportGroups=new Map();
+      for(const e of record.events){
+        if(e?.kind!=='TRANSPORT_PASSENGER')continue;
+        const list=transportGroups.get(e.transportGroup)||[];
+        list.push(e);transportGroups.set(e.transportGroup,list);
+      }
       for(const event of record.events){
         if(!event)continue;
         // Mass flows are autonomous environmental events, not hidden unit actions.
@@ -172,6 +178,27 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           const {type,sequence,unitId,team,x,y,z,targetId,targetX,targetY}=event;
           if(previous.has(unitId)&&visible.has(unitId)&&previous.has(targetId)&&visible.has(targetId))
             safe.push({type,sequence,unitId,team,x,y,z,targetId,targetX,targetY});
+          continue;
+        }
+        if(event.kind==='TRANSPORT_PASSENGER'){
+          const carrier=game.units.find(u=>u.id===event.transportCarrierId&&u.alive);
+          const passenger=game.units.find(u=>u.id===event.unitId);
+          const death=deaths.get(event.unitId);
+          const pointVisible=p=>p&&Number.isSafeInteger(p.x)&&Number.isSafeInteger(p.y)&&Number.isFinite(p.z)&&
+            TacticalEngine.tile(map,p.x,p.y)&&(carrier?.team===viewer&&passenger?.team===viewer||
+              TacticalEngine.teamCanSee(map,game.units,viewer,p,game.environmentState));
+          if(!carrier||!passenger||!previous.has(carrier.id)||!visible.has(carrier.id)||!previous.has(passenger.id)||
+            (!visible.has(passenger.id)&&(!death||event.sequence>death.afterSequence))||
+            !(transportGroups.get(event.transportGroup)||[]).every(e=>
+              e.transportCarrierId===carrier.id&&e.unitId===passenger.id&&
+              Array.isArray(e.path)&&e.path.length>=2&&e.path.every(pointVisible)&&
+              (!e.transportOrigin||pointVisible(e.transportOrigin))))continue;
+          const {type,sequence,unitId,visualId,characterId,team,facing,x,y,z,state,kind,duration,afterSequence,afterProgress,
+            transportCarrierId,transportGroup,transportMode,transportStage,transportDrop,transportFallFromZ}=event;
+          const point=p=>({x:p.x,y:p.y,z:p.z});
+          safe.push({type,sequence,unitId,visualId,characterId,team,facing,x,y,z,state,kind,duration,afterSequence,afterProgress,
+            transportCarrierId,transportGroup,transportMode,transportStage,transportDrop,transportFallFromZ,
+            path:event.path.map(point),...(event.transportOrigin?{transportOrigin:point(event.transportOrigin)}:{})});
           continue;
         }
         if(!previous.has(event.unitId))continue;
