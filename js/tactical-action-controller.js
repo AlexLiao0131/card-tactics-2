@@ -1281,7 +1281,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const transfer=globalThis.ItemRuntimeEngine?.transfer?.(attacker,target,available[0].payload?.id);
         if(!transfer?.ok)return skillFailure(attacker,skill,transfer?.reason||"ITEM_TRANSFER_FAILED",target);
         if(!ctx.consumeSkill(attacker,skill))throw Error("CARGO_COMMITTED_WITHOUT_SKILL_RESOURCE");
-        globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
+        // ItemRuntimeEngine already publishes the committed ITEM_TRANSFER.
+        // Do not replace continuous native flight with an invented CAST hold.
         ctx.pushLog(`${attacker.character.name} 將道具交給 ${target.character.name}。`,"BATTLE",{units:[attacker,target]});
         return finishActiveSkill(attacker);
       }

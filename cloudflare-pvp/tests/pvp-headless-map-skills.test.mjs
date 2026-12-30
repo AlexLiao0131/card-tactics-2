@@ -234,3 +234,32 @@ test('real spatial fold across a blocking object commits one CAST receipt, no WA
  assert.equal(actor.mana,mana-30);assert.equal(actor.resources.sanity.value,sanity-10);
  assert.equal(projectCanonicalRendererSnapshot(result.state,1,71).presentation.battleEvents.some(e=>e.skillId==='velsa_space_fold'),false);
 });
+
+test('real raven delivery keeps native flight without duplicate CAST while consuming the original action',async()=>{
+ const {ItemRuntimeEngine}=await import('../../js/item-runtime-engine.js');
+ const {UnitAnimationEngine}=await import('../../js/unit-animation-engine.js');
+ const {MODEL_ROUTES,selectMotion,sampleMotionPhase}=await import('../../js/roster-battle-routes.js');
+ const g=make({characterId:'avreshi'}),a=g.units.find(u=>u.id==='caster'),map=g.battlefield.map;
+ let b;
+ withCanonicalEngines(g,e=>{
+   assert.ok(e.unitRuntime.shiftForm(a,'RAVEN',{emit:false}));
+   b=e.unitRuntime.create({id:'recipient',team:'P',characterId:'imperial_swordsman',x:a.x+1,y:a.y,map,cores:g.battlefield.cores});
+   assert.ok(b);delete b._runtimeMap;g.units.push(b);
+   assert.ok(ItemRuntimeEngine.addItem(a,'hp_potion_small',{source:'DEBUG'}));
+   UnitAnimationEngine.clear();UnitAnimationEngine.observe({units:g.units});
+   const ctrl=globalThis.TacticalActionController.create({
+     TEAM:{PLAYER:'P',ENEMY:'E'},actionState:()=>({map,units:g.units,environmentState:g.environmentState}),
+     canUseSkill:(u,s)=>e.unitRuntime.canUseSkill(u,s),consumeSkill:(u,s)=>e.unitRuntime.consumeSkill(u,s),
+     unitAt:(x,y)=>g.units.find(u=>u.alive&&u.x===x&&u.y===y),
+     setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},setMode:()=>{},render:()=>{},pushLog:()=>{},checkMatchEnd:()=>false
+   });
+   assert.equal(ctrl.executeUtilitySkill(a,b,SkillDatabase.get('avreshi_item_delivery')),true);
+   const events=UnitAnimationEngine.drain();assert.equal(events.filter(e=>e.type==='ITEM_TRANSFER').length,1);
+   assert.equal(events.some(e=>e.type==='UNIT_ANIMATION'&&e.unitId===a.id),false);
+   assert.equal(a.acted,true);assert.equal(a.waited,true);
+   assert.equal(ItemRuntimeEngine.list(a).length,0);assert.equal(ItemRuntimeEngine.list(b).length,1);
+   assert.equal(selectMotion(MODEL_ROUTES.avreshi_raven,{verticalMode:'FLYING'},'IDLE',{}),'Fly');
+   assert.deepEqual([.1,.5,.8].map(p=>sampleMotionPhase(MODEL_ROUTES.avreshi_raven,'IDLE',{},p,{verticalMode:'FLYING'})),[.1,.5,.8]);
+   assert.equal(selectMotion(MODEL_ROUTES.avreshi_raven,{verticalMode:'FLYING'},'CAST',{skillId:'avreshi_share_vision'}),'CT2_Raven_VisionCall');
+ });
+});
