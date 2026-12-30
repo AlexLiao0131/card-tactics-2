@@ -4,7 +4,7 @@ import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
 import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
-import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
+import { NATIVE_ROUTES,nativeBattleRoute,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
 // Exact native battle frame: [height, floor] read before any pose sampling.
 // GLB export includes zero-scale inactive equipment in bind bounding boxes.
@@ -1079,8 +1079,7 @@ export class RosterRenderPilot{
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
-  const native=fromNative&&!integrated,route=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
-  const spec=integrated&&route.integratedSkills?{...route,skills:{...route.skills,...route.integratedSkills},stanceEffects:route.integratedStanceEffects}:route;
+  const native=fromNative&&!integrated,spec=fromNative?nativeBattleRoute(id,integrated):MODEL_ROUTES[id],owner=this.owner;
   const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.

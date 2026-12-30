@@ -56,3 +56,26 @@ test('stone and enemy poison throw use their dedicated segments instead of the b
  }
  assert.equal(MODEL_ROUTES.nereia.skills.nereia_whirlpool,'CT2_Nereia_Whirlpool_Raise_Release');
 });
+
+test('every shipped desktop/mobile model variant has all explicitly mapped clips after cross-branch motion integration',async()=>{
+ const {GROUND_GAIT}=await import('../../js/roster-battle-routes.js');
+ const {NATIVE_ROUTES,nativeBattleRoute}=await import('../../js/roster-native-factories.js');
+ const files=readdirSync(pilot);let checked=0;
+ for(const [id,r0] of Object.entries({...MODEL_ROUTES,...NATIVE_ROUTES})){
+  const native=Object.hasOwn(NATIVE_ROUTES,id),r=native?nativeBattleRoute(id,true):r0,gait=r.gait??GROUND_GAIT[id];
+  const expected=new Set([r.attack,r.idle,r.walk,r.fly,r.swim,r.hurt,r.dodge,r.parry,r.block,r.death,gait?.ready,gait?.walk,
+    ...Object.values(r.skills||{}),...Object.values(r.walkClips||{}),
+    ...Object.values(r.skillVariantMotions||{}).flatMap(v=>Object.values(v).map(x=>x.clip)),
+    ...Object.values(r.travelClips||{}),...Object.values(r.mobility?.travel||{}),
+    ...Object.values(r.stanceEffects||{}).map(x=>x.clip),...Object.values(r.mobility?.rest||{}),r.mobility?.support].filter(Boolean));
+  const stem=native?id+'-integrated':r.assetId??id;
+  const variants=files.filter(f=>[stem+'.glb',stem+'-uastc.glb',stem+'-mobile512.glb',stem+'-mobile512-rgba.glb'].includes(f));
+  assert.ok(variants.length,id+' missing all assets');
+  for(const f of variants){
+   const clips=new Set((glbJson(f).animations||[]).map(a=>a.name));
+   for(const name of expected)assert.ok(clips.has(name),f+' missing '+name);
+   checked++;
+  }
+ }
+ assert.ok(checked>=224,'all 224 shipped variants retained');
+});

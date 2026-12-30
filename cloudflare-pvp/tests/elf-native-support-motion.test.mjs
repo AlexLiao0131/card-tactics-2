@@ -42,3 +42,18 @@ test('native explicit shared spell casts bind for nature attack/entangle and Rei
  const [u,e]=event('ophi','ophi_healing_song');assert.equal(selectMotion(NATIVE_ROUTES.ophi,u,e.state,e),null);
  UnitAnimationEngine.clear();
 });
+
+test('debug original reference rig uses its real source names while integrated play preserves verified baked aliases',async()=>{
+ const {nativeBattleRoute}=await import('../../js/roster-native-factories.js');
+ const {MOTION_PREVIEWS:ophi}=await import('../../assets/actors/native/ophi-v2/lab/reference-model.js');
+ const {MOTION_PREVIEWS:reina}=await import('../../assets/actors/native/reina/reference-model.js');
+ const expected=[['ophi','walkClips','BACKSTEP','CT2_Ophi_BackstepJump','Jump',ophi],['reina','skills','reina_supply','CT2_Reina_CommandAura','CastTwo',reina]];
+ for(const [id,group,key,baked,source,options] of expected){
+  assert.equal(nativeBattleRoute(id,true)[group][key],baked);
+  assert.equal(nativeBattleRoute(id,false)[group][key],source);
+  assert.ok(options[source]?.duration>0);
+ }
+ assert.equal(nativeBattleRoute('colin',false).skills.colin_shield_bash,undefined);
+ assert.equal(nativeBattleRoute('colin',true).skills.colin_shield_bash,'TowerShield');
+ assert.equal(nativeBattleRoute('livia',false).skills.ganfan,'Slash');
+});
