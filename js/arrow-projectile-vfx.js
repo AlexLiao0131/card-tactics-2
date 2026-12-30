@@ -93,7 +93,7 @@ export class ArrowProjectileVfx{
         const fan=skill?.fanShot&&Array.isArray(event.fanTargetCells)?
           event.fanTargetCells.filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)):null;
         const triple=skill?.hitCount===3;
-        const targets=fan?.length?fan:(triple?[0,1,2].map(()=>({x:event.targetX,y:event.targetY})):
+        const targets=fan?.length?fan:(triple?Array.from({length:Math.min(3,Math.max(0,Number(event.performedContacts??skill.hitCount)))},()=>({x:event.targetX,y:event.targetY})):
           [{x:event.targetX,y:event.targetY}]);
         const from=skill?.backstep?new BABYLON.Vector3(Number(event.x)*TILE_SIZE,
           Number(event.z??unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+1.15,
@@ -115,7 +115,7 @@ export class ArrowProjectileVfx{
           const delay=triple?shotIndex*150:fan?shotIndex*12:index*24;
           this.active.push({root:this.createArrow(token),from:from.clone(),to,
             started:now+delay,duration,sourceId:String(id),targetX:x,targetY:y,
-            release:measuredRelease?{entry,key:unit.id,sequence:event.sequence,delay}:null});
+            release:measuredRelease?{entry,key:unit.id,sequence:event.sequence,shotIndex,delay}:null});
         }
       }
     }
@@ -152,7 +152,7 @@ export class ArrowProjectileVfx{
           if(current===sequence||queued)continue;
           a.started=now+delay;
         }else{
-          a.started=Math.max(now,captured.time)+delay;
+          a.started=Math.max(now,captured.time);
           if(captured.point){
             a.from.copyFrom(captured.point);a.measuredNock=true;
             const distance=BABYLON.Vector3.Distance(a.from,a.to);

@@ -223,9 +223,21 @@ function segmentAt(spec,event){
  const ordinal=segment.ordinal?event[segment.ordinal]:1;
  return Number.isSafeInteger(ordinal)&&ordinal>0?(segment.ranges[ordinal-1]??null):null;
 }
+// Shared contact ledger used by legacy and authored renderers. Stop
+// replaying an attack clip when BattleResolution has ended the contacts.
+export function motionBeat(event,progress){
+ const count=Math.max(1,Math.floor(Number(event?.hitCount)||1)),t=Math.max(0,Math.min(1,Number(progress)||0))*count;
+ const index=Math.min(count-1,Math.floor(t));
+ return {index,phase:t-index,finished:index>=Number(event?.performedContacts??count)};
+}
 export function sampleMotionPhase(spec,state,event,progress){
- const p=Math.min(1,Math.max(0,progress));
+ let p=Math.min(1,Math.max(0,progress));
  if(state!=='ATTACK'&&state!=='CAST')return p;
+ if(spec?.repeatSkills?.includes(event?.skillId)){
+  const beat=motionBeat(event,p);
+  if(beat.finished)return 1;
+  p=beat.phase;
+ }
  const range=segmentAt(spec,event);
  if(range){
   const [start,contact,end]=range;

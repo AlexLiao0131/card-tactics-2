@@ -1,5 +1,6 @@
 import { RosterRenderPilot, SCENE_OVERLAY_ROLE } from "./roster-render-pilot.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
+import {motionBeat} from "./roster-battle-routes.js";
 
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
 const FACING_ANGLE=Object.freeze({S:0,E:Math.PI/2,N:Math.PI,W:-Math.PI/2});
@@ -60,11 +61,6 @@ function twoHandHilt(figure){
   return null;
 }
 function hiltSocket(hilt,sign){return vadd(hilt.center,vmul([-Math.sin(hilt.tilt),Math.cos(hilt.tilt),0],sign*hilt.length/4));}
-function motionBeat(event,progress){
-  const count=Math.max(1,Math.floor(Number(event?.hitCount)||1)),t=clamp01(progress)*count;
-  const index=Math.min(count-1,Math.floor(t));
-  return {index,phase:t-index,finished:index>=Number(event?.performedContacts??count)};
-}
 export {motionBeat};
 
 // Articulated aquatic visual builder. The only live unit registry, root,

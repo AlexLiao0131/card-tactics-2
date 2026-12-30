@@ -16,7 +16,7 @@ export const NATIVE_ROUTES=Object.freeze({
  reina:{proceduralHumanoidWater:true,...referenceReactions,idle:'Idle',walk:'Walk',parry:'Parry',
   skills:{reina_blessed_slash:'Slash',reina_blessed_bow:'Shot'}},
  // Bow-string snap in the authored Ophi V2 Shot clip (see native view.mjs).
- ophi:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.116660367653183),contact:.63,bowRelease:{skillId:'ophi_eagle_arc_shot',clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot'}},
+ ophi:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.116660367653183),contact:.63,repeatSkills:['ophi_triple_shot'],bowRelease:{skillId:'ophi_eagle_arc_shot',skillIds:['ophi_triple_shot'],clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot',ophi_triple_shot:'Shot'}},
  colin:{proceduralHumanoidWater:true,idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
 });
 const creators=Object.freeze({

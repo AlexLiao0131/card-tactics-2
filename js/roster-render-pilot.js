@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,resolveActor,sampleMotionPhase,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -1259,20 +1259,28 @@ export class RosterRenderPilot{
  // shots keep the established projectile route, including visibility filtering.
  bowReleaseRoute(entry,event){
   const k=entry?.rosterPilot,r=k?.spec?.bowRelease;
-  return k?.status==='loaded'&&(k.native?.bowNock||k.integratedBowSocket)&&r?.skillId===event.skillId&&
+  return k?.status==='loaded'&&(k.native?.bowNock||k.integratedBowSocket)&&
+   (r?.skillId===event.skillId||r?.skillIds?.includes(event.skillId))&&
    Number.isSafeInteger(event.sequence)&&!event.preview?r:null;
  }
  bowReleaseCapture(entry,shot){
   const k=entry?.rosterPilot;
-  return k?.bowReleaseSample?.sequence===shot.sequence?k.bowReleaseSample:null;
+  const sample=k?.bowReleaseSample;
+  if(sample?.sequence!==shot.sequence)return null;
+  return sample.contacts?.[shot.shotIndex??0]??null;
  }
  // Low frame rates can skip across the entire contact. Use the last active
  // slot from this exact event before UnitRenderer advances to another pose.
  // Never sample a clip which did not get to render or a different event.
- captureBowRelease(entry,active,now){
+ captureBowRelease(entry,active,now,through=null){
   const k=entry?.rosterPilot,event=active?.event;
   const release=event&&this.bowReleaseRoute(entry,event);
-  if(!release||k.bowReleaseSample?.sequence===event.sequence)return;
+  if(!release)return;
+  const count=k.spec.repeatSkills?.includes(event.skillId)?Math.max(1,Math.floor(Number(event.hitCount)||1)):1;
+  const performed=Math.min(count,Math.max(0,Math.floor(Number(event.performedContacts??count))));
+  const limit=Math.min(performed,through??performed);
+  const sample=k.bowReleaseSample?.sequence===event.sequence?k.bowReleaseSample:{sequence:event.sequence,contacts:[]};
+  if(sample.contacts.length>=limit)return;
   let point=null;
   const clip=k.activeTicket===active&&k.clipName===release.clip?k.active:null;
   if(clip){
@@ -1288,7 +1296,14 @@ export class RosterRenderPilot{
    }
    if(point&&![point.x,point.y,point.z].every(Number.isFinite))point=null;
   }
-  k.bowReleaseSample={sequence:event.sequence,point,time:point?active.startedAt+active.duration/2:now};
+  // A dropped frame may cross more than one identical draw. Reuse the
+  // sampled nock only within this committed event and retain each contact's
+  // own time (never a new gameplay projectile or a second model).
+  for(let i=sample.contacts.length;i<limit;i++){
+   sample.contacts.push({sequence:event.sequence,point:point?.clone()??null,
+    time:active.startedAt+active.duration*(i+.5)/count});
+  }
+  k.bowReleaseSample=sample;
  }
  finishDeployRead(entry,result){
   if(!entry.deployModelPending)return;
@@ -1375,8 +1390,10 @@ export class RosterRenderPilot{
   }
   if(shadowMembershipChanged)globalThis.CardTacticsRenderer?.syncShadows?.();
   if(!use){
-   if(active&&this.bowReleaseRoute(entry,event))
-    k.bowReleaseSample={sequence:event.sequence,point:null,time:now};
+   if(active&&this.bowReleaseRoute(entry,event)&&k.bowReleaseSample?.sequence!==event.sequence){
+    k.activeTicket=null;
+    this.captureBowRelease(entry,active,now);
+   }
    k.active?.stop();k.active=null;k.clipName=null;k.sampledClip=null;k.sampledFrame=null;return;
   }
   if(k.active!==clip){
@@ -1444,9 +1461,11 @@ export class RosterRenderPilot{
    }
   }
   const release=active&&this.bowReleaseRoute(entry,event);
-  if(release&&k.bowReleaseSample?.sequence!==event.sequence&&
-    (chosen!==release.clip||phase>=release.phase)){
-   this.captureBowRelease(entry,active,now);
+  if(release){
+   const repeat=k.spec.repeatSkills?.includes(event.skillId),beat=motionBeat(event,p);
+   const completed=repeat?beat.index+(beat.finished||beat.phase>=.5?1:0):
+    (chosen!==release.clip||phase>=release.phase?1:0);
+   if(completed>0)this.captureBowRelease(entry,active,now,completed);
   }
   const frame=clip.from+phase*(clip.to-clip.from);
   let sampledPhase=phase;

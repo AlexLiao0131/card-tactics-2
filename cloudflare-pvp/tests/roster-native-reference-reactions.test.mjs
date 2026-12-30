@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {referenceWeapon} from '../../assets/actors/native/reference-battle-gear.mjs';
 import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
-import {selectMotion,isCommittedCombatMotion} from '../../js/roster-battle-routes.js';
+import {selectMotion,isCommittedCombatMotion,sampleMotionPhase,motionBeat} from '../../js/roster-battle-routes.js';
 import {SkillDatabase} from '../../js/skill-database.js';
+import {RosterRenderPilot} from '../../js/roster-render-pilot.js';
 import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
 
 test('reference reactions keep last hand-held gear in battle, not in original previews',()=>{
@@ -120,4 +121,50 @@ test('Livia Ganfan initial and riposte events both use the actual black sword Sl
   assert.ok(j.animations.some(a=>a.name==='Slash'&&a.channels.length>0),suffix);
  }
  UnitAnimationEngine.clear();
+});
+
+
+test('Ophi triple shot uses all three contacts of the existing approved Shot clip and ends early on death',()=>{
+ const actor={id:'ophi-fixture',characterId:'ophi',visualId:'ophi_default',verticalMode:'GROUND'};
+ UnitAnimationEngine.clear();
+ const e=UnitAnimationEngine.emitAction(actor,{id:'target',x:3,y:0},SkillDatabase.get('ophi_triple_shot'),{role:'INITIATOR'});
+ e.performedContacts=3;
+ assert.equal(e.hitCount,3); assert.equal(e.state,'ATTACK');
+ assert.equal(selectMotion(NATIVE_ROUTES.ophi,actor,e.state,e),'Shot');
+ for(let i=0;i<3;i++){
+  const contact=(i+.5)/3;
+  assert.equal(motionBeat(e,contact).index,i);
+  assert.ok(Math.abs(sampleMotionPhase(NATIVE_ROUTES.ophi,e.state,e,contact)-.63)<1e-9);
+  assert.ok(sampleMotionPhase(NATIVE_ROUTES.ophi,e.state,e,(i+.1)/3)<.2);
+ }
+ e.performedContacts=1;
+ assert.equal(sampleMotionPhase(NATIVE_ROUTES.ophi,e.state,e,.75),1);
+ for(const suffix of ['integrated.glb','integrated-mobile512.glb','integrated-mobile512-rgba.glb']){
+  const bytes=readFileSync(new URL('../../assets/actors/pilot/ophi-'+suffix,import.meta.url));
+  const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  assert.ok(j.animations.some(a=>a.name==='Shot'&&a.channels.length>0),suffix);
+ }
+ UnitAnimationEngine.clear();
+});
+test('measured arrow release ledger is per contact, preserves socket identity and never generates a fourth or cancelled arrow',()=>{
+ const pilot=Object.create(RosterRenderPilot.prototype);
+ const clip={from:0,to:100,goToFrame(frame){poses.push(frame)}},poses=[];
+ const v={x:1,y:2,z:3,clone(){return {...this}}};
+ const event={skillId:'ophi_triple_shot',sequence:17,type:'UNIT_ANIMATION',hitCount:3,performedContacts:3};
+ const active={event,startedAt:100,duration:900};
+ const entry={rosterPilot:{status:'loaded',integratedBowSocket:()=>v,spec:NATIVE_ROUTES.ophi,activeTicket:active,clipName:'Shot',active:clip}};
+ for(const [i,t] of [[0,250],[1,550],[2,850]]){
+  pilot.captureBowRelease(entry,active,t,i+1);
+  assert.equal(pilot.bowReleaseCapture(entry,{sequence:17,shotIndex:i}).time,t);
+  assert.deepEqual(pilot.bowReleaseCapture(entry,{sequence:17,shotIndex:i}).point,v);
+  assert.equal(pilot.bowReleaseCapture(entry,{sequence:17,shotIndex:i+1}),null);
+ }
+ assert.deepEqual(poses,[63,63,63]);
+ pilot.captureBowRelease(entry,active,1000);
+ assert.equal(poses.length,3);
+ const short={...active,event:{...event,sequence:18,performedContacts:1}};
+ entry.rosterPilot.activeTicket=short;
+ pilot.captureBowRelease(entry,short,1000);
+ assert.equal(pilot.bowReleaseCapture(entry,{sequence:18,shotIndex:1}),null);
+ assert.equal(pilot.bowReleaseCapture(entry,{sequence:17,shotIndex:0}),null);
 });
