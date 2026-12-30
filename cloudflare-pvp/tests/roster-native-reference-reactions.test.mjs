@@ -97,3 +97,27 @@ test('Leon strike and line transit use his existing native poses with animation 
  }
  UnitAnimationEngine.clear();
 });
+
+
+test('Livia Ganfan initial and riposte events both use the actual black sword Slash clip',()=>{
+ const actor={id:'livia-fixture',characterId:'livia',visualId:'livia_default',verticalMode:'GROUND'};
+ const target={id:'target',x:1,y:0};
+ UnitAnimationEngine.clear();
+ for(const role of ['INITIATOR','GANFAN_FOLLOWUP']){
+  const skill=SkillDatabase.get('ganfan');
+  const e=UnitAnimationEngine.emitAction(actor,target,skill,{role});
+  assert.equal(e.state,'ATTACK');
+  assert.equal(isCommittedCombatMotion(e.state,e),true);
+  assert.equal(selectMotion(NATIVE_ROUTES.livia,actor,e.state,e),'Slash');
+  if(role==='GANFAN_FOLLOWUP')assert.equal(e.motion,'RIPOSTE');
+ }
+ const records=UnitAnimationEngine.drain();
+ assert.equal(records.length,2);
+ assert.ok(records[1].sequence>records[0].sequence);
+ for(const suffix of ['integrated.glb','integrated-mobile512.glb','integrated-mobile512-rgba.glb']){
+  const bytes=readFileSync(new URL('../../assets/actors/pilot/livia-'+suffix,import.meta.url));
+  const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  assert.ok(j.animations.some(a=>a.name==='Slash'&&a.channels.length>0),suffix);
+ }
+ UnitAnimationEngine.clear();
+});
