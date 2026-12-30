@@ -62,3 +62,16 @@ test('actual shell deck renderer marks mixed factions in Traditional Chinese, En
    }
  }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
 });
+
+test('magic-only browse categories recommend a playable mixed deck without changing manual legality',()=>{
+ for(const group of ['MAGIC','OTHER']){
+   const deck=DeckEngine.autoBuild(group);
+   assert.equal(deck.length,20);
+   assert.equal(deck.filter(id=>CardDatabase.isCharacter(CardDatabase.get(id))).length,14,group);
+   assert.equal(deck.filter(id=>CardDatabase.isSpell(CardDatabase.get(id))).length,6,group);
+   assert.ok(DeckEngine.validate(deck).valid);
+ }
+ const manual=Array(20).fill('rain_card');
+ assert.ok(DeckEngine.validate(manual).valid);
+ assert.ok(validateOfficialDeck(manual).valid);
+});

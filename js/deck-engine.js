@@ -37,11 +37,11 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
       return normalize(roster.slice(0,target).map(card=>card.id));
     }
     heroes.slice(0,2).forEach(c=>out.push(c.id));
-    // Hero-led supplements without ordinary troops are mixed decks, not
+    // Hero- or spell-led collections without ordinary troops are mixed decks, not
     // complete faction rosters. A spell-only remainder (e.g. 19 Steal Hand)
     // cannot establish a meaningful battlefield. Use only collectible cards,
     // and keep manual deck validation, faction pools and pack contents intact.
-    if(heroes.length&&!units.length){
+    if(!units.length&&(heroes.length||spells.length)){
       const available=Object.values(cardDefinitions()||{}).filter(CardDatabase.canPersist);
       const fallback=available.length?available:[...new Set(PackDatabase.list().flatMap(p=>PackDatabase.cards(p.id)))].filter(CardDatabase.canPersist);
       const troops=fallback.filter(c=>c.type==="CHARACTER"&&c.unitType!=="HERO")

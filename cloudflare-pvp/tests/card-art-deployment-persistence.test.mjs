@@ -20,6 +20,11 @@ function arrange(before, after, canMoveInPlace=false) {
     dataset:{card:id,handIndex:String(i)},className:'fan-card',disabled,style:{cssText:''},
     innerHTML:'<img><small>'+i+'</small>',_visualSignature:'<img><small></small>',
     parentNode:null, matches:()=>true, querySelector:()=>null,
+    attributes:disabled?{title:"No legal target","aria-label":id+": No legal target"}:{},
+    getAttribute(name){return Object.hasOwn(this.attributes,name)?this.attributes[name]:null;},
+    hasAttribute(name){return Object.hasOwn(this.attributes,name);},
+    setAttribute(name,value){this.attributes[name]=String(value);},
+    removeAttribute(name){delete this.attributes[name];},
     remove(){
       mutations.push(['detach',id]);
       fan.children.splice(fan.children.indexOf(this),1);
@@ -42,6 +47,7 @@ test('deploying a middle card never detaches the remaining portrait or scenery n
   assert.deepEqual(mutations,[['detach','spent']]);
   assert.deepEqual(fan.children,[original[0],original[2],original[3]]);
   assert.ok(fan.children.every((card,i)=>card.disabled&&card.dataset.handIndex===String(i)));
+  assert.ok(fan.children.every(card=>card.getAttribute("title")==="No legal target"&&card.getAttribute("aria-label")===card.dataset.card+": No legal target"));
 });
 
 test('duplicate counts survive spending and a draw inserts only the new card',()=>{
