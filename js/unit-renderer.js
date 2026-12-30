@@ -4607,10 +4607,15 @@ export class UnitRenderer{
       // committed event coordinates; path-based WALK owns its interpolation.
       if(active&&state!=="WALK"&&Number.isFinite(event.x)&&
         Number.isFinite(event.y)&&Number.isFinite(event.z)){
-        const anchor=event.kind==="TELEPORT"&&event.transitCommitted===true&&event.path?.length===2&&
-          progress>=Number(event.transitAt??.5)?event.path[1]:event;
-        entry.root.position.copyFrom(this.positionFor(entry,anchor));
-        entry.facingMarker.root.position.copyFrom(this.markerPositionFor(anchor,entry));
+        if(event.kind==="TELEPORT"&&event.transitCommitted===true&&event.path?.length===2&&
+          progress>=Number(event.transitAt??.5)){
+          const landing=event.path[1];
+          entry.root.position.copyFrom(this.positionFor(entry,landing));
+          entry.facingMarker.root.position.copyFrom(this.markerPositionFor(landing,entry));
+        }else{
+          entry.root.position.copyFrom(this.positionFor(entry,event));
+          entry.facingMarker.root.position.copyFrom(this.markerPositionFor(event,entry));
+        }
       }
       const facing=event.facing??unit.facing;
       this.applyFacing(entry,unit,entry.definition,facing,state,definition);
@@ -4622,7 +4627,7 @@ export class UnitRenderer{
         this.applyProcedural(entry,unit,state,progress,now,event,definition);
       // While the carrier is still approaching, retain the passenger's
       // original visible pose rather than snapping the final snapshot early.
-      const waitingTransport=!active&&this.animationQueues.get(id)?.[0];
+      const waitingTransport=!active&&this.animationQueues?.get?.(id)?.[0];
       if(event.kind!=="TRANSPORT_PASSENGER"&&waitingTransport?.kind!=="TRANSPORT_PASSENGER")
         entry.transportVisualAnchor=null;
       if(waitingTransport?.kind==="TRANSPORT_PASSENGER")
