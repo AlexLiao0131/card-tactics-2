@@ -127,6 +127,31 @@ export class HeroCombatVfxBase{
       if(!wanted.has(id)){fx.root.dispose?.(false,false);this.auras.delete(id);}
     }
   }
+  // UnitRenderer advances first. A thrown weapon starts only from its own
+  // shown action receipt, at the same sampled native attachment origin.
+  advancePendingThrowRelease(now){
+    for(let i=this.active.length-1;i>=0;i--){
+      const fx=this.active[i];if(!fx.pendingRelease)continue;
+      const id=fx.event.unitId,entry=this.units?.entries?.get(id);
+      const active=this.units?.activeAnimations?.get(id);
+      const same=active?.event?.sequence===fx.event.sequence;
+      const queued=this.units?.animationQueues?.get(id)?.some(e=>e.sequence===fx.event.sequence);
+      const capture=entry?.rosterPilot?.throwReleaseSample;
+      if(!entry||(!same&&!queued&&capture?.sequence!==fx.event.sequence)){
+        this.removeEffect(fx);this.active.splice(i,1);continue;
+      }
+      if(capture?.sequence!==fx.event.sequence&&(!same||now<active.startedAt+active.duration*.5)){
+        fx.started=now;continue;
+      }
+      if(capture?.sequence===fx.event.sequence&&capture.point)fx.from.copyFrom(capture.point);
+      fx.pendingRelease=false;fx.started=now;
+      // Arrive at the explicit presentation contact, otherwise retain the
+      // prior trident behavior through action completion. Damage state is
+      // already committed by the authoritative game; only visual timing moves.
+      if(same)fx.duration=Math.max(1,active.startedAt+active.duration*(fx.event.presentationContactProgress??1)-now);
+      fx.root.setEnabled(true);
+    }
+  }
   updateFrame(now=performance.now()){
     for(let i=this.active.length-1;i>=0;i--){
       const fx=this.active[i],elapsed=Math.max(0,now-fx.started);

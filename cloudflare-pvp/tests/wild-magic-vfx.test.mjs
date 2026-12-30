@@ -248,3 +248,25 @@ test('starfall and lightning dispatch from authentic unit-animation-shaped event
 });
 
 test('fox javelin reuses shared projectile without magical leaf ring',()=>{const {fx}=draw('beast_fox_javelin');assert.ok(fx.shaft&&fx.point);assert.equal(fx.wind,undefined);});
+
+test('native druid spear is one measured flight, not premature or an unrelated receipt',()=>{
+ const e={...event('avreshi_spear_throw'),presentationContactProgress:.9};
+ const model={status:'loaded',spec:{throwRelease:{skillId:e.skillId,clip:'SpearThrow'}},groups:new Set(['SpearThrow'])};
+ const units={entries:new Map([['av',{rosterPilot:model}]]),activeAnimations:new Map(),animationQueues:new Map([['av',[e]]])};
+ const v=new WildMagicVfx(scene(),{units});v.sync(snap(),[e]);assert.equal(v.active.length,1);
+ const fx=v.active[0];assert.equal(fx.pendingRelease,true);assert.equal(fx.root.enabled,false);
+ const start=performance.now();units.activeAnimations.set('av',{event:e,startedAt:start,duration:1000});units.animationQueues.clear();
+ v.updateFrame(start+490);assert.equal(fx.root.enabled,false);
+ model.throwReleaseSample={sequence:e.sequence-1,point:new Vector3(10,10,10)};
+ v.updateFrame(start+495);assert.equal(fx.root.enabled,false);
+ model.throwReleaseSample={sequence:e.sequence,point:new Vector3(2.2,1.9,2.1)};
+ v.updateFrame(start+500);assert.equal(fx.root.enabled,true);assert.equal(fx.pendingRelease,false);
+ assert.deepEqual(fx.from,new Vector3(2.2,1.9,2.1));assert.ok(Math.abs(fx.duration-400)<1e-6);
+ v.updateFrame(start+900);assert.equal(v.active.length,0);
+});
+test('cancelled hidden measured throw never creates another visible projectile',()=>{
+ const e=event('avreshi_spear_throw'),model={status:'loaded',spec:{throwRelease:{skillId:e.skillId,clip:'SpearThrow'}},groups:new Set(['SpearThrow'])};
+ const units={entries:new Map([['av',{rosterPilot:model}]]),activeAnimations:new Map(),animationQueues:new Map([['av',[e]]])};
+ const v=new WildMagicVfx(scene(),{units});v.sync(snap(),[e]);assert.equal(v.active.length,1);
+ units.entries.clear();units.animationQueues.clear();v.updateFrame(performance.now());assert.equal(v.active.length,0);
+});

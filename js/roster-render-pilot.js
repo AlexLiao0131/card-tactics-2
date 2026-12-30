@@ -1477,8 +1477,13 @@ export class RosterRenderPilot{
    if(k.throwReleaseSample?.sequence!==event.sequence){
     clip.goToFrame(clip.from+thrown.phase*(clip.to-clip.from));
     const hand=clip.targetedAnimations?.map(a=>a.target).find(n=>n?.name?.endsWith('-'+thrown.hand));
-    hand?.computeWorldMatrix(true);
-    const point=hand?.getAbsolutePosition?.()?.clone();
+    // A static weapon grip is a more exact origin than the hand joint.
+    const weapon=k.geometry.find(mesh=>mesh.name.includes('-'+thrown.mesh));
+    let grip=weapon?.parent;
+    while(thrown.socket&&grip&&grip!==k.slot&&!grip.name?.endsWith('-'+thrown.socket))grip=grip.parent;
+    if(!thrown.socket||!grip||grip===k.slot)grip=hand;
+    grip?.computeWorldMatrix(true);
+    const point=grip?.getAbsolutePosition?.()?.clone();
     k.throwReleaseSample={sequence:event.sequence,point:point&&[point.x,point.y,point.z].every(Number.isFinite)?point:null,time:active.startedAt+active.duration*.5};
    }
    // The ordinary opacity pass restores the held weapon on the next pose.

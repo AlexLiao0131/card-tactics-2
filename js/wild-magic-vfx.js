@@ -86,7 +86,13 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     else if(role==='CLAW'||role==='SHRED')this.clawMarks(fx,role);
     else if(role==='BITE'||role==='POUNCE')this.biteMarks(fx,role);
     else if(role==='HIDE')this.hideMark(fx);
-    else if(role==='SPEAR_THROW'||role==='SPEAR_THRUST')this.spearMark(fx,role,event.skillId);
+    else if(role==='SPEAR_THROW'||role==='SPEAR_THRUST'){
+      this.spearMark(fx,role,event.skillId);
+      const model=this.units?.entries?.get(event.unitId)?.rosterPilot,release=model?.spec?.throwRelease;
+      if(role==='SPEAR_THROW'&&model?.status==='loaded'&&release?.skillId===event.skillId&&model.groups?.has(release.clip)){
+        fx.pendingRelease=true;fx.root.setEnabled(false);
+      }
+    }
   }
   moonbeam(fx){
     // A high-altitude moon shaft: two tapered overlapping columns descend from
@@ -398,6 +404,7 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       fx.tip.scaling.setAll(.7+q);fx.tip.visibility=(1-p)*.95;
     }
   }
+  updateFrame(now=performance.now()){this.advancePendingThrowRelease(now);super.updateFrame(now);}
   updateAuras(now){
     for(const fx of this.auras.values()){
       if(!fx.rejuvenation)continue;

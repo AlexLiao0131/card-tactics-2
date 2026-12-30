@@ -104,27 +104,7 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     return fx;
   }
   updateFrame(now=performance.now()){
-    // UnitRenderer advances first: wait for the exact active receipt.
-    for(let i=this.active.length-1;i>=0;i--){
-      const fx=this.active[i];
-      if(!fx.pendingRelease)continue;
-      const id=fx.event.unitId,entry=this.units.entries.get(id);
-      const active=this.units.activeAnimations.get(id);
-      const same=active?.event?.sequence===fx.event.sequence;
-      const queued=this.units.animationQueues.get(id)?.some(e=>e.sequence===fx.event.sequence);
-      const capture=entry?.rosterPilot?.throwReleaseSample;
-      if(!entry||(!same&&!queued&&capture?.sequence!==fx.event.sequence)){
-        this.removeEffect(fx);this.active.splice(i,1);continue;
-      }
-      if(capture?.sequence!==fx.event.sequence&&(!same||now<active.startedAt+active.duration*.5)){
-        fx.started=now;continue;
-      }
-      if(capture?.sequence===fx.event.sequence&&capture.point)fx.from.copyFrom(capture.point);
-      fx.pendingRelease=false;fx.started=now;
-      // Finish flight before the next idle pose restores the held weapon.
-      if(same)fx.duration=Math.max(1,active.startedAt+active.duration-now);
-      fx.root.setEnabled(true);
-    }
+    HeroCombatVfxBase.prototype.advancePendingThrowRelease.call(this,now);
     super.updateFrame(now);
   }
   updateEffect(fx,elapsed,p){

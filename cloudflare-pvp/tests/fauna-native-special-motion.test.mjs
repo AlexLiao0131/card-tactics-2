@@ -6,7 +6,7 @@ import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
 import {MODEL_ROUTES,resolveActor,selectMotion,sampleMotionPhase,isCommittedCombatMotion} from '../../js/roster-battle-routes.js';
 
 const cases={
- avreshi:['avreshi_human','GROUND',{avreshi_tornado:'CT2_Avreshi_Moonfire_Cast',avreshi_lightning:'CT2_Avreshi_Moonfire_Cast',avreshi_rejuvenation:'CT2_Avreshi_Moonfire_Cast',avreshi_starfall:'CT2_Avreshi_Moonfire_Cast'}],
+ avreshi:['avreshi_human','GROUND',{avreshi_tornado:'CT2_Avreshi_Moonfire_Cast',avreshi_lightning:'CT2_Avreshi_Moonfire_Cast',avreshi_rejuvenation:'CT2_Avreshi_Moonfire_Cast',avreshi_starfall:'CT2_Avreshi_Moonfire_Cast',avreshi_spear_throw:'CT2_Avreshi_SpearThrow'}],
  avreshi_cheetah:['avreshi_cheetah','GROUND',{avreshi_bite:'CT2_Cheetah_Bite',avreshi_claw:'CT2_Cheetah_Claw',avreshi_shred:'CT2_Cheetah_Shred',avreshi_swipe:'CT2_Cheetah_Swipe'}],
  avreshi_seal:['avreshi_seal','SWIMMING',{avreshi_press:'CT2_Seal_Press',avreshi_whirlpool:'CT2_Seal_Whirlpool'}],
  avreshi_raven:['avreshi_raven','FLYING',{avreshi_share_vision:'CT2_Raven_VisionCall'}],
@@ -65,6 +65,18 @@ test('water and airborne skill motion cannot replace a grounded pose or bypass h
  assert.equal(selectMotion(MODEL_ROUTES.ancient_red_dragon,{verticalMode:'GROUND'},'CAST',{...event,skillId:'red_dragon_aerial_breath'}),null);
  for(const skillId of ['red_dragon_breath','red_dragon_wing','red_dragon_tail','red_dragon_claw'])assert.equal(selectMotion(MODEL_ROUTES.ancient_red_dragon,{verticalMode:'FLYING'},'ATTACK',{...event,skillId}),null);
  assert.equal(selectMotion(MODEL_ROUTES.ancient_treant,{heldObjectType:'BOULDER'},'ATTACK',{...event,skillId:'treant_root_snare'}),null);
- assert.equal(selectMotion(MODEL_ROUTES.avreshi,{},'ATTACK',{...event,skillId:'avreshi_spear_throw'}),null);
+ assert.equal(selectMotion(MODEL_ROUTES.avreshi,{},'ATTACK',{...event,skillId:'avreshi_spear_throw'}),'CT2_Avreshi_SpearThrow');
  assert.equal(selectMotion(MODEL_ROUTES.lava_stone_giant,{},'ATTACK',{...event,skillId:'lava_giant_rock'}),null);
+});
+
+test('spear throw receipt schedules only visual contact after release without changing multi-hit contacts',()=>{
+ UnitAnimationEngine.clear();
+ const actor={id:'druid',character:{id:'avreshi'},characterId:'avreshi',visualId:'avreshi_human',verticalMode:'GROUND',x:0,y:0};
+ const event=UnitAnimationEngine.emitAction(actor,{id:'target',x:3,y:0},SkillDatabase.get('avreshi_spear_throw'));
+ assert.equal(event.presentationContactProgress,.9);
+ assert.deepEqual(UnitAnimationEngine.contactLink(event),{afterSequence:event.sequence,afterProgress:.9});
+ assert.equal(UnitAnimationEngine.contactLink(event,0,2).afterProgress,.25);
+ const normal=UnitAnimationEngine.emitAction(actor,{id:'target',x:1,y:0},SkillDatabase.get('avreshi_spear_thrust'));
+ assert.equal(UnitAnimationEngine.contactLink(normal).afterProgress,.5);
+ UnitAnimationEngine.clear();
 });

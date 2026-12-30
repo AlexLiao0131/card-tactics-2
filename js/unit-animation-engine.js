@@ -181,6 +181,7 @@ export const UnitAnimationEngine=(()=>{
       ...(hitCount>1&&detail.duration==null?{duration:durationFor(actor,state)*hitCount}:{}),
       audio:{attackType:attackType||null,element:element||null,weaponKind:weapon?.weaponKind||null,heavy:skill?.areaDamage?.mode==="PHYSICAL_IMPACT",special:skill?.environmentSpell||(skill?.tsunamiWave?"TSUNAMI":skill?.jumpShockwave?"STARFALL":null)},
       skillId:skill?.id||null,
+      ...(Number.isFinite(skill?.presentationContactProgress)&&skill.presentationContactProgress>=0&&skill.presentationContactProgress<=1?{presentationContactProgress:skill.presentationContactProgress}:{}),
       targetId:target?.id||null,
       targetX:Number(target?.x??actor.x??0),
       targetY:Number(target?.y??actor.y??0),
@@ -224,7 +225,7 @@ export const UnitAnimationEngine=(()=>{
   function contactLink(action,index=0,count=1){
     if(!Number.isSafeInteger(action?.sequence))return {};
     const n=Math.max(1,Number(count)||1),i=Math.max(0,Math.min(n-1,Number(index)||0));
-    return {afterSequence:action.sequence,afterProgress:(i+.5)/n};
+    return {afterSequence:action.sequence,afterProgress:n===1&&Number.isFinite(action.presentationContactProgress)?Math.max(0,Math.min(1,action.presentationContactProgress)):(i+.5)/n};
   }
   function markDeathContact(unit,action,index=0,count=1){
     const link=contactLink(action,index,count);
