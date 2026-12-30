@@ -5,6 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {DeckEngine} from '../../js/deck-engine.js';
+import {CharacterDatabase} from '../../js/character-database.js';
 import {CARDS,CardDatabase} from '../../js/card-database.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
 import {markDeckSubmitted,roomView} from '../src/room-model.mjs';
@@ -58,6 +59,16 @@ let mod;
 try {mod=await import(pathToFileURL(targetPath));}
 finally {await fs.unlink(targetPath).catch(()=>{});}
 const {default:worker,PvpRoom}=mod;
+test('Alecia uses the character name in the shared solo and Worker catalog',async()=>{
+  const card=CardDatabase.get('angel_archer_hero_card');
+  assert.equal(card.name,CharacterDatabase.get('angel_archer_hero').name);
+  assert.equal(card.unitType,'HERO');
+  const deck=[card.id,...validDeck.slice(1)];
+  assert.equal(DeckEngine.validate(deck).valid,true);
+  assert.deepEqual(validateOfficialDeck(deck),{valid:true,cards:deck});
+  const health=await worker.fetch(new Request('https://worker.test/health'),{});
+  assert.equal((await health.json()).cardCatalogVersion,CardDatabase.catalogVersion());
+});
 const nativeResponse=globalThis.Response;
 class Socket {
   constructor(){this.readyState=1;this.sent=[];this.attachment=null;}
