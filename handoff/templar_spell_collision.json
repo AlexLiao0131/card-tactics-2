@@ -1,0 +1,335 @@
+[
+  {
+    "id": "church_templar_hero",
+    "clip": "CT2_Templar_HolyGuard",
+    "samples": [
+      {
+        "phase": 0.0,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.05,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.1,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.15,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.2,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.25,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.3,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.35,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.4,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.45,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.5,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.55,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.6,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.65,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.7,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.75,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.8,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.85,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.9,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.95,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 1.0,
+        "bodyTargets": 19,
+        "collisions": []
+      }
+    ]
+  },
+  {
+    "id": "church_templar_hero",
+    "clip": "CT2_Templar_Blessing",
+    "samples": [
+      {
+        "phase": 0.0,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.05,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.1,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.15,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.2,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.25,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.3,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.35,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.4,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.45,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.5,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.55,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.6,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.65,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.7,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.75,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.8,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.85,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.9,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 0.95,
+        "bodyTargets": 19,
+        "collisions": []
+      },
+      {
+        "phase": 1.0,
+        "bodyTargets": 19,
+        "collisions": []
+      }
+    ]
+  },
+  {
+    "id": "church_templar",
+    "clip": "CT2_Templar_HolyBolt",
+    "samples": [
+      {
+        "phase": 0.0,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.05,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.1,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.15,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.2,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.25,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.3,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.35,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.4,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.45,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.5,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.55,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.6,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.65,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.7,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.75,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.8,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.85,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.9,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 0.95,
+        "bodyTargets": 5,
+        "collisions": []
+      },
+      {
+        "phase": 1.0,
+        "bodyTargets": 5,
+        "collisions": []
+      }
+    ]
+  }
+]

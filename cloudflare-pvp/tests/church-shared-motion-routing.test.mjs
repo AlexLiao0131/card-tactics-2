@@ -12,7 +12,7 @@ function route(actorId,skill){
 test('templar charge attack has sword swing; rescue cannot borrow an attack clip',()=>{
  const base=SkillDatabase.get('templar_charge');
  assert.deepEqual(route('church_templar_hero',SkillDatabase.resolveVariant(base,'CHARGE_ASSAULT')),['ATTACK','Melee_2H_Attack_Slice']);
- assert.deepEqual(route('church_templar_hero',SkillDatabase.resolveVariant(base,'CHARGE_RESCUE')),['CAST',null]);
+ assert.deepEqual(route('church_templar_hero',SkillDatabase.resolveVariant(base,'CHARGE_RESCUE')),['CAST','CT2_Templar_HolyGuard']);
  assert.deepEqual(route('church_templar_hero',SkillDatabase.get('templar_verdict')),['CAST','Melee_2H_Attack_Slice']);
  UnitAnimationEngine.clear();
 });

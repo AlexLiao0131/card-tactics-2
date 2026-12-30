@@ -84,9 +84,9 @@ export const MODEL_ROUTES=Object.freeze({
  ophi_eagle:{idle:'Idle',walk:'Walk',fly:'Fly'},
  church_apprentice:{proceduralHumanoidWater:true,attack:slice,skills:{church_slash:slice}},
  church_heavy_knight:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',attack:'MountedGreatsword',block:'MountedGuard',parry:'MountedGuard',keepModelOnUnsupportedCombat:true,skills:{church_heavy_slash:'MountedGreatsword'}},
- church_templar:{proceduralHumanoidWater:true,attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
+ church_templar:{proceduralHumanoidWater:true,attack:twoSlice,skillContacts:{church_holy_bolt:.54},skills:{church_heavy_slash:twoSlice,church_holy_bolt:'CT2_Templar_HolyBolt'}},
  church_bishop:{proceduralHumanoidWater:true,skills:{church_holy_bolt:cast,church_bishop_heal:raise,church_bishop_dispel:raise}},
- church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skillStates:{templar_charge:'ATTACK'},skills:{templar_holy_slash:twoSlice,templar_charge:twoSlice,templar_verdict:twoSlice}},
+ church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skillContacts:{templar_charge:{CAST:.54},templar_holy_shield:.54,templar_healing:.54},skillStateClips:{templar_charge:{ATTACK:twoSlice,CAST:'CT2_Templar_HolyGuard'}},skills:{templar_holy_slash:twoSlice,templar_charge:twoSlice,templar_verdict:twoSlice,templar_holy_shield:'CT2_Templar_HolyGuard',templar_healing:'CT2_Templar_Blessing'}},
  church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skillContacts:{saint_judgement:.54,saint_sanctuary:.56},skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal',saint_judgement:'CT2_Saint_Judgement',saint_sanctuary:'CT2_Saint_Sanctuary'}},
  seraphina:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_drain:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_burst:'CT2_BloodBurst_Cast',seraphina_regeneration:'CT2_BloodRegen_Raise'}},
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar',red_dragon_breath:'CT2_Dragon_Breath',red_dragon_aerial_breath:'CT2_Dragon_AerialBreath',red_dragon_wing:'CT2_Dragon_WingBlast',red_dragon_tail:'CT2_Dragon_TailSweep',red_dragon_claw:'CT2_Dragon_Claw'},skillVerticalModes:{red_dragon_aerial_breath:['FLYING'],red_dragon_breath:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_wing:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_tail:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_claw:['GROUND','GROUNDED','LAND',null,undefined]}},
@@ -294,7 +294,8 @@ export function sampleMotionPhase(spec,state,event,progress,unit){
   const [start,contact,end]=range;
   return p<=.5?start+2*p*(contact-start):contact+2*(p-.5)*(end-contact);
  }
- const g=spec?.skillContacts?.[event?.skillId]??spec?.contact;
+ const specificContact=spec?.skillContacts?.[event?.skillId];
+ const g=(typeof specificContact==='object'?specificContact?.[state]:specificContact)??spec?.contact;
  return g==null?p:p<.5?p*2*g:g+(p-.5)*2*(1-g);
 }
 export function mobilityMotion(spec,unit,state,event={},support=false){
@@ -335,7 +336,8 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  // Do not borrow a visual for an unrelated skill or a later sub-hit of a baked combo.
  if(skill){
   if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
-  const authored=variantMotion(spec,event)?.clip??(Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null);
+  const stateRoutes=spec.skillStateClips?.[skill];
+  const authored=stateRoutes?(stateRoutes[state]??null):(variantMotion(spec,event)?.clip??(Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null));
   const modes=spec.skillVerticalModes?.[skill];
   if(authored&&(!modes||modes.includes(vertical))&&(!spec.skillStates?.[skill]||spec.skillStates[skill]===state)&&segmentAt(spec,event)!==null)return authored;
   // An actual unsupported skill must keep its original animation (and its

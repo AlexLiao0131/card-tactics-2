@@ -64,7 +64,7 @@ test('every shipped desktop/mobile model variant has all explicitly mapped clips
  for(const [id,r0] of Object.entries({...MODEL_ROUTES,...NATIVE_ROUTES})){
   const native=Object.hasOwn(NATIVE_ROUTES,id),r=native?nativeBattleRoute(id,true):r0,gait=r.gait??GROUND_GAIT[id];
   const expected=new Set([r.attack,r.idle,r.walk,r.fly,r.swim,r.hurt,r.dodge,r.parry,r.block,r.death,gait?.ready,gait?.walk,
-    ...Object.values(r.skills||{}),...Object.values(r.walkClips||{}),
+    ...Object.values(r.skills||{}),...Object.values(r.walkClips||{}),...Object.values(r.skillStateClips||{}).flatMap(Object.values),
     ...Object.values(r.skillVariantMotions||{}).flatMap(v=>Object.values(v).map(x=>x.clip)),
     ...Object.values(r.travelClips||{}),...Object.values(r.mobility?.travel||{}),
     ...Object.values(r.stanceEffects||{}).map(x=>x.clip),...Object.values(r.mobility?.rest||{}),r.mobility?.support].filter(Boolean));
