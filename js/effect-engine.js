@@ -385,6 +385,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     unit.character.attributes=clone(unit._effectBaseAttributes);
     unit.character.modifiers=clone(unit._effectBaseModifiers);
     let damageTakenMultiplier=1,damageDealtMultiplier=1,guardMultiplier=1,moveEffectDelta=0;
+    let powerMultiplier=Number(unit.character.modifiers.powerMultiplier??1),hasPowerMultiplier=unit.character.modifiers.powerMultiplier!=null;
     let waterMagicPowerMultiplier=1,maxHpMultiplier=unit.boss?.healthScale??1;const combatStatMultipliers={atk:1,matk:1,def:1,mdef:1};
     for(const e of state(unit)){
       // Once the physical shield becomes a boat/sled/passenger platform it
@@ -401,6 +402,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
         if(key==="move")moveEffectDelta+=Number(m[key]);
       }
       for(const key of ["accuracy","evasion","crit","speed"])if(m[key]!=null)unit.character.modifiers[key]=Number(unit.character.modifiers[key]||0)+Number(m[key]);
+      if(m.powerMultiplier!=null){powerMultiplier*=Number(m.powerMultiplier);hasPowerMultiplier=true;}
       if(m.damageTakenMultiplier!=null)damageTakenMultiplier*=Number(m.damageTakenMultiplier);
       if(m.damageDealtMultiplier!=null)damageDealtMultiplier*=Number(m.damageDealtMultiplier);
       if(m.waterMagicPowerMultiplier!=null)waterMagicPowerMultiplier*=Number(m.waterMagicPowerMultiplier);
@@ -455,6 +457,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     if(completeBonus>0)for(const key of ["atk","matk","def","mdef"])
       unit.character.combat[key]=Math.round(Number(unit.character.combat[key]||0)*(1+completeBonus));
     for(const [key,multiplier] of Object.entries(combatStatMultipliers))if(multiplier!==1)unit.character.combat[key]=Math.round(Number(unit.character.combat[key]||0)*multiplier);
+    if(hasPowerMultiplier)unit.character.modifiers.powerMultiplier=powerMultiplier;
     unit.character.modifiers.damageTakenMultiplier=damageTakenMultiplier;
     unit.character.modifiers.damageDealtMultiplier=damageDealtMultiplier;
     unit.character.modifiers.waterMagicPowerMultiplier=waterMagicPowerMultiplier;
@@ -832,6 +835,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     let changed=0;
     for(const unit of units||[]){
       if(!unit?.alive)continue;
+      const expired=state(unit).filter(e=>e.expiresAtTimeOfDay&&e.expiresAtTimeOfDay===environmentState?.timeOfDay);
+      if(expired.length){unit.effects=state(unit).filter(e=>!expired.includes(e));syncModifiers(unit);changed+=expired.length;}
       changed+=syncTerrainStealth(unit,map||unit._runtimeMap,units,{rearm:rearmTeam!=null&&unit.team===rearmTeam})?1:0;
       for(const passive of SkillDatabase.passiveList(unit.character?.passives||[])){
         const lunar=passive?.moonMovement;

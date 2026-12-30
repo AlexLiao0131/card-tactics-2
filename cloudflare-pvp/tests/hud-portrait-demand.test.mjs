@@ -56,3 +56,24 @@ test('reopening permits one retry after a terminal portrait failure, never on a 
     assert.equal(writes,2);
   }finally{globalThis.document=original;}
 });
+
+
+test('one reusable HUD card notice confirms own instant card but rejects enemy trap or hidden cast',()=>{
+ const original=globalThis.document,originalDb=globalThis.CardDatabase;
+ const cards={steal_hand_card:{type:'SPELL',name:'Steal',effect:{type:'STEAL_HAND'}},bear_trap_card:{type:'SPELL',name:'Trap',effect:{type:'TRAP'}},miracle_card:{type:'SPELL',name:'Miracle',effect:{type:'AREA_HEAL'}}};
+ const node=()=>({children:[],hidden:false,setAttribute(){},append(...n){this.children.push(...n)},appendChild(n){this.children.push(n);}});
+ globalThis.document={createElement:node};
+ globalThis.CardDatabase={get:id=>cards[id]};
+ try{
+ const root=node(),hud=Object.assign(Object.create(UnitHudOverlay.prototype),{
+  root,cardNoticeSeen:new Set(),cardNoticeSnapshot:{revision:4,presentation:{viewerOwner:'PLAYER'},map:{tiles:[{x:0,y:0,atmosphericVisible:true},{x:1,y:0,atmosphericVisible:false}]}}
+ });
+ const e={type:'CARD_EFFECT',team:'P',cardId:'steal_hand_card',sequence:1};
+ hud.showCardNotice([e,{...e,sequence:2,team:'E'},{...e,sequence:3,team:'E',cardId:'bear_trap_card',x:0,y:0},{...e,sequence:4,team:'E',cardId:'miracle_card',x:1,y:0}]);
+ assert.equal(root.children.length,1);assert.equal(hud.cardNoticeName.textContent,'Steal');
+ const first=hud.cardNotice;
+ hud.showCardNotice([{...e,sequence:5,team:'E',cardId:'miracle_card',x:0,y:0}]);
+ assert.equal(hud.cardNoticeName.textContent,'Miracle');assert.equal(first,hud.cardNotice);
+ hud.showCardNotice([e]);assert.equal(hud.cardNoticeName.textContent,'Miracle','duplicate old receipt does not replace current notice');
+ }finally{globalThis.document=original;globalThis.CardDatabase=originalDb;}
+});

@@ -101,3 +101,13 @@ test('ordinary enemy card phase deploys druid and recruits with its own hand',as
  for(let i=0;i<20&&t.team==='N';i++){const row=timers.entries().next();if(row.done)break;const [id,fn]=row.value;timers.delete(id);fn();for(let j=0;j<5;j++)await Promise.resolve();}
  assert.equal(t.team,'E',logs.join('\n'));assert.equal(t.controlledBy,'enemy_druid');assert.ok(cards.zones.hand.includes('ancient_tree_heart_card'));controller.reset();
 });
+
+test('team blessing cannot consume the reward without a living friendly unit',()=>{
+ const state=CardPhaseEngine.create();state.active=true;state.zones.hand=['ancient_tree_heart_card'];
+ const card=CardDatabase.get('ancient_tree_heart_card');
+ const units=[{alive:true,team:'E'},{alive:false,team:'P'}];
+ const before=structuredClone(state);
+ assert.equal(CardPhaseController.canResolveInWorld({cardState:state,units},card,{team:'P'}),false);
+ assert.equal(CardPhaseController.applyTeamBuff({card,cardState:state,units,team:'P'}),false);
+ assert.deepEqual(state,before);
+});

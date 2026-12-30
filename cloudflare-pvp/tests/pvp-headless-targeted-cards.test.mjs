@@ -55,7 +55,7 @@ test('official AREA_BUFF target card grants faction-restricted battlefield effec
  assert.equal(unit.effects.filter(e=>e.id==='CHURCH_ENTRENCHMENT').length,1);
 });
 test('targeted card cannot forge radius/damage or spend crystals when center is illegal',()=>{
- const {g,point}=fixture();supply(g,'miracle_card');
+ const {g,unit,point}=fixture();unit.hp-=50;supply(g,'miracle_card');
  const before=structuredClone(g.cards[0]);
  assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'miracle_card',x:point.x,y:point.y,heal:99999},0),
    {code:'INVALID_TARGET_CARD_COMMAND'});
@@ -66,7 +66,10 @@ test('targeted card cannot forge radius/damage or spend crystals when center is 
 
 test('additional synchronous official cards resolve through shared effects and environment handlers',()=>{
  for(const id of ['church_dispel_card','church_judgement_card','flood_card','wildfire_card','tornado_card']){
-   const {g,point}=fixture();supply(g,id);
+   const {g,unit,point}=fixture();supply(g,id);
+   // Give heal/dispel an actual legal effect instead of paying for empty casts.
+   if(id==='church_judgement_card')unit.hp-=60;
+   if(id==='church_dispel_card')withCanonicalEngines(g,()=>globalThis.EffectEngine.apply({source:{team:'E'},target:unit,effect:{type:'BUFF',id:'TARGET_TEST_NEGATIVE',classification:'NEGATIVE',duration:2,modifiers:{speed:-1}}}));
    const r=cast(g,id,point);
    assert.equal(r.accepted,true,id);
    assert.equal(g.cards[0].zones.discard.includes(id),true,id);
@@ -164,4 +167,22 @@ test('browser card impact paces terrain but hits every unit once, with the outer
  assert.deepEqual(primary.filter(([id])=>id===soldier.id),[[soldier.id,100]]);
  assert.deepEqual(wave.filter(([id])=>id===dragon.id),[[dragon.id,2,35]],
    'a distinct outer-ring shockwave component remains even if another part of the footprint was in the inner impact');
+});
+
+test('Cassandra blessing targets only allied unwarded unit and consumes one actual negative effect guard',()=>{
+ const {g,unit,point}=fixture(),id='cassandra_blessing_card';
+ supply(g,id);g.cards[0].zones.hand.push(id);
+ const before=g.cards[0].crystals;
+ assert.equal(cast(g,id,point).accepted,true);
+ assert.equal(g.cards[0].crystals,before-4);
+ const ward='CASSANDRA_BLESSING_WARD';
+ assert.equal(unit.effects.find(e=>e.id===ward).negativeEffectGuard.charges,1);
+ assert.throws(()=>cast(g,id,point));assert.equal(g.cards[0].crystals,before-4);
+ const negative={type:'BUFF',id:'QA_NEGATIVE',classification:'NEGATIVE',duration:2,modifiers:{def:-1}};
+ const result=globalThis.EffectEngine.apply({source:{team:'E'},target:unit,effect:negative});
+ assert.equal(result.reason,'NEGATIVE_EFFECT_GUARD');
+ assert.ok(!unit.effects.some(e=>e.id===ward||e.id===negative.id));
+ const next=globalThis.EffectEngine.apply({source:{team:'E'},target:unit,effect:negative});
+ assert.equal(next.applied,true);
+ assert.ok(unit.effects.some(e=>e.id===negative.id));
 });

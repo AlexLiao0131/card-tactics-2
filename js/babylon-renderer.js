@@ -268,7 +268,7 @@ export class BabylonRenderer{
     this.units.setHealthBarsEnabled(UnitHudOverlay.healthBarsEnabled());
     const releaseHealthPreference=UnitHudOverlay.subscribeHealthBars(enabled=>this.units.setHealthBarsEnabled(enabled));
     this.scene.onDisposeObservable.addOnce(releaseHealthPreference);
-    this.vfxManager=new VfxManager(this.scene,{units:this.units});
+    this.vfxManager=new VfxManager(this.scene,{units:this.units,particleTexture:this.environment.snowTexture});
     this.unitHud=new UnitHudOverlay(this.scene,this.engine,canvas,this.camera.camera,this.vfxManager);
     this.unitHud.bindCraterSelection(onTilePicked);
     this.picker=new GridPicker(this.scene,canvas,{

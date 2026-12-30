@@ -7,6 +7,7 @@
  * Adding a skill that reuses an effect role: edit vfx-database.js only.
  * Adding a genuinely new geometry type: register one new behavior factory here.
  */
+import {SharedMagicParticlePool} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js?rev=20261204-composite-formation-1';
 import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
 import {isBowProjectileEvent,ArrowProjectileVfx} from './arrow-projectile-vfx.js';
@@ -296,14 +297,14 @@ const factories=Object.freeze({
   'projectile':(scene,ctx)=>new ArrowProjectileVfx(scene,{units:ctx.units}),
   'fire-impact':(scene,ctx)=>new FireBowExplosionVfx(scene,{projectiles:ctx.get('projectile')}),
   'dimensional':scene=>new DimensionalRiftVfx(scene),
-  'arcane':scene=>new ArcaneSigilVfx(scene),
+  'arcane':(scene,ctx)=>new ArcaneSigilVfx(scene,{particlePool:ctx.particlePool}),
   'shadow-elemental':(scene,ctx)=>new ShadowElementalVfx(scene,{units:ctx.units}),
   'nature-growth':scene=>new NatureGrowthVfx(scene),
-  'blood-ritual':scene=>new BloodRitualVfx(scene),
-  'holy-ritual':scene=>new HolyRitualVfx(scene),
+  'blood-ritual':(scene,ctx)=>new BloodRitualVfx(scene,{particlePool:ctx.particlePool}),
+  'holy-ritual':(scene,ctx)=>new HolyRitualVfx(scene,{particlePool:ctx.particlePool}),
   'aquatic-magic':scene=>new AquaticMagicVfx(scene),
   'blade-stealth':scene=>new BladeStealthVfx(scene),
-  'wild-magic':(scene,ctx)=>new WildMagicVfx(scene,{units:ctx.units})
+  'wild-magic':(scene,ctx)=>new WildMagicVfx(scene,{units:ctx.units,particlePool:ctx.particlePool})
 });
 
 export function vfxRoutesForEvent(event){
@@ -318,7 +319,7 @@ export function vfxRoutesForEvent(event){
 }
 
 export class VfxManager{
-  constructor(scene,{units=null}={}){
+  constructor(scene,{units=null,particleTexture=null}={}){
     if(!scene)throw Error('VFX_SCENE_REQUIRED');
     this.scene=scene;
     this.units=units;
@@ -326,7 +327,8 @@ export class VfxManager{
     this.seen=new Map();
     this.errors=new Map();
     this.mapId=null;this.round=null;this.disposed=false;
-    const ctx={units,get:key=>this.instances.get(key)};
+    this.particlePool=new SharedMagicParticlePool(scene,particleTexture);
+    const ctx={units,particlePool:this.particlePool,get:key=>this.instances.get(key)};
     for(const module of VfxDatabase.modules()){
       const factory=factories[module];
       if(!factory)throw Error(`VFX_UNREGISTERED_BEHAVIOR:${module}`);
@@ -339,6 +341,7 @@ export class VfxManager{
     scene.onDisposeObservable?.addOnce?.(()=>{
       this.disposed=true;
       if(liveManagers.get(scene)===this)liveManagers.delete(scene);
+      this.particlePool.dispose();
       this.instances.clear();this.seen.clear();this.errors.clear();
     });
   }
@@ -410,6 +413,7 @@ export class VfxManager{
     return{
       visualBuild:'20261118-avreshi-vfx-2',
       instances:this.instances.size,
+      particlePool:this.particlePool.diagnostics(),
       active:Object.fromEntries([...this.instances].map(([key,handler])=>[key,handler.diagnostics?.()||{}])),
       errors:Object.fromEntries(this.errors),
       receiptCache:Object.fromEntries([...this.seen].map(([key,cache])=>[key,cache.size]))
@@ -427,6 +431,7 @@ export class VfxManager{
     this.disposed=true;
     if(liveManagers.get(this.scene)===this)liveManagers.delete(this.scene);
     for(const handler of this.instances.values())handler.dispose?.();
+    this.particlePool.dispose();
     this.instances.clear();this.seen.clear();this.errors.clear();
   }
 }

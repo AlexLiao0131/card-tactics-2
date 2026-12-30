@@ -51,11 +51,17 @@ export function createCardPhaseEngine({deckEngine=null,cardDatabase=null,loadout
   function keepOpeningHand(state){if(!state?.mulliganAvailable||state.mulliganDone)return false;state.mulliganAvailable=false;state.mulliganDone=true;return true;}
   function canPlay(state,card){return !!state.active&&!!card&&typeof card.cost==="number"&&Number.isFinite(card.cost)&&card.cost>=0&&state.zones.hand.includes(card.id)&&state.crystals>=card.cost;}
   function commit(state,card,unit=null){if(!canPlay(state,card))return false;if(!deckRules().removeFromHand(state.zones,card.id))return false;state.crystals-=Number(card.cost||0);state.played.push(card.id);state.lastGeneratedCards=[];if(cards().isCharacter(card)){const owners=state.generatedCardOwners?.[card.id];if(unit&&owners?.length)unit.summonerId=owners.shift();grantGeneratedCards(state,loadouts().generatedCardsForCard(card),unit?.id||null);}if(cards().isSpell(card))deckRules().toDiscard(state.zones,card.id);return true;}
+  function reviveChoices(state){return [...new Set(state?.zones?.graveyard||[])].filter(id=>cards().isCharacter(cards().get(id))&&cards().canPersist(cards().get(id)));}
+  function playRevive(state,card,targetId){
+    if(card?.effect?.type!=="REVIVE"||card.effect.zone!=="GRAVEYARD"||!canPlay(state,card)||!reviveChoices(state).includes(targetId))return false;
+    if(!commit(state,card))return false;
+    return deckRules().reviveToHand(state.zones,targetId);
+  }
   function characterDefeated(state,cardId){if(cardId)deckRules().toGraveyard(state.zones,cardId);}
   function resolveTurnEndEffects(state,{units=[],team="P"}={}){
     const results=[];for(const unit of units){if(!unit?.alive||unit.team!==team)continue;for(const passive of skills().passiveList(unit.character?.passives)){const effect=passive.turnEndEffect;if(effect?.type!=="DRAW")continue;const drawn=deckRules().draw(state.zones,Math.max(0,Number(effect.count||0)));results.push({sourceId:passive.id,sourceName:passive.name,unitId:unit.id,drawn});}}return results;}
   function end(state){state.active=false;}
-  return{DEFAULT_STARTING_CRYSTALS,DEFAULT_MAX_CRYSTALS,DEFAULT_CRYSTAL_GROWTH,DEFAULT_HAND_SIZE,create,begin,beginRound,mulligan,keepOpeningHand,canPlay,commit,characterDefeated,resolveTurnEndEffects,expireTurnCards,handSizeCount,grantGeneratedCards,end};
+  return{DEFAULT_STARTING_CRYSTALS,DEFAULT_MAX_CRYSTALS,DEFAULT_CRYSTAL_GROWTH,DEFAULT_HAND_SIZE,create,begin,beginRound,mulligan,keepOpeningHand,canPlay,commit,reviveChoices,playRevive,characterDefeated,resolveTurnEndEffects,expireTurnCards,handSizeCount,grantGeneratedCards,end};
 }
 
 export const CardPhaseEngine=createCardPhaseEngine();

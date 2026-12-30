@@ -9,7 +9,8 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   // fail closed until their canonical reducer is implemented.
   function commandKind(card){
     if(!CardDatabase.isSpell(card))return null;
-    if(["WEATHER","STEAL_HAND","TEAM_BUFF"].includes(card.effect?.type))return "INSTANT";
+    if(card.effect?.type==="REVIVE"&&card.effect.zone==="GRAVEYARD")return "GRAVEYARD";
+    if(["WEATHER","STEAL_HAND","TEAM_BUFF","RACE_NIGHT_BUFF"].includes(card.effect?.type))return "INSTANT";
     if(TARGETED_SPELL_EFFECTS.has(card.effect?.type))return "TARGETED";
     return null;
   }
@@ -145,8 +146,32 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     }
     return [...candidates].filter(t=>canTargetTile(world,card,t,team));
   }
+  // Preflight uses the identical footprint, unit contact and terrain planner
+  // as resolution. Do not spend crystals for a card with no legal effect.
+  function canAffectTile(s,card,tile,team){
+    const e=card.effect;
+    if(e.type==="FIELD_SPELL")return !!planField(s,card,tile,team);
+    if(e.forces?.includes("AVALANCHE_TRIGGER"))return !!globalThis.ClimateEngine?.planAvalanche(s.map,tile.x,tile.y,{strength:1.6});
+    if(e.type==="DISPEL"){
+      const u=TacticalEngine.occupantAt(s.units,tile.x,tile.y);
+      return !!(u?.alive&&u.team===team&&u.effects?.some(x=>x.classification==="NEGATIVE"));
+    }
+    if(!["AREA_HEAL","AREA_BUFF","AREA_RELATION"].includes(e.type))return true;
+    const source={id:"CARD_SOURCE",team};
+    const cells=TacticalEngine.aoeTiles(s.map,tile,Number(e.radius||0)).filter(t=>TacticalEngine.passageContact?.(s.map,tile,t)!==false);
+    const wounded=u=>u.team===team&&u.hp<u.character.combat.hp;
+    for(const t of cells){
+      const u=TacticalEngine.occupantAt(s.units,t.x,t.y);
+      if(!u?.alive)continue;
+      if(e.type==="AREA_HEAL"&&wounded(u))return true;
+      if(e.type==="AREA_BUFF"&&EffectEngine.targetMatches(source,u,e.targetFilter||{})&&(u.team===team||identifiedEnemy(s,t,team)===u))return true;
+      if(e.type==="AREA_RELATION"&&(e.effects||[]).some(rule=>rule.relation===EffectEngine.relation(source,u)&&
+        (rule.type==="HEAL"?wounded(u):u.team===team||identifiedEnemy(s,t,team)===u)))return true;
+    }
+    return false;
+  }
   function canTargetTile(s,card,tile,team){
-    return legalCenter(s,card,tile,team)&&(card.effect?.type!=="FIELD_SPELL"||!!planField(s,card,tile,team));
+    return commandKind(card)==="TARGETED"&&legalCenter(s,card,tile,team)&&canAffectTile(s,card,tile,team);
   }
   function legalCenter(s,card,tile,team){
     return !!tile&&!(tile.coveredPassage&&card?.effect?.presentation?.type==="METEOR_STRIKE")&&
@@ -156,11 +181,15 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   // Both the human card controller and autonomous opponents use the same
   // validated card payment/placement. Physical contact is owned exclusively
   // by EnvironmentEngine and BattleEnvironmentController.
+  function emitCardEffect(card,team,tile){
+    globalThis.UnitAnimationEngine?.emitPresentation?.("CARD_EFFECT",{cardId:card.id,team,...(tile?{x:tile.x,y:tile.y}:{})});
+  }
   function applyTrapCard({world,card,cardState=world?.cardState,team,pushLog}){
     if(card?.effect?.type!=="TRAP"||!world||!CardPhaseEngine.canPlay(cardState,card))return false;
     const tile=world.trapTile;
     if(!canTargetTile(world,card,tile,team)||!CardPhaseEngine.commit(cardState,card))return false;
     EnvironmentEngine.createTrap(world.environmentState,tile.x,tile.y,{duration:Number(card.effect.durationTurns||4),damage:Number(card.effect.damage||25),sourceTeam:team,name:card.name});
+    emitCardEffect(card,team,tile);
     pushLog?.(`施放「${card.name}」｜消耗 ${card.cost} 水晶｜設置於 (${tile.x},${tile.y})。`,"SYSTEM",{viewerTeam:team,cells:[tile]});
     return true;
   }
@@ -170,11 +199,25 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       if(canTargetTile(world,card,tile,team))tiles.set(`${tile.x},${tile.y}`,tile);
     return [...tiles.values()].sort((a,b)=>a.y-b.y||a.x-b.x);
   }
+  function raceNightBuffTargets(s,card,team){
+    const e=card.effect;
+    if(e?.type!=="RACE_NIGHT_BUFF"||e.scope!=="ALL_FRIENDLY_ON_FIELD"||s.environmentState?.timeOfDay!==e.requiresTimeOfDay)return [];
+    return (s.units||[]).filter(u=>u?.alive&&u.team===team&&u.character?.race===e.race&&!u.effects?.some(state=>state.id===e.statusId));
+  }
+  function applyRaceNightBuff({world,card,cardState=world.cardState,team}){
+    const e=card.effect,targets=raceNightBuffTargets(world,card,team);
+    if(!targets.length||!CardPhaseEngine.commit(cardState,card))return false;
+    for(const target of targets)EffectEngine.apply({source:{team},target,effect:{type:"BUFF",id:e.statusId,name:card.name,classification:"POSITIVE",expiresAtTimeOfDay:e.expiresAtTimeOfDay,modifiers:e.modifiers}});
+    return true;
+  }
   function canResolveInWorld(s,card,{team="P"}={}){
     if(!s?.cardState||!CardPhaseEngine.canPlay(s.cardState,card))return false;
     const owner=team==="P"||team==="PLAYER"?"PLAYER":team==="E"||team==="ENEMY"?"ENEMY":null;
     if(!owner)return false;
     if(CardDatabase.isCharacter(card))return DeploymentEngine.hasLegalTile({stage:s.stage,map:s.map,units:s.units,owner,card,cores:s.cores||s.stage?.cores||[],environmentState:s.environmentState});
+    if(commandKind(card)==="GRAVEYARD")return CardPhaseEngine.reviveChoices(s.cardState).length>0;
+    if(card.effect?.type==="RACE_NIGHT_BUFF")return raceNightBuffTargets(s,card,team).length>0;
+    if(card.effect?.type==="TEAM_BUFF")return (s.units||[]).some(u=>u?.alive&&u.team===team);
     if(commandKind(card)==="INSTANT")return card.effect?.type!=="STEAL_HAND"||(s.enemyCardState?.zones?.hand?.length||0)>0;
     return commandKind(card)==="TARGETED"&&(s.map?.tiles||[]).some(tile=>canTargetTile(s,card,tile,team));
   }
@@ -183,7 +226,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     return !c.zones.hand.some(id=>canResolveInWorld(s,CardDatabase.get(id),options));
   }
  function applyTeamBuff({card,cardState,units,team,pushLog}){
-    if(card?.effect?.type!=="TEAM_BUFF"||!CardPhaseEngine.commit(cardState,card))return false;
+    if(card?.effect?.type!=="TEAM_BUFF"||!(units||[]).some(u=>u?.alive&&u.team===team)||!CardPhaseEngine.commit(cardState,card))return false;
     const source={id:"CARD_SOURCE",team};
     for(const target of units||[])if(target.alive&&target.team===team)EffectEngine.apply({source,target,effect:{type:"BUFF",...card.effect.buff}});
     pushLog?.(`施放「${card.name}」｜全軍獲得 ${card.effect.buff.name}。`,"SYSTEM");return true;
@@ -226,13 +269,23 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     if(!maybeAutoEnd()){ctx.render();ctx.emitState();}
   }
   function end({automatic=false}={}){const s=state();if(ctx.canEndPhase?.()===false||resolvingPresentation||s.phase!==PHASE.CARD)return false;ctx.setPendingCard(null);CardPhaseEngine.end(s.cardState);ctx.setPhase(PHASE.PLAYER);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜${automatic?"自動進入":"進入"}戰棋階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});if(ctx.maybeAutoEndPlayerTurn?.())return true;ctx.render();ctx.emitState();return true;}
-  function select(cardId){
+  function select(cardId,graveyardCardId=null){
     const s=state();if(resolvingPresentation||s.phase!==PHASE.CARD)return cardFailure(CardDatabase.get(cardId),"NOT_CARD_PHASE");const card=CardDatabase.get(cardId);if(!canResolve(card))return cardFailure(card,"CARD_NOT_PLAYABLE_RESOURCE_OR_TARGET");
     if(CardDatabase.isCharacter(card)){ctx.setPendingCard(card);ctx.pushLog(`選擇 ${card.name}，請在亮起的我方部署區手動選擇出生格。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
     if(!CardDatabase.isSpell(card))return false;
+    if(commandKind(card)==="GRAVEYARD"){
+      if(graveyardCardId===null){ctx.setPendingCard(card);ctx.render();return true;}
+      if(!CardPhaseEngine.playRevive(s.cardState,card,graveyardCardId)){ctx.pushLog?.("墓地目標無效，未消耗水晶。","SYSTEM",{viewerTeam:TEAM.PLAYER});return cardFailure(card,"INVALID_GRAVEYARD_TARGET");}
+      ctx.pushLog?.(`${card.name}｜${CardDatabase.get(graveyardCardId)?.name||graveyardCardId}返回手牌。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
+      emitCardEffect(card,TEAM.PLAYER);ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+    }
+    if(card.effect?.type==="RACE_NIGHT_BUFF"){
+      if(!applyRaceNightBuff({world:s,card,team:TEAM.PLAYER}))return false;
+      emitCardEffect(card,TEAM.PLAYER);ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+    }
     if(card.effect?.type==="TEAM_BUFF"){
       if(!applyTeamBuff({card,cardState:s.cardState,units:s.units,team:TEAM.PLAYER,pushLog:ctx.pushLog}))return false;
-      ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+      emitCardEffect(card,TEAM.PLAYER);ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
     }
     if(card.effect?.type==="STEAL_HAND"){
       const opponent=s.enemyCardState?.zones?.hand;
@@ -243,13 +296,14 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       const owners=s.enemyCardState.generatedCardOwners?.[cardId];
       if(owners?.length){owners.shift();s.cardState.generatedCardOwners??={};(s.cardState.generatedCardOwners[cardId]??=[]).push(null);}
       s.cardState.zones.hand.push(cardId);
-      ctx.pushLog(`施放「${card.name}」｜消耗 ${card.cost} 水晶，取得敵方手牌「${CardDatabase.get(cardId)?.name||cardId}」｜僅本場戰鬥可用。`,"BATTLE");
+      emitCardEffect(card,TEAM.PLAYER);
+      ctx.pushLog(`施放「${card.name}」｜消耗 ${card.cost} 水晶，取得敵方手牌「${CardDatabase.get(cardId)?.name||cardId}」｜僅本場戰鬥可用。`,"BATTLE",{viewerTeam:TEAM.PLAYER});
       ctx.setPendingCard(null);ctx.checkMatchEnd();
       if(!maybeAutoEnd()){ctx.render();ctx.emitState();}
       return true;
     }
     if(card.effect?.type==="WEATHER"){
-      if(!CardPhaseEngine.commit(s.cardState,card))return false;const weather=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather,duration=Math.max(1,Number(card.effect.durationTurns||EnvironmentEngine.WEATHER_TURNS?.[weather]||1)),events=s.environmentState?EnvironmentEngine.setWeather(s.environmentState,weather,s.map,{duration,applyPulse:false,source:"CARD"}):[];ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:"氣候造成水位／地表狀態變化"});ctx.pushLog(`氣候調整：${weatherName(weather)}｜${duration} 回合｜目前 ${climateSummary(s.environmentState)}。`,"SYSTEM");ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
+      if(!CardPhaseEngine.commit(s.cardState,card))return false;const weather=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather,duration=Math.max(1,Number(card.effect.durationTurns||EnvironmentEngine.WEATHER_TURNS?.[weather]||1)),events=s.environmentState?EnvironmentEngine.setWeather(s.environmentState,weather,s.map,{duration,applyPulse:false,source:"CARD"}):[];ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");emitCardEffect(card,TEAM.PLAYER);events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:"氣候造成水位／地表狀態變化"});ctx.pushLog(`氣候調整：${weatherName(weather)}｜${duration} 回合｜目前 ${climateSummary(s.environmentState)}。`,"SYSTEM");ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
     }
     if(commandKind(card)==="TARGETED"){ctx.setPendingCard(card);ctx.pushLog(`選擇卡牌魔法「${card.name}」｜請點選戰場上的施放中心。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
     return false;
@@ -322,8 +376,13 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
       ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
     }
+    if(!canTargetTile(s,card,centerTile,TEAM.PLAYER)){
+      ctx.pushLog?.(`${card.name}：此處沒有符合條件的施放目標，未消耗水晶。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
+      return cardFailure(card,"NO_LEGAL_CARD_EFFECT",center);
+    }
     if(effect.type==="FIELD_SPELL"){
       if(!applyFieldSpell({world:s,ctx,card,team:TEAM.PLAYER,tile:centerTile,buffId}))return false;
+      emitCardEffect(card,TEAM.PLAYER,centerTile);
       ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");
       finishResolvedCard();return true;
     }
@@ -339,7 +398,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){
         const completed=resolveAreaDamageImmediate(card,center,effect,affected,s);
-        if(completed)finishResolvedCard();
+        if(completed){emitCardEffect(card,TEAM.PLAYER,centerTile);finishResolvedCard();}
         return completed;
       }
       const generation=++presentationGeneration;
@@ -347,6 +406,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       const meteor=String(presentation?.type||"").toUpperCase()==="METEOR_STRIKE";
       const fallDuration=meteor?Math.max(200,Number(presentation.fallDuration||650)):0,impactDuration=Math.max(250,Number(presentation?.impactDuration||700));
       const startedAt=globalThis.performance?.now?.()??Date.now();
+      if(!meteor)emitCardEffect(card,TEAM.PLAYER,centerTile);
       if(meteor)globalThis.UnitAnimationEngine?.emitPresentation?.("METEOR_STRIKE",{x:Number(center.x),y:Number(center.y),innerRadius:Math.max(0,Number(effect.radius||0)),shockwaveRadius:Math.max(0,Number(effect.radius||0))+Math.max(0,Number(effect.shockwave?.outerRadius||0)),fallDuration,impactDuration,startedAt});
       ctx.render();ctx.emitState();
       const mapRef=s.map,elapsed=Math.max(0,(globalThis.performance?.now?.()??Date.now())-startedAt),remaining=Math.max(0,fallDuration-elapsed);
@@ -408,6 +468,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     }else if(effect.type==="WHIRLPOOL"){
       const events=EnvironmentEngine.createWhirlpool?.(s.environmentState,s.map,center.x,center.y,{duration:Number(effect.durationTurns||2),radius:Number(effect.radius||2),strength:Number(effect.strength||2.4),pullDistance:Number(effect.pullDistance||1),submergeTurns:Number(effect.submergeTurns||1),damage:Number(effect.damage||0)})||[];events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`${card.name} 水流牽引`});
     }
+    emitCardEffect(card,TEAM.PLAYER,centerTile);
     finishResolvedCard();return true;
   }
   function deployAt(tile){
@@ -426,5 +487,5 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyRaceNightBuff,raceNightBuffTargets,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
 })();

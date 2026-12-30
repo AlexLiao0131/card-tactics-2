@@ -3,7 +3,7 @@
  * All damaging, healing, grace, HP links and sanctuary gameplay belongs to
  * canonical BattleResolution / EffectEngine / BattleAreaFieldEngine.
  */
-import {HeroCombatVfxBase,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
+import {HeroCombatVfxBase,SharedMagicParticlePool,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js';
 import {SkillDatabase} from './skill-database.js';
 const MODULE='holy-ritual';
@@ -11,7 +11,7 @@ const IDS=VfxDatabase.skillIds(MODULE);
 const STATUS=VfxDatabase.definitions[MODULE].status;
 const DURATION=Object.freeze({JUDGEMENT:860,HEAL:980,PURIFY:900,BLESS:920,SANCTUARY:960,SLASH:710,CHARGE:890,SHIELD:880});
 export class HolyRitualVfx extends HeroCombatVfxBase{
-  constructor(scene){
+  constructor(scene,{particleTexture=null,particlePool=null}={}){
     super(scene,{name:'holy-ritual',maxActive:8,colors:{
       gold:[[1,.72,.23],.83],white:[[1,.98,.78],.95],teal:[[.51,.98,.88],.85],
       blue:[[.44,.72,1],.78],shield:[[1,.83,.39],.48],
@@ -30,6 +30,7 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     this.materials.barrierEdge.fogEnabled=false;
     this.materials.prayerShell.fogEnabled=false;
     this.materials.prayerEdge.fogEnabled=false;
+    this.particles=particlePool||new SharedMagicParticlePool(scene,particleTexture);this.ownsParticles=!particlePool;
     this.fields=new Map();this.sanctuarySkill=SkillDatabase.get('saint_sanctuary');
   }
   sync(snapshot,events=[]){
@@ -119,7 +120,12 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     fx.ring=this.ring(fx.root,`${role}-circle`,role==='SANCTUARY'?2.2:1.15,holy,16);
     fx.ring.rotation.x=Math.PI/2;
     fx.core=this.orb(fx.root,`${role}-light`,role==='SANCTUARY'?.38:.31,'white');
-    fx.motes=Array.from({length:role==='SLASH'?7:5},(_,i)=>this.shard(fx.root,`${role}-shard-${i}`,i%2?'white':holy,.24));
+    // Ordinary-unit cast recipes reuse the hero silhouette with fewer transient
+    // mesh-draws. No new textures, lights or continuous emitters.
+    const compact=VfxDatabase.isCompactSkill(MODULE,event.skillId);
+    fx.particleRecipe=this.particles.available?
+      VfxDatabase.particleRecipe(MODULE,event.skillId):null;
+    fx.motes=Array.from({length:fx.particleRecipe?0:compact?2:role==='SLASH'?7:5},(_,i)=>this.shard(fx.root,`${role}-shard-${i}`,i%2?'white':holy,.24));
     if(role==='SLASH'||role==='CHARGE'){
       fx.edge=this.mesh(fx.root,`${role}-gold-edge`,'CreateBox',
         {width:1.30,height:.10,depth:.05},'gold');
@@ -149,7 +155,14 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     while(this.fields.size>4){const oldest=this.fields.keys().next().value;
       this.fields.get(oldest).root.dispose(false,false);this.fields.delete(oldest);}
   }
+  removeEffect(fx){
+    if(fx?.particleSlot){this.particles.release(fx.particleSlot);fx.particleSlot=null;}
+    super.removeEffect(fx);
+  }
   updateEffect(fx,elapsed,p){
+    if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
+      fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);
+    }
     fx.ring.scaling.setAll(.50+1.45*vfxSmooth(p));
     fx.ring.visibility=(1-p)*.94;
     fx.core.scaling.setAll(.15+.90*Math.sin(Math.PI*p));
@@ -215,5 +228,9 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     }
   }
   clear(){super.clear();for(const f of this.fields?.values()||[])f.root.dispose(false,false);this.fields?.clear();}
-  diagnostics(){return {...super.diagnostics(),sanctuaryAnchors:this.fields.size}}
+  dispose(){
+    super.dispose();
+    if(this.ownsParticles)this.particles.dispose();
+  }
+  diagnostics(){return {...super.diagnostics(),sanctuaryAnchors:this.fields.size,...this.particles.diagnostics()}}
 }

@@ -185,6 +185,8 @@ export class EnvironmentRenderer{
     this.fireCameraKey="";
     this.friendlyMaterialSignature="";
     this.meteorBursts=[];
+    this.cardEffectPulses=[];
+    scene.onDisposeObservable?.addOnce?.(()=>this.clearCardEffectPulses());
     this.seenPresentationSequences=new Set();
     this.tornadoClusters=new Map();
     this.tornadoClusterSignature="";
@@ -937,8 +939,52 @@ export class EnvironmentRenderer{
     this.massFlowEffects=keep;
   }
 
+  // A bounded, texture-free acknowledgement at the actual cast cell.
+  // Existing weather, fire, water and mass-flow visuals remain authoritative.
+  createCardEffectPulse(event,state){
+    const card=globalThis.CardDatabase?.get(event.cardId),e=card?.effect;
+    if(!e||!Number.isSafeInteger(event.x)||!Number.isSafeInteger(event.y))return;
+    const tile=(state?.map?.tiles||[]).find(t=>t.x===event.x&&t.y===event.y);
+    if(!tile)return;
+    // Independent client rendering guard, including solo AI. PvP seats use the
+    // same viewerOwner in their seat-filtered snapshot. Traps are private even
+    // when enemy terrain is visible; never show hidden enemy cast coordinates.
+    const owner=state?.presentation?.viewerOwner==="ENEMY"?"E":"P";
+    if(event.team!==owner&&(e.type==="TRAP"||tile.atmosphericVisible!==true))return;
+    if(e.presentation?.type==="METEOR_STRIKE"){
+      this.createMeteorStrike({...event,...e.presentation,innerRadius:Number(e.radius||0),shockwaveRadius:Number(e.radius||0)+Number(e.shockwave?.outerRadius||0)},state);return;
+    }
+    const kind=e.type,colors=kind==="AREA_HEAL"?[.26,1,.61]:kind==="DISPEL"?[1,.96,.74]:
+      ["AREA_BUFF","TEAM_BUFF"].includes(kind)?[1,.73,.22]:kind==="TRAP"?[1,.55,.16]:
+      kind==="AREA_RELATION"?[1,.83,.44]:kind==="FIELD_SPELL"?[.72,.48,1]:[.38,.79,1];
+    const y=this.meteorTargetY(state,event.x,event.y)+.04,points=[];
+    for(let i=0;i<=24;i++){const a=i/24*Math.PI*2;points.push(new BABYLON.Vector3(Math.cos(a)*.55*TILE_SIZE,0,Math.sin(a)*.55*TILE_SIZE));}
+    const mesh=BABYLON.MeshBuilder.CreateLines("card-effect-"+event.sequence,{points},this.scene);
+    mesh.position.set(event.x*TILE_SIZE,y,event.y*TILE_SIZE);mesh.color=new BABYLON.Color3(...colors);
+    mesh.isPickable=false;mesh.alpha=1;mesh.metadata={castShadow:false};
+    // One draw per event; bounded even during many successive AI casts.
+    while(this.cardEffectPulses.length>=4)this.cardEffectPulses.shift().mesh.dispose();
+    this.cardEffectPulses.push({mesh,age:0});
+  }
+  clearCardEffectPulses(){
+    for(const p of this.cardEffectPulses||[])if(!p.mesh.isDisposed?.())p.mesh.dispose();
+    this.cardEffectPulses=[];
+  }
+  updateCardEffectPulses(dt){
+    this.cardEffectPulses=this.cardEffectPulses.filter(p=>{
+      p.age+=dt;const t=Math.min(1,p.age/1.2);p.mesh.alpha=1-t;p.mesh.scaling.setAll(.65+t*1.15);
+      if(t>=1){p.mesh.dispose();return false;}return true;
+    });
+  }
   syncPresentationEvents(events,state,previousState=null){
     for(const event of events||[]){
+      if(event?.type==="CARD_EFFECT"){
+        const token="card:"+String(event.sequence??`${state?.revision}:${event.cardId}:${event.x}:${event.y}`);
+        if(this.seenPresentationSequences.has(token))continue;
+        this.createCardEffectPulse(event,state);this.seenPresentationSequences.add(token);
+        while(this.seenPresentationSequences.size>64)this.seenPresentationSequences.delete(this.seenPresentationSequences.values().next().value);
+        continue;
+      }
       if(event?.type==="VOLCANIC_ERUPTION"){
         const token=`${state?.map?.id}:eruption:${event.turn}`;
         if(!this.massFlowTokens.has(token)){
@@ -1035,7 +1081,7 @@ export class EnvironmentRenderer{
   }
 
   updateWeatherFrame(dt){
-    this.updateRainImpacts(dt);this.updateLightning(dt);this.updateMeteor(dt);
+    this.updateRainImpacts(dt);this.updateLightning(dt);this.updateMeteor(dt);this.updateCardEffectPulses(dt);
     const target=this.scene.activeCamera?.getTarget?.(),cameraKey=target?`${Math.round(target.x)},${Math.round(target.z)}`:"";
     // The camera only changes atmospheric glow sorting. Fixed lights and
     // actual lit cells must never blink when the camera moves.
@@ -2581,7 +2627,7 @@ export class EnvironmentRenderer{
 
   sync(state,presentationEvents=[]){
     const previousState=this.lastState;
-    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();}
+    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.seenPresentationSequences.clear();}
     this.lastState=state;
     this.timedEnvironmentSync("atmosphere",()=>this.syncAtmosphere(state));
     this.timedEnvironmentSync("surfaceLayers",()=>this.syncSurfaceLayers(state));

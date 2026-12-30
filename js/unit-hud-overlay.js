@@ -205,7 +205,7 @@ export class UnitHudOverlay{
     this.nodes=new Map();
     this.hudUnitId=null;
     this.floats=[];
-    this.floatMapId=null;
+    this.floatMapId=null;this.cardNoticeSeen=new Set();this.cardNoticeUntil=0;this.cardNoticeSnapshot=null;
     this.mobileComposition=typeof navigator!=="undefined"&&isMobileGraphicsDevice();
     this.lastFloatBatch=null;
     this.inspectorUnitId=null;
@@ -533,7 +533,35 @@ export class UnitHudOverlay{
     }
   }
 
+  showCardNotice(events){
+    const state=this.cardNoticeSnapshot;
+    if(!state)return;
+    const owner=state.presentation?.viewerOwner==="ENEMY"?"E":"P";
+    for(const event of events||[]){
+      if(event?.type!=="CARD_EFFECT"||!['P','E'].includes(event.team))continue;
+      const card=globalThis.CardDatabase?.get?.(event.cardId);
+      if(!card||card.type!=="SPELL")continue;
+      const own=event.team===owner,hasCell=Number.isSafeInteger(event.x)&&Number.isSafeInteger(event.y);
+      if(!own&&(!hasCell||card.effect?.type==="TRAP"||!(state.map?.tiles||[]).some(t=>t.x===event.x&&t.y===event.y&&t.atmosphericVisible===true)))continue;
+      const key=String(event.sequence??state.revision+":"+event.cardId);
+      if(this.cardNoticeSeen.has(key))continue;
+      this.cardNoticeSeen.add(key);
+      while(this.cardNoticeSeen.size>64)this.cardNoticeSeen.delete(this.cardNoticeSeen.values().next().value);
+      if(!this.cardNotice){
+        const node=createElement("div","card-cast-notice");
+        node.setAttribute("role","status");node.setAttribute("aria-live","polite");
+        const check=createElement("span","card-cast-check");check.textContent="✓";
+        this.cardNoticeName=createElement("span","card-cast-name");
+        node.append(check,this.cardNoticeName);this.root.appendChild(node);this.cardNotice=node;
+      }
+      // Plain card name cells pass through the existing EN/JA localization
+      // observer; separate check mark avoids a concatenated untranslated key.
+      this.cardNoticeName.textContent=card.name;
+      this.cardNotice.hidden=false;this.cardNoticeUntil=performance.now()+1800;
+    }
+  }
   presentEvents(events){
+    this.showCardNotice(events);
     if(!events?.some(event=>event?.type==="UNIT_FLOAT_TEXT"))return;
     const now=performance.now();
     // Stage descriptors, not DOM nodes. Apply the existing 40-float budget
@@ -623,9 +651,10 @@ export class UnitHudOverlay{
       for(const item of this.floats)item.node.remove();
       this.floats=[];
       this.lastFloatBatch=null;
+      this.cardNoticeSeen.clear();if(this.cardNotice)this.cardNotice.hidden=true;
       this.releaseInspectorHud();
     }
-    this.floatMapId=state?.map?.id??null;
+    this.floatMapId=state?.map?.id??null;this.cardNoticeSnapshot=state;
     this.environmentState=state?.presentation?.environment||globalThis.CardTacticsRuntime?.getEnvironmentState?.()||null;
     this.units=[...(state?.units||[])];
     this.syncCraterMarkers(state?.presentation?.friendlyCraterSelection===true);
@@ -680,6 +709,7 @@ export class UnitHudOverlay{
 
   updateFrame(){
     if(!this.root.isConnected||!this.camera)return;
+    if(this.cardNotice&&!this.cardNotice.hidden&&performance.now()>=this.cardNoticeUntil)this.cardNotice.hidden=true;
     if(!this.floats.length&&!this.craterMarkers.size)return;
     const renderWidth=Math.max(1,this.engine.getRenderWidth());
     const renderHeight=Math.max(1,this.engine.getRenderHeight());
@@ -785,7 +815,7 @@ export class UnitHudOverlay{
     for(const item of this.floats)item.node.remove();
     this.releaseInspectorHud();
     for(const [id,hud] of this.nodes)this.discardHud(id,hud);
-    this.lastFloatBatch=null;
+    this.lastFloatBatch=null;this.cardNoticeSeen.clear();this.cardNoticeSnapshot=null;this.cardNotice=null;this.cardNoticeName=null;
     this.visualManager=null;this.root.remove();this.craterMarkers.clear();this.nodes.clear();this.units=[];this.hudUnitId=null;this.inspectorUnitId=null;this.floats=[];this.failedIcons.clear();
   }
 }

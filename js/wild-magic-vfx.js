@@ -13,19 +13,19 @@ import {HeroCombatVfxBase,VFX_TAU,vfxClamp,vfxSmooth,vfxVec} from './hero-combat
 const MODULE='wild-magic';
 const SKILLS=VfxDatabase.skillIds(MODULE);
 const HOT=VfxDatabase.statusId(MODULE,'REJUVENATION');
-const DUR=Object.freeze({MOONBEAM:1000,NATURE_BURST:760,REJUVENATION:920,
+const DUR=Object.freeze({MOONBEAM:1000,PRAYER:900,NATURE_BURST:760,REJUVENATION:920,
   SPEAR_THRUST:520,SPEAR_THROW:840,POUNCE:780,BITE:640,
   CLAW:550,SHRED:800,HIDE:650});
 
 export class WildMagicVfx extends HeroCombatVfxBase{
-  constructor(scene,{units=null}={}){
+  constructor(scene,{units=null,particlePool=null}={}){
     super(scene,{name:'wild-magic',maxActive:14,colors:{
       moon:[[.85,.94,1],.70],moonCore:[[.98,.99,1],.90],moonRim:[[.61,.82,1],.88],
       leaf:[[.26,.83,.38],.90],lightLeaf:[[.72,1,.66],.90],deepLeaf:[[.10,.41,.20],.77],
       fang:[[1,.96,.84],.95],claw:[[1,.86,.69],.94],cut:[[.78,.15,.13],.66],
       spear:[[.73,.79,.79],.94],wood:[[.42,.28,.16],.88],shadow:[[.36,.49,.38],.58]
     }});
-    this.units=units;
+    this.units=units;this.particles=particlePool;
   }
   sync(snapshot,events=[]){
     this.prepare(snapshot);
@@ -72,6 +72,15 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     fx.targetId=event.targetId==null?null:String(event.targetId);
     fx.root.position.copyFrom(fx.to);
     if(role==='MOONBEAM')this.moonbeam(fx);
+    else if(role==='PRAYER'){
+      // A compact self-prayer halo below/above the priest; this is not the
+      // offensive moonbeam or a fabricated sky / moon state mutation.
+      fx.particleRecipe=this.particles?.available?VfxDatabase.particleRecipe(MODULE,event.skillId):null;
+      fx.prayerGround=this.ring(fx.root,'lunar-prayer-ground',1.42,'moon',16);
+      fx.prayerGround.rotation.x=Math.PI/2;fx.prayerGround.position.y=-.62;
+      fx.prayerHalo=this.ring(fx.root,'lunar-prayer-halo',.86,'moonRim',16);
+      fx.prayerHalo.rotation.x=Math.PI/2;fx.prayerHalo.position.y=.55;
+    }
     else if(role==='NATURE_BURST')this.natureBurst(fx);
     else if(role==='REJUVENATION')this.rejuvenation(fx);
     else if(role==='CLAW'||role==='SHRED')this.clawMarks(fx,role);
@@ -275,7 +284,15 @@ export class WildMagicVfx extends HeroCombatVfxBase{
   }
   updateEffect(fx,elapsed,p){
     const role=fx.kind,q=vfxSmooth(p),a=elapsed*.008;
-    if(role==='MOONBEAM'){
+    if(role==='PRAYER'){
+      if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
+        fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);
+      }
+      fx.prayerGround.scaling.setAll(.55+q);
+      fx.prayerHalo.position.y=.55+q*.65;
+      fx.prayerHalo.scaling.setAll(.6+q*.6);
+      fx.prayerGround.visibility=fx.prayerHalo.visibility=1-p;
+    }else if(role==='MOONBEAM'){
       const height=fx.moonHeight,descend=vfxSmooth(p/.28),length=height*descend;
       // Root origin is the target ground. The pillar's TOP is fixed in the sky
       // while its bottom sweeps downward to ground-level impact.
@@ -396,5 +413,6 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       });
     }
   }
+  removeEffect(fx){this.particles?.release(fx?.particleSlot);super.removeEffect(fx);}
   diagnostics(){return {...super.diagnostics(),environmentGeometryOwnedBy:'EnvironmentRenderer'};}
 }

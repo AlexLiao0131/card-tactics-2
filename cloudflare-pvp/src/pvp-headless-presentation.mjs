@@ -1,3 +1,4 @@
+import {CardDatabase} from '../../js/card-database.js';
 /**
  * Read-only, seat-filtered official BabylonRenderer snapshot for PvP.
  * Existing BattlePresentationController alone owns visibility, lighting,
@@ -94,6 +95,21 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
         if(!event)continue;
         // Mass flows are autonomous environmental events, not hidden unit actions.
         // Send only entirely visible paths, whitelisting terrain-only properties.
+        if(event.type==='CARD_EFFECT'){
+          const card=CardDatabase.get(event.cardId),owns=event.team===viewer;
+          if(!CardDatabase.isSpell(card)||!['P','E'].includes(event.team))continue;
+          const {type,sequence,cardId,team,x,y}=event;
+          if(x==null&&y==null){
+            // Instant/choice cards have no map contact. Only the caster can
+            // receive this receipt; never disclose a revived/stolen hand card.
+            if(owns)safe.push({type,sequence,cardId,team});
+          }else if(Number.isSafeInteger(x)&&Number.isSafeInteger(y)){
+            const tile=TacticalEngine.tile(map,x,y);
+            if(tile&&(owns||(card.effect?.type!=='TRAP'&&TacticalEngine.teamCanSee(map,game.units,viewer,tile,game.environmentState))))
+              safe.push({type,sequence,cardId,team,x,y});
+          }
+          continue;
+        }
         if(event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'){
           const projected=projectMassFlowPresentation(event,map,game.units,viewer,game.environmentState,previous);
           if(projected)safe.push(projected);

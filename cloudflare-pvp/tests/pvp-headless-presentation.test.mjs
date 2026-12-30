@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
-import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand} from '../src/pvp-headless-tactical.mjs';
+import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
 
 const deck=Array(20).fill('imperial_swordsman_card');
 function gameAtMap(seed=4451){
@@ -77,4 +77,36 @@ test('outpost turnover changes only its own light, never either home core footpr
  assert.deepEqual(player.outpost.cells,enemy.outpost.cells);
  assert.equal(player.outpost.radius,enemy.outpost.radius);
  assert.notDeepEqual(player.outpost.color,enemy.outpost.color);
+});
+
+test('card cast presentation redacts all enemy traps and unknown/private fields, including seat-one ownership',()=>{
+ const game=gameAtMap(),tile=game.battlefield.map.tiles[0];
+ const event={type:'CARD_EFFECT',cardId:'bear_trap_card',team:'E',sequence:1,x:tile.x,y:tile.y,targetId:'hidden-unit',secret:'secret-hand'};
+ game.lastPresentation={revision:12,visibleBefore:[[],[]],events:[event]};
+ const hidden=projectCanonicalRendererSnapshot(game,0,12).presentation.battleEvents;
+ const own=projectCanonicalRendererSnapshot(game,1,12).presentation.battleEvents;
+ assert.deepEqual(hidden,[]);
+ assert.deepEqual(own,[{type:'CARD_EFFECT',cardId:'bear_trap_card',team:'E',sequence:1,x:tile.x,y:tile.y}]);
+});
+
+test('real synchronous PVP starfall publishes one actorless card-effect through canonical seat snapshot',()=>{
+ const game=gameAtMap();beginCanonicalPlayerCardPhase(game);
+ const point=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...point},0);
+ game.cards[0].zones.hand.push('starfall_card');game.cards[0].crystals=10;
+ const result=experimentalTacticalCore.reduce(game,{type:'PLAY_TARGET_CARD',cardId:'starfall_card',x:point.x,y:point.y},{seat:0,revision:25});
+ assert.equal(result.accepted,true);
+ const snapshot=projectCanonicalRendererSnapshot(result.state,0,26);
+ const receipts=snapshot.presentation.battleEvents.filter(e=>e.type==='CARD_EFFECT'&&e.cardId==='starfall_card');
+ assert.equal(receipts.length,1);assert.equal(receipts[0].team,'P');
+ assert.deepEqual([receipts[0].x,receipts[0].y],[point.x,point.y]);
+ assert.equal(snapshot.presentation.battleEvents.some(e=>e.type==='METEOR_STRIKE'),false);
+});
+
+test('instant-card receipt stays own-only, never includes revived/stolen card or candidate coordinate',()=>{
+ const game=gameAtMap(),event={type:'CARD_EFFECT',cardId:'steal_hand_card',team:'E',sequence:9,stolenId:'secret_hand',revivedId:'secret_graveyard'};
+ game.lastPresentation={revision:31,visibleBefore:[[],[]],events:[event]};
+ assert.deepEqual(projectCanonicalRendererSnapshot(game,0,31).presentation.battleEvents,[]);
+ assert.deepEqual(projectCanonicalRendererSnapshot(game,1,31).presentation.battleEvents,
+  [{type:'CARD_EFFECT',cardId:'steal_hand_card',team:'E',sequence:9}]);
 });

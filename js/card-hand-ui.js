@@ -1,6 +1,15 @@
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
 import {isMobileGraphicsDevice} from "./graphics-profile.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function disabledCardReason(card,{phase,opening,pending,remote,state}){
+  const labels={"en": ["Waiting for your card phase", "Finish or cancel the current selection", "Cannot replace this card", "Not enough crystals", "No legal casting or deployment target"], "ja": ["\u81ea\u5206\u306e\u30ab\u30fc\u30c9\u30d5\u30a7\u30fc\u30ba\u3092\u304a\u5f85\u3061\u304f\u3060\u3055\u3044", "\u73fe\u5728\u306e\u9078\u629e\u3092\u78ba\u5b9a\u307e\u305f\u306f\u53d6\u308a\u6d88\u3057", "\u3053\u306e\u30ab\u30fc\u30c9\u306f\u4ea4\u63db\u3067\u304d\u307e\u305b\u3093", "\u30af\u30ea\u30b9\u30bf\u30eb\u304c\u8db3\u308a\u307e\u305b\u3093", "\u5408\u6cd5\u306a\u767a\u52d5\u30fb\u914d\u7f6e\u5bfe\u8c61\u304c\u3042\u308a\u307e\u305b\u3093"], "zh": ["\u5c1a\u672a\u8f2a\u5230\u4f60\u7684\u5361\u724c\u968e\u6bb5", "\u5148\u5b8c\u6210\u6216\u53d6\u6d88\u76ee\u524d\u9078\u64c7", "\u6b64\u724c\u4e0d\u80fd\u66ff\u63db", "\u6c34\u6676\u4e0d\u8db3", "\u76ee\u524d\u6c92\u6709\u5408\u6cd5\u65bd\u653e\u6216\u90e8\u7f72\u76ee\u6a19"]};
+  const text=labels[document.documentElement?.lang?.split("-")[0]]||labels.zh;
+  if(phase!=="CARD_PHASE"||remote&&!remote.canAct)return text[0];
+  if(pending)return text[1];
+  if(opening)return text[2];
+  if(Number.isFinite(state?.crystals)&&Number(card.cost)>state.crystals)return text[3];
+  return text[4];
+}
 function visual(obj,keys){if(!obj)return null;for(const key of keys){let cur=obj;for(const p of key.split(".")){cur=cur?.[p];if(cur==null)break}if(typeof cur==="string"&&cur)return cur}return null}
 function cardArt(card){return visual(globalThis.VisualDatabase?.card?.(card?.id),["art","card","image","portrait"])||visual(card,["card","art.card","visual.card","assets.card","image","portrait"])||visual(globalThis.CHARACTERS?.[card?.characterId],["card","art.card","visual.card","assets.card","portrait","image"])||globalThis.VisualDatabase?.characterCardArt?.(card?.characterId)||null}
 function describe(card){
@@ -309,7 +318,7 @@ export class CardHandUI{
    * copied. Remote callbacks issue WebSocket commands to the authority.
    */
   setRemoteCards({phase,matchId,seat,hand,deckCount,opponentHandCount,
-    crystals=null,playableCardIds=null,canAct,onDecision,onPlayCard,onEndCard,onCancel,hideHand=false,coopDeploy=false}={}){
+    crystals=null,playableCardIds=null,graveyardCardIds=[],canAct,onDecision,onPlayCard,onEndCard,onCancel,hideHand=false,coopDeploy=false}={}){
     if(!['OPENING_HAND','CARD_PHASE','TACTICAL_PHASE'].includes(phase)||
        typeof matchId!=="string"||!matchId||!(hideHand||coopDeploy?[0,1,2,3]:[0,1]).includes(seat)||
        !Array.isArray(hand)||hand.some(card=>typeof card?.id!=="string"||!globalThis.CardDatabase?.get(card.id))||
@@ -326,7 +335,7 @@ export class CardHandUI{
       this.previewId=null;this.detailsOpen=false;
     }
     this.remoteCards={phase,handIds,handKey,deckCount,opponentHandCount,
-      hideHand:hideHand===true,coopDeploy:coopDeploy===true,crystals,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
+      hideHand:hideHand===true,coopDeploy:coopDeploy===true,crystals,graveyardCardIds,playableCardIds:Array.isArray(playableCardIds)?new Set(playableCardIds):null,canAct:canAct===true,onDecision,onPlayCard,onEndCard,onCancel,
       pendingCardId:previous?.handKey===handKey&&previous.phase===phase&&canAct?previous.pendingCardId:null};
     this.render();
   }
@@ -488,6 +497,7 @@ export class CardHandUI{
       if(existing.dataset.handIndex!==next.dataset.handIndex)existing.dataset.handIndex=next.dataset.handIndex;
       if(existing.className!==next.className)existing.className=next.className;
       if(existing.disabled!==next.disabled)existing.disabled=next.disabled;
+      for(const attr of ["title","aria-label"])if(existing.getAttribute(attr)!==next.getAttribute(attr)){if(next.hasAttribute(attr))existing.setAttribute(attr,next.getAttribute(attr));else existing.removeAttribute(attr);}
       if(existing.style.cssText!==next.style.cssText)existing.style.cssText=next.style.cssText;
       updated.push(existing);
     }
@@ -521,6 +531,16 @@ export class CardHandUI{
     if(!r||!state)return;
     const opening=remote?remote.phase==='OPENING_HAND':
       (phase==="CARD_PHASE"&&state.mulliganAvailable&&!state.mulliganDone);
+    const reviveTarget=button.dataset.reviveCard;
+    if(reviveTarget){
+      const cardId=remote?remote.pendingCardId:r.getPendingCard()?.id;
+      if(!cardId||globalThis.CardPhaseController.commandKind(globalThis.CardDatabase.get(cardId))!=="GRAVEYARD")return;
+      if(remote){
+        if(!remote.canAct||!remote.graveyardCardIds.includes(reviveTarget))return;
+        if(remote.onPlayCard(cardId,reviveTarget)){remote.pendingCardId=null;remote.canAct=false;}
+      }else r.playCard(cardId,reviveTarget);
+      this.render();return;
+    }
     const id=button.dataset.card;
     if(id){
       if(opening){
@@ -691,9 +711,13 @@ export class CardHandUI{
       :enemy?`<div class="opponent-hand ${enemyMotion}">${Array.from({length:enemy.zones?.hand?.length||0},(_,i)=>`<i class="opponent-card-back" style="--fan:${i-((enemy.zones?.hand?.length||1)-1)/2};--i:${i}"></i>`).join("")}</div><div class="opponent-meta">敵方　💎 ${enemy.crystals||0}/${enemy.crystalCapacity||0}　牌庫 ${enemy.zones?.deck?.length||0}</div>${phase==="ENEMY_TURN"?`<div class="opponent-message">${esc(view?.message||"敵方思考中…")}</div>`:""}`:"";
     const hand=cards.map((c,i)=>{const rawArt=cardArt(c),art=globalThis.VisualDatabase?.artworkUrl?.(rawArt,"card")||rawArt,off=i-(cards.length-1)/2,selected=this.mulligan.has(i),disabled=remote?(remote.phase==='TACTICAL_PHASE'||!remote.canAct||!!pending||(opening?c.mulliganEligible===false:
       !(remote.playableCardIds?remote.playableCardIds.has(c.id):globalThis.CardPhaseEngine.canPlay(state,c)))):
-      (opening?c.mulliganEligible===false:!(phase==="CARD_PHASE"&&(r.canPlayCard?.(c.id)??globalThis.CardPhaseEngine.canPlay(state,c)))),hero=isHeroCard(c),spellFace=spellCardFace(c,{variant:"hand"});return`<button class="fan-card ${hero||spellFace?"hero-fan-card":""} ${selected?"mulligan-selected":""} ${pending?.id===c.id?"pending":""}" data-card="${esc(c.id)}" data-hand-index="${i}" style="--fan:${off};--i:${i}" ${disabled?"disabled":""}>${hero?heroCardFace(c,{variant:"hand"}):spellFace||`${legacyBattleArt("fan-art",art,cardScenery(c,rawArt))}<span class="fan-sheen"></span><span class="fan-cost">${c.cost}</span><span class="fan-name">${esc(c.name)}</span><small>${opening?(selected?"將換掉":"保留"):(c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL"))}</small>`}</button>`}).join("");
+      (opening?c.mulliganEligible===false:!(phase==="CARD_PHASE"&&(r.canPlayCard?.(c.id)??globalThis.CardPhaseEngine.canPlay(state,c)))),hero=isHeroCard(c),spellFace=spellCardFace(c,{variant:"hand"}),reason=disabled?disabledCardReason(c,{phase,opening,pending,remote,state}):"";return`<button class="fan-card ${hero||spellFace?"hero-fan-card":""} ${selected?"mulligan-selected":""} ${pending?.id===c.id?"pending":""}" data-card="${esc(c.id)}" data-hand-index="${i}" style="--fan:${off};--i:${i}" ${disabled?`disabled title="${esc(reason)}" aria-label="${esc(c.name+": "+reason)}"`:""}>${hero?heroCardFace(c,{variant:"hand"}):spellFace||`${legacyBattleArt("fan-art",art,cardScenery(c,rawArt))}<span class="fan-sheen"></span><span class="fan-cost">${c.cost}</span><span class="fan-name">${esc(c.name)}</span><small>${opening?(selected?"將換掉":"保留"):(c.type==="CHARACTER"?(c.unitType==="HERO"?"HERO":"UNIT"):(c.spellType||"SPELL"))}</small>`}</button>`}).join("");
     const mulliganHtml=opening?`<div class="mulligan-guide"><strong>起手換牌</strong><span>選擇不要的牌；整場僅一次。</span></div><div class="mulligan-actions"><button id="confirmMulligan" ${this.mulligan.size&&(!remote||remote.canAct)?"":"disabled"}>換掉 ${this.mulligan.size} 張</button><button id="keepOpeningHand" ${remote&&!remote.canAct?"disabled":""}>全部保留</button></div>`:"";
-    const targetingHtml=targeting?`<div class="card-targeting-bar"><button id="cancelCardTarget">← 取消</button><strong>${esc(pending.name)}</strong><span>${pending.type==="CHARACTER"?"請選擇出生區中的部署格":"請在戰場選擇目標"}</span></div>`:"";
+    const reviveChoices=pending&&globalThis.CardPhaseController.commandKind(pending)==="GRAVEYARD"?
+      (remote?remote.graveyardCardIds:globalThis.CardPhaseEngine.reviveChoices(state)):null;
+    const reviveLabel=({en:"Choose a fallen character to return to your hand",ja:"\u5893\u5730\u304b\u3089\u624b\u672d\u306b\u623b\u3059\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u3092\u9078\u629e"})[document.documentElement.lang?.split("-")[0]]||"\u9078\u64c7\u5893\u5730\u89d2\u8272\u5361\uff0c\u8fd4\u56de\u624b\u724c";
+    const reviveHtml=reviveChoices? `<div class="card-targeting-bar"><button id="cancelCardTarget">×</button><strong>${esc(reviveLabel)}</strong>${reviveChoices.map(id=>`<button data-revive-card="${esc(id)}">${esc(globalThis.CardDatabase.get(id)?.name||id)}</button>`).join("")}</div>` : null;
+    const targetingHtml=reviveHtml??(targeting?`<div class="card-targeting-bar"><button id="cancelCardTarget">← 取消</button><strong>${esc(pending.name)}</strong><span>${pending.type==="CHARACTER"?"請選擇出生區中的部署格":"請在戰場選擇目標"}</span></div>`:"");
     const actionsHtml=!opening&&!targeting&&phase==="CARD_PHASE"?`<div class="card-phase-actions"><button id="endCardPhase" ${remote&&!remote.canAct?"disabled":""}>${remote?.coopDeploy?"返回戰場":"結束卡牌階段"}</button></div>`:"";
     this.ensureRegions();
     // Render by independent regions. Unchanged hand/preview image elements keep their identity.

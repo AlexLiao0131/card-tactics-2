@@ -14,7 +14,7 @@ import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
 
 const MODULE='arcane';
 const SPELLS=Object.fromEntries(VfxDatabase.skillIds(MODULE)
-  .filter(id=>id.startsWith('cassandra_')||VfxDatabase.roleFor(MODULE,id)==='BOLT').map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
+  .filter(id=>id.startsWith('cassandra_')||VfxDatabase.roleFor(MODULE,id)==='BOLT'||VfxDatabase.isCompactSkill(MODULE,id)).map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
 const ALCHEMY_SPELLS=Object.fromEntries(VfxDatabase.skillIds(MODULE)
   .filter(id=>id.startsWith('alchemy_')).map(id=>[id,VfxDatabase.roleFor(MODULE,id)]));
 const ALCHEMY_COLORS=Object.freeze({
@@ -50,8 +50,8 @@ export function isAlchemySpellPresentationEvent(event){
 }
 
 export class ArcaneSigilVfx{
-  constructor(scene){
-    this.scene=scene;
+  constructor(scene,{particlePool=null}={}){
+    this.scene=scene;this.particles=particlePool;
     this.active=[];
     this.analysisGlyphs=new Map();
     this.recent=new Set();
@@ -175,6 +175,8 @@ export class ArcaneSigilVfx{
         return flame;
       });
     }else if(kind==='DISPEL'){
+      const compact=VfxDatabase.isCompactSkill(MODULE,event.skillId);
+      effect.particleRecipe=this.particles?.available?VfxDatabase.particleRecipe(MODULE,event.skillId):null;
       // One ward fractures, not a second damage calculation. The same effect
       // works against a chosen unit buff or a four-cell Holy Wing Wall anchor.
       effect.targetSigils=[this.rune(impact,'cassandra-ward-outer',1.48,'gold',8),
@@ -183,8 +185,8 @@ export class ArcaneSigilVfx{
       effect.targetSigils[0].rotation.x=PI/2;
       effect.targetSigils[1].rotation.y=PI/2;
       effect.targetSigils[2].rotation.z=PI/2;
-      effect.shards=Array.from({length:9},(_,i)=>this.shard(impact,
-        `cassandra-shattered-ward-${i}`,i,9,.45,i%3?'gold':'cyan',.47));
+      effect.shards=Array.from({length:effect.particleRecipe?0:compact?2:9},(_,i)=>this.shard(impact,
+        `cassandra-shattered-ward-${i}`,i,compact?2:9,.45,compact?'violet':i%3?'gold':'cyan',.47));
     }else if(kind==='DISSOLVE'){
       effect.targetSigils=[this.rune(impact,'cassandra-dissolve-seal-a',1.70,'violet',8),
         this.rune(impact,'cassandra-dissolve-seal-b',1.25,'bright',6),
@@ -525,6 +527,8 @@ export class ArcaneSigilVfx{
       const isAlchemy=isAlchemySpellPresentationEvent(event);
       if((!isArcaneSpellPresentationEvent(event)&&!isAlchemy)||
          !visible.has(String(event.unitId)))continue;
+      if(VfxDatabase.isCompactSkill(MODULE,event.skillId)&&
+         event.targetId!=null&&!visible.has(String(event.targetId)))continue;
       const key=Number.isSafeInteger(event.sequence)
         ? `${mapId}:${event.sequence}:${event.unitId}:${event.skillId}`:null;
       if(key&&this.recent.has(key))continue;
@@ -560,6 +564,9 @@ export class ArcaneSigilVfx{
       const f=this.active[i],elapsed=Math.max(0,now-f.start);
       if(elapsed>=f.duration){this.remove(f);this.active.splice(i,1);continue;}
       const progress=clamp(elapsed/f.duration);
+      if(f.particleRecipe&&!f.particleStarted&&progress>=f.particleRecipe.progress){
+        f.particleStarted=true;f.particleSlot=this.particles.start(f.particleRecipe,f.target);
+      }
       if(f.alchemy){this.updateAlchemy(f,elapsed,progress);continue;}
       f.sourceSigil.rotation.y=elapsed*.0032;
       f.sourceSigil.scaling.setAll(.2+.8*smooth(elapsed/290));
@@ -645,6 +652,7 @@ export class ArcaneSigilVfx{
     }
   }
   remove(effect){
+    this.particles?.release(effect?.particleSlot);
     for(const field of effect?.field||[])field.root?.dispose?.(false,false);
     effect?.root?.dispose?.(false,false);
     effect?.impact?.dispose?.(false,false);

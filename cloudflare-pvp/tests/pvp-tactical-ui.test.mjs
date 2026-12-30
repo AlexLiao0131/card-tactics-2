@@ -818,3 +818,17 @@ test('deep-water deployment highlights and click authorization are selected-card
   assert.deepEqual(f.commands.at(-1),{type:'DEPLOY_CARD',cardId:'sea_merfolk_spearman_card',x:5,y:5});
  }finally{f.restore()}
 });
+
+test('native revival card selection sends no command until an own graveyard target is chosen',()=>{
+ const f=fixture();try{
+  const match=game(0,'PLAYER_CARD_PHASE',4);
+  match.view.own.hand.push({id:'resurrection_card',cost:7});
+  match.view.own.graveyardCardIds=['livia_card'];
+  f.ui.receiveMatch(match);
+  assert.equal(f.ui.chooseCard('resurrection_card'),'TARGET');
+  assert.deepEqual(f.commands,[]);
+  assert.equal(f.ui.chooseCard('resurrection_card','ophi_card'),false);
+  assert.equal(f.ui.chooseCard('resurrection_card','livia_card'),'SENT');
+  assert.deepEqual(f.commands,[{type:'PLAY_INSTANT_CARD',cardId:'resurrection_card',graveyardCardId:'livia_card'}]);
+ }finally{f.restore()}
+});

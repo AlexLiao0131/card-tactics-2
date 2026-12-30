@@ -17,11 +17,15 @@ const sameKeys=(o,keys)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&
 
 export function playCanonicalInstantCard(game,action,seat,engine,hooks,checkMatchEnd){
   if(game.phase!==PHASE[seat]||game.activeSeat!==seat)fail('NOT_CARD_PHASE');
-  if(!sameKeys(action,['type','cardId'])||action.type!=='PLAY_INSTANT_CARD'||
+  if(!(sameKeys(action,['type','cardId'])||sameKeys(action,['type','cardId','graveyardCardId']))||action.type!=='PLAY_INSTANT_CARD'||
       typeof action.cardId!=='string'||!action.cardId)
     fail('INVALID_INSTANT_CARD_COMMAND');
   const card=CardDatabase.get(action.cardId);
-  if(globalThis.CardPhaseController.commandKind(card)!=='INSTANT')
+  const kind=globalThis.CardPhaseController.commandKind(card);
+  if(kind==='GRAVEYARD'){
+    if(typeof action.graveyardCardId!=='string'||!action.graveyardCardId)fail('INVALID_GRAVEYARD_TARGET');
+  }else if(Object.hasOwn(action,'graveyardCardId'))fail('INVALID_INSTANT_CARD_COMMAND');
+  if(kind!=='INSTANT'&&kind!=='GRAVEYARD')
     fail('FULL_CARD_ORCHESTRATION_REQUIRED');
   const cards=game.cards[seat];
   if(!CardPhaseEngine.canPlay(cards,card))fail('CARD_NOT_PLAYABLE');
@@ -52,7 +56,7 @@ export function playCanonicalInstantCard(game,action,seat,engine,hooks,checkMatc
     setPhase:()=>fail('UNEXPECTED_WEATHER_PHASE_TRANSITION')
   });
   const before=cards.crystals;
-  if(controller.select(card.id)!==true)fail('OFFICIAL_INSTANT_CARD_REJECTED');
+  if(controller.select(card.id,action.graveyardCardId??null)!==true)fail('OFFICIAL_INSTANT_CARD_REJECTED');
   return {accepted:true,state:game,cardId:card.id,
     crystalsBefore:before,crystalsAfter:cards.crystals};
 }

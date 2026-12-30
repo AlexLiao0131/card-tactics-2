@@ -33,10 +33,11 @@ const defs={
     status:{RESOURCE_CHARACTER:'velsa',HELLFIRE:'HELLFIRE_BURN'},legacy:'velsaDimensionalVfx'},
   'arcane':{
     roles:{BOLT:['magic_bolt','demon_ember_bolt'],ANALYZE:['cassandra_magic_bolt'],MANA_BURN:['cassandra_fire_burst'],
-      DISPEL:['cassandra_frost'],DISSOLVE:['cassandra_dissolve'],
+      DISPEL:['cassandra_frost','darkelf_unbind'],DISSOLVE:['cassandra_dissolve'],
       ALCHEMY_MANA:['alchemy_mana_stone'],ALCHEMY_HEAL:['alchemy_healing_potion'],
       ALCHEMY_POWER:['alchemy_power_potion'],ALCHEMY_SWIFT:['alchemy_swiftness_potion'],ALCHEMY_POISON:['alchemy_poison_potion'],ALCHEMY_SHELL:['alchemy_hard_shell_potion'],
       ALCHEMY_BLAST:['alchemy_explosion'],ALCHEMY_TERRAIN:['alchemy_world_transmutation']},events:[],
+    compactSkills:['darkelf_unbind'],particles:{DISPEL:{rgb:[.47,.27,.92],lift:.35,progress:.43}},
     status:{ANALYSIS:'CASSANDRA_ANALYSIS'},legacy:'cassandraArcaneVfx'},
   'shadow-elemental':{
     roles:{STEP:['shadow_step'],SLASH:['nether_slash'],ENCHANT:['elemental_enchant'],
@@ -51,10 +52,16 @@ const defs={
   // Shared effect behaviors, not per-character JS files. Existing canonical
   // tsunami, whirlpool and smoke meshes remain with Water/EnvironmentRenderer.
   'holy-ritual':{
-    roles:{JUDGEMENT:['saint_judgement'],HEAL:['saint_hero_heal','templar_healing'],
-      PURIFY:['saint_hero_dispel'],BLESS:['saint_hero_blessing'],
+    roles:{JUDGEMENT:['saint_judgement','angel_soulkeeper_bolt','church_holy_bolt'],HEAL:['saint_hero_heal','templar_healing','angel_heal','church_bishop_heal'],
+      PURIFY:['saint_hero_dispel','church_bishop_dispel'],BLESS:['saint_hero_blessing'],
       SANCTUARY:['saint_sanctuary'],SLASH:['templar_holy_slash'],
       CHARGE:['templar_charge'],SHIELD:['templar_holy_shield']},events:[],
+    compactSkills:['angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel'],
+    // Reuse the existing 48x48 snow-star texture as a holy sparkle. Ordinary
+    // spell recipes use a single short burst, never a continuous emitter.
+    particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55},
+      HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08},
+      PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12}},
     status:{OVERHEAL:'SAINT_OVERHEAL_SHIELD',BLESSING:'ROYAL_BLESSING',
       GRACE:'GRACE',HP_LINK:'TEMPLAR_HP_LINK',HOLY_SHIELD:'HOLY_SHIELD'},
     legacy:'holyRitualVfx'},
@@ -72,16 +79,18 @@ const defs={
   // lightning and starfall share the already-existing EnvironmentRenderer
   // funnel, lightning bolt and meteor. No duplicate environment meshes here.
   'wild-magic':{
-    roles:{MOONBEAM:['avreshi_moonfire'],NATURE_BURST:['avreshi_wrath'],
+    roles:{MOONBEAM:['avreshi_moonfire'],PRAYER:['beast_moon_prayer'],NATURE_BURST:['avreshi_wrath'],
       TORNADO:['avreshi_tornado'],LIGHTNING:['avreshi_lightning'],
       METEOR:['avreshi_starfall'],REJUVENATION:['avreshi_rejuvenation'],
       SPEAR_THRUST:['avreshi_spear_thrust'],SPEAR_THROW:['avreshi_spear_throw','beast_fox_javelin'],
       POUNCE:['avreshi_pounce'],BITE:['avreshi_bite','demon_hound_bite'],
       CLAW:['avreshi_claw'],SHRED:['avreshi_shred','avreshi_swipe'],HIDE:['avreshi_hide']},
-    events:[],status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},
+    events:[],compactSkills:['beast_moon_prayer'],particles:{PRAYER:{rgb:[.68,.79,1],lift:1.4,progress:.16}},
+    status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},
   'blood-ritual':{
     roles:{RAZOR:['seraphina_rending_claw','vampire_bleeding_slash','vampire_night_blades','gargoyle_rend'],SHADOW:['seraphina_blood_drain'],
       BURST:['seraphina_blood_burst'],REGEN:['seraphina_regeneration'],NEEDLE:['vampire_blood_needle'],OFFERING:['vampire_blood_sacrifice']},events:[],
+    compactSkills:['vampire_blood_sacrifice'],particles:{OFFERING:{rgb:[.91,.10,.23],lift:.85,progress:.60}},
     status:{BLEED:'BLEEDING',AWAKENED_CHARACTER:'seraphina'},legacy:'seraphinaBloodVfx'}
 };
 const freeze=v=>{
@@ -107,6 +116,9 @@ export const VfxDatabase=Object.freeze({
   definitions:defs,
   modules:()=>Object.keys(defs),
   roleFor:(module,skillId)=>roleIndex.get(module)?.get(skillId)||null,
+  isCompactSkill:(module,skillId)=>defs[module]?.compactSkills?.includes(skillId)===true,
+  particleRecipe:(module,skillId)=>defs[module]?.compactSkills?.includes(skillId)===true?
+    defs[module]?.particles?.[roleIndex.get(module)?.get(skillId)]||null:null,
   skillIds:module=>[...(roleIndex.get(module)?.keys()||[])],
   skillId:(module,role)=>defs[module]?.roles?.[role]?.[0]||null,
   statusId:(module,key)=>defs[module]?.status?.[key]||null,

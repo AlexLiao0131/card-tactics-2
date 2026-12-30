@@ -133,7 +133,7 @@ export class PvpTacticalUI {
     this.pendingCardCommit=null;
     if(clearSelection)this.selectedUnitId=null;
   }
-  chooseCard(cardId){
+  chooseCard(cardId,graveyardCardId=null){
     if(!this.canDeployCards()||!this.myTurn()||!this.isConnected())return false;
     const available=this.match.view.own?.hand||[];
     if(!available.some(card=>card.id===cardId))return false;
@@ -150,6 +150,13 @@ export class PvpTacticalUI {
       return 'TARGET';
     }
     const commandKind=globalThis.CardPhaseController?.commandKind?.(card);
+    if(commandKind==='GRAVEYARD'){
+      const choices=this.match.view.own?.graveyardCardIds||[];
+      if(!choices.length)return false;
+      if(graveyardCardId===null)return 'TARGET';
+      if(!choices.includes(graveyardCardId))return false;
+      return this.request({type:'PLAY_INSTANT_CARD',cardId,graveyardCardId})?'SENT':false;
+    }
     if(commandKind==='INSTANT')
       return this.request({type:'PLAY_INSTANT_CARD',cardId})?'SENT':false;
     if(commandKind==='TARGETED'){
@@ -1144,7 +1151,7 @@ export class PvpTacticalUI {
         previous.revision<packet.revision?previous.units:[]).map(unit=>String(unit.id)));
       const currentIds=new Set((packet.snapshot?.units||[]).map(unit=>String(unit.id)));
       const events=(packet.snapshot?.presentation?.battleEvents||[])
-        .filter(event=>event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'||
+        .filter(event=>event.type==='CARD_EFFECT'||event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'||
           event.type==='VOLCANIC_FALLOUT'||event.type==='VOLCANIC_ERUPTION'||
           (event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
           (previousIds.has(String(event.unitId))&&

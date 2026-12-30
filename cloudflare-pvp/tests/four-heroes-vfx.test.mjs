@@ -219,3 +219,119 @@ test('blood mage needle and HP offering use bounded actual target VFX, once per 
  fx.updateFrame(performance.now()+300);assert.equal(JSON.stringify(world),before);
  fx.updateFrame(performance.now()+1500);assert.equal(fx.active.length,0);fx.dispose();
 });
+
+test('ordinary holy spells share existing cast geometry with measured compact mesh budget and lifecycle',()=>{
+ const world=snapshot(),before=JSON.stringify(world);
+ const count=(skill,i)=>{
+  const fx=new HolyRitualVfx(scene());
+  const action=event(skill,i);
+  fx.sync(world,[action]);
+  assert.equal(fx.active.length,1,skill);
+  const cast=fx.active[0];
+  const meshes=2+cast.motes.length+(cast.missile?1:0)+(cast.edge?2:0);
+  const root=cast.root;
+  fx.sync(world,[action]);assert.equal(fx.active.length,1,'same receipt cannot duplicate');
+  fx.updateFrame(cast.started+cast.duration+10);
+  assert.equal(fx.active.length,0);assert.equal(root.disposed,true);
+  fx.dispose();return meshes;
+ };
+ const rows=[
+  ['saint_hero_heal','angel_heal',7,4],
+  ['saint_hero_heal','church_bishop_heal',7,4],
+  ['saint_hero_dispel','church_bishop_dispel',7,4],
+  ['saint_judgement','angel_soulkeeper_bolt',8,5],
+  ['saint_judgement','church_holy_bolt',8,5]
+ ];
+ for(let i=0;i<rows.length;i++){
+  const [reference,skill,baseline,candidate]=rows[i];
+  assert.equal(count(reference,10+i),baseline);
+  assert.equal(count(skill,30+i),candidate);
+  assert.ok(VfxDatabase.isCompactSkill('holy-ritual',skill));
+ }
+ assert.equal(JSON.stringify(world),before);
+});
+
+test('actual scene particle adapter: borrowed texture, finite burst and two-system cap, reuse and cleanup',()=>{
+ const previousPS=BABYLON.ParticleSystem,previousColor4=BABYLON.Color4,records=[];
+ class Particles{
+  static BLENDMODE_ADD=1;
+  constructor(name,capacity){Object.assign(this,{name,capacity,starts:0,stops:0,resets:0});records.push(this);}
+  start(){this.starts++;this.emitted=this.manualEmitCount}
+  stop(){this.stops++}
+  reset(){this.resets++}
+  dispose(disposeTexture=true){this.disposed=true;this.disposeTexture=disposeTexture;}
+ }
+ BABYLON.ParticleSystem=Particles;
+ BABYLON.Color4=class{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}};
+ const texture={width:48,height:48};
+ try{
+  const fx=new HolyRitualVfx(scene(),{particleTexture:texture}),s=snapshot(),before=JSON.stringify(s);
+  // Hero cast leaves original geometry unchanged; new ordinary casts use
+  // two geometry meshes + one borrowed-texture particle draw (3 vs 7).
+  fx.sync(s,[event('saint_hero_heal',201)]);const hero=fx.active[0];
+  assert.equal(hero.motes.length,5);assert.equal(records.length,0);
+  fx.sync(s,[event('angel_heal',202),event('church_bishop_heal',203),event('church_bishop_dispel',204)]);
+  const ordinary=fx.active.filter(a=>a.particleRecipe);
+  assert.equal(ordinary.length,3);assert.ok(ordinary.every(a=>a.motes.length===0));
+  assert.equal(records.length,0,'lazy pool allocation after approved animation starts');
+  const start=Math.max(...fx.active.map(a=>a.started));fx.updateFrame(start+300);
+  assert.equal(records.length,2,'third simultaneous cast cannot allocate');
+  assert.ok(records.every(p=>p.capacity===12&&p.emitted===12&&p.emitRate===0&&p.particleTexture===texture));
+  assert.equal(fx.diagnostics().activeParticleSystems,2);
+  assert.equal(fx.diagnostics().particleCapacity,24);
+  fx.updateFrame(start+1500);assert.equal(fx.active.length,0);
+  assert.equal(fx.diagnostics().activeParticleSystems,0);
+  assert.ok(records.every(p=>p.resets===1&&p.stops===1));
+  fx.sync(s,[event('angel_soulkeeper_bolt',205)]);
+  const bolt=fx.active[0];assert.equal(bolt.motes.length,0);assert.ok(bolt.missile);
+  fx.updateFrame(bolt.started+100);assert.equal(fx.diagnostics().activeParticleSystems,0,'projectile impact not emitted prematurely');
+  fx.updateFrame(bolt.started+600);assert.equal(records.length,2);assert.equal(fx.diagnostics().activeParticleSystems,1);
+  assert.equal(records.reduce((n,p)=>n+p.starts,0),3,'pool slot reused');
+  fx.sync({...s,map:{...s.map,id:'next'},round:1},[]);
+  assert.equal(fx.active.length,0);assert.equal(fx.diagnostics().activeParticleSystems,0);
+  fx.dispose();
+  assert.ok(records.every(p=>p.disposed&&p.disposeTexture===false),'shared weather texture must not be disposed');
+  assert.equal(JSON.stringify(s),before);
+ }finally{BABYLON.ParticleSystem=previousPS;BABYLON.Color4=previousColor4;}
+});
+
+test('four actual VFX modules share the same two particle slots; dark dispel, lunar prayer and blood offering stay distinct',()=>{
+ const previousPS=BABYLON.ParticleSystem,previousColor4=BABYLON.Color4,records=[];
+ class Particles{
+  static BLENDMODE_ADD=1;
+  constructor(name,capacity){Object.assign(this,{name,capacity});records.push(this);}
+  start(){this.emitted=this.manualEmitCount}
+  stop(){}
+  reset(){}
+  dispose(texture){this.disposed=true;this.disposeTexture=texture;}
+ }
+ BABYLON.ParticleSystem=Particles;BABYLON.Color4=class{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}};
+ try{
+  const manager=new VfxManager(scene(),{particleTexture:{width:48,height:48}}),world=snapshot(),before=JSON.stringify(world);
+  const actions=[event('angel_heal',301),event('darkelf_unbind',302),
+    event('beast_moon_prayer',303,{targetId:'caster',targetX:2,targetY:2}),
+    event('vampire_blood_sacrifice',304)];
+  manager.sync(world,actions);
+  const [holy,arcane,wild,blood]=['holy-ritual','arcane','wild-magic','blood-ritual'].map(name=>manager.get(name));
+  assert.equal(holy.particles,manager.particlePool);assert.equal(arcane.particles,manager.particlePool);
+  assert.equal(wild.particles,manager.particlePool);assert.equal(blood.particles,manager.particlePool);
+  assert.equal(holy.active[0].motes.length,0);
+  assert.equal(arcane.active[0].shards.length,0);
+  assert.equal(wild.active[0].kind,'PRAYER');
+  assert.ok(wild.active[0].prayerHalo&&!wild.active[0].beamShell);
+  assert.equal(blood.active[0].motes.length,1,'keep the visual blood transfer projectile');
+  assert.equal(VfxDatabase.routeSkill('darkelf_unbind')[0],'arcane');
+  assert.equal(VfxDatabase.routeSkill('beast_moon_prayer')[0],'wild-magic');
+  const uniqueColors=new Set(actions.map(e=>{
+    const route=VfxDatabase.routeSkill(e.skillId)[0];return JSON.stringify(VfxDatabase.particleRecipe(route,e.skillId).rgb);
+  }));
+  assert.equal(uniqueColors.size,4);
+  const castTime=Math.max(holy.active[0].started,arcane.active[0].start,wild.active[0].started,blood.active[0].started);
+  manager.updateFrame(castTime+620);
+  assert.equal(records.length,2);assert.ok(records.every(p=>p.emitted===12));
+  assert.equal(manager.diagnostics().particlePool.activeParticleSystems,2);
+  manager.updateFrame(castTime+1600);assert.equal(manager.diagnostics().particlePool.activeParticleSystems,0);
+  manager.dispose();assert.ok(records.every(p=>p.disposed&&p.disposeTexture===false));
+  assert.equal(JSON.stringify(world),before);
+ }finally{BABYLON.ParticleSystem=previousPS;BABYLON.Color4=previousColor4;}
+});

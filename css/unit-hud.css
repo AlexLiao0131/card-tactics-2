@@ -249,3 +249,15 @@
   background:#152a41; border:2px solid #8ed7ff; box-shadow:0 2px 8px #000b;
 }
 .unit-hud-crater-select[aria-pressed="true"]::before{border-color:#ffe5a1}
+
+/* One reusable, passive card-cast confirmation above the battlefield. */
+.card-cast-notice {
+  position:absolute;left:50%;top:24%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;max-width:80%;
+  padding:9px 15px;border-radius:4px;border:1px solid #e6d49b;
+  color:#fff;background:rgba(14,22,32,.92);font-weight:700;
+  box-shadow:0 2px 10px rgba(0,0,0,.5);white-space:nowrap;
+}
+.card-cast-notice[hidden] {display:none}
+.card-cast-check {color:#b9ecae}
+.card-cast-name {overflow:hidden;text-overflow:ellipsis}

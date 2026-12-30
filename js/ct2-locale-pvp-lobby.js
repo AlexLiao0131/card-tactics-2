@@ -684,12 +684,12 @@ export class PvpLobbyController {
       hand:view.own?.hand||[],deckCount:view.own?.deckCount,
       opponentHandCount:view.opponent?.handCount,
       crystals:cardPhase?view.own?.crystals??null:null,
-      playableCardIds:view.own?.playableCardIds??null,
+      playableCardIds:view.own?.playableCardIds??null,graveyardCardIds:view.own?.graveyardCardIds||[],
       canAct:(opening||cardPhase)&&view.activeSeat===this.session.seat&&
         (!opening||view.own?.openingDecisionAvailable===true)&&
         this.isConnected()&&!this.commandInFlight,
       onDecision:action=>this.sendCommand(action),
-      onPlayCard:cardId=>this.tacticalUI?.chooseCard(cardId)||false,
+      onPlayCard:(cardId,graveyardCardId)=>this.tacticalUI?.chooseCard(cardId,graveyardCardId)||false,
       onEndCard:()=>this.sendCommand({type:'END_CARD_PHASE'}),
       onCancel:()=>this.tacticalUI?.cancelCardTarget()
     });

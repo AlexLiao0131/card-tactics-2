@@ -63,7 +63,7 @@ export const pvpAuthoritativeMatchCore=Object.freeze({
         type:CardDatabase.get(id)?.type||'UNKNOWN'
       })),deckCount:state.cards[seat].zones.deck.length,
       discardCount:state.cards[seat].zones.discard.length,
-      graveyardCount:state.cards[seat].zones.graveyard.length},
+      graveyardCardIds:globalThis.CardPhaseEngine.reviveChoices(state.cards[seat]),graveyardCount:state.cards[seat].zones.graveyard.length},
       opponent:{...view.opponent,deckCount:state.cards[1-seat].zones.deck.length},
       // This is a seat-neutral public battlefield; enemy units are projected
       // separately according to the official visibility engine.

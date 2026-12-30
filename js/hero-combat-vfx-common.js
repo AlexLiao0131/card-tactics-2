@@ -150,3 +150,49 @@ export class HeroCombatVfxBase{
   diagnostics(){return{active:this.active.length,auras:this.auras.size,
     materials:Object.keys(this.materials).length};}
 }
+
+// One lazily allocated spell-particle budget per VfxManager scene, shared by
+// all recipe modules. Borrow the existing texture, never create or destroy it.
+export class SharedMagicParticlePool{
+  constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];}
+  get available(){return !!(this.texture&&BABYLON.ParticleSystem);}
+  start(recipe,point){
+    if(!this.available||!recipe||!point)return null;
+    let slot=this.slots.find(s=>!s.busy);
+    if(!slot&&this.slots.length<2){
+      const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.length,12,this.scene);
+      system.particleTexture=this.texture;system.emitRate=0;
+      system.minEmitBox=new BABYLON.Vector3(-.15,-.10,-.15);
+      system.maxEmitBox=new BABYLON.Vector3(.15,.10,.15);
+      system.minSize=.07;system.maxSize=.16;
+      system.minLifeTime=.20;system.maxLifeTime=.36;
+      system.minEmitPower=.4;system.maxEmitPower=1;
+      system.updateSpeed=.018;
+      system.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
+      slot={system,busy:false};this.slots.push(slot);
+    }
+    if(!slot)return null;
+    const s=slot.system,[r,g,b]=recipe.rgb;
+    s.emitter=point.clone();
+    s.direction1=new BABYLON.Vector3(-.7,recipe.lift,-.7);
+    s.direction2=new BABYLON.Vector3(.7,recipe.lift+.4,.7);
+    s.color1=new BABYLON.Color4(r,g,b,.95);
+    s.color2=new BABYLON.Color4(1,1,1,.94);
+    s.colorDead=new BABYLON.Color4(r,g,b,0);
+    s.manualEmitCount=12;slot.busy=true;
+    s.start();return slot;
+  }
+  release(slot){
+    if(!slot?.busy)return;
+    slot.system.stop();slot.system.reset();slot.busy=false;
+  }
+  dispose(){
+    for(const slot of this.slots){
+      this.release(slot);
+      slot.system.dispose(false); // weather owns the borrowed texture
+    }
+    this.slots=[];
+  }
+  diagnostics(){return{particleSystems:this.slots.length,
+    activeParticleSystems:this.slots.filter(s=>s.busy).length,particleCapacity:this.slots.length*12}}
+}

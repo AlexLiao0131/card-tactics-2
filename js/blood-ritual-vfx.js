@@ -13,12 +13,13 @@ const LIFE=Object.freeze({RAZOR:730,SHADOW:1050,BURST:1100,REGEN:960,NEEDLE:650,
 const MAX_BURST_CENTERS=20; // presentation GPU cap; no change to official hits
 
 export class BloodRitualVfx extends HeroCombatVfxBase{
-  constructor(scene){
+  constructor(scene,{particlePool=null}={}){
     super(scene,{name:'blood-ritual-vfx',maxActive:9,colors:{
       blood:[[.80,.035,.095],.92],dark:[[.13,.012,.045],.88],
       crimson:[[1,.25,.31],.95],mist:[[.50,.048,.11],.60],
       sigil:[[.94,.42,.52],.91]
     }});
+    this.particles=particlePool;
   }
   sync(snapshot,events=[]){
     this.prepare(snapshot);
@@ -107,7 +108,8 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
   // No per-tile meshes, duplicate emitter, or independent gameplay state.
   startTransfer(e,s,now,kind){
     const fx=this.createEffect(kind,e,s,now,LIFE[kind]);
-    fx.motes=Array.from({length:kind==='NEEDLE'?1:3},(_,i)=>this.orb(fx.root,
+    fx.particleRecipe=this.particles?.available?VfxDatabase.particleRecipe(MODULE,e.skillId):null;
+    fx.motes=Array.from({length:kind==='NEEDLE'||fx.particleRecipe?1:3},(_,i)=>this.orb(fx.root,
       `blood-flow-${i}`,kind==='NEEDLE'?.11:.14,i?'blood':'crimson'));
     fx.ring=this.ring(fx.root,'blood-flow-contact',.65,'blood',8);
     fx.ring.rotation.x=Math.PI/2;
@@ -129,6 +131,9 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
     return{root,cut,above:1.40};
   }
   updateEffect(fx,elapsed,p){
+    if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
+      fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);
+    }
     if(fx.kind==='RAZOR'){
       const expand=vfxSmooth(p/.45),fade=1-vfxSmooth((p-.32)/.68);
       fx.slash.scaling.setAll(.26+expand*1.22);fx.slash.visibility=fade;
@@ -213,6 +218,7 @@ export class BloodRitualVfx extends HeroCombatVfxBase{
     }
   }
   removeEffect(fx){
+    this.particles?.release(fx?.particleSlot);
     super.removeEffect(fx);
     for(const c of fx?.centers||[])c.root.dispose?.(false,false);
   }

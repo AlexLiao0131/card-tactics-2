@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import '../../js/skill-database.js';
+import '../../js/card-database.js';
 import {HydrologyEngine} from '../../js/hydrology-engine.js';
 import '../../js/tactical-engine.js';
 import '../../js/mass-flow-engine.js';
@@ -20,7 +21,7 @@ function actualFlow(kind){
   return {map,before,event,events};
 }
 const noOp=()=>{};
-const vec=()=>({x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});}});
+const vec=()=>({x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});},setAll(v){this.set(v,v,v);}});
 class MockMesh{
   constructor(name){this.name=name;this.position=vec();this.rotation=vec();this.scaling=vec();this.enabled=true;this.disposed=false;}
   setEnabled(v){this.enabled=v;}
@@ -33,7 +34,7 @@ class MockData{
 }
 function fakeRenderer(){
   globalThis.BABYLON={Mesh:MockMesh,VertexData:MockData,VertexBuffer:{PositionKind:'positionBuffer',NormalKind:'normals'},Color3:class{},Vector3:class{constructor(x,y,z){Object.assign(this,{x,y,z});}},StandardMaterial:class{},MeshBuilder:{CreatePolyhedron:n=>new MockMesh(n),CreateSphere:n=>new MockMesh(n),CreateLines:n=>new MockMesh(n)}};
-  return Object.assign(Object.create(EnvironmentRenderer.prototype),{scene:{},surfaceResolver:new VisualSurfaceResolver(),massFlowEffects:[],massFlowMaterials:new Map(),massFlowPool:[],massFlowTokens:new Set(),massFlowStats:{started:0,warnings:0,completed:0}});
+  return Object.assign(Object.create(EnvironmentRenderer.prototype),{scene:{},surfaceResolver:new VisualSurfaceResolver(),massFlowEffects:[],massFlowMaterials:new Map(),massFlowPool:[],massFlowTokens:new Set(),massFlowStats:{started:0,warnings:0,completed:0},cardEffectPulses:[],seenPresentationSequences:new Set()});
 }
 for(const kind of ['SOIL','ROCK','SNOW'])test(`${kind}: real mass-flow path, canonical changes, common presentation and bounded transient geometry`,()=>{
   const {map,before,event,events}=actualFlow(kind);
@@ -120,4 +121,45 @@ test('eruption spray is a bounded duplicate-safe presentation effect',()=>{
   r.updateMassFlows(2);
   assert.ok(r.massFlowPool.every(p=>!p.busy&&!p.mesh.enabled));
   assert.deepEqual(map,before);
+});
+
+test('shared card effect pulse is one mesh, one receipt, four active maximum and expires',()=>{
+ const r=fakeRenderer(),map=mapOf('SOIL');map.tiles[0].atmosphericVisible=true;
+ const state={map,revision:1,presentation:{viewerOwner:'PLAYER'}};
+ const e={type:'CARD_EFFECT',cardId:'miracle_card',team:'P',sequence:10,x:0,y:0};
+ r.syncPresentationEvents([e,e],state);
+ assert.equal(r.cardEffectPulses.length,1);
+ const m=r.cardEffectPulses[0].mesh;
+ assert.equal(m.isPickable,false);assert.equal(m.metadata.castShadow,false);
+ for(let i=1;i<8;i++)r.syncPresentationEvents([{...e,sequence:10+i}],state);
+ assert.equal(r.cardEffectPulses.length,4);assert.equal(m.disposed,true);
+ const active=r.cardEffectPulses.map(p=>p.mesh);r.updateCardEffectPulses(.6);
+ assert.ok(active.every(m=>m.alpha>0&&m.alpha<1&&!m.disposed));
+ r.updateCardEffectPulses(.6);assert.equal(r.cardEffectPulses.length,0);
+ assert.ok(active.every(m=>m.disposed));
+ r.syncPresentationEvents([{...e,sequence:19}],state);
+ const last=r.cardEffectPulses[0].mesh;r.clearCardEffectPulses();
+ assert.equal(last.disposed,true);
+});
+test('solo enemy traps never render and fog-hidden cast coordinates are rejected; seat 1 own trap works',()=>{
+ const r=fakeRenderer(),map=mapOf('SOIL');map.tiles[0].atmosphericVisible=true;
+ const state={map,revision:1,presentation:{viewerOwner:'PLAYER'}};
+ const e={type:'CARD_EFFECT',cardId:'bear_trap_card',team:'E',sequence:100,x:0,y:0};
+ r.syncPresentationEvents([e,{...e,cardId:'miracle_card',sequence:101,x:1}],state);
+ assert.equal(r.cardEffectPulses.length,0);
+ r.syncPresentationEvents([{...e,cardId:'miracle_card',sequence:102}],state);
+ assert.equal(r.cardEffectPulses.length,1);r.clearCardEffectPulses();
+ r.syncPresentationEvents([{...e,sequence:103}],{...state,presentation:{viewerOwner:'ENEMY'}});
+ assert.equal(r.cardEffectPulses.length,1);r.clearCardEffectPulses();
+});
+test('PVP starfall card receipt invokes existing meteor visual once with authored radius and durations',()=>{
+ const r=fakeRenderer(),map=mapOf('SOIL'),received=[];
+ r.createMeteorStrike=(e,state)=>received.push(e);
+ const state={map,revision:1,presentation:{viewerOwner:'PLAYER'}};
+ const e={type:'CARD_EFFECT',cardId:'starfall_card',team:'P',sequence:120,x:0,y:0};
+ r.syncPresentationEvents([e,e],state);r.syncPresentationEvents([e],state);
+ assert.equal(received.length,1);
+ assert.equal(received[0].innerRadius,2);assert.equal(received[0].shockwaveRadius,3);
+ assert.equal(received[0].fallDuration,650);assert.equal(received[0].impactDuration,700);
+ assert.equal(r.cardEffectPulses.length,0);
 });
