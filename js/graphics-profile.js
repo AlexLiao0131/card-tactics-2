@@ -43,20 +43,46 @@ export function bindGraphicsSettings(panel,{storage,nav=globalThis.navigator}={}
 // Only this scene's completed draws count; no independent render clock.
 const mobileBudgets=new WeakMap();
 const MOBILE_SCALES=Object.freeze([.85,.75,.65]);
+// CSS-pixel quality tier, not devicePixelRatio. Never enable full Retina
+// buffers as a reaction to a fast frame window.
+const MOBILE_SHARP_SCALE=1;
+const MOBILE_SHARP_MAX_PIXELS=450000;
+const RECOVERY_WINDOWS=4, RECOVERY_COOLDOWN_WINDOWS=6;
 export function createMobileRenderBudget(){
- let level=0,slowWindows=0,blocked=()=>false;
+ let level=0,sharp=false,slowWindows=0,fastWindows=0,cooldown=0,blocked=()=>false;
+ const scale=()=>sharp?MOBILE_SHARP_SCALE:MOBILE_SCALES[level];
+ const changed=()=>{slowWindows=fastWindows=0;cooldown=RECOVERY_COOLDOWN_WINDOWS;return true;};
  return {
-  get level(){return level;},get scale(){return MOBILE_SCALES[level];},
+  get level(){return level;},get scale(){return scale();},
   get idlePoseSteps(){return level===0?12:level===1?6:1;},
   get maxConcurrentLoads(){return 1;},
   get loadRestDraws(){return level;},
-  resetWindow(){slowWindows=0;},
+  resetWindow(){slowWindows=fastWindows=0;},
   setRecoveryGuard(fn){blocked=typeof fn==="function"?fn:()=>false;},
   isRecoveryBlocked(){return blocked();},
-  observe(count,wallMs){
-   if(!Number.isFinite(count)||!Number.isFinite(wallMs)||count<=0||wallMs<4500||count*1000/wallMs>=27){slowWindows=0;return false;}
-   if(++slowWindows<2||level===MOBILE_SCALES.length-1)return false;
-   slowWindows=0;level++;return true;
+  observe(count,wallMs,{allowRestore=false,allowSharp=false,sharpFits=true,longestGapMs=Infinity}={}){
+   if(blocked()||!Number.isFinite(count)||!Number.isFinite(wallMs)||count<=0||wallMs<4500){slowWindows=fastWindows=0;return false;}
+   // If orientation or viewport changes enlarge the optional tier, retreat
+   // without waiting for FPS degradation. The original tiers remain intact.
+   if(sharp&&!sharpFits){sharp=false;return changed();}
+   if(cooldown>0)cooldown--;
+   const fps=count*1000/wallMs;
+   if(fps<27){
+    fastWindows=0;
+    if(++slowWindows<2)return false;
+    if(sharp){sharp=false;return changed();}
+    if(level<MOBILE_SCALES.length-1){level++;return changed();}
+    slowWindows=0;return false;
+   }
+   slowWindows=0;
+   const next=level>0?MOBILE_SCALES[level-1]:!sharp&&allowSharp&&sharpFits?MOBILE_SHARP_SCALE:null;
+   // Require margin for the *next* raster area, plus sustained uninterrupted
+   // draws. Recovery never outruns model allocation or resource growth.
+   const headroom=next!==null&&fps>=Math.max(44,30*(next/scale())**2+4);
+   if(!allowRestore||!headroom||!Number.isFinite(longestGapMs)||longestGapMs>80||cooldown>0){fastWindows=0;return false;}
+   if(++fastWindows<RECOVERY_WINDOWS)return false;
+   if(level>0)level--;else sharp=true;
+   return changed();
   }
  };
 }
@@ -142,21 +168,30 @@ export function attachMobileRenderBudget(scene,{now=()=>performance.now(),doc=gl
   lastWindowFPS=count*1000/elapsed;
   // The existing completed-frame cadence also owns the resource snapshot.
   // Diagnostic failure must not interrupt rendering or admission.
+  let allowRestore=false;
   try{
    const current=measureMobileSceneResources(scene),delta={};
    for(const key of tracked){
     const value=current[key];resourcePeaks[key]=Math.max(resourcePeaks[key]??0,value);
     delta[key]=previousResources?value-previousResources[key]:null;
    }
+   const roster=rosterWorkload();
+   allowRestore=!!previousResources&&roster!=null&&
+    ['pending','running','waitingAttaches','restDraws'].every(key=>roster[key]===0)&&
+    tracked.every(key=>Number.isFinite(delta[key])&&delta[key]<=0);
    previousResources=current;
-   lastResources={...current,roster:rosterWorkload(),fps:lastWindowFPS,level:budget.level,
+   lastResources={...current,roster,fps:lastWindowFPS,level:budget.level,
     longestCompletedDrawGapMs:longestGapMs,resourcePeaks:{...resourcePeaks},resourceDelta:delta};
    if(globalThis.CardTacticsDiagnostics?.isEnabled?.()===true)
     globalThis.CardTacticsDiagnostics?.push?.('MOBILE_RENDER_RESOURCE_WINDOW',lastResources);
   }catch(_){lastResources=null;}
-  if(budget.observe(count,elapsed)){
+  const canvas=engine.getRenderingCanvas?.();
+  const cssPixels=Number(canvas?.clientWidth)*Number(canvas?.clientHeight);
+  const sharpFits=Number.isFinite(cssPixels)&&cssPixels>0&&cssPixels/(base*base)<=MOBILE_SHARP_MAX_PIXELS;
+  const priorScale=budget.scale;
+  if(budget.observe(count,elapsed,{allowRestore,allowSharp:sharpFits,sharpFits,longestGapMs})){
    apply();
-   globalThis.CardTacticsDiagnostics?.resourceBoundary?.('MOBILE_RENDER_BUDGET_DOWN',{level:budget.level,scale:budget.scale,skeletons:scene.skeletons?.length??null,animationGroups:scene.animationGroups?.length??null,textures:scene.textures?.length??null});
+   globalThis.CardTacticsDiagnostics?.resourceBoundary?.(budget.scale>priorScale?'MOBILE_RENDER_BUDGET_UP':'MOBILE_RENDER_BUDGET_DOWN',{level:budget.level,scale:budget.scale,skeletons:scene.skeletons?.length??null,animationGroups:scene.animationGroups?.length??null,textures:scene.textures?.length??null});
   }
   start=t;count=0;longestGapMs=0;
  });

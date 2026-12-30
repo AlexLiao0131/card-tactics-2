@@ -21,3 +21,49 @@ test('roster recovery guard can be registered and prevents quality transitions',
  const f=fixture(),b=attachMobileRenderBudget(f.scene,f);let held=true;b.setRecoveryGuard(()=>held);
  f.tick(400);assert.equal(b.level,0);held=false;f.tick(205);assert.equal(b.level,1);
 });
+
+test('quality restores one level only after cooldown and four sustained headroom windows',()=>{
+ const b=createMobileRenderBudget(),fast={allowRestore:true,allowSharp:true,sharpFits:true,longestGapMs:32};
+ for(let i=0;i<4;i++)b.observe(100,5000);
+ assert.equal(b.scale,.65);
+ for(let i=0;i<8;i++)assert.equal(b.observe(300,5000,fast),false);
+ assert.equal(b.observe(300,5000,fast),true);assert.equal(b.scale,.75);
+ assert.equal(b.maxConcurrentLoads,1);
+ for(let i=0;i<8;i++)assert.equal(b.observe(300,5000,fast),false);
+ assert.equal(b.observe(300,5000,fast),true);assert.equal(b.scale,.85);
+ for(let i=0;i<8;i++)assert.equal(b.observe(300,5000,fast),false);
+ assert.equal(b.observe(300,5000,fast),true);assert.equal(b.scale,1);
+ assert.equal(b.level,0);
+ assert.equal(b.observe(100,5000,fast),false);
+ assert.equal(b.observe(100,5000,fast),true);assert.equal(b.scale,.85);
+});
+test('recovery cannot be earned on weak margin, long frame stalls, interrupted draws, or unresolved loads',()=>{
+ const b=createMobileRenderBudget(),fast={allowRestore:true,allowSharp:true,sharpFits:true,longestGapMs:32};
+ b.observe(100,5000);b.observe(100,5000);
+ for(let i=0;i<16;i++)assert.equal(b.observe(160,5000,fast),false);
+ for(let i=0;i<5;i++)assert.equal(b.observe(300,5000,{...fast,longestGapMs:100}),false);
+ for(let i=0;i<5;i++)assert.equal(b.observe(300,5000,{...fast,allowRestore:false}),false);
+ for(let i=0;i<3;i++)assert.equal(b.observe(300,5000,fast),false);
+ b.resetWindow();assert.equal(b.observe(300,5000,fast),false);assert.equal(b.scale,.75);
+});
+test('optional CSS sharp tier retreats when viewport pixel cap is exceeded',()=>{
+ const b=createMobileRenderBudget(),fast={allowRestore:true,allowSharp:true,sharpFits:true,longestGapMs:32};
+ for(let i=0;i<8;i++)assert.equal(b.observe(300,5000,{...fast,sharpFits:false}),false);
+ for(let i=0;i<3;i++)assert.equal(b.observe(300,5000,fast),false);
+ assert.equal(b.observe(300,5000,fast),true);assert.equal(b.scale,1);
+ assert.equal(b.observe(300,5000,{...fast,sharpFits:false}),true);assert.equal(b.scale,.85);
+});
+test('real observation wiring requires stable resident metrics and a quiet roster for the CSS tier',()=>{
+ const f=fixture(),canvas={clientWidth:390,clientHeight:844};f.engine.getRenderingCanvas=()=>canvas;
+ const b=attachMobileRenderBudget(f.scene,f);
+ let roster={pending:1,running:0,waitingAttaches:0,restDraws:0};
+ b.setRosterWorkload(()=>roster);
+ f.tick(2000,17);assert.equal(b.scale,.85);
+ roster={...roster,pending:0};
+ f.tick(886,17); // < 4 quiet completed windows
+ assert.equal(b.scale,.85);
+ f.tick(592,17);assert.equal(b.scale,1);
+ canvas.clientWidth=900;canvas.clientHeight=700;
+ f.tick(300,17);assert.equal(b.scale,.85);
+ f.scene.onDisposeObservable.fire();
+});
