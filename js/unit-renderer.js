@@ -803,8 +803,12 @@ export class UnitRenderer{
     );
   }
 
-  createCapsule(unit){
-    const height=Math.max(.35,Number(unit?.collisionHeight||UNIT_VISUAL_HEIGHT));
+  capsuleVisualHeight(unit,definition=this.battleVisual(unit)){
+    return Math.max(.35,Number(definition?.height||unit?.collisionHeight||UNIT_VISUAL_HEIGHT));
+  }
+
+  createCapsule(unit,definition=this.battleVisual(unit)){
+    const height=this.capsuleVisualHeight(unit,definition);
     const radius=Math.max(.14,Math.min(.42,height*.28));
     const mesh=BABYLON.MeshBuilder.CreateCapsule(
       `unit-${unit.id}`,
@@ -2995,7 +2999,7 @@ export class UnitRenderer{
     root.metadata={kind:"unit",unitId:unit.id,visualKind:kind};
     const height=kind==="FIGURE"?Math.max(.8,Number(definition?.height||definition?.figure?.height||UNIT_VISUAL_HEIGHT)):
       kind==="BIRD"?Math.max(.35,Number(definition?.height||definition?.bird?.height||.72)):
-      Math.max(.35,Number(unit?.collisionHeight||UNIT_VISUAL_HEIGHT));
+      this.capsuleVisualHeight(unit,definition);
     return {root,meshes:[],figureParts:kind==="FIGURE"?{}:undefined,birdParts:kind==="BIRD"?{}:undefined,kind,height,
       lift:kind!=="CAPSULE"?Number(definition?.lift||0):0,legacyBodyDeferred:true};
   }
@@ -3009,7 +3013,7 @@ export class UnitRenderer{
     }else if(entry.kind==="BIRD"){
       visual=this.createBird(unit,entry.definition,entry.signature,entry.root);
     }else{
-      visual=this.createCapsule(unit);
+      visual=this.createCapsule(unit,entry.definition);
       const mesh=visual.root;
       mesh.name=`unit-fallback-${unit.id}`;
       mesh.parent=entry.root;
@@ -3037,7 +3041,7 @@ export class UnitRenderer{
           :kind==="QUADRUPED"
             ?this.createQuadruped(unit,definition)
             :kind==='AQUATIC_MONSTER'?(this.aquaticMonsterRig??=new AquaticMonsterRig(this.scene,this)).build(unit)
-            :this.createCapsule(unit);
+            :this.createCapsule(unit,definition);
     const facingMarker=this.createFacingMarker(unit);
     const animationBadge=this.createAnimationBadge(unit);
     const verticalCue=this.createVerticalCue(unit);
