@@ -49,10 +49,10 @@ for(const [actor,clip] of new Map(cases.map(([a,_,c])=>[a,c])))test(`${actor}: d
   assert.ok(a.channels.some(c=>['rotation','translation'].includes(c.target.path)&&j.accessors[a.samplers[c.sampler].input].count>1),file);
  }
 });
-test('route changes do not mask unsupported distinct preparation modes or attack actions',()=>{
+test('stone and enemy poison throw use their dedicated segments instead of the basic potion clip',()=>{
  for(const [actor,id] of [['alchemist','alchemy_poison_potion'],['alchemist','alchemy_mana_stone']]){
   const unit={characterId:actor,verticalMode:'GROUND'};
-  assert.equal(selectMotion(MODEL_ROUTES[actor],unit,'CAST',{type:'UNIT_ANIMATION',sequence:1,skillId:id}),null);
+  assert.equal(selectMotion(MODEL_ROUTES[actor],unit,'CAST',{type:'UNIT_ANIMATION',sequence:1,skillId:id,...(id==='alchemy_poison_potion'?{alchemyVariant:'THROW'}:{})}),'CT2_Merlian_CastAndThrow');
  }
  assert.equal(MODEL_ROUTES.nereia.skills.nereia_whirlpool,'CT2_Nereia_Whirlpool_Raise_Release');
 });

@@ -10,6 +10,13 @@ const safiyaSwordDance='CT2_Safiya_SwordDance_ThreeBeat';
 // diagonal (0-.35), horizontal (.35-.725), then chop (.725-1).
 // The middle value is the forward contact, matched to each receipt's midpoint.
 const safiyaBeats=Object.freeze([[0,.193,.35],[.35,.512,.725],[.725,.928,1]].map(Object.freeze));
+// Merlian's 65-frame track has two guard frames between three gestures.
+// Contact is the middle of each authored range, independent of action duration.
+const merlianCast='CT2_Merlian_CastAndThrow';
+const directedCast={ranges:[[0,10/64,20/64]]};
+const areaCast={ranges:[[22/64,32/64,42/64]]};
+const flaskRelease={ranges:[[44/64,54/64,1]]};
+const gesture=contact=>({ranges:[[0,contact,1]]});
 export const MODEL_ROUTES=Object.freeze({
  darkelf_oathblade:{mobileRgba:true,proceduralHumanoidWater:true,hurt:'CT2_Common_Hurt',block:'CT2_Common_Block',dodge:'CT2_Common_Dodge',death:'CT2_Common_Death',keepModelOnUnsupportedCombat:true,skills:{slash:slice}},
  darkelf_wayfarer:{mobileRgba:true,proceduralHumanoidWater:true,hurt:'CT2_Common_Hurt',block:'CT2_Common_Block',dodge:'CT2_Common_Dodge',death:'CT2_Common_Death',keepModelOnUnsupportedCombat:true,skills:{kahn_knife:slice}},
@@ -27,17 +34,30 @@ export const MODEL_ROUTES=Object.freeze({
  vampire_assassin:{idle:si,walk:sw,attack:'CT2_Mila_DualDagger_CrossCut',skills:{vampire_night_blades:'CT2_Mila_DualDagger_CrossCut'},keepModelOnUnsupportedCombat:true},
  vampire_gargoyle:{idle:'Idle',walk:'Walk',fly:'Fly',flightCycleMs:1200,attack:'Attack',death:'Die',skills:{gargoyle_rend:'Attack'},keepModelOnUnsupportedCombat:true},
  vampire_blood_mage:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',skills:{vampire_blood_needle:shoot,vampire_blood_sacrifice:cast},keepModelOnUnsupportedCombat:true},
- demon_imp:{idle:'Idle',walk:'Walk',death:'Die'},
+ demon_imp:{idle:'Idle',walk:'Walk',death:'Die',skills:{demon_ember_bolt:'Attack',demon_imp_hex:'Roar'},
+  skillSegments:{demon_ember_bolt:gesture(.52),demon_imp_hex:gesture(.71)}},
  demon_warrior:{proceduralHumanoidWater:true,attack:slice,skills:{demon_axe_strike:slice},contact:.57},
  demon_hellhound:{quadrupedWater:'hound',idle:'Idle',walk:'Gallop',attack:'Attack',skills:{demon_hound_bite:'Attack'}},
  demon_succubus:{proceduralHumanoidWater:true,skills:{demon_dark_bolt:cast,demon_seduction:raise,demon_enfeeble:raise}},
- viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',death:'combat_defeat_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'}},
+ viola:{idle:'combat_idle_01',walk:'combat_floating_move_01',death:'combat_defeat_01',skills:{viola_soul_drain:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot',viola_hellfire:'combat_attack_04',
+  viola_firestorm:'combat_attack_03',viola_soul_harvest:'combat_attack_02',
+  viola_weakness_curse:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot',viola_blood_curse:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot',viola_slow_curse:'CT2_Viola_SoulDrain_SharedSpellSimpleShoot'},
+  skillSegments:{viola_firestorm:gesture(.41),viola_soul_harvest:gesture(.4),
+   viola_weakness_curse:gesture(.33),viola_blood_curse:gesture(.33),viola_slow_curse:gesture(.33)}},
  felguard:{proceduralHumanoidWater:true,idle:'Axe_Idle_Ready',attack:twoSlice,skills:{felguard_cleave:twoSlice,felguard_armor_break:chop},contact:.57},
- alchemist:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask',alchemy_power_potion:'CT2_Merlian_PrepareFlask',alchemy_swiftness_potion:'CT2_Merlian_PrepareFlask',alchemy_hard_shell_potion:'CT2_Merlian_PrepareFlask'}},
+ alchemist:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{alchemy_healing_potion:'CT2_Merlian_PrepareFlask',alchemy_power_potion:'CT2_Merlian_PrepareFlask',alchemy_swiftness_potion:'CT2_Merlian_PrepareFlask',alchemy_hard_shell_potion:'CT2_Merlian_PrepareFlask',
+   alchemist_staff_strike:merlianCast,alchemy_mana_stone:merlianCast,alchemy_poison_potion:'CT2_Merlian_PrepareFlask',
+   alchemy_explosion:merlianCast,alchemy_world_transmutation:merlianCast},
+  // The canonical ALCH BASIC receipt already carries alchemyVariant: coating
+  // prepares the vial beside an ally; only enemy THROW releases it.
+  skillVariantMotions:{alchemy_poison_potion:{THROW:{clip:merlianCast,segment:flaskRelease}}},
+  skillSegments:{alchemist_staff_strike:directedCast,alchemy_mana_stone:directedCast,alchemy_poison_potion:gesture(.5),
+   alchemy_explosion:areaCast,alchemy_world_transmutation:areaCast}},
  safiya:{proceduralHumanoidWater:true,idle:si,walk:sw,walkKinds:['DANCE_STEP'],skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
   skillSegments:{safiya_sword_attack:{ranges:[safiyaBeats[0]]},safiya_sword_dance:{ordinal:'danceStep',ranges:safiyaBeats}}},
  magda:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass'}},
- cassandra:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt',cassandra_fire_burst:'CT2_Cassandra_MagicBolt',cassandra_dissolve:'CT2_Cassandra_MagicBolt'}},
+ cassandra:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt',cassandra_fire_burst:'CT2_Cassandra_MagicBolt',cassandra_dissolve:'CT2_Cassandra_MagicBolt',cassandra_frost:'CT2_Cassandra_MagicBolt'},
+  skillSegments:{cassandra_frost:gesture(.48)}},
  imperial_swordsman:{proceduralHumanoidWater:true,attack:slice,skills:{slash:slice}},
  imperial_spearman:{proceduralHumanoidWater:true,attack:stab,skills:{thrust:stab}},
  imperial_archer:{proceduralHumanoidWater:true,idle:aim,skills:{imperial_bow_shot:bow,reina_command_shot:bow}},
@@ -78,8 +98,12 @@ export const MODEL_ROUTES=Object.freeze({
  angel_judicator:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:stab,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_judicator_thrust:stab}},
  angel_sentinel:{idle:aim,walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:bow,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_sentinel_shot:bow,reina_command_shot:bow}},
  angel_soulkeeper:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:cast,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_soulkeeper_bolt:cast,angel_rescue_wounded:'CT2_Angel_Airborne',angel_release_ally:'CT2_Angel_Airborne'}},
- angel_archer_hero:{proceduralHumanoidWater:true,idle:aim,fly:'CT2_Aelesia_Airborne',flightCycleMs:2000/4.45,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise,reina_command_shot:bow}},
- velsa:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse'}},
+ angel_archer_hero:{proceduralHumanoidWater:true,idle:aim,fly:'CT2_Aelesia_Airborne',flightCycleMs:2000/4.45,skills:{angel_bow_shot:bow,angel_holy_shot:bow,angel_heal:raise,reina_command_shot:bow,angel_holy_arrow_rain:bow,angel_hymn:raise},
+  // The bow hand holds full draw at .20. The existing volley launches at 280/410 ms.
+  bowRelease:{skillId:'angel_holy_arrow_rain',clip:bow,phase:.22,socketBone:'hand_l'},
+  skillSegments:{angel_holy_arrow_rain:{ranges:[[0,.15,.34]]},angel_hymn:gesture(.26)}},
+ velsa:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{velsa_dimension_collapse:'CT2_Velsa_DimensionCollapse',velsa_arcane_bolt:'CT2_Velsa_DimensionCollapse',velsa_existence_breakdown:'CT2_Velsa_DimensionCollapse'},
+  skillSegments:{velsa_arcane_bolt:gesture(.57),velsa_existence_breakdown:gesture(.57)}},
 });
 export const GROUND_GAIT=Object.freeze({
  darkelf_oathblade:{walk:"CT2_WalkGround",ready:"CT2_ReadyGround",travel:1.484303},
@@ -217,8 +241,12 @@ export function isCommittedCombatMotion(state,event){
  return (state==='ATTACK'||state==='CAST')&&event?.type==='UNIT_ANIMATION'&&
   Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
 }
+function variantMotion(spec,event){
+ const variants=spec?.skillVariantMotions?.[event?.skillId];
+ return Object.hasOwn(variants??{},event?.alchemyVariant)?variants[event.alchemyVariant]:null;
+}
 function segmentAt(spec,event){
- const segment=Object.hasOwn(spec?.skillSegments??{},event?.skillId)?spec.skillSegments[event.skillId]:null;
+ const segment=variantMotion(spec,event)?.segment??(Object.hasOwn(spec?.skillSegments??{},event?.skillId)?spec.skillSegments[event.skillId]:null);
  if(!segment)return undefined;
  const ordinal=segment.ordinal?event[segment.ordinal]:1;
  return Number.isSafeInteger(ordinal)&&ordinal>0?(segment.ranges[ordinal-1]??null):null;
@@ -282,7 +310,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  // Do not borrow a visual for an unrelated skill or a later sub-hit of a baked combo.
  if(skill){
   if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
-  const authored=Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null;
+  const authored=variantMotion(spec,event)?.clip??(Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null);
   if(authored&&(!spec.skillStates?.[skill]||spec.skillStates[skill]===state)&&segmentAt(spec,event)!==null)return authored;
   // An actual unsupported skill must keep its original animation (and its
   // procedural weapon socket), not be masked by a ready pose. Preview-only

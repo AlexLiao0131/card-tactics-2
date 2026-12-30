@@ -53,6 +53,11 @@ export class HolyVolleyVfx{
     return Number(tile.elevation||0)*ELEVATION_HEIGHT;
   }
   getBowPosition(cast){
+    const marker=cast.entry?.rosterPilot;
+    if(marker?.show&&marker.status==='loaded'&&marker.spec?.bowRelease?.skillId===SKILL_ID){
+      const grip=marker.integratedBowSocket?.();
+      if(grip&&[grip.x,grip.y,grip.z].every(Number.isFinite))return grip.clone();
+    }
     const part=cast.entry?.kind==='FIGURE'?cast.entry?.figureParts?.bow:null;
     if(part?.getAbsolutePosition){
       part.computeWorldMatrix?.(true);
@@ -62,6 +67,14 @@ export class HolyVolleyVfx{
     return new BABYLON.Vector3(cast.from.x*TILE_SIZE,
       Number(cast.from.renderZ??cast.from.z??0)*ELEVATION_HEIGHT+1.25,
       cast.from.y*TILE_SIZE);
+  }
+  // At low frame rates, a committed release may be sampled after the bow
+  // has already advanced to its next pose. Preserve the shared contact
+  // sample of this exact sequence, never borrow a later action's socket.
+  getReleasePosition(cast,bow){
+    const sample=cast.entry?.rosterPilot?.bowReleaseSample;
+    const point=Number.isSafeInteger(cast.sequence)&&sample?.sequence===cast.sequence?sample.contacts?.[0]?.point:null;
+    return point&&[point.x,point.y,point.z].every(Number.isFinite)?point.clone():bow.clone();
   }
   arrowFor(cast,tile,index){
     const root=new BABYLON.TransformNode(`holy-rain-arrow-${index}`,this.scene);
@@ -90,7 +103,7 @@ export class HolyVolleyVfx{
     const tiles=holyArrowRainTiles(snapshot.map,center);
     if(!tiles.some(tile=>tile.x===center.x&&tile.y===center.y))return;
     const entry=this.units?.entries?.get(from.id)||this.units?.entries?.get(String(from.id))||null;
-    const cast={from,entry,snapshot,center,started:now,origin:null,arrows:[],charge:null};
+    const cast={from,entry,snapshot,center,sequence:event.sequence,started:now,origin:null,arrows:[],charge:null};
     // Collect light AT the held bow and release it as a single fan of arcs.
     const chargeRoot=new BABYLON.TransformNode('holy-rain-bow-charge',this.scene);
     const mesh=this.child(chargeRoot,BABYLON.MeshBuilder.CreateSphere('holy-rain-bow-focus',
@@ -125,7 +138,7 @@ export class HolyVolleyVfx{
       cast.charge.root.scaling.setAll(.15+.95*smooth(elapsed/CHARGE_MS));
       cast.charge.mesh.visibility=elapsed<CHARGE_MS?(.35+.65*smooth(elapsed/CHARGE_MS)):0;
       cast.charge.root.setEnabled(elapsed<CHARGE_MS);
-      if(elapsed>=CHARGE_MS&&!cast.origin)cast.origin=bow.clone();
+      if(elapsed>=CHARGE_MS&&!cast.origin)cast.origin=this.getReleasePosition(cast,bow);
       for(const arrow of cast.arrows){
         const since=elapsed-CHARGE_MS-arrow.index*STAGGER_MS;
         if(since<0){arrow.root.setEnabled(false);arrow.halo.setEnabled(false);continue;}

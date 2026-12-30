@@ -9,6 +9,8 @@ import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
 import {ResourceEngine} from '../../js/resource-engine.js';
 import {SkillDatabase,POISON_STATUS} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
+import {MODEL_ROUTES,selectMotion,sampleMotionPhase} from '../../js/roster-battle-routes.js';
+import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
 
 const deck=['alchemist_card',...Array(19).fill('imperial_swordsman_card')];
 function fixture(){
@@ -200,7 +202,12 @@ test('Merlian uses one herb for either enemy poison or allied weapon coating',()
   assert.throws(()=>execute(game,cast(variantId==='THROW'?'wounded':'foe')),{code:'ILLEGAL_EFFECT_TARGET'});
   assert.equal(ResourceEngine.materialCount(caster,'HERB'),1);
   const originalDefense=enemy.character.combat.def,originalMdef=enemy.character.combat.mdef;
+  UnitAnimationEngine.clear();
   execute(game,cast(targetId));
+  const receipt=UnitAnimationEngine.drain().find(event=>event.type==='UNIT_ANIMATION'&&event.skillId==='alchemy_poison_potion');
+  assert.equal(receipt?.alchemyVariant,variantId);
+  assert.equal(selectMotion(MODEL_ROUTES.alchemist,{characterId:'alchemist',verticalMode:'GROUND'},receipt.state,receipt),variantId==='THROW'?'CT2_Merlian_CastAndThrow':'CT2_Merlian_PrepareFlask');
+  assert.equal(sampleMotionPhase(MODEL_ROUTES.alchemist,receipt.state,receipt,.5),variantId==='THROW'?54/64:.5);
   assert.equal(ResourceEngine.materialCount(caster,'HERB'),0);
   assert.equal(ResourceEngine.value(caster,'alchemyRune'),1);
   const e=(variantId==='THROW'?enemy:ally).effects.find(effect=>effect.id===status);
