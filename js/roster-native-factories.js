@@ -8,7 +8,7 @@ const measuredJog=(travel)=>Object.freeze({ready:'Idle',walk:'Walk',travel});
 // Both reference actors share one retarget/attachment contract.
 const referenceReactions=Object.freeze({hurt:'Hurt',death:'Death',dodge:'Dodge'});
 export const NATIVE_ROUTES=Object.freeze({
- livia:{proceduralHumanoidWater:true,...referenceReactions,idle:'Idle',walk:'Walk',skills:{black_slash:'Slash',ganfan:'Slash',bow_shot:'Shot',reina_command_shot:'Shot'}},
+ livia:{proceduralHumanoidWater:true,...referenceReactions,idle:'Idle',walk:'Walk',parry:'Parry',skills:{black_slash:'Slash',ganfan:'Slash',bow_shot:'Shot',reina_command_shot:'Shot'}},
  leon:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust',leon_strike:'Strike',lion_flash:'LionFlash'}},
  kahn:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.225321254660518),skills:{kahn_knife:'Slash',kahn_precision:'Shot',kahn_snipe:'Shot',reina_command_shot:'Shot'}},
  // Both attacks and the sword parry use the authored Reina rig. The

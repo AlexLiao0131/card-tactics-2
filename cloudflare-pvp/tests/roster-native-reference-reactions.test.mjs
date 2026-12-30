@@ -16,10 +16,10 @@ test('reference reactions keep last hand-held gear in battle, not in original pr
  assert.equal(referenceWeapon('Shot','bow','sword',true),'bow');
  assert.equal(referenceWeapon('Cast','none','bow',true),'none');
 });
-test('the reference rigs bind their tested reactions; only Reina has the native sword parry',()=>{
+test('the reference rigs bind their tested reactions; both sword rigs have an authored native parry',()=>{
  for(const id of ['livia','reina']){
   const spec=NATIVE_ROUTES[id],unit={characterId:id,verticalMode:'GROUND'};
-  for(const [state,clip] of [['DODGE','Dodge'],['HURT','Hurt'],['DEATH','Death'],['BLOCK',null],['PARRY',id==='reina'?'Parry':null]]){
+  for(const [state,clip] of [['DODGE','Dodge'],['HURT','Hurt'],['DEATH','Death'],['BLOCK',null],['PARRY','Parry']]){
    assert.equal(selectMotion(spec,unit,state),clip,id);
   }
  }
@@ -167,4 +167,25 @@ test('measured arrow release ledger is per contact, preserves socket identity an
  pilot.captureBowRelease(entry,short,1000);
  assert.equal(pilot.bowReleaseCapture(entry,{sequence:18,shotIndex:1}),null);
  assert.equal(pilot.bowReleaseCapture(entry,{sequence:17,shotIndex:0}),null);
+});
+
+test('Livia approved authored Parry is present and sampled in each optimized integrated variant',()=>{
+ const actor={id:'livia-fixture',characterId:'livia',visualId:'livia_default',verticalMode:'GROUND'};
+ UnitAnimationEngine.clear();
+ UnitAnimationEngine.emitOutcome(actor,'PARRY',{defenseMethod:'PARRY',skillId:'ganfan'});
+ const event=UnitAnimationEngine.drain().find(e=>e.type==='UNIT_ANIMATION');
+ assert.equal(selectMotion(NATIVE_ROUTES.livia,actor,event.state,event),'Parry');
+ for(const suffix of ['integrated.glb','integrated-mobile512.glb','integrated-mobile512-rgba.glb']){
+  const bytes=readFileSync(new URL('../../assets/actors/pilot/livia-'+suffix,import.meta.url));
+  const j=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
+  const animation=j.animations.find(a=>a.name==='Parry');
+  const slash=j.animations.find(a=>a.name==='Slash');
+  assert.ok(animation, suffix);
+  assert.deepEqual(animation.channels.map(c=>c.target),slash.channels.map(c=>c.target));
+  const hand=j.nodes.findIndex(n=>n.name==='ct2-livia-14-hand_l');
+  const track=animation.channels.find(c=>c.target.node===hand&&c.target.path==='rotation');
+  const sampler=animation.samplers[track.sampler];
+  assert.equal(j.accessors[sampler.input].max[0],.65);
+  assert.equal(j.accessors[sampler.output].count,40);
+ }
 });
