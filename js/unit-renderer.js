@@ -3056,6 +3056,20 @@ export class UnitRenderer{
     return entry;
   }
 
+  ensureHeldBoulder(entry,unit){
+    if(entry.heldBoulder&&!entry.heldBoulder.isDisposed?.())return entry.heldBoulder;
+    const rock=BABYLON.MeshBuilder.CreateSphere(`held-boulder-${unit.id}`,{diameter:.95,segments:5},this.scene);
+    rock.parent=entry.figureParts?.rightArm||entry.root;const bindScale=entry.height/1.74;
+    rock.position.set(.21*bindScale,(entry.definition?.figure?.stoneBody?-.44:-.82)*bindScale,.37*bindScale);
+    rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;
+    entry.heldBoulder=rock;entry.heldBoulderLegacy={parent:rock.parent,position:rock.position.clone(),scaling:rock.scaling.clone()};
+    entry.meshes.push(rock);return rock;
+  }
+  restoreHeldBoulder(entry){
+    const rock=entry?.heldBoulder,legacy=entry?.heldBoulderLegacy;if(!rock||!legacy||rock.isDisposed?.())return;
+    if(rock.parent!==legacy.parent){rock.parent=legacy.parent;rock.position.copyFrom(legacy.position);rock.scaling.copyFrom(legacy.scaling);}
+    entry.heldBoulderNativeScale=null;
+  }
   disposeEntry(id,{retireTemplate=false}={}){
     const morph=this.formMorphs.get(String(id));
     if(morph){morph.dispose();this.formMorphs.delete(String(id));}
@@ -4559,6 +4573,15 @@ export class UnitRenderer{
       if(!twoHandOnly&&parts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
       if(state!=="DEATH"&&entry.rosterPilot?.waterPose&&!entry.rosterPilot.waterPose.mode)
         this.recordCapsuleWaterPose(entry,unit,progress,state==="WALK",now);
+      // The game already committed the object removal. Keep only its visible
+      // receipt's prop until contact; no new inventory or re-created world object.
+      const object=event?.presentationObject,realBoulder=active&&event?.type==='UNIT_ANIMATION'&&!event.preview&&object?.type==='BOULDER'&&object.id!=null;
+      if((entry.definition?.figure?.treeBark||entry.definition?.figure?.stoneBody)&&(unit.heldObjectType==='BOULDER'||realBoulder))this.ensureHeldBoulder(entry,unit);
+      if(entry.heldBoulder){
+        const shown=unit.heldObjectType==='BOULDER'||!!(realBoulder&&progress<.5);
+        entry.heldBoulder.setEnabled(shown);
+        if(shown)entry.heldBoulder.isVisible=true;
+      }
       this.rosterPilot?.tick(entry,unit,state,progress,event,active,now,shieldSupport);
       if(twoHandOnly){
         const k=entry.rosterPilot;
@@ -4638,10 +4661,7 @@ export class UnitRenderer{
       entry.lastUnit={...unit};
       entry.definition=definition;
       if(definition?.figure?.treeBark||definition?.figure?.stoneBody){
-        if(unit.heldObjectType==="BOULDER"&&!entry.heldBoulder){
-          const rock=BABYLON.MeshBuilder.CreateSphere(`held-boulder-${unit.id}`,{diameter:.95,segments:5},this.scene);
-          rock.parent=entry.figureParts?.rightArm||entry.root;const bindScale=entry.height/1.74;rock.position.set(.21*bindScale,(definition?.figure?.stoneBody?-.44:-.82)*bindScale,.37*bindScale);rock.scaling.set(1,.83,.92);rock.material=this.figureMaterial("held-stone","#6d6a60");rock.isPickable=false;entry.heldBoulder=rock;entry.meshes.push(rock);
-        }
+        if(unit.heldObjectType==="BOULDER")this.ensureHeldBoulder(entry,unit);
         entry.heldBoulder?.setEnabled(unit.heldObjectType==="BOULDER");
       }
       if(entry.kind==='AQUATIC_MONSTER')this.aquaticMonsterRig.syncEntry(entry,unit);

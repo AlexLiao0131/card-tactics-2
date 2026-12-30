@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
 import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand} from '../src/pvp-headless-tactical.mjs';
+import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {createEffectEngine} from '../../js/effect-engine.js';
@@ -39,7 +40,12 @@ test('neutral picks up actual stone, spends it on real engagement, cannot throw 
  const rock=EnvironmentObjectEngine.spawn(m,{id:'real_rock',type:'BOULDER',x:4,y:2});
  const got=NeutralActorEngine.tryPickup({map:m,units,unit:t});assert.ok(got,'pickup');assert.equal(got.id,rock.id);assert.equal(rock.carriedBy,t.id);assert.equal(rock.blocksMovement,false);assert.ok(UnitRuntimeEngine.canUseSkill(t,s));
  const choice=NeutralActorEngine.chooseAttack({map:m,units,unit:t,runtime:UnitRuntimeEngine,random:()=>.1});assert.equal(choice?.skill.id,s.id);
+ globalThis.UnitAnimationEngine.clear();
  createBattleResolution({random:()=>.1}).resolve({map:m,units,initiator:t,target:e,skill:s},{canUseSkill:UnitRuntimeEngine.canUseSkill,consumeSkill:UnitRuntimeEngine.consumeSkill,onDefeated:u=>u.alive=false});
+ const receipts=globalThis.UnitAnimationEngine.drain(),action=receipts.find(x=>x.type==='UNIT_ANIMATION'&&x.skillId===s.id&&x.unitId===t.id),flight=receipts.filter(x=>x.type==='OBJECT_THROW');
+ assert.deepEqual(action.presentationObject,{id:rock.id,type:'BOULDER',impact:'THROW'});
+ assert.equal(action.presentationContactProgress,.9);assert.equal(flight.length,1);assert.equal(flight[0].objectId,rock.id);assert.equal(flight[0].actionSequence,action.sequence);assert.equal(flight[0].skillId,s.id);
+
  assert.equal(rock.destroyed,true);assert.equal(rock.carriedBy,undefined);assert.equal(m.objects.filter(o=>o.id===rock.id).length,1);assert.equal(UnitRuntimeEngine.canUseSkill(t,s),false);
 });
 test('kill reward heals only winning team once, grants 0-cost real global combat buff',()=>{
@@ -82,6 +88,8 @@ for(const seat of [0,1])test(`Worker actual Druid deployment recruits treant to 
  g.phase=seat===0?'PLAYER_TACTICAL_PHASE':'ENEMY_TACTICAL_PHASE';
  const rock=EnvironmentObjectEngine.spawn(m,{id:'recruit_rock',type:'BOULDER',x:7,y:4});
  const pickup=resolveCanonicalPlayerCommand(g,{type:'CAST_SELF_UTILITY',unitId:t.id,skillId:'treant_pickup',variantId:null},seat);assert.ok(pickup.accepted);assert.equal(rock.carriedBy,t.id);assert.deepEqual([t.moved,t.acted,t.waited],[true,true,true]);assert.equal(rock.blocksMovement,false);
+ const own=projectCanonicalRendererSnapshot(g,seat);assert.equal(own.units.find(u=>u.id===t.id)?.heldObjectType,'BOULDER');
+ const rival=projectCanonicalRendererSnapshot(g,1-seat);if(rival.units.some(u=>u.id===t.id))assert.equal(rival.units.find(u=>u.id===t.id).heldObjectType,'BOULDER');else assert.ok(!rival.map.objects.some(o=>o.carriedBy===t.id));
  assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'CAST_SELF_UTILITY',unitId:t.id,skillId:'treant_pickup',variantId:null},seat),{code:'SELF_UTILITY_ACTOR_UNAVAILABLE'});assert.doesNotThrow(()=>structuredClone(g));
 });
 

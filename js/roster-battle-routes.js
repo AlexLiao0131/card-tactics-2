@@ -90,8 +90,8 @@ export const MODEL_ROUTES=Object.freeze({
  church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skillContacts:{saint_judgement:.54,saint_sanctuary:.56},skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal',saint_judgement:'CT2_Saint_Judgement',saint_sanctuary:'CT2_Saint_Sanctuary'}},
  seraphina:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_drain:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_burst:'CT2_BloodBurst_Cast',seraphina_regeneration:'CT2_BloodRegen_Raise'}},
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar',red_dragon_breath:'CT2_Dragon_Breath',red_dragon_aerial_breath:'CT2_Dragon_AerialBreath',red_dragon_wing:'CT2_Dragon_WingBlast',red_dragon_tail:'CT2_Dragon_TailSweep',red_dragon_claw:'CT2_Dragon_Claw'},skillVerticalModes:{red_dragon_aerial_breath:['FLYING'],red_dragon_breath:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_wing:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_tail:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_claw:['GROUND','GROUNDED','LAND',null,undefined]}},
- lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack',lava_giant_quake:'CT2_Giant_Quake',lava_giant_toss:'CT2_Giant_Toss'},death:'Die'},
- ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack',treant_root_snare:'CT2_Treant_RootSnare'}},
+ lava_stone_giant:{idle:'Idle',walk:'Walk',heldObject:{type:'BOULDER',socket:'Hand_R',offset:[0,-.65,.44],idle:'CT2_Giant_RockCarry',walk:'CT2_Giant_RockCarryWalk',skills:{lava_giant_rock:'CT2_Giant_RockThrow',lava_giant_rock_smash:'CT2_Giant_RockSmash'},releasePhase:.5},skills:{lava_giant_smash:'Attack',lava_giant_quake:'CT2_Giant_Quake',lava_giant_toss:'CT2_Giant_Toss'},death:'Die'},
+ ancient_treant:{idle:'idle',walk:'move',heldObject:{type:'BOULDER',socket:'hand_r',offset:[0,-.58,.60],idle:'CT2_Treant_RockCarry',walk:'CT2_Treant_RockCarryWalk',skills:{treant_boulder_throw:'CT2_Treant_RockThrow'},releasePhase:.5},skills:{treant_smash:'attack',treant_root_snare:'CT2_Treant_RootSnare'}},
  water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',stranded:'Idle',waterlineMesh:'Octopus mesh',skills:{water_tentacle:'TentacleReachCurl',claw:'TentacleReachCurl'}},
  sea_merfolk_spearman:{proceduralHumanoidWater:true,attack:stab,throwRelease:{skillId:'sea_trident_throw',clip:'CT2_Trident_Throw',phase:.5,hand:'hand_r',mesh:'trident-Trident'},skills:{sea_trident_thrust:stab,sea_trident_throw:'CT2_Trident_Throw'}},
  sea_crab_guard:{proceduralHumanoidWater:true,attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
@@ -314,7 +314,19 @@ export function mobilityMotion(spec,unit,state,event={},support=false){
  if(state==='IDLE')return spec.mobility.rest?.[unit?.shieldMobilityMode]??null;
  return null;
 }
+export function heldObjectMotion(spec,unit,state,event={}){
+ const hold=spec?.heldObject;if(!hold||event.preview||unit?.shieldRidingOn||unit?.shieldPassengerId||unit?.aquaticStranded)return null;
+ const object=event.presentationObject;
+ if(state==='ATTACK'&&isCommittedCombatMotion(state,event)&&object?.type===hold.type&&object.id!=null)
+  return hold.skills?.[event.skillId]??null;
+ if(unit?.heldObjectType!==hold.type)return null;
+ if(state==='IDLE'||['HURT','BLOCK','PARRY','DODGE'].includes(state))return hold.idle;
+ if(state==='WALK'&&['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!event.motion)return hold.walk;
+ return null;
+}
 export function selectMotion(spec,unit,state,event={},gait=null){
+ const held=heldObjectMotion(spec,unit,state,event);
+ if(held)return held;
  const mobility=mobilityMotion(spec,unit,state,event);
  if(mobility)return mobility;
  if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.shieldPassengerId)return null;

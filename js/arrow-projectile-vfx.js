@@ -81,7 +81,14 @@ export class ArrowProjectileVfx{
         const f=unit.footprint||{},from=new BABYLON.Vector3((Number(event.x)+(Number(f.width||1)-1)/2)*TILE_SIZE,Number(unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+2.1,(Number(event.y)+(Number(f.height||1)-1)/2)*TILE_SIZE),to=this.impact(snapshot,x,y);
         const root=new BABYLON.TransformNode(`boulder-flight-${token}`,this.scene);
         const stone=this.mesh(root,BABYLON.MeshBuilder.CreateSphere(`boulder-${token}`,{diameter:.95,segments:5},this.scene),this.material('stone',[.43,.42,.37]));stone.scaling.set(1.0,.83,.92);
-        root.setEnabled(false);this.active.push({root,from,to,started:now+180,duration:Math.max(430,Math.min(950,420+BABYLON.Vector3.Distance(from,to)*50)),sourceId:String(unit.id),targetX:x,targetY:y,boulder:true});continue;
+        const actual=events.find(a=>a.type==='UNIT_ANIMATION'&&String(a.unitId)===String(event.unitId)&&a.presentationObject?.type==='BOULDER'&&String(a.presentationObject.id)===String(event.objectId)&&a.presentationObject.impact==='THROW');
+        // Module dispatch may provide only OBJECT_THROW. Its linkage was
+        // stamped by UnitAnimationEngine from the real consumed-object action.
+        const action=actual??(Number.isSafeInteger(event.actionSequence)&&event.skillId?{type:'UNIT_ANIMATION',unitId:event.unitId,sequence:event.actionSequence,skillId:event.skillId,presentationContactProgress:event.presentationContactProgress}:null);
+        const entry=this.units?.entries?.get(unit.id),model=entry?.rosterPilot,route=model?.spec?.heldObject?.skills?.[action?.skillId];
+        const measured=!!(action&&model?.status==='loaded'&&route&&model.groups?.has(route));
+        root.setEnabled(false);this.active.push({root,from,to,started:now+180,duration:Math.max(430,Math.min(950,420+BABYLON.Vector3.Distance(from,to)*50)),sourceId:String(unit.id),targetX:x,targetY:y,boulder:true,event:action??null,
+          release:measured?{kind:'heldObject',entry,key:unit.id,sequence:action.sequence,objectId:event.objectId,contact:action.presentationContactProgress??1}:null});continue;
       }
       if(!isBowProjectileEvent(event))continue;
       const sourceIds=!event.volleyPerSource&&Array.isArray(event.projectileSources)&&event.projectileSources.length
@@ -144,6 +151,18 @@ export class ArrowProjectileVfx{
         if(entry.rosterPilot?.disposed||this.units.entries.get(key)!==entry){
           a.root.dispose?.(false,false);this.active.splice(i,1);continue;
         }
+        if(a.release.kind==='heldObject'){
+          const capture=entry.rosterPilot?.heldObjectReleaseSample,active=this.units.activeAnimations.get(key);
+          const same=active?.event?.sequence===sequence,queued=this.units.animationQueues.get(key)?.some(event=>event.sequence===sequence);
+          if(capture?.sequence!==sequence||String(capture.objectId)!==String(a.release.objectId)){
+            if(same||queued)continue;
+            // No native release after a cancelled/hidden receipt: do not launch a stale rock.
+            a.root.dispose?.(false,false);this.active.splice(i,1);continue;
+          }
+          if(capture.point)a.from.copyFrom(capture.point);
+          a.started=now;if(same)a.duration=Math.max(1,active.startedAt+active.duration*a.release.contact-now);
+          a.release=null;
+        }else{
         const captured=this.units?.rosterPilot?.bowReleaseCapture(entry,a.release);
         if(!captured){
           // Keep established flight when its original motion was interrupted.
@@ -160,6 +179,7 @@ export class ArrowProjectileVfx{
           }
         }
         a.release=null;
+        }
       }
       const p=(now-a.started)/a.duration;
       if(p<0)continue;

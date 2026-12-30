@@ -604,6 +604,9 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         // The original boulder is committed exactly once, even on a miss.
         EnvironmentObjectEngine.releaseObject(c.map,thrownObject,landing.x,landing.y,{events,reason:"OBJECT_THROW"});
         EnvironmentObjectEngine.destroy(c.map,thrownObject,{events,reason:"OBJECT_IMPACT",debris:.55,preserveTerrain:true});
+        // Link only the consumed object to the subsequent canonical action.
+        // The presentation layer cannot invent an object or spend it again.
+        skill={...skill,presentationObject:{id:thrownObject.id,type:skill.carriedObjectType,impact:skill.carriedObjectImpact==="SMASH"?"SMASH":"THROW"}};
         if(skill.carriedObjectImpact!=="SMASH")globalThis.UnitAnimationEngine?.emitPresentation?.("OBJECT_THROW",{unitId:a.actor.id,x:a.actor.x,y:a.actor.y,targetId:a.target.id,targetX:landing.x,targetY:landing.y,objectId:thrownObject.id,objectType:skill.carriedObjectType});
         const fragments=skill.carriedObjectFragments;
         if(Number.isSafeInteger(fragments?.radius)&&fragments.radius>0&&Number.isFinite(fragments.damage)){

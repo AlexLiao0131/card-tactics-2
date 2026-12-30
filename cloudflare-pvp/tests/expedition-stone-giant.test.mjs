@@ -83,6 +83,7 @@ test(`held rock picks ${expected} only at attack time, shatters once and spreads
    assert.equal(choice.type,'ATTACK');assert.equal(choice.skill.id,expected);
    const bystander=choice.target.id===f.p1.id?f.p2:f.p1,before=bystander.hp;
    const observed=[];
+   globalThis.UnitAnimationEngine.clear();
    engine.battleResolution.resolve({map:f.map,units:f.game.units,environmentState:f.game.environmentState,
      initiator:f.boss,target:choice.target,skill:choice.skill,actions:[]},{
        canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s),consumeSkill:(u,s)=>engine.unitRuntime.consumeSkill(u,s),
@@ -91,6 +92,12 @@ test(`held rock picks ${expected} only at attack time, shatters once and spreads
    assert.equal(rock.destroyed,true);
    assert.equal(before-bystander.hp,choice.skill.carriedObjectFragments.damage);
    assert.equal(observed.length,1);
+   const receipts=globalThis.UnitAnimationEngine.drain(),action=receipts.find(x=>x.type==='UNIT_ANIMATION'&&x.skillId===expected&&x.unitId===f.boss.id),flights=receipts.filter(x=>x.type==='OBJECT_THROW');
+   const smash=expected.endsWith('_smash');
+   assert.deepEqual(action.presentationObject,{id:rock.id,type:'BOULDER',impact:smash?'SMASH':'THROW'});
+   assert.equal(flights.length,smash?0:1);
+   if(!smash){assert.equal(flights[0].objectId,rock.id);assert.equal(flights[0].actionSequence,action.sequence);assert.equal(flights[0].skillId,expected);assert.equal(action.presentationContactProgress,.9);}
+
  });
 });
 

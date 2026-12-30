@@ -143,6 +143,9 @@ function create(ctx){
       };
     });
   }
+  function heldBoulderIds(map){
+    return new Set((map?.objects||[]).filter(o=>!o.destroyed&&o.carriedBy!=null&&globalThis.EnvironmentObjectEngine?.normalizeType?.(o.type)==="BOULDER").map(o=>String(o.carriedBy)));
+  }
   function unitPresentation(unit){
     const s=ctx.state();if(!unit?.alive)return null;
     const tile=TacticalEngine.tile(s.map,unit.x,unit.y),team=teamPresentation(unit.team);
@@ -150,7 +153,7 @@ function create(ctx){
     const maxHp=Number(unit.character.combat.hp||unit.hp||1),combat=unit.character.combat||{},baseHit=Math.max(BATTLE_RULES.combatParams.minHit,Math.min(BATTLE_RULES.combatParams.maxHit,BATTLE_RULES.combatParams.baseHit+BattleEngine.accuracy(unit.character,{}))),actionState=team==="ENEMY"?"敵方單位":team==="NEUTRAL"?"中立／野怪":unit.acted?(unit.waited?"已待機":"已完成主動行動 / 可支援"):unit.moved?"已移動 / 可攻擊":"可移動 / 可行動",preview=s.selected&&s.selected!==unit&&s.selectedSkill&&s.mode==="attack"?combatPreview(s.selected,unit,s.selectedSkill):null;UnitRuntimeEngine.syncMana(unit);UnitRuntimeEngine.syncResources(unit);
     const vertical=globalThis.VerticalMobilityEngine?.describe?.(unit,tile)||null;
     const shownHp=unit.hallucination?Math.max(1,Number(unit.perceivedHp||maxHp)):unit.hp,shownMaxHp=unit.hallucination?Math.max(1,Number(unit.perceivedMaxHp||maxHp)):maxHp;
-    return{id:unit.id,team,name:unit.character.name,footprint:globalThis.TacticalEngine?.footprintOf?.(unit)||{width:1,height:1},visualId:unit.character.visualId||null,heldObjectType:(s.map.objects||[]).find(o=>!o.destroyed&&String(o.carriedBy||"")===String(unit.id)&&globalThis.EnvironmentObjectEngine?.normalizeType?.(o.type)==="BOULDER")?"BOULDER":null,facing:TacticalEngine.ensureFacing(unit),hp:shownHp,maxHp:shownMaxHp,mana:unit.mana,maxMana:unit.maxMana,resources:UnitRuntimeEngine.resourceSnapshot(unit),...(unit.boss?{boss:BossEncounter.snapshot(unit)}:{}),
+    return{id:unit.id,team,name:unit.character.name,footprint:globalThis.TacticalEngine?.footprintOf?.(unit)||{width:1,height:1},visualId:unit.character.visualId||null,heldObjectType:heldBoulderIds(s.map).has(String(unit.id))?"BOULDER":null,facing:TacticalEngine.ensureFacing(unit),hp:shownHp,maxHp:shownMaxHp,mana:unit.mana,maxMana:unit.maxMana,resources:UnitRuntimeEngine.resourceSnapshot(unit),...(unit.boss?{boss:BossEncounter.snapshot(unit)}:{}),
       materials:unit.team===viewerTeam?(globalThis.ResourceEngine?.materialSnapshot?.(unit)||{}):{},move:Number(combat.move||0),x:unit.x,y:unit.y,z:Number(unit.z??(tile?.elevation||0)),renderZ:unitRenderZ(unit,tile),verticalMode:vertical?.mode||null,...(vertical?.aquaticStranded?{aquaticStranded:true}:{}),verticalLayer:vertical?.layer||null,immersionDepth:Number(vertical?.immersionDepth||0),verticalSurfaceZ:Number(vertical?.surfaceZ??tile?.elevation??0),
       shieldMobilityMode:unit.shieldMobilityMode||globalThis.ColinShieldMobilityEngine?.modeAt?.(unit,tile)||null,
       shieldPassengerId:unit.shieldPassengerId||null,shieldRidingOn:unit.shieldRidingOn||null,collisionHeight:Number(unit.character?.collision?.height||0),terrain:tile?TERRAINS[tile.terrain]?.name||tile.terrain:"",elevation:Number(tile?.elevation||0),stealthed:!!globalThis.EffectEngine?.isStealthed?.(unit),friendlyToViewer:unit.team===viewerTeam,actionState,stats:{atk:Number(combat.atk||0),def:Number(combat.def||0),matk:Number(combat.matk||0),mdef:Number(combat.mdef||0),hit:baseHit,eva:BattleEngine.evasion(unit.character),crit:BattleEngine.critChance(unit.character,{}),spd:BattleEngine.actionSpeed(unit.character,{})},skills:unitSkillPresentation(unit),preview};
@@ -297,6 +300,7 @@ function create(ctx){
     ].map(u=>TacticalEngine.opticalOutlineDescriptor(u,unitRenderZ(u,TacticalEngine.tile(s.map,u.x,u.y))))
       .filter(Boolean):[];
     const bloodTrailMarkers=TacticalEngine.bloodTrailMarkers(s,viewerTeam);
+    const heldBoulders=heldBoulderIds(s.map);
     const craterFloor=new Set((s.map.volcano?.lake||[]).map(({x,y})=>`${x},${y}`));
     return{revision:s.renderRevision,phase:s.phase,round:s.round,mode:s.mode,map:{id:s.map.id,width:s.map.width,height:s.map.height,tiles,objects:mapObjectsPresentation(s,visibility)},cores:s.cores.map(core=>({...core})),presentation:{viewerOwner:teamPresentation(viewerTeam),friendlyCraterSelection:s.phase===ctx.PHASE.PLAYER&&["idle","command","inspect"].includes(s.mode),...(opticalSilhouettes.length?{opticalSilhouettes}:{}),...(bloodTrailMarkers.length?{bloodTrailMarkers}:{}),areaAimActive:world.areaAimActive===true,aimCenter:world.areaAimActive===true?world.aimCenter||null:null,deploymentPoints:points.map(point=>({id:point.id,name:point.name,owner:point.owner,capturable:point.capturable!==false,...(point.marker?{marker:point.marker}:{}),area:(point.area||[]).map(t=>({...t})),captureTiles:(point.captureTiles||[]).map(t=>({...t}))})),environment:{lightSources:presentationLightSources(s,visibility),
       ...(s.map.dungeon?.interior?{volcanicInterior:true}:{}),
@@ -313,6 +317,7 @@ function create(ctx){
       shieldMobilityMode:u.shieldMobilityMode||globalThis.ColinShieldMobilityEngine?.modeAt?.(u,tile)||null,
       shieldPassengerId:u.shieldPassengerId||null,shieldRidingOn:u.shieldRidingOn||null,collisionHeight:Number(u.character?.collision?.height||0),facing:TacticalEngine.ensureFacing(u),team:teamPresentation(u.team),faction:u.faction||null,monsterId:u.monsterId||null,name:u.character.name,characterId:u.character.id||null,visualId:u.character.visualId||null,
         ...(u.boss?{boss:BossEncounter.snapshot(u)}:{}),effects:(u.effects||[]).map(e=>({id:e.id||null,type:e.type||null,name:e.name||null,classification:e.classification||null,remaining:e.remaining??null})),
+        ...(heldBoulders.has(String(u.id))?{heldObjectType:"BOULDER"}:{}),
         waterInteractionState:u.waterInteraction?.state||null,
         waterBreathing:globalThis.WaterInteractionEngine?.activeWaterRules?.(u)?.breathing===true,
         hp:shownHp,maxHp:shownMaxHp,mana:(UnitRuntimeEngine.syncMana(u),u.mana),maxMana:u.maxMana,resources:UnitRuntimeEngine.resourceSnapshot(u),

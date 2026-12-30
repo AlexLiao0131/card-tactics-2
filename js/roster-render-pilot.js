@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,heldObjectMotion,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,nativeBattleRoute,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -1126,8 +1126,9 @@ export class RosterRenderPilot{
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    for(const m of geometry)if(rosterVariantMeshHidden(spec,m.name,`roster-${unit.id}-`))m.setEnabled(false);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.walkClips||{}),...Object.values(spec.skillStateClips||{}).flatMap(Object.values),...Object.values(spec.skillVariantMotions||{}).flatMap(variants=>Object.values(variants).map(row=>row.clip)),...Object.values(spec.travelClips||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.stanceEffects||{}).map(row=>row.clip),...(spec.idleEffects??[]).map(row=>row.clip),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.walkClips||{}),...Object.values(spec.skillStateClips||{}).flatMap(Object.values),...Object.values(spec.skillVariantMotions||{}).flatMap(variants=>Object.values(variants).map(row=>row.clip)),...Object.values(spec.travelClips||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.stanceEffects||{}).map(row=>row.clip),...(spec.idleEffects??[]).map(row=>row.clip),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support,spec.heldObject?.idle,spec.heldObject?.walk,...Object.values(spec.heldObject?.skills||{})].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
+   if(spec.heldObject&&[spec.heldObject.idle,spec.heldObject.walk,...Object.values(spec.heldObject.skills||{})].some(name=>!groups.get(name)?.targetedAnimations?.some(a=>a.target?.name?.endsWith('-'+spec.heldObject.socket))))throw new Error('Missing held-object motion socket');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|centaur_axe_weapon|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
    const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
@@ -1321,12 +1322,13 @@ export class RosterRenderPilot{
   const hadWaterPose=k.waterRig?.applied===true;
   restoreWaterRig(k.waterRig);
   const authoredMobility=mobilityMotion(k.spec,unit,state,event,Boolean(shieldSupport));
-  const name=authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
+  const heldMotion=heldObjectMotion(k.spec,unit,state,event);
+  const name=heldMotion??authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
   const committed=event?.type==='UNIT_ANIMATION'&&event.state===state&&event.unitId===unit?.id&&
     Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
   const shieldMotion=['SHIELD_BOAT','SHIELD_SNOW_SLED','SHIELD_ICE_SLED'].includes(event?.kind)||
     ['BOAT','SNOW_SLED','ICE_SLED','BOARD_READY'].includes(unit?.shieldMobilityMode);
-  const eligible=!shieldMotion&&!unit?.heldObjectType&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded;
+  const eligible=!shieldMotion&&(!unit?.heldObjectType||!!heldMotion)&&!unit?.shieldRidingOn&&!unit?.shieldPassengerId&&!unit?.aquaticStranded;
   const defense=['HURT','DODGE','PARRY','BLOCK'].includes(state);
   const combat=isCommittedCombatMotion(state,event);
   // A late movement or death clip is still safe to sample at the correct phase.
@@ -1390,6 +1392,7 @@ export class RosterRenderPilot{
   }
   if(shadowMembershipChanged)globalThis.CardTacticsRenderer?.syncShadows?.();
   if(!use){
+   this.owner?.restoreHeldBoulder?.(entry);
    if(active&&this.bowReleaseRoute(entry,event)&&k.bowReleaseSample?.sequence!==event.sequence){
     k.activeTicket=null;
     this.captureBowRelease(entry,active,now);
@@ -1517,6 +1520,29 @@ export class RosterRenderPilot{
     sampleFourLegWaterRig(k.waterRig,waterMode,cycle,unit?.waterBreathing,backwards);
    }else if(k.waterPose.mode)sampleWaterRig(k.waterRig,k.waterPose,backwards);
   }
+  // One prop mesh already owned by UnitRenderer. Its native socket follows
+  // the imported arm; no duplicated model, material, texture, or stone mesh.
+  const prop=k.spec.heldObject,rock=entry.heldBoulder;
+  if(rock&&heldMotion&&chosen===heldMotion&&prop){
+   const hand=clip.targetedAnimations?.map(a=>a.target).find(n=>n?.name?.endsWith('-'+prop.socket));
+   if(hand){
+    const scale=Math.max(.01,k.scale);
+    // No per-frame reparenting or transform allocations for a stable grip.
+    if(rock.parent!==hand||entry.heldBoulderNativeScale!==scale){
+      const radius=.475/scale;
+      rock.parent=hand;rock.position.set(prop.offset[0]*radius,prop.offset[1]*radius,prop.offset[2]*radius);rock.scaling.set(1/scale,.83/scale,.92/scale);
+      entry.heldBoulderNativeScale=scale;
+    }
+    const released=active&&committed&&event.presentationObject?.type===prop.type&&phase>=prop.releasePhase;
+    if(released&&k.heldObjectReleaseSample?.sequence!==event.sequence){
+      clip.goToFrame(clip.from+prop.releasePhase*(clip.to-clip.from));hand.computeWorldMatrix(true);rock.computeWorldMatrix(true);
+      const point=rock.getAbsolutePosition().clone();
+      k.heldObjectReleaseSample={sequence:event.sequence,objectId:event.presentationObject.id,point:[point.x,point.y,point.z].every(Number.isFinite)?point:null,time:active.startedAt+active.duration*prop.releasePhase};
+      clip.goToFrame(frame);
+    }
+    rock.setEnabled(!released);rock.isVisible=!released;
+   }else this.owner?.restoreHeldBoulder?.(entry);
+  }else this.owner?.restoreHeldBoulder?.(entry);
   k.lastPhase=sampledPhase;
   if(k.blend){
    const w=1-Math.max(0,Math.min(1,(k.blend.until-now)/100));
@@ -1529,6 +1555,7 @@ export class RosterRenderPilot{
  drop(entry,deleted=true,keepHidden=false,retireUnused=false){
   const k=entry?.rosterPilot;if(!k)return;k.disposed=deleted;
   if(k.retryTimer!=null){clearTimeout(k.retryTimer);k.retryTimer=null;}
+  this.owner?.restoreHeldBoulder?.(entry);
   k.active?.stop();if(!keepHidden&&k.source)for(const m of k.source)m.isVisible=true;
   k.imported?.dispose();k.imported=null;
   k.native?.dispose();k.native=null;

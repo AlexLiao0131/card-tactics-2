@@ -181,6 +181,7 @@ export const UnitAnimationEngine=(()=>{
       ...(hitCount>1&&detail.duration==null?{duration:durationFor(actor,state)*hitCount}:{}),
       audio:{attackType:attackType||null,element:element||null,weaponKind:weapon?.weaponKind||null,heavy:skill?.areaDamage?.mode==="PHYSICAL_IMPACT",special:skill?.environmentSpell||(skill?.tsunamiWave?"TSUNAMI":skill?.jumpShockwave?"STARFALL":null)},
       skillId:skill?.id||null,
+      ...(skill?.presentationObject?.id!=null&&skill.presentationObject.type===skill.carriedObjectType?{presentationObject:{...skill.presentationObject}}:{}),
       ...(Number.isFinite(skill?.presentationContactProgress)&&skill.presentationContactProgress>=0&&skill.presentationContactProgress<=1?{presentationContactProgress:skill.presentationContactProgress}:{}),
       targetId:target?.id||null,
       targetX:Number(target?.x??actor.x??0),
@@ -191,7 +192,19 @@ export const UnitAnimationEngine=(()=>{
   }
   function emitAction(actor,target,skill,detail={}){
     const event=describeAction(actor,target,skill,detail);
-    return event?emit(actor,event.state,event):null;
+    const action=event?emit(actor,event.state,event):null;
+    // Dispatchers route OBJECT_THROW without the UNIT_ANIMATION payload.
+    // Link the original already-emitted object receipt to its real committed
+    // action before the shared queue is drained; no guessed sequence or replay.
+    if(action?.presentationObject?.impact==="THROW"){
+      for(let i=queue.length-2;i>=0;i--){
+        const flight=queue[i];
+        if(flight.type==="OBJECT_THROW"&&flight.unitId===action.unitId&&String(flight.objectId)===String(action.presentationObject.id)&&flight.actionSequence==null){
+          flight.actionSequence=action.sequence;flight.skillId=action.skillId;flight.presentationContactProgress=action.presentationContactProgress;break;
+        }
+      }
+    }
+    return action;
   }
 
   function emitHit(target,detail={}){
