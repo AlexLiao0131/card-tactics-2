@@ -18,8 +18,8 @@ test('templar charge attack has sword swing; rescue cannot borrow an attack clip
 });
 test('saint targeted healing, purification and blessing share her approved staff spell gesture',()=>{
  for(const skill of ['saint_hero_heal','saint_hero_dispel','saint_hero_blessing'])assert.deepEqual(route('church_saint',SkillDatabase.get(skill)),['CAST','CT2_Elise_SaintHeroHeal']);
- assert.equal(route('church_saint',SkillDatabase.get('saint_judgement'))[1],null);
- assert.equal(route('church_saint',SkillDatabase.get('saint_sanctuary'))[1],null);
+ assert.equal(route('church_saint',SkillDatabase.get('saint_judgement'))[1],'CT2_Saint_Judgement');
+ assert.equal(route('church_saint',SkillDatabase.get('saint_sanctuary'))[1],'CT2_Saint_Sanctuary');
  UnitAnimationEngine.clear();
 });
 for(const [id,clip,weapon] of [['church_saint','CT2_Elise_SaintHeroHeal',/saint_staff/],['church_templar_hero','Melee_2H_Attack_Slice',/greatsword/]])test(`${id}: every variant includes the genuine animation and associated equipped weapon`,()=>{

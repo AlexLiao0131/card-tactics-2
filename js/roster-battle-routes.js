@@ -87,7 +87,7 @@ export const MODEL_ROUTES=Object.freeze({
  church_templar:{proceduralHumanoidWater:true,attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
  church_bishop:{proceduralHumanoidWater:true,skills:{church_holy_bolt:cast,church_bishop_heal:raise,church_bishop_dispel:raise}},
  church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skillStates:{templar_charge:'ATTACK'},skills:{templar_holy_slash:twoSlice,templar_charge:twoSlice,templar_verdict:twoSlice}},
- church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal'}},
+ church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skillContacts:{saint_judgement:.54,saint_sanctuary:.56},skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal',saint_judgement:'CT2_Saint_Judgement',saint_sanctuary:'CT2_Saint_Sanctuary'}},
  seraphina:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_drain:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_burst:'CT2_BloodBurst_Cast',seraphina_regeneration:'CT2_BloodRegen_Raise'}},
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar',red_dragon_breath:'CT2_Dragon_Breath',red_dragon_aerial_breath:'CT2_Dragon_AerialBreath',red_dragon_wing:'CT2_Dragon_WingBlast',red_dragon_tail:'CT2_Dragon_TailSweep',red_dragon_claw:'CT2_Dragon_Claw'},skillVerticalModes:{red_dragon_aerial_breath:['FLYING'],red_dragon_breath:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_wing:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_tail:['GROUND','GROUNDED','LAND',null,undefined],red_dragon_claw:['GROUND','GROUNDED','LAND',null,undefined]}},
  lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack',lava_giant_quake:'CT2_Giant_Quake',lava_giant_toss:'CT2_Giant_Toss'},death:'Die'},
@@ -294,7 +294,7 @@ export function sampleMotionPhase(spec,state,event,progress,unit){
   const [start,contact,end]=range;
   return p<=.5?start+2*p*(contact-start):contact+2*(p-.5)*(end-contact);
  }
- const g=spec?.contact;
+ const g=spec?.skillContacts?.[event?.skillId]??spec?.contact;
  return g==null?p:p<.5?p*2*g:g+(p-.5)*2*(1-g);
 }
 export function mobilityMotion(spec,unit,state,event={},support=false){

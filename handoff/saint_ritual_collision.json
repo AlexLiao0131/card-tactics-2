@@ -1,0 +1,264 @@
+[
+  {
+    "clip": "CT2_Saint_Judgement",
+    "samples": [
+      {
+        "phase": 0.0,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.05,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.1,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.15,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.2,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.25,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.3,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.35,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.4,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.45,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.5,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.55,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.6,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.65,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.7,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.75,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.8,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.85,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.9,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.95,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 1.0,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      }
+    ]
+  },
+  {
+    "clip": "CT2_Saint_Sanctuary",
+    "samples": [
+      {
+        "phase": 0.0,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.05,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.1,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.15,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.2,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.25,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.3,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.35,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.4,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.45,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.5,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.55,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.6,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.65,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.7,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.75,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.8,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.85,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.9,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 0.95,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      },
+      {
+        "phase": 1.0,
+        "weapons": 8,
+        "bodyTargets": 6,
+        "collisions": []
+      }
+    ]
+  }
+]
