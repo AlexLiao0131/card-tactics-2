@@ -111,6 +111,9 @@ test('co-op direct transfer validates acting seat, capacity, adjacency and once-
   recipient.inventory=prior;
   assert.ok(f.projection(0).itemTransferTargets.some(i=>i.unitId===recipient.id));
   f.go(0,command);
+  const transfer=f.state().lastPresentation.events.filter(e=>e.type==="ITEM_TRANSFER");
+  assert.equal(transfer.length,1);assert.equal(transfer[0].unitId,donor.id);assert.equal(transfer[0].targetId,recipient.id);
+  assert.equal(transfer[0].itemId,undefined);assert.equal(transfer[0].payloadId,undefined);
   assert.ok(f.unit(1).inventory.some(i=>i.id===potion.id&&i.owned===false));
   assert.ok(!f.unit(0).inventory.some(i=>i.id===potion.id));
   assert.deepEqual(f.state().battleGroundItems,[]);

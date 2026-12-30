@@ -131,3 +131,18 @@ test('Ganfan defense VFX never exposes hidden source identity or coordinates; br
  game.lastPresentation.visibleBefore[0]=[a.id];
  assert.deepEqual(projectCanonicalRendererSnapshot(game,0,40).presentation.battleEvents,[got[0]]);
 });
+
+test('cargo receipt requires both identified visible endpoints and excludes inventory',()=>{
+ const game=gameAtMap();beginCanonicalPlayerCardPhase(game);
+ const area=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area;
+ game.cards[0].crystals=10;
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...area[0]},0);
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...area[1]},0);
+ const [a,b]=game.units.filter(u=>u.team==='P');
+ const e={type:'ITEM_TRANSFER',sequence:1,unitId:a.id,team:'P',x:a.x,y:a.y,z:a.z,targetId:b.id,targetX:b.x,targetY:b.y,payloadId:'private',itemId:'private'};
+ game.lastPresentation={revision:43,visibleBefore:[[a.id,b.id],[]],events:[e]};
+ const got=projectCanonicalRendererSnapshot(game,0,43).presentation.battleEvents;
+ assert.equal(got.length,1);assert.equal(got[0].targetId,b.id);assert.equal(got[0].itemId,undefined);assert.equal(got[0].payloadId,undefined);
+ assert.deepEqual(projectCanonicalRendererSnapshot(game,1,43).presentation.battleEvents,[]);
+ game.lastPresentation.visibleBefore[0]=[a.id];assert.deepEqual(projectCanonicalRendererSnapshot(game,0,43).presentation.battleEvents,[]);
+});

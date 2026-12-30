@@ -4533,8 +4533,10 @@ export class UnitRenderer{
       // committed event coordinates; path-based WALK owns its interpolation.
       if(active&&state!=="WALK"&&Number.isFinite(event.x)&&
         Number.isFinite(event.y)&&Number.isFinite(event.z)){
-        entry.root.position.copyFrom(this.positionFor(entry,event));
-        entry.facingMarker.root.position.copyFrom(this.markerPositionFor(event,entry));
+        const anchor=event.kind==="TELEPORT"&&event.transitCommitted===true&&event.path?.length===2&&
+          progress>=Number(event.transitAt??.5)?event.path[1]:event;
+        entry.root.position.copyFrom(this.positionFor(entry,anchor));
+        entry.facingMarker.root.position.copyFrom(this.markerPositionFor(anchor,entry));
       }
       const facing=event.facing??unit.facing;
       this.applyFacing(entry,unit,entry.definition,facing,state,definition);

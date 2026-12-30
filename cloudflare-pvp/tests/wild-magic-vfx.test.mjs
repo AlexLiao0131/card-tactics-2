@@ -270,3 +270,16 @@ test('cancelled hidden measured throw never creates another visible projectile',
  const v=new WildMagicVfx(scene(),{units});v.sync(snap(),[e]);assert.equal(v.active.length,1);
  units.entries.clear();units.animationQueues.clear();v.updateFrame(performance.now());assert.equal(v.active.length,0);
 });
+
+test('committed cargo is a parcel from flying source to identified ally, then one receipt and disposal',()=>{
+ const v=new WildMagicVfx(scene()),source={...unit,team:'P',renderZ:3},target={...ally,team:'P',x:2,y:1};
+ const e={type:'ITEM_TRANSFER',sequence:++seq,unitId:source.id,team:'P',x:1,y:1,z:3,targetId:target.id,targetX:2,targetY:1};
+ const snapshot=snap([source,target]);v.sync(snapshot,[e,e]);
+ assert.equal(v.active.length,1);const fx=v.active[0];
+ assert.equal(fx.kind,'CARGO');assert.ok(fx.from.y>fx.to.y);assert.equal(fx.root.position.x,4);
+ v.updateFrame(fx.started+100);assert.ok(fx.parcel.enabled);assert.ok(fx.parcel.position.x<0);
+ v.updateFrame(fx.started+500);assert.equal(fx.parcel.enabled,false);assert.ok(fx.receipt.visibility>0);
+ v.updateFrame(fx.started+651);assert.equal(v.active.length,0);assert.equal(fx.root.disposed,true);
+ v.sync(snap([source]),[{...e,sequence:++seq}]);assert.equal(v.active.length,0);
+ v.sync(snap([source,{...target,team:'E'}]),[{...e,sequence:++seq}]);assert.equal(v.active.length,0);
+});

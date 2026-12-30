@@ -1458,9 +1458,17 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!destination||ctx.unitAt(center.x,center.y)||!TacticalEngine.canOccupyTerrain(attacker,destination)||TacticalEngine.isBlockedByObject(map,center.x,center.y,attacker)){ctx.pushLog(`${skill.name}：終點不是合法站立位置。`,"SYSTEM");ctx.render();return false;}
         globalThis.EffectEngine?.breakStealth?.(attacker,"ACTION");
         if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",center);
-        globalThis.UnitAnimationEngine?.emitAction?.(attacker,destination,skill,{targetKind:"MAP"});
+        const origin={x:attacker.x,y:attacker.y,z:Number(attacker.z||0)};
+        const transitVisual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,destination,skill,{targetKind:"MAP"});
         attacker.x=destination.x;attacker.y=destination.y;attacker.z=Number(globalThis.VerticalMobilityEngine?.surfaceZ?.(destination)??TacticalEngine.elevation(destination)??0);
-        globalThis.VerticalMobilityEngine?.syncUnit?.(attacker,destination);ctx.enterTile(attacker);
+        globalThis.VerticalMobilityEngine?.syncUnit?.(attacker,destination);
+        if(transitVisual){
+          // A spatial transit is one cast, never a reconstructed walking path.
+          transitVisual.kind="TELEPORT";transitVisual.transitCommitted=true;
+          transitVisual.path=[origin,{x:attacker.x,y:attacker.y,z:Number(attacker.z||0)}];
+          transitVisual.transitAt=.5;
+        }
+        ctx.enterTile(attacker);
         ctx.pushLog(`${attacker.character.name} 使用 ${skill.name}｜折疊空間至 (${destination.x},${destination.y})，中間地形與障礙不參與碰撞。`,"BATTLE",{units:[attacker],cells:[destination]});
         return finishActiveSkill(attacker);
       }

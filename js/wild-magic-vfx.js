@@ -15,7 +15,7 @@ const SKILLS=VfxDatabase.skillIds(MODULE);
 const HOT=VfxDatabase.statusId(MODULE,'REJUVENATION');
 const DUR=Object.freeze({MOONBEAM:1000,PRAYER:900,NATURE_BURST:760,REJUVENATION:920,
   SPEAR_THRUST:520,SPEAR_THROW:840,POUNCE:780,BITE:640,
-  CLAW:550,SHRED:800,HIDE:650});
+  CLAW:550,SHRED:800,HIDE:650,CARGO:650});
 
 export class WildMagicVfx extends HeroCombatVfxBase{
   constructor(scene,{units=null,particlePool=null}={}){
@@ -31,6 +31,12 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     this.prepare(snapshot);
     const now=performance.now();
     for(const event of events){
+      if(event?.type==="ITEM_TRANSFER"){
+        const source=this.findUnit(snapshot,event.unitId),target=this.findUnit(snapshot,event.targetId);
+        if(source&&target&&source.team===target.team&&this.acceptEvent(snapshot,event,null,{type:"ITEM_TRANSFER"}))
+          this.start("CARGO",event,snapshot,now);
+        continue;
+      }
       if(!this.acceptEvent(snapshot,event,SKILLS))continue;
       const role=VfxDatabase.roleFor(MODULE,event.skillId);
       if(['MOONBEAM','METEOR','LIGHTNING','TORNADO'].includes(role))
@@ -71,7 +77,12 @@ export class WildMagicVfx extends HeroCombatVfxBase{
     const fx=this.createEffect(role,event,snapshot,now,DUR[role]);
     fx.targetId=event.targetId==null?null:String(event.targetId);
     fx.root.position.copyFrom(fx.to);
-    if(role==='MOONBEAM')this.moonbeam(fx);
+    if(role==='CARGO'){
+      fx.parcel=this.mesh(fx.root,'transfer-parcel','CreateBox',{size:.22},'wood');
+      fx.band=this.mesh(fx.parcel,'transfer-band','CreateBox',{width:.24,height:.07,depth:.24},'moonRim');
+      fx.receipt=this.ring(fx.root,'transfer-received',.55,'lightLeaf',12);
+      fx.receipt.rotation.x=Math.PI/2;fx.receipt.visibility=0;
+    }else if(role==='MOONBEAM')this.moonbeam(fx);
     else if(role==='PRAYER'){
       // A compact self-prayer halo below/above the priest; this is not the
       // offensive moonbeam or a fabricated sky / moon state mutation.
@@ -290,7 +301,14 @@ export class WildMagicVfx extends HeroCombatVfxBase{
   }
   updateEffect(fx,elapsed,p){
     const role=fx.kind,q=vfxSmooth(p),a=elapsed*.008;
-    if(role==='PRAYER'){
+    if(role==='CARGO'){
+      const travel=vfxSmooth(p/.67);
+      fx.parcel.position.copyFrom(fx.from.subtract(fx.to).scale(1-travel));
+      fx.parcel.position.y+=Math.sin(Math.PI*travel)*.27;
+      fx.parcel.setEnabled(p<.67);
+      const receipt=vfxSmooth((p-.6)/.4);fx.receipt.scaling.setAll(.5+receipt);
+      fx.receipt.visibility=p>=.6?1-receipt:0;
+    }else if(role==='PRAYER'){
       if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
         fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);
       }

@@ -97,7 +97,11 @@ export const ItemRuntimeEngine=(()=>{
   function transfer(from,to,payloadOrItemId){
     if(!interactionAvailable(from)||!to?.alive||from.team!==to.team||distance(from,to)>1)return{ok:false,reason:"INVALID_TRANSFER"};
     const payload=findPayload(from,payloadOrItemId);if(!payload||container(to).length>=capacity(to))return{ok:false,reason:"NO_CAPACITY"};
-    const moved=removePayload(from,payload.id);if(!moved)return{ok:false,reason:"NOT_FOUND"};container(to).push(moved);spendInteraction(from);return{ok:true,payload:moved,to};
+    const moved=removePayload(from,payload.id);if(!moved)return{ok:false,reason:"NOT_FOUND"};container(to).push(moved);spendInteraction(from);
+    // One successful inventory handoff, no private item/payload identifiers.
+    globalThis.UnitAnimationEngine?.emitPresentation?.("ITEM_TRANSFER",{unitId:from.id,team:from.team,
+      x:from.x,y:from.y,z:Number(from.z||0),targetId:to.id,targetX:to.x,targetY:to.y});
+    return{ok:true,payload:moved,to};
   }
   function drop(unit,payloadOrItemId){
     if(!interactionAvailable(unit))return{ok:false,reason:"NO_INTERACTION"};const payload=removePayload(unit,payloadOrItemId);if(!payload)return{ok:false,reason:"NOT_FOUND"};

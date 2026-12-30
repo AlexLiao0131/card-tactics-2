@@ -167,6 +167,13 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           safe.push({type,sequence,unitId,x,y,skillId:'ganfan',...(type==='LIVIA_GANFAN_BREAK_STANCE'?{targetId}:{})});
           continue;
         }
+        if(event.type==="ITEM_TRANSFER"){
+          // Reveal only an identified source and recipient, never inventory.
+          const {type,sequence,unitId,team,x,y,z,targetId,targetX,targetY}=event;
+          if(previous.has(unitId)&&visible.has(unitId)&&previous.has(targetId)&&visible.has(targetId))
+            safe.push({type,sequence,unitId,team,x,y,z,targetId,targetX,targetY});
+          continue;
+        }
         if(!previous.has(event.unitId))continue;
         if(event.type==='OBJECT_THROW'&&(!event.targetId||!previous.has(event.targetId)))continue;
         if(event.type==='OBJECT_PICKUP'&&!TacticalEngine.teamCanSee(map,game.units,viewer,{x:event.x,y:event.y},game.environmentState))continue;

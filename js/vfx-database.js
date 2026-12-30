@@ -85,7 +85,7 @@ const defs={
       SPEAR_THRUST:['avreshi_spear_thrust'],SPEAR_THROW:['avreshi_spear_throw','beast_fox_javelin'],
       POUNCE:['avreshi_pounce'],BITE:['avreshi_bite','demon_hound_bite'],
       CLAW:['avreshi_claw'],SHRED:['avreshi_shred','avreshi_swipe'],HIDE:['avreshi_hide']},
-    events:[],compactSkills:['beast_moon_prayer'],particles:{PRAYER:{rgb:[.68,.79,1],lift:1.4,progress:.16}},
+    events:['ITEM_TRANSFER'],compactSkills:['beast_moon_prayer'],particles:{PRAYER:{rgb:[.68,.79,1],lift:1.4,progress:.16}},
     status:{REJUVENATION:'AVRESHI_REJUVENATION'},legacy:'wildMagicVfx'},
   'blood-ritual':{
     roles:{RAZOR:['seraphina_rending_claw','vampire_bleeding_slash','vampire_night_blades','gargoyle_rend'],SHADOW:['seraphina_blood_drain'],

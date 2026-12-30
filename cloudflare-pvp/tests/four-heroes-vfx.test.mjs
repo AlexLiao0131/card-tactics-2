@@ -355,3 +355,16 @@ test('poison knife and smoke release wait for their actual visible receipt, capt
  assert.equal(fx.active.length,1,'cancelled unseen release never allocates');
  fx.clear();assert.equal(fx.active.length,0);
 });
+
+test('fold rings wait for the exact CAST receipt and share its real playback clock',async()=>{
+ const {DimensionalRiftVfx}=await import(new URL('dimensional-rift-vfx.js',root));
+ const cast=event('velsa_space_fold',71,{targetKind:'MAP',targetId:null,state:'CAST',kind:'TELEPORT',transitCommitted:true,duration:480,path:[{x:2,y:2,z:0},{x:4,y:2,z:0}]});
+ const units={activeAnimations:new Map(),animationQueues:new Map([['caster',[cast]]])};
+ const v=new DimensionalRiftVfx(scene(),{units});
+ v.sync(snapshot(),[cast]);assert.equal(v.active.length,1);const f=v.active[0];
+ assert.equal(f.pendingFold,true);v.updateFrame(10000);assert.equal(f.pendingFold,true);
+ units.animationQueues.set('caster',[]);units.activeAnimations.set('caster',{event:cast,startedAt:10000,duration:480});
+ v.updateFrame(10240);assert.equal(f.pendingFold,false);assert.equal(f.started,10000);assert.equal(f.duration,480);
+ assert.ok(f.sourceRings[0].scaling.x>.9&&f.targetRings[0].scaling.x>.9);
+ v.updateFrame(10481);assert.equal(v.active.length,0);
+});

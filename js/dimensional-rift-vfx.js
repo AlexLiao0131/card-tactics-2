@@ -20,8 +20,8 @@ export function isVelsaSpellPresentationEvent(event){
     Number.isFinite(event.targetX)&&Number.isFinite(event.targetY);
 }
 export class DimensionalRiftVfx{
-  constructor(scene){
-    this.scene=scene;this.active=[];this.auras=new Map();this.hellfireAuras=new Map();this.recent=new Set();this.mapId=null;this.round=null;
+  constructor(scene,{units=null}={}){
+    this.scene=scene;this.units=units;this.active=[];this.auras=new Map();this.hellfireAuras=new Map();this.recent=new Set();this.mapId=null;this.round=null;
     this.materials={
       dark:this.material('velsa-void',[.08,.025,.20],.91),
       violet:this.material('velsa-violet',[.42,.09,.94],.87),
@@ -78,7 +78,7 @@ export class DimensionalRiftVfx{
     root.position.copyFrom(source);
     const impact=new BABYLON.TransformNode(`velsa-${kind.toLowerCase()}-target`,this.scene);
     impact.position.copyFrom(target);
-    const fx={kind,root,impact,source,target,started:now,parts:[],duration:DURATION[kind]||1100,skillId:event.skillId};
+    const fx={kind,root,impact,source,target,started:now,parts:[],duration:kind==="FOLD"&&event.transitCommitted===true?Math.max(1,Number(event.duration)||DURATION.FOLD):DURATION[kind]||1100,skillId:event.skillId};
     const r=this.torus(root,'velsa-caster-sigil',.80,'bright');r.rotation.x=Math.PI/2;
     fx.parts.push(r);
     if(kind==='BOLT'){
@@ -106,6 +106,10 @@ export class DimensionalRiftVfx{
       fx.targetRings=[this.torus(impact,'velsa-wormhole-exit-a',1.65,'violet'),
         this.torus(impact,'velsa-wormhole-exit-b',1.2,'bright')];
       for(const ring of [...fx.sourceRings,...fx.targetRings])ring.rotation.y=Math.PI/2;
+      if(event.transitCommitted===true&&this.units?.activeAnimations){
+        fx.pendingFold=true;fx.sequence=event.sequence;fx.unitId=event.unitId;
+        fx.root.setEnabled(false);fx.impact.setEnabled(false);
+      }
     }else if(kind==='COLLAPSE'){
       fx.core=this.sphere(impact,'velsa-singularity',1.1,'dark');
       fx.rings=[this.torus(impact,'velsa-collapse-rift-a',1.9,'bright'),
@@ -201,7 +205,17 @@ export class DimensionalRiftVfx{
       m.scaling.set(.7*(1-p*.48),1.9*(1-p*.45),.7*(1-p*.48));m.visibility=Math.sin(Math.PI*p)*.9;
     });
     for(let i=this.active.length-1;i>=0;i--){
-      const f=this.active[i],t=Math.max(0,now-f.started),p=clamp(t/f.duration);
+      const f=this.active[i];
+      if(f.pendingFold){
+        const active=this.units.activeAnimations.get(String(f.unitId));
+        if(active?.event?.sequence!==f.sequence){
+          if(this.units.animationQueues.get(String(f.unitId))?.some(e=>e.sequence===f.sequence))continue;
+          this.remove(f);this.active.splice(i,1);continue;
+        }
+        f.pendingFold=false;f.started=active.startedAt;f.duration=active.duration;
+        f.root.setEnabled(true);f.impact.setEnabled(true);
+      }
+      const t=Math.max(0,now-f.started),p=clamp(t/f.duration);
       if(t>=f.duration){this.remove(f);this.active.splice(i,1);continue;}
       f.root.rotation.y+=.015;f.parts[0].scaling.setAll(.3+.8*smooth(t/290));
       f.parts[0].visibility=(1-p)*.9;
@@ -237,7 +251,8 @@ export class DimensionalRiftVfx{
         f.impact.scaling.setAll(.20+1.20*smooth((t-120)/430));
         f.targetRings.forEach((m,i)=>m.visibility=(1-p)*(i?.75:.9));
       }else if(f.kind==='FOLD'){
-        const open=smooth(t/330)*(1-smooth((t-610)/310));
+        const phase=clamp(t/f.duration);
+        const open=smooth(phase/.31)*(1-smooth((phase-.58)/.30));
         f.sourceRings.forEach((m,i)=>{m.scaling.setAll(Math.max(.01,open*(i?.78:1)));m.rotation.z=t*.003;});
         f.targetRings.forEach((m,i)=>{m.scaling.setAll(Math.max(.01,open*(i?.78:1)));m.rotation.z=-t*.003;});
       }else if(f.kind==='COLLAPSE'){

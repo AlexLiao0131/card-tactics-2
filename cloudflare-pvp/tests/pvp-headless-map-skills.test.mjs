@@ -215,3 +215,22 @@ test('Druid Starfall commits a Worker-certified aim and its original outer shock
  assert.equal(caster.acted,true);
  assert.ok(enemy.hp<before.hp||enemy.x!==outer.x||enemy.y!==outer.y,'official outer shockwave must not be bypassed');
 });
+
+test('real spatial fold across a blocking object commits one CAST receipt, no WALK through terrain',async()=>{
+ const {projectCanonicalRendererSnapshot}=await import('../src/pvp-headless-presentation.mjs');
+ const g=make({characterId:'velsa'}),actor=g.units.find(u=>u.id==='caster'),map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',dryTerrain:'PLAIN',elevation:0,waterDepth:0,waterSurfaceZ:0,snowDepth:0,iceThickness:0});
+ Object.assign(actor,{x:2,y:3,z:0,acted:false,moved:false,waited:false});
+ map.objects=[{id:'fold-block',type:'ROCK',x:3,y:3,blocksMovement:true}];
+ const target=tiles(g,'velsa_space_fold').find(t=>t.x===4&&t.y===3);
+ assert.ok(target);const mana=actor.mana,sanity=actor.resources.sanity.value;
+ const result=experimentalTacticalCore.reduce(g,command('velsa_space_fold',target),{seat:0,revision:70});
+ assert.equal(result.accepted,true);
+ const projected=projectCanonicalRendererSnapshot(result.state,0,71).presentation.battleEvents;
+ const clips=projected.filter(e=>e.unitId===actor.id&&e.type==='UNIT_ANIMATION');
+ assert.equal(clips.length,1);const e=clips[0];
+ assert.equal(e.state,'CAST');assert.equal(e.kind,'TELEPORT');assert.equal(e.transitCommitted,true);
+ assert.equal(e.transitAt,.5);assert.deepEqual(e.path.map(({x,y})=>[x,y]),[[2,3],[4,3]]);
+ assert.equal(actor.mana,mana-30);assert.equal(actor.resources.sanity.value,sanity-10);
+ assert.equal(projectCanonicalRendererSnapshot(result.state,1,71).presentation.battleEvents.some(e=>e.skillId==='velsa_space_fold'),false);
+});

@@ -93,8 +93,8 @@ export class HeroCombatVfxBase{
     this.lastRound=round;
   }
   /** Reject actors and unit targets removed by the official seat visibility projection. */
-  acceptEvent(snapshot,event,ids){
-    if(event?.type!=='UNIT_ANIMATION'||!ids.includes(event.skillId)||
+  acceptEvent(snapshot,event,ids,{type='UNIT_ANIMATION'}={}){
+    if(event?.type!==type||(ids&&!ids.includes(event.skillId))||
        !Number.isFinite(event.x)||!Number.isFinite(event.y)||
        !Number.isFinite(event.targetX)||!Number.isFinite(event.targetY))return false;
     if(!this.findUnit(snapshot,event.unitId))return false;
