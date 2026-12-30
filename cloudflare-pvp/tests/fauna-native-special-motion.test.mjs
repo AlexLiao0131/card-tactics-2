@@ -63,6 +63,7 @@ test('water and airborne skill motion cannot replace a grounded pose or bypass h
  assert.equal(selectMotion(MODEL_ROUTES.avreshi_seal,{verticalMode:'GROUND'},'ATTACK',event),null);
  assert.equal(selectMotion(MODEL_ROUTES.avreshi_seal,{verticalMode:'DIVING'},'ATTACK',event),'CT2_Seal_Press');
  assert.equal(selectMotion(MODEL_ROUTES.ancient_red_dragon,{verticalMode:'GROUND'},'CAST',{...event,skillId:'red_dragon_aerial_breath'}),null);
+ for(const skillId of ['red_dragon_breath','red_dragon_wing','red_dragon_tail','red_dragon_claw'])assert.equal(selectMotion(MODEL_ROUTES.ancient_red_dragon,{verticalMode:'FLYING'},'ATTACK',{...event,skillId}),null);
  assert.equal(selectMotion(MODEL_ROUTES.ancient_treant,{heldObjectType:'BOULDER'},'ATTACK',{...event,skillId:'treant_root_snare'}),null);
  assert.equal(selectMotion(MODEL_ROUTES.avreshi,{},'ATTACK',{...event,skillId:'avreshi_spear_throw'}),null);
  assert.equal(selectMotion(MODEL_ROUTES.lava_stone_giant,{},'ATTACK',{...event,skillId:'lava_giant_rock'}),null);
