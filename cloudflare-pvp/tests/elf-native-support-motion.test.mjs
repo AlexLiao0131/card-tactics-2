@@ -7,9 +7,11 @@ import {selectMotion,sampleMotionPhase} from '../../js/roster-battle-routes.js';
 import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
 import {SkillDatabase} from '../../js/skill-database.js';
 const rows=JSON.parse(readFileSync(new URL('../../handoff/native_support_motion_asset_report.json',import.meta.url)));
+const song=JSON.parse(readFileSync(new URL('../../handoff/elf_song_asset_report.json',import.meta.url)));
 for(const r of rows)test(`${r.file}: verified native clip source keys, preserved budget and actual carried bow`,()=>{
  const b=readFileSync(new URL('../../assets/actors/pilot/'+r.file,import.meta.url)),n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n).toString()),bin=b.subarray(n+28);
- assert.equal(createHash('sha256').update(b).digest('hex'),r.newSHA256);
+ const next=song.find(x=>x.file===r.file);if(next)assert.equal(next.oldSHA256,r.newSHA256);
+ assert.equal(createHash('sha256').update(b).digest('hex'),next?.newSHA256??r.newSHA256);
  assert.equal(g.meshes.length,r.meshCount);assert.equal(g.skins.length,r.skinCount);assert.equal(g.materials.length,r.materialCount);assert.equal(g.textures.length,r.textureCount);assert.ok(r.delta<170000);
  const weights=i=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],off=(v.byteOffset??0)+(a.byteOffset??0);return Array.from({length:a.count},(_,k)=>bin.readFloatLE(off+k*4));};
  for(const clip of r.clips){
@@ -39,7 +41,7 @@ test('native explicit shared spell casts bind for nature attack/entangle and Rei
  for(const [id,skill,clip] of [['ophi','ophi_forest_wrath','Cast'],['ophi','ophi_forest_entangle','Cast'],['reina','reina_supply','CT2_Reina_CommandAura'],['reina','reina_sentries','CT2_Reina_CommandAura']]){
   const [u,e]=event(id,skill);assert.equal(selectMotion(NATIVE_ROUTES[id],u,e.state,e),clip);
  }
- const [u,e]=event('ophi','ophi_healing_song');assert.equal(selectMotion(NATIVE_ROUTES.ophi,u,e.state,e),null);
+ const [u,e]=event('ophi','ophi_healing_song');assert.equal(selectMotion(NATIVE_ROUTES.ophi,u,e.state,e),'CT2_Ophi_SongStart');
  UnitAnimationEngine.clear();
 });
 

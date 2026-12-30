@@ -8,16 +8,25 @@ const report=JSON.parse(readFileSync(new URL('handoff/mobile_v7_asset_report.jso
 // Preserve the V7 geometry baseline and pin the later authored Parry-only asset revision.
 const parryReport=JSON.parse(readFileSync(new URL('handoff/livia_parry_asset_report.json',root),'utf8'));
 const supportReport=JSON.parse(readFileSync(new URL('handoff/native_support_motion_asset_report.json',root),'utf8'));
-const motionUpdates=new Map([...parryReport.assets,...supportReport].map(r=>[r.file,r]));
+const songReport=JSON.parse(readFileSync(new URL('handoff/elf_song_asset_report.json',root),'utf8'));
+const motionUpdates=[...parryReport.assets,...supportReport,...songReport];
 const meleeUpdates=new Map(JSON.parse(readFileSync(new URL('handoff/melee-motion-assets.json',root),'utf8')).filter(r=>r.clips.length).map(r=>[r.file,r]));
-for(const file of meleeUpdates.keys())assert.equal(motionUpdates.has(file),false,'overlapping motion receipt '+file);
+for(const file of meleeUpdates.keys())assert.equal(motionUpdates.some(step=>step.file===file),false,'overlapping motion receipt '+file);
 const typeSize={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT2:4,MAT3:9,MAT4:16},componentSize={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4};
 for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices and animation references valid`,()=>{
  const b=readFileSync(new URL('assets/actors/pilot/'+row.asset,root));
  const sha=createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
- const melee=meleeUpdates.get(row.asset),update=melee??motionUpdates.get(row.asset);
- if(update){assert.equal(update.oldSha1,row.sha1);assert.equal(update.oldBytes,row.bytes_after);assert.equal(update.oldChannels,row.after.channels);assert.equal(update.newBytes-update.oldBytes,update.delta);assert.equal(createHash('sha256').update(b).digest('hex'),update.newSHA256);}
- assert.equal(sha,update?.newSha1??row.sha1);assert.equal(b.length,update?.newBytes??row.bytes_after);assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);
+ const melee=meleeUpdates.get(row.asset),chain=melee?[melee]:motionUpdates.filter(u=>u.file===row.asset),update=chain.at(-1),expectedClips=[];
+ let expectedSHA=row.sha1,expectedBytes=row.bytes_after,expectedChannels=row.after.channels;
+ for(const step of chain){
+  assert.equal(step.oldSha1,expectedSHA);assert.equal(step.oldBytes,expectedBytes);assert.equal(step.oldChannels,expectedChannels);assert.equal(step.newBytes-step.oldBytes,step.delta);
+  if(step===melee){assert.ok(step.delta<=0);expectedChannels=step.newChannels;expectedClips.push(...step.clips.map(name=>({name})));expectedSHA=step.newSha1;expectedBytes=step.newBytes;continue;}
+  const clips=step.clips??[{name:'Parry',channels:step.parryChannels,samplers:step.parrySamplers}];
+  expectedClips.push(...clips);expectedChannels+=clips.reduce((sum,c)=>sum+c.channels,0);if(step.newChannels!=null)assert.equal(step.newChannels,expectedChannels);
+  expectedSHA=step.newSha1;expectedBytes=step.newBytes;
+ }
+ if(update)assert.equal(createHash('sha256').update(b).digest('hex'),update.newSHA256);
+ assert.equal(sha,expectedSHA);assert.equal(b.length,expectedBytes);assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);
  const len=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+len)),binLen=b.readUInt32LE(20+len),bin=b.subarray(28+len,28+len+binLen);
  assert.equal(g.buffers.length,1);assert.ok(g.buffers[0].byteLength<=bin.length);
  for(const v of g.bufferViews){assert.equal(v.buffer,0);assert.ok((v.byteOffset??0)+v.byteLength<=binLen);}
@@ -33,9 +42,8 @@ for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices 
   }
  }
  for(const anim of g.animations){for(const s of anim.samplers){assert.ok(g.accessors[s.input]);assert.ok(g.accessors[s.output]);}for(const ch of anim.channels){assert.ok(anim.samplers[ch.sampler]);assert.ok(g.nodes[ch.target.node]);}}
- assert.equal(g.animations.reduce((n,a)=>n+a.channels.length,0),melee?.newChannels??row.after.channels+(update?.clips?.reduce((sum,c)=>sum+c.channels,0)??update?.parryChannels??0));
- if(melee){assert.ok(melee.delta<=0);for(const name of melee.clips)assert.equal(g.animations.filter(a=>a.name===name).length,1);}
- else if(update){for(const expected of update.clips??[{name:'Parry',channels:update.parryChannels,samplers:update.parrySamplers}]){const clip=g.animations.filter(a=>a.name===expected.name);assert.equal(clip.length,1);assert.equal(clip[0].channels.length,expected.channels);assert.equal(clip[0].samplers.length,expected.samplers);}assert.equal(g.meshes.length,update.meshCount);assert.equal(g.skins.length,update.skinCount);assert.equal(g.materials.length,update.materialCount);assert.equal(g.textures.length,update.textureCount);}
+ assert.equal(g.animations.reduce((n,a)=>n+a.channels.length,0),expectedChannels);
+ if(update){for(const expected of expectedClips){const clip=g.animations.filter(a=>a.name===expected.name);assert.equal(clip.length,1);if(expected.channels!=null)assert.equal(clip[0].channels.length,expected.channels);if(expected.samplers!=null)assert.equal(clip[0].samplers.length,expected.samplers);}if(!melee){assert.equal(g.meshes.length,update.meshCount);assert.equal(g.skins.length,update.skinCount);assert.equal(g.materials.length,update.materialCount);assert.equal(g.textures.length,update.textureCount);}}
  assert.equal(triangles,row.after.triangles);assert.equal(verts,row.after.vertices);assert.equal(primitives,row.after.draw_primitives);assert.equal(g.skins.reduce((n,s)=>n+s.joints.length,0),row.after.palette_joints);
  assert.ok(row.after.triangles<=row.before.triangles);assert.ok(row.after.draw_primitives<=row.before.draw_primitives);assert.ok(row.after.palette_joints<=row.before.palette_joints);
 });

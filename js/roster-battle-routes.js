@@ -269,14 +269,21 @@ export function motionBeat(event,progress){
  const index=Math.min(count-1,Math.floor(t));
  return {index,phase:t-index,finished:index>=Number(event?.performedContacts??count)};
 }
-export function stancePose(spec,unit){
+export function idleEffectMotion(spec,unit){
  if(unit?.verticalMode&&!['GROUND','GROUNDED','LAND'].includes(unit.verticalMode))return null;
- return unit?.effects?.map(e=>spec?.stanceEffects?.[e?.id]).find(Boolean)??null;
+ const effects=(unit?.effects??[]).filter(e=>e&&(e.remaining==null||Number(e.remaining)>0));
+ const stance=effects.map(e=>spec?.stanceEffects?.[e.id]).find(Boolean);
+ return stance??spec?.idleEffects?.find(rule=>effects.some(e=>e.id===rule.id&&e.type===rule.type))??null;
+}
+export function idleEffectLoopPhase(rule,chosen,marker,now){
+ if(rule?.clip!==chosen||!(rule?.cycleMs>0)){marker.idleEffectLoop=null;return null;}
+ if(marker.idleEffectLoop?.clip!==chosen)marker.idleEffectLoop={clip:chosen,startedAt:now};
+ return (Math.max(0,now-marker.idleEffectLoop.startedAt)%rule.cycleMs)/rule.cycleMs;
 }
 export function sampleMotionPhase(spec,state,event,progress,unit){
  let p=Math.min(1,Math.max(0,progress));
  if(state==='IDLE'&&!mobilityMotion(spec,unit,state,event)){
-  const stance=stancePose(spec,unit);if(stance)return stance.phase;
+  const stance=idleEffectMotion(spec,unit);if(Number.isFinite(stance?.phase))return stance.phase;
  }
  if(state==='WALK'&&spec?.travelPhase?.[event?.kind]){
   const [start,end]=spec.travelPhase[event.kind];
@@ -317,7 +324,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(state==='IDLE'){
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SINKING','SWIMMING'].includes(vertical))return spec.swim??null;
-  return stancePose(spec,unit)?.clip??spec.idle??gait?.ready??null;
+  return idleEffectMotion(spec,unit)?.clip??spec.idle??gait?.ready??null;
  }
  if(state==='WALK'){
   if(event.motion||(!['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;

@@ -1,0 +1,306 @@
+[
+  {
+    "clip": "CT2_Ophi_SongStart",
+    "samples": [
+      {
+        "phase": 0.0,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.05,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.1,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.15,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.2,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.25,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.3,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.35,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.4,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.45,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.5,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.55,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.6,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.65,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.7,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.75,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.8,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.85,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.9,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.95,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 1.0,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      }
+    ]
+  },
+  {
+    "clip": "CT2_Ophi_SongLoop",
+    "samples": [
+      {
+        "phase": 0.0,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.05,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.1,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.15,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.2,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.25,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.3,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.35,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.4,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.45,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.5,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.55,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.6,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.65,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.7,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.75,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.8,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.85,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.9,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 0.95,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      },
+      {
+        "phase": 1.0,
+        "handFaces": 871,
+        "oppositeArmFaces": 1222,
+        "collisions": [],
+        "bowBodyCollisions": []
+      }
+    ]
+  }
+]

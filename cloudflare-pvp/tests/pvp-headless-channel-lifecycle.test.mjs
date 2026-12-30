@@ -6,6 +6,8 @@ import {isCanonicalSelfChannelSkill} from '../src/pvp-headless-effect-skills.mjs
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {SKILLS,SkillDatabase} from '../../js/skill-database.js';
+import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
+import {selectMotion,idleEffectMotion} from '../../js/roster-battle-routes.js';
 
 function make(){
  const deck=Array(20).fill('imperial_swordsman_card');
@@ -53,6 +55,8 @@ test('official channel costs MP once, persists as real effect and heals each all
  assert.equal(a.mana,before.mana-SkillDatabase.get('ophi_healing_song').manaCost);
  assert.equal(a.acted,true);
  assert.equal(a.effects.some(e=>e.type==='HEALING_CHANNEL'),true);
+ assert.equal(selectMotion(NATIVE_ROUTES.ophi,a,'IDLE'),'CT2_Ophi_SongLoop');
+ assert.equal(idleEffectMotion(NATIVE_ROUTES.ophi,a).cycleMs,2200);
  assert.equal(b.hp,before.ally,'channel healing is not instantaneous');
  assert.doesNotThrow(()=>structuredClone(g));
  const recovered=structuredClone(g);
@@ -60,6 +64,7 @@ test('official channel costs MP once, persists as real effect and heals each all
  assert.equal(recovered.units.find(u=>u.id==='singer').hp,before.hp+10);
  assert.equal(recovered.units.find(u=>u.id==='ally').hp,before.ally+10);
  assert.equal(recovered.units.find(u=>u.id==='singer').effects.some(e=>e.type==='HEALING_CHANNEL'),true);
+ assert.equal(selectMotion(NATIVE_ROUTES.ophi,recovered.units.find(u=>u.id==='singer'),'IDLE'),'CT2_Ophi_SongLoop');
  assert.equal(recovered.round,2);
  assert.equal(recovered.units.find(u=>u.id==='singer').acted,false);
  tick(recovered);
@@ -67,6 +72,7 @@ test('official channel costs MP once, persists as real effect and heals each all
  tick(recovered);
  assert.equal(recovered.units.find(u=>u.id==='singer').hp,before.hp+30);
  assert.equal(recovered.units.find(u=>u.id==='singer').effects.some(e=>e.type==='HEALING_CHANNEL'),false);
+ assert.equal(selectMotion(NATIVE_ROUTES.ophi,recovered.units.find(u=>u.id==='singer'),'IDLE'),'Idle');
 });
 
 test('movement removes official channel effect; waiting does not remove it',()=>{
@@ -83,6 +89,7 @@ test('movement removes official channel effect; waiting does not remove it',()=>
  resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
  resolveCanonicalPlayerCommand(g,{type:'MOVE_UNIT',unitId:u.id,x:pos[0],y:pos[1]},0);
  assert.equal(u.effects.some(e=>e.type==='HEALING_CHANNEL'),false);
+ assert.equal(selectMotion(NATIVE_ROUTES.ophi,u,'IDLE'),'Idle');
 });
 
 test('future canonical channel rule needs no PvP skill-ID entry; unknown channel fails closed',()=>{
