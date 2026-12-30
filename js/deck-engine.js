@@ -86,8 +86,12 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
   }
   function opponentCardPool(){
     const db=cardDB();
+    const command=globalThis.CardPhaseController?.commandKind;
+    // Standalone deck storage/import may run before the gameplay controller.
+    // Preserve its legacy safe spell pool; runtime uses the canonical contract.
+    const supports=card=>typeof command==="function"?!!command(card):["WEATHER","TRAP","FIELD_SPELL"].includes(card.effect?.type);
     return Object.values(cardDefinitions()||{}).filter(card=>db.canPersist(card)&&
-      (db.isCharacter(card)||(db.isSpell(card)&&["WEATHER","TRAP","FIELD_SPELL"].includes(card.effect?.type))));
+      (db.isCharacter(card)||(db.isSpell(card)&&supports(card))));
   }
   function opponentCardProfile(card,{detailed=false}={}){
     const db=cardDB(),character=db.isCharacter(card)?globalThis.LoadoutDatabase?.resolveCharacter?.(card.characterId,card.loadoutId||null):null;
@@ -101,9 +105,12 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     if(character){
       entry.role=character.archetype||"UNIT";
       entry.stats=Object.fromEntries(["hp","atk","matk","def","mdef","move"].filter(k=>Number.isFinite(Number(combat[k]))).map(k=>[k,Number(combat[k])]));
-      entry.capabilities=capabilities;
-      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,power:s.power,mp:s.manaCost||0,range:s.range?[s.range.min,s.range.max]:null,...(detailed||tags(s).length?{tags:tags(s)}:{})}));
-      entry.passives=(character.passives||[]).map(id=>({id}));
+      // Empty lists carry no information in the compact Gemini deck request.
+      if(detailed||capabilities.length)entry.capabilities=capabilities;
+      // In the compact model payload an omitted mp means exactly zero MP.
+      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,power:s.power,...(detailed||Number(s.manaCost||0)>0?{mp:s.manaCost||0}:{}),range:s.range?[s.range.min,s.range.max]:null,...(detailed||tags(s).length?{tags:tags(s)}:{})}));
+      const passives=(character.passives||[]).map(id=>({id}));
+      if(detailed||passives.length)entry.passives=passives;
       entry.equipment={armor:character.armorId||null,weapons:Object.values(character.weaponIds||{})};
       if(character.companionIds?.length)entry.companions=[...character.companionIds];
     }else entry.effect={type:card.effect?.type,operation:card.effect?.operation,radius:card.effect?.radius,weather:card.effect?.weather,duration:card.effect?.durationTurns};
@@ -136,9 +143,11 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     }
     // Retain the affordable opening half and build from cards in the retained roster.
     const roster=deck.slice(0,-2).map(id=>cardDB().get(id)).filter(c=>cardDB().isCharacter(c));
-    const fields=opponentCardPool().filter(c=>c.effect?.type==="FIELD_SPELL"&&globalThis.CardPhaseController?.commandKind(c));
+    const fields=opponentCardPool().filter(c=>c.effect?.type!=="WEATHER"&&CardDatabase.isSpell(c)&&globalThis.CardPhaseController?.commandKind(c));
     const members=roster.map(def=>({def,character:globalThis.LoadoutDatabase?.resolveCharacter?.(def.characterId,def.loadoutId)}));
-    const useful=fields.filter(card=>card.effect.recommend!==false&&(card.effect.roster||[]).every(filter=>
+    const useful=fields.filter(card=>card.effect.recommend!==false&&
+      (!card.effect.race||members.some(({character})=>character?.race===card.effect.race))&&
+      (!card.effect.targetFilter?.faction||roster.some(c=>c.faction===card.effect.targetFilter.faction))&&(card.effect.roster||[]).every(filter=>
       members.filter(({def,character})=>globalThis.CardPhaseController.matchesRoster(card,filter,def,character)).length>=(filter.count??1)));
     const options=useful.map(c=>({c,tie:random()})).sort((a,b)=>a.tie-b.tie);
     for(let i=0;i<Math.min(2,options.length);i++){

@@ -158,7 +158,13 @@
           case "RESTORE_MANA":value+=Math.max(0,Number(target.maxMana||0)-Number(target.mana||0))/Math.max(1,Number(target.maxMana||0));break;
           case "DISPEL":value+=effects.filter(v=>v.classification==="NEGATIVE").length;break;
           case "DISPEL_POSITIVE":value+=effects.filter(v=>v.classification==="POSITIVE").length;break;
-          case "MAGIC_DAMAGE":value+=relation==="ENEMY"?Number(e.power||1)*Number(actor.character?.combat?.matk||0)/hp:0;break;
+          case "MAGIC_DAMAGE":
+            if(skill.cardEffect){
+              if(relation==="ENEMY"&&!globalThis.EffectEngine?.isInvulnerable?.(target))
+                value+=Math.min(perceivedHP(target),Number(e.amount||0))/hp;
+              break;
+            }
+            value+=relation==="ENEMY"?Number(e.power||1)*Number(actor.character?.combat?.matk||0)/hp:0;break;
           default:if(!exists&&((relation==="ENEMY"&&e.classification==="NEGATIVE")||(relation!=="ENEMY"&&e.classification!=="NEGATIVE")))value+=1/2;break;
         }}return value;
       }
@@ -806,6 +812,136 @@
         if(drawn.length)ctx.pushLog(`敵方抽牌 ${drawn.length} 張。`,"SYSTEM");
         showStep("DRAW",drawn.length?`敵方抽牌 ${drawn.length} 張｜💎 ${cards.crystals}/${cards.crystalCapacity}`:`敵方檢視手牌｜💎 ${cards.crystals}/${cards.crystalCapacity}`);
         const rejected=new Set();
+        const cardCtrl=globalThis.CardPhaseController,team=ctx.TEAM.ENEMY;
+        const areaTypes=new Set(["AREA_FIRE","AREA_PUSH","WHIRLPOOL","AREA_HEAL","AREA_DAMAGE","HYDROLOGY_FLOOD","DISPEL","AREA_RELATION","AREA_BUFF"]);
+        const usesFieldTarget=card=>card?.effect?.type==="FIELD_SPELL";
+        const canSteal=card=>card.effect?.type==="STEAL_HAND"&&!rejected.has(card.id)&&(ctx.state().cardState?.zones?.hand?.length||0)>0;
+        const reviveChoices=card=>cardCtrl.commandKind(card)==="GRAVEYARD"?(CardPhaseEngine.reviveChoices?.(cards)||[]):[];
+        // The AI owns candidate ranking, never a second execution path. Only
+        // allied actors and identified opponents supply target positions.
+        const knownRoster=w=>{
+          const roster=w.units.filter(u=>u.alive&&u.team===team);
+          const known=w.units.filter(u=>u.alive&&u.team!==team&&
+            TacticalEngine.teamCanIdentifyUnit(w,team,u,w.environmentState)&&
+            TacticalEngine.teamCanSee(w.map,w.units,team,u,w.environmentState,w)&&
+            roster.some(a=>TacticalEngine.actorCanTrackTarget(w.map,w.units,a,u,w.environmentState,w)));
+          return {roster,known};
+        };
+        const canonicalInstantAvailable=(w,card)=>cardCtrl.canResolveInWorld({...w,cardState:cards,enemyCardState:w.cardState},card,{team});
+        const rankedFieldTiles=(w,card,known)=>{
+          const tiles=cardCtrl.fieldSpellTiles(w,card,team,known,healthValue);
+          if(card.effect?.status?.id!=="CASSANDRA_BLESSING_WARD")return tiles;
+          // Guard the eligible ally who faces the most immediate known threats.
+          // The inherited field planner owns target eligibility and freshness.
+          const score=tile=>{
+            const u=TacticalEngine.occupantAt(w.units,tile.x,tile.y);
+            return known.reduce((n,foe)=>n+1/(1+distance(u||tile,foe)),0)+(u?Math.max(0,1-u.hp/maxHP(u)):0)*.25;
+          };
+          return [...tiles].sort((a,b)=>score(b)-score(a)||a.y-b.y||a.x-b.x);
+        };
+        const boundedAreaTiles=(w,card,roster,known)=>{
+          const e=card.effect,source={id:"CARD_SOURCE",team};
+          const radius=Number(e.radius||0),outer=Number(e.shockwave?.outerRadius||0);
+          const support=["AREA_HEAL","AREA_BUFF","DISPEL","AREA_RELATION"].includes(e.type);
+          const avalanche=e.forces?.includes("AVALANCHE_TRIGGER");
+          const anchors=e.type==="AREA_RELATION"||e.type==="HYDROLOGY_FLOOD"?[...known,...roster]:support?roster:known;
+          const candidates=new Map();
+          for(const unit of anchors){
+            for(const t of TacticalEngine.aoeTiles(w.map,unit,avalanche?4:radius+outer)) {
+              if(t)candidates.set(`${t.x},${t.y}`,t);
+              if(candidates.size>=64)break;
+            }
+            if(candidates.size>=64)break;
+          }
+          const scoreTile=center=>{
+            if(!cardCtrl.canTargetTile(w,card,center,team))return 0;
+            let cells=TacticalEngine.aoeTiles(w.map,center,radius+outer).filter(t=>TacticalEngine.passageContact?.(w.map,center,t)!==false);
+            if(avalanche){
+              const flow=globalThis.ClimateEngine?.planAvalanche(w.map,center.x,center.y,{strength:1.6});
+              if(!flow)return 0;cells=flow.cells||flow.path;
+            }else if(e.type==="WHIRLPOOL"){
+              cells=EnvironmentEngine.whirlpoolFootprint?.(w.map,center.x,center.y,radius)||[];
+            }
+            const touches=(u,ts)=>ts.some(t=>TacticalEngine.occupiesCell?.(u,t.x,t.y)??(u.x===t.x&&u.y===t.y));
+            const aquatic=u=>TacticalEngine.isAquatic?.(u)||ctx.skillList(u).some(s=>s.waterMagic===true);
+            const amount=(u,n)=>Math.min(perceivedHP(u),Math.max(0,Number(n||0)))/maxHP(u);
+            let total=0;
+            for(const u of [...roster,...known]){
+              if(!touches(u,cells))continue;
+              const ally=u.team===team,missing=Math.max(0,maxHP(u)-perceivedHP(u));
+              let value=0;
+              switch(e.type){
+                case "DISPEL":
+                  if(ally)value=(u.effects||[]).filter(f=>f.classification===(e.classification||"NEGATIVE")&&!f.undispellable).length;
+                  break;
+                case "AREA_HEAL": if(ally)value=Math.min(missing,Number(e.heal||0))/maxHP(u);break;
+                case "AREA_BUFF":
+                  if(ally&&globalThis.EffectEngine?.targetMatches?.(source,u,e.targetFilter||{})&&!u.effects?.some(f=>f.id===e.buff?.id))value=.5;
+                  break;
+                case "AREA_RELATION":
+                  for(const rule of e.effects||[]){
+                    if(rule.relation!==(ally?"ALLY":"ENEMY"))continue;
+                    if(rule.type==="HEAL")value+=Math.min(missing,Number(rule.amount||0))/maxHP(u);
+                    else if(rule.type==="MAGIC_DAMAGE"&&!globalThis.EffectEngine?.isInvulnerable?.(u))value+=amount(u,rule.amount);
+                  }
+                  break;
+                case "AREA_FIRE":
+                  if(cells.some(t=>touches(u,[t])&&EnvironmentEngine.environmentAt?.(w.map,t.x,t.y)===EnvironmentEngine.ELEMENT?.GRASS&&!EnvironmentEngine.isBurning?.(w.environmentState,t.x,t.y)))value=ally?-1.5:.5;
+                  break;
+                case "HYDROLOGY_FLOOD":
+                  if(cells.some(t=>touches(u,[t])&&!globalThis.HydrologyEngine?.isWater?.(t)))value=ally?(aquatic(u)?.45:-1):(aquatic(u)?-1:.35);
+                  break;
+                case "WHIRLPOOL": value=ally?-1.5:(aquatic(u)?.25:.55);break;
+                case "AREA_PUSH": value=ally?-1.5:Math.max(.25,amount(u,e.damage));break;
+                case "AREA_DAMAGE":
+                  if(avalanche)value=ally?-1.5:.5;
+                  else {const inner=TacticalEngine.aoeTiles(w.map,center,radius).filter(t=>TacticalEngine.passageContact?.(w.map,center,t)!==false);
+                    value=(ally?-1.5:1)*amount(u,touches(u,inner)?e.damage:e.shockwave?.damage);}
+                  break;
+              }
+              total+=value;
+            }
+            return total;
+          };
+          return [...candidates.values()].map(tile=>({tile,score:scoreTile(tile)})).filter(a=>a.score>0)
+            .sort((a,b)=>b.score-a.score||a.tile.y-b.tile.y||a.tile.x-b.tile.x);
+        };
+        const weatherValue=(w,card,roster,known)=>{
+          const weather=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather;
+          if(!w.environmentState||!EnvironmentEngine.WEATHER?.[weather]||w.environmentState.weather===weather)return 0;
+          const count=(list,pred)=>list.filter(pred).length;
+          const water=u=>ctx.skillList(u).some(s=>s.waterMagic===true);
+          const ranged=u=>ctx.skillList(u).some(s=>Number(s.range?.max)>2&&s.target==="ENEMY");
+          const waterAdv=count(roster,water)-count(known,water),rangeAdv=count(known,ranged)-count(roster,ranged);
+          if(weather==="HEAVY_RAIN")return waterAdv;
+          if(weather==="SCORCHING_SUN")return -waterAdv;
+          if(weather==="FOG"||weather==="BLIZZARD")return rangeAdv;
+          if(weather==="SNOW")return known.length&&roster.length&&count(roster,u=>Number(u.character?.combat?.move)>=5)>count(known,u=>Number(u.character?.combat?.move)>=5)?1:0;
+          if(weather==="THUNDERSTORM"||weather==="TYPHOON"){
+            const rules=EnvironmentEngine.WEATHER_RULES?.[weather],risk=list=>list.reduce((n,u)=>n+Number(EnvironmentEngine.lightningRisk?.(w.map,u,rules,w.environmentState)?.weight||0),0);
+            return risk(known)>risk(roster)*1.5?1+Math.max(0,waterAdv):0;
+          }
+          return 0;
+        };
+        // CardPhaseController is the canonical browser/Worker effect reducer.
+        // Swap the card state and caster team, not the board, units or RNG.
+        const castCanonical=(action)=>{
+          const card=action.card,kind=cardCtrl.commandKind(card);
+          let pending=null;
+          const scope="AI_CARD_ACTIVE";
+          const scoped=cardCtrl.create({...ctx,TEAM:{...ctx.TEAM,PLAYER:team,ENEMY:ctx.TEAM.PLAYER},
+            PHASE:{...ctx.PHASE,CARD:scope},state:()=>{const w=ctx.state();return {...w,phase:scope,cardState:cards,enemyCardState:w.cardState};},
+            getPendingCard:()=>pending,setPendingCard:value=>{pending=value;},
+            deferPhaseCompletion:true,resolveAreaDamageSynchronously:true,
+            render:()=>{},emitState:()=>{},checkMatchEnd:()=>ctx.checkMatchEnd?.()??false,
+            unitAt:ctx.unitAt||((x,y)=>TacticalEngine.occupantAt(ctx.state().units,x,y)),
+            aoeTiles:ctx.aoeTiles||((center,radius)=>TacticalEngine.aoeTiles(ctx.state().map,center,radius)),
+            random:ctx.random||Math.random});
+          if(kind==="GRAVEYARD")return scoped.select(card.id,action.targetId);
+          if(!scoped.select(card.id))return false;
+          if(kind==="TARGETED")return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
+          return kind==="INSTANT";
+        };
         const cardActions=()=>{
           if(!ctx.geminiEnabled?.()||ctx.aiExecuteSkill){
             const core=ctx.coreForOwner("PLAYER"),w=ctx.state();
@@ -827,21 +963,25 @@
               if(best)picks.push({kind:"DEPLOY",card,tile:best.tile,label:`部署 ${card.name}`,roleCount,hero:card.unitType==="HERO",d:best.d});
             }
             picks.sort((a,b)=>a.roleCount-b.roleCount||Number(b.hero)-Number(a.hero)||b.card.cost-a.card.cost||a.d-b.d);
-            // Weather is optional, not a compulsory crystal sink. Use rain only
-            // when our water-magic roster outnumbers known opposing water users.
-            const waterUser=u=>ctx.skillList(u).some(s=>s.waterMagic===true);
-            const known=w.units.filter(u=>u.alive&&u.team!==ctx.TEAM.ENEMY&&roster.some(a=>TacticalEngine.actorCanTrackTarget(w.map,w.units,a,u,w.environmentState,w)));
-            const rain=playable.find(c=>c.effect?.type==="WEATHER"&&c.effect.weather==="HEAVY_RAIN");
-            if(rain&&!rejected.has(rain.id)&&w.environmentState&&w.environmentState.weather!=="HEAVY_RAIN"&&roster.filter(waterUser).length>known.filter(waterUser).length)
-              picks.push({kind:"WEATHER",card:rain,label:`施放 ${rain.name}`});
-            for(const card of playable.filter(c=>c.effect?.type==="TEAM_BUFF"&&!rejected.has(c.id)))if(roster.length&&known.length)picks.push({kind:"TEAM_BUFF",card,label:`施放 ${card.name}`});
-            for(const card of playable.filter(c=>c.effect?.type==="FIELD_SPELL"&&!rejected.has(c.id))){
-              const tile=globalThis.CardPhaseController.fieldSpellTiles(w,card,ctx.TEAM.ENEMY,known)[0];
-              if(tile)picks.push({kind:"FIELD_SPELL",card,tile,label:`施放 ${card.name}`});
-            }
-            for(const card of playable.filter(c=>c.effect?.type==="TRAP"&&!rejected.has(c.id))){
-              const tile=globalThis.CardPhaseController?.trapCandidateTiles?.(w,card,ctx.TEAM.ENEMY,known)?.[0];
-              if(tile)picks.push({kind:"TRAP",card,tile,label:`施放 ${card.name}`});
+            const {known}=knownRoster(w);
+            for(const card of playable.filter(c=>!rejected.has(c.id)&&CardDatabase.isSpell(c))){
+              if(card.effect?.type==="WEATHER"&&weatherValue(w,card,roster,known)>0)picks.push({kind:"WEATHER",card,label:card.name});
+              else if(canSteal(card))picks.push({kind:"STEAL_HAND",card,label:card.name});
+              else if(card.effect?.type==="TEAM_BUFF"&&roster.length&&known.length)picks.push({kind:"TEAM_BUFF",card,label:card.name});
+              else if(card.effect?.type==="RACE_NIGHT_BUFF"&&canonicalInstantAvailable(w,card))picks.push({kind:"TEAM_BUFF",card,label:card.name});
+              else if(usesFieldTarget(card)){
+                const tile=rankedFieldTiles(w,card,known)[0];
+                if(tile)picks.push({kind:"FIELD_SPELL",card,tile,buffId:cardCtrl.fieldSpellChoices(w,card,team,tile)[0]?.id??null,label:card.name});
+              }else if(card.effect?.type==="TRAP"){
+                const tile=cardCtrl.trapCandidateTiles?.(w,card,team,known)?.[0];
+                if(tile)picks.push({kind:"TRAP",card,tile,label:card.name});
+              }else if(areaTypes.has(card.effect?.type)){
+                const best=boundedAreaTiles(w,card,roster,known)[0];
+                if(best)picks.push({kind:"AREA_SPELL",card,tile:best.tile,score:best.score,label:`${card.name} (${best.tile.x},${best.tile.y})`});
+              }else if(cardCtrl.commandKind(card)==="GRAVEYARD"){
+                const targetId=reviveChoices(card)[0];
+                if(targetId)picks.push({kind:"REVIVE",card,targetId,label:`${card.name}: ${CardDatabase.get(targetId)?.name||targetId}`});
+              }
             }
             return [...picks,{kind:"END",label:"保留水晶並結束卡牌階段"}];
           }
@@ -861,17 +1001,21 @@
           const candidateGroups=playable.map(card=>{
             if(CardDatabase.isCharacter(card))return sortedTiles(measured("enemyAI.deploymentTiles",()=>deploymentTiles(card))).map(tile=>({kind:"DEPLOY",card,tile,
               label:`${card.name}｜${card.unitType}｜${card.cost} 水晶｜部署 (${tile.x},${tile.y})` }));
-            if(card.effect?.type==="TEAM_BUFF"&&!rejected.has(card.id)&&state.units.some(u=>u.alive&&u.team===ctx.TEAM.ENEMY))return[{kind:"TEAM_BUFF",card,label:`施放 ${card.name}｜全軍強化`}];
-            if(["TRAP","FIELD_SPELL"].includes(card.effect?.type)&&!rejected.has(card.id)){
-              const roster=state.units.filter(u=>u.alive&&u.team===ctx.TEAM.ENEMY);
-              const known=state.units.filter(u=>u.alive&&u.team!==ctx.TEAM.ENEMY&&roster.some(a=>TacticalEngine.actorCanTrackTarget(state.map,state.units,a,u,state.environmentState,state)));
-              if(card.effect.type==="FIELD_SPELL")return globalThis.CardPhaseController.fieldSpellTiles(state,card,ctx.TEAM.ENEMY,known)
-                .slice(0,8).map(tile=>({kind:"FIELD_SPELL",card,tile,label:`施放 ${card.name}`}));
-              return (globalThis.CardPhaseController?.trapCandidateTiles?.(state,card,ctx.TEAM.ENEMY,known)||[]).slice(0,8).map(tile=>({kind:"TRAP",card,tile,label:`施放 ${card.name}｜(${tile.x},${tile.y})`}));
-            }
-            if(CardDatabase.isSpell(card)&&card.effect?.type==="WEATHER"&&
-              state.environmentState&&EnvironmentEngine.WEATHER?.[card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather])
-              return[{kind:"WEATHER",card,label:`施放 ${card.name}｜${card.cost} 水晶｜改變天氣`}];
+            if(rejected.has(card.id))return [];
+            if(canSteal(card))return [{kind:"STEAL_HAND",card,label:card.name}];
+            const {roster,known}=knownRoster(state);
+            if(card.effect?.type==="TEAM_BUFF"&&roster.length)return[{kind:"TEAM_BUFF",card,label:card.name}];
+            if(card.effect?.type==="RACE_NIGHT_BUFF"&&canonicalInstantAvailable(state,card))return[{kind:"TEAM_BUFF",card,label:card.name}];
+            if(usesFieldTarget(card))return rankedFieldTiles(state,card,known).slice(0,8)
+              .map(tile=>({kind:"FIELD_SPELL",card,tile,buffId:cardCtrl.fieldSpellChoices(state,card,team,tile)[0]?.id??null,label:`${card.name} (${tile.x},${tile.y})`}));
+            if(card.effect?.type==="TRAP")return (cardCtrl.trapCandidateTiles?.(state,card,team,known)||[]).slice(0,8)
+              .map(tile=>({kind:"TRAP",card,tile,label:`${card.name} (${tile.x},${tile.y})`}));
+            if(areaTypes.has(card.effect?.type))return boundedAreaTiles(state,card,roster,known).slice(0,8)
+              .map(({tile,score})=>({kind:"AREA_SPELL",card,tile,score,label:`${card.name} (${tile.x},${tile.y})`}));
+            if(cardCtrl.commandKind(card)==="GRAVEYARD")return reviveChoices(card).slice(0,8)
+              .map(targetId=>({kind:"REVIVE",card,targetId,label:`${card.name}: ${CardDatabase.get(targetId)?.name||targetId}`}));
+            if(card.effect?.type==="WEATHER"&&weatherValue(state,card,roster,known)>0)
+              return [{kind:"WEATHER",card,label:card.name}];
             return[];
           });
           for(let index=0;candidateGroups.some(group=>group.length>index)&&out.length<99;index++)
@@ -880,40 +1024,25 @@
         };
         const decide=async()=>{
           if(marker!==generation)return;
+          if(ctx.state().matchResult)return;
           const choices=cardActions();
           const picked=ctx.aiExecuteSkill?null:await geminiPick("ENEMY_CARD",choices);
           if(marker!==generation)return;
-          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="TEAM_BUFF")||choices.find(a=>a.kind==="WEATHER")||choices.find(a=>a.kind==="TRAP")||choices.find(a=>a.kind==="FIELD_SPELL")||choices[choices.length-1];
+          if(ctx.state().matchResult)return;
+          const fallback=choices.find(a=>a.kind==="DEPLOY")||choices.find(a=>a.kind==="TEAM_BUFF")||choices.find(a=>a.kind==="WEATHER")||choices.find(a=>a.kind==="TRAP")||choices.find(a=>a.kind==="FIELD_SPELL")||choices.find(a=>a.kind==="STEAL_HAND")||choices.find(a=>a.kind==="AREA_SPELL")||choices.find(a=>a.kind==="REVIVE")||choices[choices.length-1];
           const action=picked||fallback;
           if(action.kind==="END"){
             CardPhaseEngine.end(cards);showStep("CARD_END","敵方結束卡牌階段");afterStep(done,350);return;
           }
           const card=action.card;
           if(!CardPhaseEngine.canPlay(cards,card)){afterStep(decide,0);return;}
-          if(action.kind==="TEAM_BUFF"){
-            if(!globalThis.CardPhaseController?.applyTeamBuff?.({card,cardState:cards,units:state.units,team:ctx.TEAM.ENEMY,pushLog:ctx.pushLog}))rejected.add(card.id);
-            else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
+          if(action.kind!=="DEPLOY"){
+            const w=ctx.state(),{roster,known}=knownRoster(w);
+            const meaningful=action.kind!=="AREA_SPELL"||boundedAreaTiles(w,card,roster,known).some(a=>a.tile.x===action.tile.x&&a.tile.y===action.tile.y);
+            if(!meaningful||!castCanonical(action))rejected.add(card.id);
+            else showStep("SPELL",card.name,{cardId:card.id});
+            if(ctx.state().matchResult)return;
             afterStep(decide,0);return;
-          }
-          if(action.kind==="FIELD_SPELL"){
-            if(!globalThis.CardPhaseController.applyFieldSpell({ctx,world:state,card,cardState:cards,team:ctx.TEAM.ENEMY,tile:action.tile,buffId:globalThis.CardPhaseController.fieldSpellChoices(state,card,ctx.TEAM.ENEMY,action.tile)[0]?.id??null}))rejected.add(card.id);
-            else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
-            afterStep(decide,0);return;
-          }
-          if(action.kind==="TRAP"){
-            if(!globalThis.CardPhaseController?.applyTrapCard?.({world:{...state,trapTile:action.tile},card,cardState:cards,team:ctx.TEAM.ENEMY,pushLog:ctx.pushLog}))rejected.add(card.id);
-            else showStep("SPELL",`敵方施放 ${card.name}`,{cardId:card.id});
-            afterStep(decide,0);return;
-          }
-          if(action.kind==="WEATHER"){
-            const requested=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather;
-            if(!state.environmentState||!EnvironmentEngine.WEATHER?.[requested]){rejected.add(card.id);afterStep(decide,0);return;}
-            const duration=Math.max(1,Number(card.effect.durationTurns||EnvironmentEngine.WEATHER_TURNS?.[requested]||1));
-            if(!CardPhaseEngine.commit(cards,card)){rejected.add(card.id);afterStep(decide,0);return;}
-            const events=EnvironmentEngine.setWeather(state.environmentState,requested,state.map,{duration,applyPulse:false,source:"CARD"})||[];
-            events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`敵方卡牌：${card.name}`});
-            showStep("SPELL",`敵方施放 ${card.name}｜消耗 ${card.cost} 水晶`,{cardId:card.id});
-            afterStep(decide,550);return;
           }
           const tile=action.tile;
           if(!DeploymentEngine.canDeploy({stage:state.stage,map:state.map,units:state.units,owner:"ENEMY",card,cores:state.cores||state.stage?.cores||[],environmentState:state.environmentState,x:tile.x,y:tile.y})){

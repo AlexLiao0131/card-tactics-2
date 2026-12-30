@@ -22,9 +22,24 @@ test('compact Gemini profiles retain all legal card and actual skill IDs without
   const char=LoadoutDatabase.resolveCharacter(c.characterId,c.loadoutId||null),p=profiles.find(p=>p.id===c.id);
   assert.deepEqual(p.skills.map(s=>s.id),(char.skillIds||char.skills||[]).filter(id=>SkillDatabase.get(id)));
   assert.ok(p.skills.every(s=>!('description' in s)&&!('mechanic' in s)));
+  const detailed=DeckEngine.opponentCardProfile(c,{detailed:true});
+  assert.deepEqual(p.passives||[],detailed.passives);
+  assert.deepEqual(p.capabilities||[],detailed.capabilities);
+  assert.deepEqual(p.skills.map(s=>s.mp||0),detailed.skills.map(s=>s.mp));
+  if(!detailed.passives.length)assert.ok(!('passives' in p));
+  if(!detailed.capabilities.length)assert.ok(!('capabilities' in p));
  }
  const bytes=Buffer.byteLength(JSON.stringify(profiles));console.log('POOL',pool.length,'PROFILE_BYTES',bytes);
  assert.ok(bytes<46*1024);
+});
+test('standalone deck initialization preserves the previous safe spell pool',()=>{
+ const controller=globalThis.CardPhaseController;
+ try{
+  globalThis.CardPhaseController=undefined;
+  const spells=DeckEngine.opponentCardPool().filter(CardDatabase.isSpell);
+  assert.ok(spells.some(c=>c.id==='rain_card')&&spells.some(c=>c.id==='bear_trap_card'));
+  assert.ok(spells.some(c=>c.effect.type==='FIELD_SPELL'));
+ }finally{globalThis.CardPhaseController=controller;}
 });
 test('obstacle detour picks a legal current-turn prefix without changing facing',()=>{
  const map={width:5,height:5,tiles:Array.from({length:25},(_,i)=>({x:i%5,y:Math.floor(i/5),terrain:i%5===2&&Math.floor(i/5)<4?'WALL':'PLAIN',elevation:0})),objects:[]};
