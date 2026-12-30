@@ -52,7 +52,7 @@ export const MODEL_ROUTES=Object.freeze({
  avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly'},
  elf_shapeshifter:{proceduralHumanoidWater:true,idle:'Melee_Unarmed_Idle'},
  elf_shapeshifter_bear:{quadrupedWater:'bear',idle:'Idle',walk:'Walk',keepModelOnUnsupportedCombat:true},
- elf_ranger:{proceduralHumanoidWater:true,idle:aim,skills:{blessed_slash:slice},keepModelOnUnsupportedCombat:true},
+ elf_ranger:{proceduralHumanoidWater:true,idle:aim,skills:{blessed_slash:slice,imperial_bow_shot:bow,reina_command_shot:bow},keepModelOnUnsupportedCombat:true},
  elf_guard:{proceduralHumanoidWater:true,attack:slice,skills:{blessed_slash:slice}},
  elf_priest:{proceduralHumanoidWater:true,skills:{magic_bolt:cast}},
  ophi_eagle:{idle:'Idle',walk:'Walk',fly:'Fly'},

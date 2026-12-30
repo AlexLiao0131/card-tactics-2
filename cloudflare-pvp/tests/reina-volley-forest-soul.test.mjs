@@ -167,8 +167,8 @@ test('Reina reference rig has actual draw-side socket at the calibrated release'
  assert.match(source,/props,bowNock:\(\)=>lastBowNock/);
 });
 
-test('all eligible bow contributors are accounted for: nine real clip routes, one missing authored asset',()=>{
- const cases=[['livia','Shot'],['kahn','Shot'],['darkelf_hexarcher','Ranged_Bow_Release'],['imperial_archer','Ranged_Bow_Release'],['reina','Shot'],['ophi','Shot'],['beast_centaur_archer','CT2_Centaur_BOW_Attack'],['angel_sentinel','Ranged_Bow_Release'],['angel_archer_hero','Ranged_Bow_Release']];
+test('all eligible bow contributors are accounted for: all ten real clip routes',()=>{
+ const cases=[['livia','Shot'],['kahn','Shot'],['darkelf_hexarcher','Ranged_Bow_Release'],['imperial_archer','Ranged_Bow_Release'],['reina','Shot'],['ophi','Shot'],['elf_ranger','Ranged_Bow_Release'],['beast_centaur_archer','CT2_Centaur_BOW_Attack'],['angel_sentinel','Ranged_Bow_Release'],['angel_archer_hero','Ranged_Bow_Release']];
  const inventory=new URL('../../assets/actors/pilot/',import.meta.url);
  for(const [id,clip] of cases){
   const spec=NATIVE_ROUTES[id]??MODEL_ROUTES[id],base=(spec.assetId??id)+(NATIVE_ROUTES[id]?'-integrated':'');
@@ -180,5 +180,5 @@ test('all eligible bow contributors are accounted for: nine real clip routes, on
    assert.ok(json.animations.some(a=>a.name===clip&&a.channels.length>0),f);
   }
  }
- assert.equal(selectMotion(MODEL_ROUTES.elf_ranger,{characterId:'elf_ranger',verticalMode:'GROUND'},'ATTACK',{type:'UNIT_ANIMATION',sequence:1,skillId:'reina_command_shot'}),null);
+
 });

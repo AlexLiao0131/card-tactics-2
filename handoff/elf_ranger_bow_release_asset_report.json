@@ -1,0 +1,47 @@
+[
+  {
+    "file": "elf_ranger.glb",
+    "source": "imperial_archer.glb",
+    "oldBytes": 5229168,
+    "newBytes": 5290720,
+    "delta": 61552,
+    "oldSHA256": "bf7ea654886eae3c91ff5f3e8f045ea0fb715787573696058ba72de82021fed9",
+    "newSHA256": "1a73b30fb9cd638ffd7126a117380234f7f204a4b221a2a0235197ff45c5c87f",
+    "duration": 1.3333333730697632,
+    "channels": 70,
+    "originalDonorChannels": 68,
+    "addedBufferBytes": 45584,
+    "jointCount": 65,
+    "bowPrimitives": 4
+  },
+  {
+    "file": "elf_ranger-mobile512.glb",
+    "source": "imperial_archer-mobile512.glb",
+    "oldBytes": 2681992,
+    "newBytes": 2743456,
+    "delta": 61464,
+    "oldSHA256": "c319c45d67a4ad9e712cc1f091edc5f97ca23c6431d40aee717f872e7b02eccd",
+    "newSHA256": "e66808b2eab5861b0024d2693850b78cd18d1f024d42f87e4606ba00c100248b",
+    "duration": 1.3333333730697632,
+    "channels": 70,
+    "originalDonorChannels": 68,
+    "addedBufferBytes": 45584,
+    "jointCount": 65,
+    "bowPrimitives": 4
+  },
+  {
+    "file": "elf_ranger-mobile512-rgba.glb",
+    "source": "imperial_archer-mobile512-rgba.glb",
+    "oldBytes": 2637096,
+    "newBytes": 2698556,
+    "delta": 61460,
+    "oldSHA256": "32659811e10086da6001bd133477a2707ec7268d08f14ef79a328078663a2d72",
+    "newSHA256": "cb2425d889960f227393648ddea67c0691bf9009108041d19bf4d96cf342063c",
+    "duration": 1.3333333730697632,
+    "channels": 70,
+    "originalDonorChannels": 68,
+    "addedBufferBytes": 45584,
+    "jointCount": 65,
+    "bowPrimitives": 4
+  }
+]
