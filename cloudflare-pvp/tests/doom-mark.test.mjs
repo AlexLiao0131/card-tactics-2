@@ -293,10 +293,10 @@ test('Hydrology preflight excludes disconnected cells and leaves water mass unto
 test('function cards refuse empty effects without burning crystals or discarding',()=>{
  for(const id of ['miracle_card','church_dispel_card','church_entrenchment_card','avalanche_card','church_judgement_card']){
   const {g,p}=fixture();g.cards[0].zones.hand=[id];g.cards[0].crystals=12;
-  const hand=[...g.cards[0].zones.hand],discard=[...g.cards[0].zones.discard];
+  const hand=[...g.cards[0].zones.hand],discard=[...g.cards[0].zones.discard],before=structuredClone(g);
   const point=id==='church_judgement_card'?{x:2,y:0}:p;
   assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:id,x:point.x,y:point.y},0),/OFFICIAL_TARGET_CARD_(SELECT_)?REJECTED/,id);
-  assert.equal(g.cards[0].crystals,12,id);assert.deepEqual(g.cards[0].zones.hand,hand,id);assert.deepEqual(g.cards[0].zones.discard,discard,id);
+  assert.equal(g.cards[0].crystals,12,id);assert.deepEqual(g.cards[0].zones.hand,hand,id);assert.deepEqual(g.cards[0].zones.discard,discard,id);assert.deepEqual(g,before,id+' rejected without any authority mutation');
  }
 });
 test('wounded ally can cast miracle; successful payment and healing occur once',()=>{

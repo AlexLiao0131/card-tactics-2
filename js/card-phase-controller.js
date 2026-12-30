@@ -166,7 +166,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       if(e.type==="AREA_HEAL"&&wounded(u))return true;
       if(e.type==="AREA_BUFF"&&EffectEngine.targetMatches(source,u,e.targetFilter||{})&&(u.team===team||identifiedEnemy(s,t,team)===u))return true;
       if(e.type==="AREA_RELATION"&&(e.effects||[]).some(rule=>rule.relation===EffectEngine.relation(source,u)&&
-        (rule.type==="HEAL"?wounded(u):u.team===team||identifiedEnemy(s,t,team)===u)))return true;
+        (rule.type==="HEAL"?wounded(u):u.team===team||TacticalEngine.teamCanIdentifyUnit(cardWorld(s),team,u,s.environmentState))))return true;
     }
     return false;
   }
@@ -238,6 +238,11 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     });
     return false;
   }
+  // Rejected commands must not mutate a server receipt or battle log. Browser
+  // feedback is local; the remote authority reports its structured error.
+  function localCardFeedback(message){
+    if(ctx.deferPhaseCompletion!==true)ctx.pushLog?.(message,"SYSTEM",{viewerTeam:TEAM.PLAYER});
+  }
   const {TEAM,PHASE}=ctx;const state=()=>ctx.state();
   let resolvingPresentation=false,presentationGeneration=0;
   function waterRecheckUnits(units,reason){(units||[]).filter(unit=>unit?.alive).forEach(unit=>ctx.applyEnvironmentHazardToUnit(unit,{reason,waterTrigger:"CHANGE",includeElectric:false,includeBoiling:false,includeFire:false}));}
@@ -271,11 +276,11 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   function end({automatic=false}={}){const s=state();if(ctx.canEndPhase?.()===false||resolvingPresentation||s.phase!==PHASE.CARD)return false;ctx.setPendingCard(null);CardPhaseEngine.end(s.cardState);ctx.setPhase(PHASE.PLAYER);ctx.clearSelection();ctx.pushLog(`Round ${s.round}｜${automatic?"自動進入":"進入"}戰棋階段。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});if(ctx.maybeAutoEndPlayerTurn?.())return true;ctx.render();ctx.emitState();return true;}
   function select(cardId,graveyardCardId=null){
     const s=state();if(resolvingPresentation||s.phase!==PHASE.CARD)return cardFailure(CardDatabase.get(cardId),"NOT_CARD_PHASE");const card=CardDatabase.get(cardId);if(!canResolve(card))return cardFailure(card,"CARD_NOT_PLAYABLE_RESOURCE_OR_TARGET");
-    if(CardDatabase.isCharacter(card)){ctx.setPendingCard(card);ctx.pushLog(`選擇 ${card.name}，請在亮起的我方部署區手動選擇出生格。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
+    if(CardDatabase.isCharacter(card)){ctx.setPendingCard(card);localCardFeedback(`選擇 ${card.name}，請在亮起的我方部署區手動選擇出生格。`);ctx.render();return true;}
     if(!CardDatabase.isSpell(card))return false;
     if(commandKind(card)==="GRAVEYARD"){
       if(graveyardCardId===null){ctx.setPendingCard(card);ctx.render();return true;}
-      if(!CardPhaseEngine.playRevive(s.cardState,card,graveyardCardId)){ctx.pushLog?.("墓地目標無效，未消耗水晶。","SYSTEM",{viewerTeam:TEAM.PLAYER});return cardFailure(card,"INVALID_GRAVEYARD_TARGET");}
+      if(!CardPhaseEngine.playRevive(s.cardState,card,graveyardCardId)){localCardFeedback("墓地目標無效，未消耗水晶。");return cardFailure(card,"INVALID_GRAVEYARD_TARGET");}
       ctx.pushLog?.(`${card.name}｜${CardDatabase.get(graveyardCardId)?.name||graveyardCardId}返回手牌。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
       emitCardEffect(card,TEAM.PLAYER);ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
     }
@@ -305,7 +310,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     if(card.effect?.type==="WEATHER"){
       if(!CardPhaseEngine.commit(s.cardState,card))return false;const weather=card.effect.weather==="RAIN"?"HEAVY_RAIN":card.effect.weather,duration=Math.max(1,Number(card.effect.durationTurns||EnvironmentEngine.WEATHER_TURNS?.[weather]||1)),events=s.environmentState?EnvironmentEngine.setWeather(s.environmentState,weather,s.map,{duration,applyPulse:false,source:"CARD"}):[];ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");emitCardEffect(card,TEAM.PLAYER);events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:"氣候造成水位／地表狀態變化"});ctx.pushLog(`氣候調整：${weatherName(weather)}｜${duration} 回合｜目前 ${climateSummary(s.environmentState)}。`,"SYSTEM");ctx.setPendingCard(null);ctx.checkMatchEnd();if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;
     }
-    if(commandKind(card)==="TARGETED"){ctx.setPendingCard(card);ctx.pushLog(`選擇卡牌魔法「${card.name}」｜請點選戰場上的施放中心。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});ctx.render();return true;}
+    if(commandKind(card)==="TARGETED"){ctx.setPendingCard(card);localCardFeedback(`選擇卡牌魔法「${card.name}」｜請點選戰場上的施放中心。`);ctx.render();return true;}
     return false;
   }
   function nextPresentationFrame(){
@@ -374,10 +379,10 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     // Resolve positional cards from a real allied source with LOS + cast distance.
     if(!centerTile||!TacticalEngine.teamCanCastSpell(s.map,s.units,TEAM.PLAYER,centerTile,s.environmentState,cardWorld(s),card)){
       cardFailure(card,"OUT_OF_RANGE_OR_VISION",center);
-      ctx.pushLog(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`,"SYSTEM");return false;
+      localCardFeedback(`${card.name} 無法施放：需要己方據點／角色的有效視線，且不得超出施法距離。`);return false;
     }
     if(!canTargetTile(s,card,centerTile,TEAM.PLAYER)){
-      ctx.pushLog?.(`${card.name}：此處沒有符合條件的施放目標，未消耗水晶。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
+      localCardFeedback(`${card.name}：此處沒有符合條件的施放目標，未消耗水晶。`);
       return cardFailure(card,"NO_LEGAL_CARD_EFFECT",center);
     }
     if(effect.type==="FIELD_SPELL"){
@@ -389,11 +394,11 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     if(effect.type==="TRAP"){
       if(!applyTrapCard({world:{...s,trapTile:centerTile},card,team:TEAM.PLAYER,pushLog:ctx.pushLog})){
         cardFailure(card,"TRAP_TILE_INVALID",center);
-        ctx.pushLog("捕熊陷阱需要合法、未佔用且沒有陷阱的空地。","SYSTEM");return false;
+        localCardFeedback("捕熊陷阱需要合法、未佔用且沒有陷阱的空地。");return false;
       }
       finishResolvedCard();return true;
     }
-    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);ctx.pushLog(`${card.name} 只能施放在實際水域。`,"SYSTEM");return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0)).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false);if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
+    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);localCardFeedback(`${card.name} 只能施放在實際水域。`);return false;}const affected=ctx.aoeTiles(center,Number(effect.radius||0)).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false);if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
     const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){

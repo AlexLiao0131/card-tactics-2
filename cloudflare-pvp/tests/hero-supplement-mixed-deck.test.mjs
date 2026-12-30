@@ -31,11 +31,11 @@ test('all hero-led supplements receive real troops; authored ordinary factions r
    else assert.ok(deck.every(id=>group.cards.includes(id)),group.id);
  }
 });
-test('hunter mixed suggestions omit the unfinished blessing and retain the now-playable trap',()=>{
+test('hunter mixed suggestions include the now-playable blessing and trap',()=>{
  const deck=DeckEngine.autoBuild('LIVIA_SUPPLEMENT');
  assert.equal(deck.length,20);
  assert.ok(deck.includes('bear_trap_card'));
- assert.ok(!deck.includes('cassandra_blessing_card'));
+ assert.ok(deck.includes('cassandra_blessing_card'));
  assert.ok(DeckEngine.opponentCardPool().some(c=>c.id==='bear_trap_card'));
 });
 test('manual deck validator and hero uniqueness unchanged; old Beast list still legal but not auto-recommended',()=>{
