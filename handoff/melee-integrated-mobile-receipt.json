@@ -1,0 +1,1677 @@
+[
+  {
+    "mobile": true,
+    "kind": "imperial_cavalry",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": false,
+        "clips": [
+          "Gallop",
+          "Idle",
+          "MountedCut"
+        ]
+      },
+      "reports": [
+        {
+          "label": "mounted slash",
+          "expect": "MountedCut",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "MountedCut",
+              "phase": 0.1,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "MountedCut",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "MountedCut",
+              "phase": 0.95,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 30,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 0
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 0,
+          "livia-duality": 0,
+          "shield-guard": 0,
+          "swordsmanship": 0,
+          "physical-impact": 0,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 0,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 0,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  },
+  {
+    "mobile": true,
+    "kind": "colin",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": true,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Melee_1H_Attack_Chop",
+          "ShieldBoat",
+          "ShieldSnowSled",
+          "ShieldIceSled",
+          "ShieldBoardReady",
+          "ShieldStepAssist",
+          "TowerShield"
+        ]
+      },
+      "reports": [
+        {
+          "label": "shield bash",
+          "expect": "TowerShield",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "TowerShield",
+              "phase": 0.05,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "TowerShield",
+              "phase": 0.25,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "TowerShield",
+              "phase": 0.475,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "shield defense",
+          "expect": "TowerShield",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "TowerShield",
+              "phase": 0.55,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "TowerShield",
+              "phase": 0.75,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "TowerShield",
+              "phase": 0.9209999999999999,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "shield stance",
+          "expect": "TowerShield",
+          "samples": [
+            {
+              "clip": "TowerShield",
+              "phase": 0.94,
+              "shown": true
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 63,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 0
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 0,
+          "livia-duality": 0,
+          "shield-guard": 2,
+          "swordsmanship": 0,
+          "physical-impact": 0,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 0,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 0,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  },
+  {
+    "mobile": true,
+    "kind": "magda",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": false,
+        "clips": [
+          "Idle_Loop",
+          "Walk_Loop",
+          "CT2_Magda_BreakingCleave_FirstPass",
+          "GroundSmash"
+        ]
+      },
+      "reports": [
+        {
+          "label": "leap",
+          "expect": "GroundSmash",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "GroundSmash",
+              "phase": 0.034,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "GroundSmash",
+              "phase": 0.17,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "GroundSmash",
+              "phase": 0.323,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "quake",
+          "expect": "GroundSmash",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "GroundSmash",
+              "phase": 0.372,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "GroundSmash",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "GroundSmash",
+              "phase": 0.95,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 85,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 0
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 1,
+            "auras": 0,
+            "materials": 4,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 0,
+          "livia-duality": 0,
+          "shield-guard": 0,
+          "swordsmanship": 0,
+          "physical-impact": 1,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 0,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 0,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  },
+  {
+    "mobile": true,
+    "kind": "livia",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": true,
+        "clips": [
+          "Idle",
+          "Walk",
+          "Hurt",
+          "Hurt__bow",
+          "Hurt__sword",
+          "Dodge",
+          "Dodge__bow",
+          "Dodge__sword",
+          "Death",
+          "Death__bow",
+          "Death__sword",
+          "Slash",
+          "Shot",
+          "Parry"
+        ]
+      },
+      "reports": [
+        {
+          "label": "Nether four contacts",
+          "expect": "Slash",
+          "samples": [
+            {
+              "f": 0.125,
+              "clip": "Slash",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.375,
+              "clip": "Slash",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.625,
+              "clip": "Slash",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.875,
+              "clip": "Slash",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "teleport recovery",
+          "expect": "Dodge__sword",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "Dodge__sword",
+              "phase": 0.55,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "Dodge__sword",
+              "phase": 0.75,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "Dodge__sword",
+              "phase": 0.975,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 42,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 0
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 3
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 0,
+          "livia-duality": 1,
+          "shield-guard": 0,
+          "swordsmanship": 0,
+          "physical-impact": 0,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 1,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 0,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  },
+  {
+    "mobile": true,
+    "kind": "safiya",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": false,
+        "clips": [
+          "Idle_Loop",
+          "Walk_Loop",
+          "CT2_Safiya_SwordDance_ThreeBeat",
+          "VeilFlourish"
+        ]
+      },
+      "reports": [
+        {
+          "label": "death dance 1",
+          "expect": "CT2_Safiya_SwordDance_ThreeBeat",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.0386,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.193,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.33429999999999993,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "death dance 2",
+          "expect": "CT2_Safiya_SwordDance_ThreeBeat",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.38239999999999996,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.512,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.7037,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "death dance 3",
+          "expect": "CT2_Safiya_SwordDance_ThreeBeat",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.7656,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.928,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "CT2_Safiya_SwordDance_ThreeBeat",
+              "phase": 0.9928,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "inspiring dance",
+          "expect": "VeilFlourish",
+          "samples": [
+            {
+              "f": 0.1,
+              "clip": "VeilFlourish",
+              "phase": 0.1,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "VeilFlourish",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.95,
+              "clip": "VeilFlourish",
+              "phase": 0.95,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 53,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 1
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 4,
+          "livia-duality": 0,
+          "shield-guard": 0,
+          "swordsmanship": 0,
+          "physical-impact": 0,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 0,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 0,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  },
+  {
+    "mobile": true,
+    "kind": "cat_thief_hero",
+    "report": {
+      "asset": {
+        "status": "loaded",
+        "integrated": false,
+        "clips": [
+          "Idle_Loop",
+          "Walk_Loop",
+          "CT2_Mila_DualDagger_CrossCut",
+          "KnifeThrustAndDrop",
+          "SmokeRelease",
+          "KnifeRelease"
+        ]
+      },
+      "reports": [
+        {
+          "label": "feral four",
+          "expect": "CT2_Mila_DualDagger_CrossCut",
+          "samples": [
+            {
+              "f": 0.125,
+              "clip": "CT2_Mila_DualDagger_CrossCut",
+              "phase": 0.2,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.375,
+              "clip": "CT2_Mila_DualDagger_CrossCut",
+              "phase": 0.54,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.625,
+              "clip": "CT2_Mila_DualDagger_CrossCut",
+              "phase": 0.2,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.875,
+              "clip": "CT2_Mila_DualDagger_CrossCut",
+              "phase": 0.54,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "poison knife",
+          "expect": "KnifeRelease",
+          "samples": [
+            {
+              "f": 0.25,
+              "clip": "KnifeRelease",
+              "phase": 0.25,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 0,
+                "auras": 0,
+                "materials": 0,
+                "pending": 1
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "KnifeRelease",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 1,
+                "auras": 0,
+                "materials": 2,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.75,
+              "clip": "KnifeRelease",
+              "phase": 0.75,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 1,
+                "auras": 0,
+                "materials": 2,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        },
+        {
+          "label": "smoke release",
+          "expect": "SmokeRelease",
+          "samples": [
+            {
+              "f": 0.25,
+              "clip": "SmokeRelease",
+              "phase": 0.25,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 1,
+                "auras": 0,
+                "materials": 2,
+                "pending": 1
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.5,
+              "clip": "SmokeRelease",
+              "phase": 0.5,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 2,
+                "auras": 0,
+                "materials": 4,
+                "pending": 0
+              },
+              "errors": {}
+            },
+            {
+              "f": 0.75,
+              "clip": "SmokeRelease",
+              "phase": 0.75,
+              "shown": true,
+              "role": null,
+              "activeVfx": {
+                "active": 1,
+                "auras": 0,
+                "materials": 4,
+                "pending": 0
+              },
+              "errors": {}
+            }
+          ]
+        }
+      ],
+      "renderer": {
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "geometry": 72,
+      "diagnostics": {
+        "visualBuild": "20261118-avreshi-vfx-2",
+        "instances": 18,
+        "particlePool": {
+          "particleSystems": 0,
+          "activeParticleSystems": 0,
+          "particleCapacity": 0
+        },
+        "active": {
+          "dance-magic": {
+            "active": 0,
+            "pending": 0,
+            "pooled": 0
+          },
+          "livia-duality": {
+            "wells": 0,
+            "distortionTiles": 0,
+            "completeAuras": 0,
+            "berserkGhosts": 0,
+            "flurryAnimations": 0,
+            "bladeSwings": 0
+          },
+          "shield-guard": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "swordsmanship": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "physical-impact": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "pending": 0
+          },
+          "holy-blade": {
+            "active": 0,
+            "materialCount": 3
+          },
+          "holy-volley": {
+            "active": 0,
+            "arrowCount": 0,
+            "materials": 3
+          },
+          "projectile": {
+            "active": 0,
+            "materials": 0
+          },
+          "fire-impact": {
+            "active": 0,
+            "materials": 4,
+            "centers": []
+          },
+          "dimensional": {
+            "active": 0,
+            "sanityAuras": 0,
+            "hellfireAuras": 0,
+            "materials": 5,
+            "skills": 15
+          },
+          "arcane": {
+            "active": 0,
+            "analysisMarks": 0,
+            "materials": 19,
+            "skills": 15
+          },
+          "shadow-elemental": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "nature-growth": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          },
+          "holy-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 4,
+            "sanctuaryAnchors": 0,
+            "particleSystems": 0,
+            "activeParticleSystems": 0,
+            "particleCapacity": 0
+          },
+          "aquatic-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 2
+          },
+          "blade-stealth": {
+            "active": 1,
+            "auras": 0,
+            "materials": 4,
+            "pending": 0
+          },
+          "wild-magic": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0,
+            "environmentGeometryOwnedBy": "EnvironmentRenderer"
+          },
+          "blood-ritual": {
+            "active": 0,
+            "auras": 0,
+            "materials": 0
+          }
+        },
+        "errors": {},
+        "receiptCache": {
+          "dance-magic": 0,
+          "livia-duality": 0,
+          "shield-guard": 0,
+          "swordsmanship": 0,
+          "physical-impact": 0,
+          "holy-blade": 0,
+          "holy-volley": 0,
+          "projectile": 0,
+          "fire-impact": 0,
+          "dimensional": 0,
+          "arcane": 0,
+          "shadow-elemental": 0,
+          "nature-growth": 0,
+          "holy-ritual": 0,
+          "aquatic-magic": 0,
+          "blade-stealth": 2,
+          "wild-magic": 0,
+          "blood-ritual": 0
+        }
+      }
+    },
+    "errors": []
+  }
+]
