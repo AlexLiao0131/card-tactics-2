@@ -1,0 +1,112 @@
+[
+  {
+    "file": "sea_merfolk_spearman-mobile512-rgba.glb",
+    "old": 1460076,
+    "new": 1477920,
+    "delta": 17844,
+    "sha256": "49bc0b8a7ef89e6169e59cda59f2b833dd9cec08c22bb1acd2fd11de8b812687",
+    "oldClips": 4,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "sea_merfolk_spearman-mobile512.glb",
+    "old": 1463400,
+    "new": 1481248,
+    "delta": 17848,
+    "sha256": "f37545c4ed70b5e64deeaecf4db95e33f79ec2cf3ebaada5d6e0fab2b46d6efc",
+    "oldClips": 4,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "sea_merfolk_spearman.glb",
+    "old": 2330196,
+    "new": 2348128,
+    "delta": 17932,
+    "sha256": "81e971d095941fd3a315b524e1cacd95ce3f18c29964c6250a87a4b285b39a40",
+    "oldClips": 4,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "nereia-mobile512-rgba.glb",
+    "old": 3796548,
+    "new": 3854504,
+    "delta": 57956,
+    "sha256": "4df4ca7077fdceb148337c81f5e944fc065a97891fc14be74858c34ad9e2a29f",
+    "oldClips": 5,
+    "newClips": 7,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "nereia-mobile512.glb",
+    "old": 3807804,
+    "new": 3865760,
+    "delta": 57956,
+    "sha256": "c6b98f7e255a8edd4fbbd383f7c706b12adb4b094784a27d87f2797de39a0f70",
+    "oldClips": 5,
+    "newClips": 7,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "nereia-uastc.glb",
+    "old": 6463488,
+    "new": 6521444,
+    "delta": 57956,
+    "sha256": "36e34748d6eb76ba484dc1220c07f9c34ec1e24341d1e575fe9e5999753e50d2",
+    "oldClips": 5,
+    "newClips": 7,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "nereia.glb",
+    "old": 5922908,
+    "new": 5980920,
+    "delta": 58012,
+    "sha256": "26f91b4f0210a0e8c585cc261fef65e19c6035181036fd8fd2266db0bc1690a5",
+    "oldClips": 5,
+    "newClips": 7,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "seraphina-mobile512-rgba.glb",
+    "old": 3435800,
+    "new": 3512952,
+    "delta": 77152,
+    "sha256": "756ac4b561221797945ca5468d257519785dbf432b541dab9a983566f6f8eba0",
+    "oldClips": 3,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "seraphina-mobile512.glb",
+    "old": 4816128,
+    "new": 4893280,
+    "delta": 77152,
+    "sha256": "317095c8333615c95f595190ccc4479583da1591f417859ff626117bd7970550",
+    "oldClips": 3,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "seraphina-uastc.glb",
+    "old": 6211356,
+    "new": 6288508,
+    "delta": 77152,
+    "sha256": "36815711de8cb93452f168039f1ccf1b24ea680ad15f46ca89004de75edc4b98",
+    "oldClips": 3,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  },
+  {
+    "file": "seraphina.glb",
+    "old": 5800500,
+    "new": 5876496,
+    "delta": 75996,
+    "sha256": "f2c4ae3907a65449e762e8ac16b22f59e11f8d8bc0d6b18934bfc4d6838b56d4",
+    "oldClips": 3,
+    "newClips": 5,
+    "originalBinaryIdentical": true
+  }
+]
