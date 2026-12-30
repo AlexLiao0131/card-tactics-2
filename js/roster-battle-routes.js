@@ -297,7 +297,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   if(event.motion||(!['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;
-  return spec.walk??gait?.walk??null;
+  return spec.walkClips?.[event.kind]??spec.walk??gait?.walk??null;
  }
  if(state==='HURT')return spec.hurt??null;
  if(state==='DODGE')return spec.dodge??null;

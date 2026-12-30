@@ -99,7 +99,7 @@ export class ArrowProjectileVfx{
           Number(event.z??unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+1.15,
           Number(event.y)*TILE_SIZE):this.bowOrigin(unit);
         const entry=this.units?.entries?.get(unit.id)||this.units?.entries?.get(String(unit.id));
-        const measuredRelease=!skill?.backstep&&String(id)===String(event.unitId)&&
+        const measuredRelease=String(id)===String(event.unitId)&&
           this.units?.rosterPilot?.bowReleaseRoute(entry,event);
         const tokenBase=`${mapId}:${event.sequence}:${id}:${index}`;
         if(this.seen.has(tokenBase))continue;

@@ -1,0 +1,839 @@
+[
+  {
+    "id": "ophi",
+    "clip": "Cast",
+    "samples": [
+      {
+        "phase": 0.0,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.05,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.1,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.15,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.2,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.25,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.3,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.35,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.4,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.45,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.5,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.55,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.6,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.65,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.7,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.75,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.8,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.85,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.9,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.95,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 1.0,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      }
+    ]
+  },
+  {
+    "id": "ophi",
+    "clip": "CT2_Ophi_BackstepJump",
+    "samples": [
+      {
+        "phase": 0.0,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.05,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.1,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.15,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.2,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.25,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.3,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.35,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.4,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.45,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.5,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.55,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.6,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.65,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.7,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.75,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.8,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.85,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.9,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.95,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 1.0,
+        "heads": [
+          "Mesh_13"
+        ],
+        "bows": [
+          "ct2-ophi-35-Livia-ranger_bow-0",
+          "ct2-ophi-36-Livia-ranger_bow-0",
+          "ct2-ophi-37-Livia-ranger_bow-0",
+          "ct2-ophi-38-Livia-bow-string"
+        ],
+        "intersections": []
+      }
+    ]
+  },
+  {
+    "id": "reina",
+    "clip": "CT2_Reina_CommandAura",
+    "samples": [
+      {
+        "phase": 0.0,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.05,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.1,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.15,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.2,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.25,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.3,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.35,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.4,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.45,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.5,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.55,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.6,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.65,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.7,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.75,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.8,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.85,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.9,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 0.95,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      },
+      {
+        "phase": 1.0,
+        "heads": [
+          "Mesh_46"
+        ],
+        "bows": [
+          "ct2-reina-52-Livia-ranger_bow-0",
+          "ct2-reina-53-Livia-ranger_bow-0",
+          "ct2-reina-54-Livia-ranger_bow-0",
+          "ct2-reina-55-Livia-bow-string"
+        ],
+        "intersections": []
+      }
+    ]
+  }
+]

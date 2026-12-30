@@ -70,3 +70,19 @@ test('lion motion ends exactly at committed destination',()=>{
   const entry=figure(true),event={skillId:'lion_flash',transitCommitted:true,path:[a,{x:2,y:1,z:1},{x:4,y:1,z:1}]};
   assert.equal(r.applyFigureAttack(entry,a,event,1),true);assert.equal(entry.root.position.x,8);assert.equal(entry.root.position.y,.8);assert.equal(entry.root.position.z,2);
 });
+test('Ophi backstep fires first without speculative relocation and the one committed leap keeps original facing',()=>{
+ Anim.clear();Anim.observe({units:[a]});
+ const shot=Anim.emit(a,'ATTACK',{skillId:'ophi_backstep_shot',backstepLanding:{x:0,y:1,z:0},targetId:'b'});
+ Anim.emitMove({...a,x:0},{from:a,kind:'BACKSTEP',duration:500,arcHeight:.525});
+ Anim.observe({units:[{...a,x:0}]});
+ const receipts=Anim.drain().filter(e=>e.type==='UNIT_ANIMATION');
+ assert.deepEqual(receipts.map(e=>e.state),['ATTACK','WALK']);
+ const walk=receipts[1];assert.equal(walk.kind,'BACKSTEP');assert.equal(walk.duration,500);
+ const r=renderer();r.positionFor=(_,p)=>({x:p.x*2,y:(p.z??p.renderZ??0)*.8,z:p.y*2});r.markerPositionFor=p=>r.positionFor(null,p);r.applyFigureAquaticPose=()=>false;r.applyFigureWingPose=()=>{};r.applyFigureAttack=()=>true;r.figureAttackType=()=> 'SHOT';
+ let facing;r.applyFacing=(_,__,___,f)=>{facing=f;};
+ const entry=figure();entry.root.position.copyFrom(r.positionFor(entry,a));
+ r.applyProcedural(entry,a,'ATTACK',1,100,shot,{procedural:'ATTACK'});
+ assert.equal(entry.root.position.x,2,'proposed landing does not move attack body');
+ r.applyWalk(entry,a,walk,.5);assert.equal(entry.root.position.x,1);assert.ok(Math.abs(entry.root.position.y-.42)<1e-7);assert.equal(facing,'E');
+ r.applyWalk(entry,a,walk,1);assert.equal(entry.root.position.x,0);assert.ok(Math.abs(entry.root.position.y)<1e-7);assert.equal(facing,'E');
+});

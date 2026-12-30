@@ -1,0 +1,191 @@
+[
+  {
+    "file": "ophi-integrated-mobile512-rgba.glb",
+    "oldBytes": 3920060,
+    "newBytes": 4070484,
+    "delta": 150424,
+    "oldSHA256": "2671dcad24c751d718f721a69689261c578e58f5f1bd21267d5e69868fa03ca0",
+    "newSHA256": "5011fc1396860db6772d8febc82d095bf5876ea4bd5916aeb27382f53fcf04f7",
+    "oldSha1": "ade6e71c1de26beb86b5ceee86b5ca25801a0d9d",
+    "newSha1": "4afeb3ca0fed2343d7d264622df901ac008560aa",
+    "oldChannels": 2712,
+    "newChannels": 4520,
+    "clips": [
+      {
+        "name": "Cast",
+        "sourceMotion": "Cast",
+        "carryOverrides": 0,
+        "channels": 904,
+        "samplers": 197,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.5
+      },
+      {
+        "name": "CT2_Ophi_BackstepJump",
+        "sourceMotion": "Jump",
+        "carryOverrides": 252,
+        "channels": 904,
+        "samplers": 199,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.95
+      }
+    ],
+    "meshCount": 26,
+    "skinCount": 1,
+    "materialCount": 22,
+    "textureCount": 27
+  },
+  {
+    "file": "ophi-integrated-mobile512.glb",
+    "oldBytes": 7388604,
+    "newBytes": 7539028,
+    "delta": 150424,
+    "oldSHA256": "a2d0440405db61ed908041f4c578d7252b6b52b186712e594783aa1d03337135",
+    "newSHA256": "b4029a9329edd9b93dc31a80b5969f8d965f9c0751573a08efb285b67c1b2bb6",
+    "oldSha1": "797edb02b22d8ead3e49ee133e4219c1b2509d47",
+    "newSha1": "86f1c4a65f8136094e375be9637cbc4f7fd96625",
+    "oldChannels": 2712,
+    "newChannels": 4520,
+    "clips": [
+      {
+        "name": "Cast",
+        "sourceMotion": "Cast",
+        "carryOverrides": 0,
+        "channels": 904,
+        "samplers": 197,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.5
+      },
+      {
+        "name": "CT2_Ophi_BackstepJump",
+        "sourceMotion": "Jump",
+        "carryOverrides": 252,
+        "channels": 904,
+        "samplers": 199,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.95
+      }
+    ],
+    "meshCount": 26,
+    "skinCount": 1,
+    "materialCount": 22,
+    "textureCount": 27
+  },
+  {
+    "file": "ophi-integrated.glb",
+    "oldBytes": 10890504,
+    "newBytes": 11052676,
+    "delta": 162172,
+    "oldSHA256": "17d27e6f63949be1ea929e13732f043d8b9962778dc4bff8ba4bff8291b7dd74",
+    "newSHA256": "9efad6ac7ee7148962fec92dae8f007a150370f2bff0182c8d9cb574ac4c507c",
+    "oldSha1": "7798d76a216a7d9c28eb644ac5e417a780683dbe",
+    "newSha1": "69177f54c7c77984d7daaa3a41362a62d66d82cc",
+    "oldChannels": 3000,
+    "newChannels": 5000,
+    "clips": [
+      {
+        "name": "Cast",
+        "sourceMotion": "Cast",
+        "carryOverrides": 0,
+        "channels": 1000,
+        "samplers": 201,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.5
+      },
+      {
+        "name": "CT2_Ophi_BackstepJump",
+        "sourceMotion": "Jump",
+        "carryOverrides": 300,
+        "channels": 1000,
+        "samplers": 203,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 0.95
+      }
+    ],
+    "meshCount": 26,
+    "skinCount": 1,
+    "materialCount": 22,
+    "textureCount": 27
+  },
+  {
+    "file": "reina-integrated-mobile512-rgba.glb",
+    "oldBytes": 5102448,
+    "newBytes": 5180912,
+    "delta": 78464,
+    "oldSHA256": "25dfa244d23305c6952085fbca07276b3e5809dd17189bb93a5c298f41877823",
+    "newSHA256": "da9c80aeb6845a46a3b77025fb2ee3457be0b6648837902caf4642506e2ed2c4",
+    "oldSha1": "a8d42b6b45bce9f24b246151481bab69c2721572",
+    "newSha1": "ecc6b808106add597785d18ee15e02003d9a5d47",
+    "oldChannels": 13748,
+    "newChannels": 14730,
+    "clips": [
+      {
+        "name": "CT2_Reina_CommandAura",
+        "sourceMotion": "CastTwo",
+        "carryOverrides": 252,
+        "channels": 982,
+        "samplers": 194,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 1.6000000000000003
+      }
+    ],
+    "meshCount": 57,
+    "skinCount": 1,
+    "materialCount": 27,
+    "textureCount": 29
+  },
+  {
+    "file": "reina-integrated-mobile512.glb",
+    "oldBytes": 7789856,
+    "newBytes": 7868324,
+    "delta": 78468,
+    "oldSHA256": "958b758421576c93f7fa8f74e49b82aa2c58a5368dd97d4bf9cbbcbbd6ce7f03",
+    "newSHA256": "a76d92d0a11e08cc46290445a1825c39ba99f5285f811f4b740831f1c2a8aa18",
+    "oldSha1": "e8193eccbcf88db44b3ad744e86004a4cd690b7a",
+    "newSha1": "4a900e4d4c7dabc00ab904de064b3d5f8e88a97d",
+    "oldChannels": 13748,
+    "newChannels": 14730,
+    "clips": [
+      {
+        "name": "CT2_Reina_CommandAura",
+        "sourceMotion": "CastTwo",
+        "carryOverrides": 252,
+        "channels": 982,
+        "samplers": 194,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 1.6000000000000003
+      }
+    ],
+    "meshCount": 57,
+    "skinCount": 1,
+    "materialCount": 27,
+    "textureCount": 29
+  },
+  {
+    "file": "reina-integrated.glb",
+    "oldBytes": 12555624,
+    "newBytes": 12640224,
+    "delta": 84600,
+    "oldSHA256": "be4abf13b1e5afaf7b0301724299c2b21456fd8d2578c648806645fae8d843e5",
+    "newSHA256": "c608fa630efcf87447fac531e786da4739b97043412d70ebcc63c47b86b826dd",
+    "oldSha1": "5659c505b61cf2795084a5831b71287e696bc4d6",
+    "newSha1": "b75c75da268d7c61ed3d100bd6ed287a0f53cca4",
+    "oldChannels": 15092,
+    "newChannels": 16170,
+    "clips": [
+      {
+        "name": "CT2_Reina_CommandAura",
+        "sourceMotion": "CastTwo",
+        "carryOverrides": 300,
+        "channels": 1078,
+        "samplers": 198,
+        "maxSampleError": 5.8693614413130035e-08,
+        "duration": 1.6000000000000003
+      }
+    ],
+    "meshCount": 59,
+    "skinCount": 1,
+    "materialCount": 27,
+    "textureCount": 29
+  }
+]

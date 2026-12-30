@@ -3816,13 +3816,13 @@ export class UnitRenderer{
     const point={x:lerp(a.x,b.x,local),y:lerp(a.y,b.y,local),z:lerp(a.z,b.z,local)};
     entry.root.position.copyFrom(this.positionFor(entry,point));
     entry.facingMarker.root.position.copyFrom(this.markerPositionFor(point,entry));
-    const leap=String(event?.kind||'').toUpperCase()==='LEAP';
+    const travelKind=String(event?.kind||'').toUpperCase(),backstep=travelKind==='BACKSTEP',leap=travelKind==='LEAP'||backstep;
     // FIGURE, BIRD and CAPSULE all use the same official coordinate system.
     // An arc in terrain-level units travels from the *original* height to the
     // actual destination height. The ground marker stays on the ground.
     if(leap)entry.root.position.y+=Math.sin(Math.PI*clamp01(progress))*
       Math.max(0,Number(event.arcHeight??.9))*ELEVATION_HEIGHT;
-    const facing=facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
+    const facing=backstep?(event.facing||unit.facing):facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
     this.applyFacing(entry,unit,entry.definition,facing,"WALK");
     if(entry.kind==='AQUATIC_MONSTER')return;
     if(leap){
@@ -4069,7 +4069,8 @@ export class UnitRenderer{
     }
     const aquaticPose=entry.kind==="FIGURE"&&state!=="DEATH"?this.applyFigureAquaticPose(entry,unit,progress,{moving:false,now}):false;
     if(entry.kind==="FIGURE")this.applyFigureWingPose(entry,unit,progress,{now});
-    if(state==="ATTACK"&&event?.backstepLanding){
+    // Only the preview may animate a proposed landing; official combat has a committed BACKSTEP walk.
+    if(state==="ATTACK"&&event?.preview&&event?.backstepLanding){
       const landing=event.backstepLanding;
       const start=this.positionFor(entry,{x:event.x,y:event.y,renderZ:event.z});
       const end=this.positionFor(entry,{x:landing.x,y:landing.y,renderZ:landing.z});

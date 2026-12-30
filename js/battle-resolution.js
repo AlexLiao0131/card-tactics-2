@@ -1206,7 +1206,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       unit.x=tile.x;unit.y=tile.y;
       if(globalThis.VerticalMobilityEngine?.syncUnit)VerticalMobilityEngine.syncUnit(unit,tile);
       else unit.z=Number(tile.elevation||0);
-      globalThis.UnitAnimationEngine?.emitMove?.(unit,{from,kind:"BACKSTEP"});
+      globalThis.UnitAnimationEngine?.emitMove?.(unit,{from,kind:"BACKSTEP",duration:500,arcHeight:.525});
       hooks.onBackstep?.(unit,tile);
     }
     // The cast is a single committed action. Never switch allegiance between
