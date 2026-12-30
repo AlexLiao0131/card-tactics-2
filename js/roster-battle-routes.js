@@ -66,10 +66,10 @@ export const MODEL_ROUTES=Object.freeze({
  imperial_mage:{proceduralHumanoidWater:true,skills:{magic_bolt:shoot}},
  imperial_cavalry:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',skills:{cavalry_trample:'Gallop'}},
  forest_beast:{idle:'Idle',walk:'Walk',skills:{claw:'Attack'},death:'Die'},
- avreshi:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{avreshi_spear_thrust:'CT2_Avreshi_MoonSpear_Thrust',avreshi_moonfire:'CT2_Avreshi_Moonfire_Cast'}},
- avreshi_cheetah:{quadrupedWater:'cheetah',idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass'}},
- avreshi_seal:{idle:'Idle',walk:'Crawl',swim:'Swim'},
- avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly'},
+ avreshi:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{avreshi_spear_thrust:'CT2_Avreshi_MoonSpear_Thrust',avreshi_moonfire:'CT2_Avreshi_Moonfire_Cast',avreshi_tornado:'CT2_Avreshi_Moonfire_Cast',avreshi_lightning:'CT2_Avreshi_Moonfire_Cast',avreshi_rejuvenation:'CT2_Avreshi_Moonfire_Cast',avreshi_starfall:'CT2_Avreshi_Moonfire_Cast'}},
+ avreshi_cheetah:{quadrupedWater:'cheetah',idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass',avreshi_bite:'CT2_Cheetah_Bite',avreshi_claw:'CT2_Cheetah_Claw',avreshi_shred:'CT2_Cheetah_Shred',avreshi_swipe:'CT2_Cheetah_Swipe'}},
+ avreshi_seal:{idle:'Idle',walk:'Crawl',swim:'Swim',skills:{avreshi_press:'CT2_Seal_Press',avreshi_whirlpool:'CT2_Seal_Whirlpool'},skillVerticalModes:{avreshi_press:['SWIMMING','DIVING'],avreshi_whirlpool:['SWIMMING','DIVING']}},
+ avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{avreshi_share_vision:'CT2_Raven_VisionCall'},skillVerticalModes:{avreshi_share_vision:['FLYING']}},
  elf_shapeshifter:{proceduralHumanoidWater:true,idle:'Melee_Unarmed_Idle'},
  elf_shapeshifter_bear:{quadrupedWater:'bear',idle:'Idle',walk:'Walk',attack:'CT2_Bear_Maul',contact:.56,keepModelOnUnsupportedCombat:true,skills:{elf_bear_maul:'CT2_Bear_Maul'}},
  elf_ranger:{proceduralHumanoidWater:true,idle:aim,skills:{blessed_slash:slice,imperial_bow_shot:bow,reina_command_shot:bow},keepModelOnUnsupportedCombat:true},
@@ -83,9 +83,9 @@ export const MODEL_ROUTES=Object.freeze({
  church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skillStates:{templar_charge:'ATTACK'},skills:{templar_holy_slash:twoSlice,templar_charge:twoSlice,templar_verdict:twoSlice}},
  church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal'}},
  seraphina:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_drain:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_burst:'CT2_BloodBurst_Cast',seraphina_regeneration:'CT2_BloodRegen_Raise'}},
- ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar'}},
- lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack'},death:'Die'},
- ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack'}},
+ ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar',red_dragon_breath:'CT2_Dragon_Breath',red_dragon_aerial_breath:'CT2_Dragon_AerialBreath',red_dragon_wing:'CT2_Dragon_WingBlast',red_dragon_tail:'CT2_Dragon_TailSweep',red_dragon_claw:'CT2_Dragon_Claw'},skillVerticalModes:{red_dragon_aerial_breath:['FLYING']}},
+ lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack',lava_giant_quake:'CT2_Giant_Quake',lava_giant_toss:'CT2_Giant_Toss'},death:'Die'},
+ ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack',treant_root_snare:'CT2_Treant_RootSnare'}},
  water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',stranded:'Idle',waterlineMesh:'Octopus mesh',skills:{water_tentacle:'TentacleReachCurl',claw:'TentacleReachCurl'}},
  sea_merfolk_spearman:{proceduralHumanoidWater:true,attack:stab,skills:{sea_trident_thrust:stab,sea_trident_throw:'CT2_Trident_Throw'}},
  sea_crab_guard:{proceduralHumanoidWater:true,attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
@@ -311,7 +311,8 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(skill){
   if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
   const authored=variantMotion(spec,event)?.clip??(Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null);
-  if(authored&&(!spec.skillStates?.[skill]||spec.skillStates[skill]===state)&&segmentAt(spec,event)!==null)return authored;
+  const modes=spec.skillVerticalModes?.[skill];
+  if(authored&&(!modes||modes.includes(vertical))&&(!spec.skillStates?.[skill]||spec.skillStates[skill]===state)&&segmentAt(spec,event)!==null)return authored;
   // An actual unsupported skill must keep its original animation (and its
   // procedural weapon socket), not be masked by a ready pose. Preview-only
   // placeholders may still hold their own native ready pose.
