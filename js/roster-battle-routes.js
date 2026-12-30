@@ -51,7 +51,7 @@ export const MODEL_ROUTES=Object.freeze({
  avreshi_seal:{idle:'Idle',walk:'Crawl',swim:'Swim'},
  avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly'},
  elf_shapeshifter:{proceduralHumanoidWater:true,idle:'Melee_Unarmed_Idle'},
- elf_shapeshifter_bear:{quadrupedWater:'bear',idle:'Idle',walk:'Walk',keepModelOnUnsupportedCombat:true},
+ elf_shapeshifter_bear:{quadrupedWater:'bear',idle:'Idle',walk:'Walk',attack:'CT2_Bear_Maul',contact:.56,keepModelOnUnsupportedCombat:true,skills:{elf_bear_maul:'CT2_Bear_Maul'}},
  elf_ranger:{proceduralHumanoidWater:true,idle:aim,skills:{blessed_slash:slice,imperial_bow_shot:bow,reina_command_shot:bow},keepModelOnUnsupportedCombat:true},
  elf_guard:{proceduralHumanoidWater:true,attack:slice,skills:{blessed_slash:slice}},
  elf_priest:{proceduralHumanoidWater:true,skills:{magic_bolt:cast}},
@@ -60,8 +60,8 @@ export const MODEL_ROUTES=Object.freeze({
  church_heavy_knight:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',attack:'MountedGreatsword',block:'MountedGuard',parry:'MountedGuard',keepModelOnUnsupportedCombat:true,skills:{church_heavy_slash:'MountedGreatsword'}},
  church_templar:{proceduralHumanoidWater:true,attack:twoSlice,skills:{church_heavy_slash:twoSlice}},
  church_bishop:{proceduralHumanoidWater:true,skills:{church_holy_bolt:cast,church_bishop_heal:raise,church_bishop_dispel:raise}},
- church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skills:{templar_holy_slash:twoSlice}},
- church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal'}},
+ church_templar_hero:{proceduralHumanoidWater:true,idle:'Melee_2H_Idle',skillStates:{templar_charge:'ATTACK'},skills:{templar_holy_slash:twoSlice,templar_charge:twoSlice,templar_verdict:twoSlice}},
+ church_saint:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{saint_hero_heal:'CT2_Elise_SaintHeroHeal',saint_hero_dispel:'CT2_Elise_SaintHeroHeal',saint_hero_blessing:'CT2_Elise_SaintHeroHeal'}},
  seraphina:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust'}},
  ancient_red_dragon:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{red_dragon_roar:'Roar'}},
  lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack'},death:'Die'},
@@ -283,7 +283,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(skill){
   if(spec.wholeSequence?.includes(skill)&&(event.danceStep!=null||event.deathDanceStep!=null||Number(event.hitCount||1)<=1))return null;
   const authored=Object.hasOwn(spec.skills??{},skill)?spec.skills[skill]:null;
-  if(authored&&segmentAt(spec,event)!==null)return authored;
+  if(authored&&(!spec.skillStates?.[skill]||spec.skillStates[skill]===state)&&segmentAt(spec,event)!==null)return authored;
   // An actual unsupported skill must keep its original animation (and its
   // procedural weapon socket), not be masked by a ready pose. Preview-only
   // placeholders may still hold their own native ready pose.
