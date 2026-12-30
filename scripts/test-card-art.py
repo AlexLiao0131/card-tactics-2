@@ -122,6 +122,7 @@ const expected = {livia:'cards/heroes/livia.png',viola:'cards/heroes/viola.PNG',
   campaign_seda:'campaign-seda.svg',campaign_deran:'campaign-deran.svg',
   imperial_swordsman:'cards/units/imperial_swordsman.png',imperial_spearman:'cards/units/imperial_spearman.png',
   imperial_archer:'cards/units/imperial_archer.png'};
+for (const id of ["imperial_swordsman", "imperial_spearman", "imperial_archer", "imperial_heavy_guard", "imperial_hammer", "imperial_mage", "imperial_cavalry", "elf_shapeshifter", "elf_ranger", "elf_guard", "elf_priest", "church_apprentice", "church_heavy_knight", "church_templar", "church_bishop", "sea_merfolk_spearman", "sea_crab_guard", "sea_siren", "sea_tide_mage", "vampire_swordsman", "vampire_assassin", "vampire_gargoyle", "vampire_blood_mage", "beast_centaur_archer", "beast_centaur_axe", "beast_foxkin", "beast_boarkin", "beast_catkin", "beast_moon_priest", "beast_wolfkin", "demon_imp", "demon_warrior", "demon_hellhound", "demon_succubus", "felguard", "angel_penitent", "angel_judicator", "angel_sentinel", "angel_soulkeeper"]) expected[id]='cards/units/'+id+'.png';
 for (const [id,relative] of Object.entries(expected)){
   const asset='assets/images/'+relative;
   const card=CARDS[id+'_card'];
@@ -167,15 +168,27 @@ class NormalizedUnitCardSourceTests(unittest.TestCase):
     def test_new_beast_blood_and_mounted_card_framing(self):
         # One validated source-art standard for the recently normalized batch.
         # Broader creatures retain their actual silhouettes, never distort or clip.
-        ids = ('beast_wolfkin','beast_moon_priest','beast_boarkin','beast_catkin',
-               'beast_foxkin','beast_centaur_archer','beast_centaur_axe',
-               'vampire_swordsman','vampire_assassin','vampire_blood_mage',
-               'vampire_gargoyle','church_heavy_knight','darkelf_oathblade','darkelf_wayfarer',
-               'darkelf_hexarcher','darkelf_veilweaver','darkelf_bondbreaker')
+        ids = (
+            'imperial_swordsman','imperial_spearman','imperial_archer','imperial_heavy_guard',
+            'imperial_hammer','imperial_mage','imperial_cavalry','elf_shapeshifter',
+            'elf_ranger','elf_guard','elf_priest','church_apprentice',
+            'church_heavy_knight','church_templar','church_bishop','sea_merfolk_spearman',
+            'sea_crab_guard','sea_siren','sea_tide_mage','vampire_swordsman',
+            'vampire_assassin','vampire_gargoyle','vampire_blood_mage','beast_centaur_archer',
+            'beast_centaur_axe','beast_foxkin','beast_boarkin','beast_catkin',
+            'beast_moon_priest','beast_wolfkin','demon_imp','demon_warrior',
+            'demon_hellhound','demon_succubus','felguard','angel_penitent',
+            'angel_judicator','angel_sentinel','angel_soulkeeper','darkelf_oathblade',
+            'darkelf_wayfarer','darkelf_hexarcher','darkelf_veilweaver','darkelf_bondbreaker',
+        )
         for id in ids:
             with self.subTest(id=id), Image.open(ROOT/'assets/images/cards/units'/f'{id}.png') as source:
                 self.assertEqual(source.size, (1024,1536))
+                self.assertEqual(source.mode, 'RGBA')
                 alpha=source.convert('RGBA').getchannel('A')
+                self.assertEqual(alpha.getextrema(), (0,255))
+                for corner in ((0,0),(source.width-1,0),(0,source.height-1),(source.width-1,source.height-1)):
+                    self.assertEqual(alpha.getpixel(corner),0)
                 l,t,r,b=alpha.point(lambda x:255 if x>32 else 0).getbbox()
                 self.assertGreaterEqual((b-t)/source.height,.84)
                 self.assertLessEqual((b-t)/source.height,.93)
