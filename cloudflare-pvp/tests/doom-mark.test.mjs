@@ -288,3 +288,51 @@ test('Hydrology preflight excludes disconnected cells and leaves water mass unto
  assert.equal(h.totalWater(m),before);
  assert.equal(h.planLocalWater(m,center,{...rule,volume:0}),null);
 });
+
+
+test('function cards refuse empty effects without burning crystals or discarding',()=>{
+ for(const id of ['miracle_card','church_dispel_card','church_entrenchment_card','avalanche_card','church_judgement_card']){
+  const {g,p}=fixture();g.cards[0].zones.hand=[id];g.cards[0].crystals=12;
+  const hand=[...g.cards[0].zones.hand],discard=[...g.cards[0].zones.discard];
+  const point=id==='church_judgement_card'?{x:2,y:0}:p;
+  assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:id,x:point.x,y:point.y},0),/OFFICIAL_TARGET_CARD_(SELECT_)?REJECTED/,id);
+  assert.equal(g.cards[0].crystals,12,id);assert.deepEqual(g.cards[0].zones.hand,hand,id);assert.deepEqual(g.cards[0].zones.discard,discard,id);
+ }
+});
+test('wounded ally can cast miracle; successful payment and healing occur once',()=>{
+ const {g,p}=fixture();g.cards[0].zones.hand=['miracle_card'];g.cards[0].crystals=12;
+ p.hp-=100;const hp=p.hp;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'miracle_card',x:p.x,y:p.y},0).accepted,true);
+ assert.equal(g.cards[0].crystals,6);assert.equal(g.units.find(u=>u.id===p.id).hp,hp+80);
+});
+test('dispel removes a genuine negative status and charges once',()=>{
+ const {g,p}=fixture();g.cards[0].zones.hand=['church_dispel_card'];g.cards[0].crystals=12;
+ globalThis.EffectEngine.apply({source:{team:'E'},target:p,effect:{type:'BUFF',id:'TEST_NEGATIVE',classification:'NEGATIVE',duration:2,modifiers:{speed:-1}}});
+ assert.ok(p.effects.some(e=>e.id==='TEST_NEGATIVE'));
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'church_dispel_card',x:p.x,y:p.y},0).accepted,true);
+ assert.equal(g.cards[0].crystals,9);assert.ok(!g.units.find(u=>u.id===p.id).effects.some(e=>e.id==='TEST_NEGATIVE'));
+});
+test('judgement with identified enemy applies shared damage and charges only once',()=>{
+ const {g,e}=fixture();g.cards[0].zones.hand=['church_judgement_card'];g.cards[0].crystals=12;const hp=e.hp;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'church_judgement_card',x:e.x,y:e.y},0).accepted,true);
+ assert.equal(g.cards[0].crystals,7);assert.ok(g.units.find(u=>u.id===e.id).hp<hp);
+});
+
+test('entrenchment accepts an actual Church ally and gives its declared buff',()=>{
+ const {g}=fixture();const knight=attach(g,'knight','church_heavy_knight',3,3,'P');
+ g.cards[0].zones.hand=['church_entrenchment_card'];g.cards[0].crystals=12;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'church_entrenchment_card',x:knight.x,y:knight.y},0).accepted,true);
+ assert.equal(g.cards[0].crystals,8);
+ assert.ok(g.units.find(u=>u.id===knight.id).effects.some(e=>e.id==='CHURCH_ENTRENCHMENT'));
+});
+test('avalanche planner is pure and actual downhill snow cast consumes the card',()=>{
+ const {g,m,p}=fixture();const start=T.tile(m,p.x,p.y),down=T.tile(m,p.x+1,p.y);
+ Object.assign(start,{terrain:'HIGH_GROUND',elevation:4,snowDepth:2});Object.assign(down,{elevation:1,snowDepth:0});
+ const before=JSON.stringify(m.tiles);
+ assert.ok(globalThis.ClimateEngine.planAvalanche(m,start.x,start.y,{strength:1.6}));
+ assert.equal(JSON.stringify(m.tiles),before);
+ g.cards[0].zones.hand=['avalanche_card'];g.cards[0].crystals=12;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'avalanche_card',x:start.x,y:start.y},0).accepted,true);
+ assert.equal(g.cards[0].crystals,6);
+ assert.ok(T.tile(m,start.x,start.y).snowDepth<2);
+});

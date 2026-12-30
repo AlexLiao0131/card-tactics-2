@@ -238,15 +238,19 @@ export const ClimateEngine=(()=>{
     if(changedWater)HydrologyEngine.redistribute(map,{source:"HEAT_MELT",events});syncTileVisuals(state,tile);return events;
   }
 
-  function triggerAvalanche(map,x,y,{strength=1,source="SHOCK",state=null}={}){
-    if(!map||!globalThis.MassFlowEngine)return[];let start=tileAt(map,x,y);
+  function planAvalanche(map,x,y,{strength=1}={}){
+    if(!map||!globalThis.MassFlowEngine)return null;let start=tileAt(map,x,y);
     if(!start||snowDepth(start)<.6){
       const near=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const t=tileAt(map,x+dx,y+dy);if(t&&snowDepth(t)>=.6)near.push(t);}near.sort((a,b)=>Number(b.elevation||0)-Number(a.elevation||0)||snowDepth(b)-snowDepth(a));start=near[0]||null;
     }
-    if(!start||snowDepth(start)<.6)return[];
+    if(!start||snowDepth(start)<.6)return null;
     const releaseRatio=clamp(.55+Math.max(0,Number(strength||1))*.16,.55,1),released=Math.min(snowDepth(start),Math.max(.6,snowDepth(start)*releaseRatio));
     const flow=MassFlowEngine.trace(map,start,"SNOW",released,{maxSteps:Math.min(12,Number(map.width||0)+Number(map.height||0))});
-    if(!flow||flow.path.length<2)return[];
+    return flow&&flow.path.length>=2?flow:null;
+  }
+
+  function triggerAvalanche(map,x,y,{strength=1,source="SHOCK",state=null}={}){
+    const flow=planAvalanche(map,x,y,{strength});if(!flow)return[];
     const events=[];MassFlowEngine.apply(map,flow,{events,source});
     for(const p of flow.cells||flow.path){const t=tileAt(map,p.x,p.y);if(t&&state)syncTileVisuals(state,t);}
     const damage=Math.round((18+flow.mass*18)*Math.max(.75,Math.min(1.5,Number(strength||1)))),forceDistance=Math.max(1,Math.min(3,Math.round(flow.mass/1.4)));
@@ -254,6 +258,6 @@ export const ClimateEngine=(()=>{
     return events;
   }
 
-  return Object.freeze({WEATHER,SAFE_ICE,CFG,config,solarExposure,solarHeat,evaporationExposure,initializeMap,advance,temperatureAt,isSnowWeather,isBlizzard,snowDepth,snowWaterEquivalent,meltSnow,iceThickness,isFrozen,isSolidIce,iceThreshold,iceSupports,resolveIceStep,currentForce,applyHeat,triggerAvalanche,syncTileVisuals});
+  return Object.freeze({WEATHER,SAFE_ICE,CFG,config,solarExposure,solarHeat,evaporationExposure,initializeMap,advance,temperatureAt,isSnowWeather,isBlizzard,snowDepth,snowWaterEquivalent,meltSnow,iceThickness,isFrozen,isSolidIce,iceThreshold,iceSupports,resolveIceStep,currentForce,applyHeat,planAvalanche,triggerAvalanche,syncTileVisuals});
 })();
 globalThis.ClimateEngine=ClimateEngine;
