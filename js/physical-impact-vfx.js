@@ -25,7 +25,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     super(scene,{name:'physical-impact',maxActive:6,colors:COLOR});
     this.units=units;
     this.pending=new Map();
-    this.shakeUndo=null;
+    this.shakeUndo=null;this.shakeObserver=null;
   }
 
   sync(snapshot,events=[]){
@@ -170,7 +170,12 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       const queued=this.units?.animationQueues?.get?.(unitId)||
         this.units?.animationQueues?.get?.(pending.event.unitId)||[];
       const expected=queued.some(e=>e.sequence===sequence);
-      if(!expected&&now-pending.received>12000)this.pending.delete(sequence);
+      // Keep the grace period for receipts arriving before their first queue entry.
+      // A removed actor or a withdrawn queue entry no longer needs the snapshot.
+      if(expected)pending.wasQueued=true;
+      else if(pending.wasQueued||now-pending.received>12000||
+        (typeof this.units.entries.has==='function'&&!this.units.entries.has(unitId)&&!this.units.entries.has(pending.event.unitId)))
+        this.pending.delete(sequence);
     }
     super.updateFrame(now);
     this.shakeView(now);
@@ -295,9 +300,21 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       if(this.shakeUndo===undo)this.shakeUndo=null;
     };
     this.shakeUndo=undo;
-    after.addOnce(undo);
+    // A skipped draw leaves its one-shot observer installed. Reuse that
+    // observer for the latest offset until a draw actually completes.
+    if(!this.shakeObserver){
+      this.shakeObserver=after.addOnce(()=>{
+        this.shakeObserver=null;
+        this.shakeUndo?.();
+      });
+    }
   }
 
-  clear(){this.shakeUndo?.();this.shakeUndo=null;super.clear();this.pending?.clear();}
+  clear(){
+    this.shakeUndo?.();this.shakeUndo=null;
+    if(this.shakeObserver)this.scene.onAfterRenderObservable?.remove?.(this.shakeObserver);
+    this.shakeObserver=null;
+    super.clear();this.pending?.clear();
+  }
   diagnostics(){return{...super.diagnostics(),pending:this.pending.size};}
 }

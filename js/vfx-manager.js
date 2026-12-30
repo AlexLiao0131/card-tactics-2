@@ -119,6 +119,7 @@ class DanceSongVfx{
     this.scene=scene;this.units=units;
     this.active=[];this.pending=new Map();this.bladePool=[];
     this.recent=new Set();this.materials={};this.heartTexture=null;
+    this.mapId=null;this.round=null;
     this.disposed=false;
     scene.onDisposeObservable?.addOnce?.(()=>this.dispose());
   }
@@ -153,8 +154,17 @@ class DanceSongVfx{
     mat.disableLighting=true;mat.emissiveColor=new BABYLON.Color3(1,.31,.65);
     this.heartTexture=texture;this.materials.heart=mat;return mat;
   }
+  clearTimeline(){
+    this.pending.clear();this.recent.clear();
+    for(const fx of this.active){fx.mesh.dispose();fx.bladeRoot?.dispose(false,false);}
+    this.active.length=0;
+  }
   sync(snapshot,events=[]){
     if(this.disposed)return;
+    const mapId=snapshot?.map?.id??null,round=Number(snapshot?.round||0);
+    // Receipts may restart at the same sequence in a new battle.
+    if(this.round!==null&&(mapId!==this.mapId||round<this.round))this.clearTimeline();
+    this.mapId=mapId;this.round=round;
     for(const e of events){
       if(e?.type!=='UNIT_ANIMATION'||!Number.isFinite(e.x)||!Number.isFinite(e.y))continue;
       const role=VfxDatabase.roleFor('dance-magic',e.skillId);
@@ -277,12 +287,11 @@ class DanceSongVfx{
   diagnostics(){return{active:this.active.length,pending:this.pending.size,pooled:this.bladePool.length};}
   dispose(){
     if(this.disposed)return;this.disposed=true;
-    this.pending.clear();
-    for(const fx of this.active){fx.mesh.dispose();fx.bladeRoot?.dispose(false,false);}
+    this.clearTimeline();
     for(const fx of this.bladePool){fx.mesh.dispose();fx.bladeRoot.dispose(false,false);}
-    this.active=[];this.bladePool=[];
+    this.bladePool.length=0;
     for(const material of Object.values(this.materials))material.dispose();
-    this.heartTexture?.dispose();this.materials={};this.recent.clear();
+    this.heartTexture?.dispose();this.materials={};
   }
 }
 

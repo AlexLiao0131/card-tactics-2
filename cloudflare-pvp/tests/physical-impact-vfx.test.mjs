@@ -156,3 +156,45 @@ test('boss footfalls and landings share one reversible camera vibration, not tak
     assert.deepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
   }finally{f.restore();}
 });
+
+test('cancelled impact queues and departed actors release snapshots without losing late receipts',()=>{
+  const f=fixture();
+  try{
+    const events=Array.from({length:24},()=>f.action('magda_leap_quake'));
+    f.units.animationQueues.set('magda',events);
+    for(const event of events)f.effect.sync({...f.snapshot},[event]);
+    f.advance(8001);
+    assert.equal(f.effect.pending.size,24);
+    f.units.animationQueues.clear();
+    f.advance(8002);
+    assert.equal(f.effect.pending.size,0);
+    const late=f.action('magda_execution');
+    f.effect.sync(f.snapshot,[late]);f.advance(8003);
+    assert.equal(f.effect.pending.size,1);
+    f.units.entries.clear();f.advance(8004);
+    assert.equal(f.effect.pending.size,0);
+    assert.equal(f.effect.active.length,0);
+  }finally{f.restore()}
+});
+
+test('skipped draws share one shake observer and map reset detaches it',()=>{
+  const f=fixture();
+  const live=new Set();
+  f.scene.onAfterRenderObservable={
+    addOnce(fn){live.add(fn);return fn;},
+    remove(fn){live.delete(fn);}
+  };
+  try{
+    const event=f.action('magda_leap_quake');
+    f.units.activeAnimations.set('magda',{event});
+    f.effect.sync(f.snapshot,[event]);f.advance(8000);
+    for(let i=0;i<20;i++)f.advance(8240+i*4);
+    assert.equal(live.size,1);
+    for(const fn of live){live.delete(fn);fn();}
+    assert.deepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
+    f.advance(8330);assert.equal(live.size,1);
+    f.effect.sync({...f.snapshot,round:1},[]);
+    assert.equal(live.size,0);
+    assert.deepEqual(f.scene.activeCamera.targetScreenOffset,{x:1,y:2});
+  }finally{f.restore()}
+});

@@ -159,3 +159,24 @@ test('real UnitRenderer.updateFrame re-anchors consecutive strike poses instead 
   assert.equal(entry.root.position.x,1,'second slash advances to second contact, not back to original');
   assert.equal(entry.facingMarker.root.position.x,1);
 });
+
+test('dance drops old active and queued effects before accepting recycled sequences',()=>{
+  const {vfx,units,created}=makeDanceHarness();
+  const snapshot={round:5,map:{id:'old',tiles:[]},units:[]};
+  const event={type:'UNIT_ANIMATION',unitId:'safiya',sequence:7,skillId:'safiya_sword_dance',
+    x:0,y:0,targetX:2,targetY:0,duration:320};
+  units.activeAnimations.set('safiya',{event});
+  vfx.sync(snapshot,[event]);vfx.updateFrame(0);
+  vfx.sync(snapshot,[{...event,sequence:8}]);
+  assert.equal(vfx.diagnostics().pending,1);
+  const next={...snapshot,map:{id:'new',tiles:[]}};
+  vfx.sync(next,[{...event,targetX:5}]);
+  assert.ok(created.every(n=>n.disposed));
+  assert.equal(vfx.diagnostics().pending,1);
+  vfx.updateFrame(10);
+  assert.equal(vfx.active[0].to.x,5);
+  vfx.sync({...next,round:1},[]);
+  assert.equal(vfx.diagnostics().active,0);
+  assert.ok(created.every(n=>n.disposed));
+  vfx.dispose();
+});
