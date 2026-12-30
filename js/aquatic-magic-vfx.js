@@ -8,12 +8,13 @@ const MODULE='aquatic-magic',IDS=VfxDatabase.skillIds(MODULE);
 const WATER_SHIELD_ID=VfxDatabase.statusId(MODULE,'WATER_SHIELD');
 const DURATION={THRUST:670,THROW:850,BULLET:920,WHIRLPOOL:900,TSUNAMI:1040,DRAG:850};
 export class AquaticMagicVfx extends HeroCombatVfxBase{
-  constructor(scene){
+  constructor(scene,{units=null}={}){
     super(scene,{name:'aquatic-magic',maxActive:7,colors:{
       ocean:[[.13,.64,.92],.90],water:[[.42,.92,1],.88],foam:[[.85,.99,1],.82],
       shaft:[[.17,.39,.56],.87],trident:[[.86,.94,1],.94],
       waveShell:[[.16,.66,.97],.30],waveRim:[[.70,.98,1],.99]
     }});
+    this.units=units;
     // A sphere rendered with additive blending is almost invisible against
     // water or a bright sky; combine a translucent fill with emissive edges.
     if(BABYLON.Engine?.ALPHA_COMBINE!==undefined)
@@ -76,12 +77,19 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     fx.ring=this.ring(fx.root,`${kind}-water-spell-circle`,kind==='TSUNAMI'?1.7:1.1,'water',16);
     fx.ring.rotation.x=Math.PI/2;
     fx.spray=Array.from({length:7},(_,i)=>this.orb(fx.root,`${kind}-spray-${i}`,.14,i%2?'foam':'ocean'));
-    if(kind==='THRUST'||kind==='THROW'){
+    const actor=this.units?.entries?.get(e.unitId)?.rosterPilot;
+    const realThrust=kind==='THRUST'&&actor?.status==='loaded'&&actor.groups?.has(actor.spec?.skills?.[e.skillId]);
+    // The imported trident already performs the thrust. Only the legacy
+    // renderer without an authored clip needs the duplicate spear silhouette.
+    if(kind==='THROW'||kind==='THRUST'&&!realThrust){
       fx.weapon=this.node(`${kind}-trident-weapon`,fx.from);this.makeTrident(fx.weapon,kind);
       // The weapon node itself is parented to the effect's root. It is a
       // presentation duplicate of the caster's existing held trident only
       // during the attack; no equipment changes and no second hit roll.
       fx.weapon.parent=fx.root;fx.weapon.position.copyFrom(fx.from.subtract(fx.root.position));
+      if(kind==='THROW'&&this.units){
+        fx.pendingRelease=true;fx.root.setEnabled(false);
+      }
     }
     if(kind==='BULLET')fx.bullet=this.orb(fx.root,'aquatic-bullet',.35,'ocean');
     if(kind==='DRAG'){
@@ -95,7 +103,32 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     }
     return fx;
   }
+  updateFrame(now=performance.now()){
+    // UnitRenderer advances first: wait for the exact active receipt.
+    for(let i=this.active.length-1;i>=0;i--){
+      const fx=this.active[i];
+      if(!fx.pendingRelease)continue;
+      const id=fx.event.unitId,entry=this.units.entries.get(id);
+      const active=this.units.activeAnimations.get(id);
+      const same=active?.event?.sequence===fx.event.sequence;
+      const queued=this.units.animationQueues.get(id)?.some(e=>e.sequence===fx.event.sequence);
+      const capture=entry?.rosterPilot?.throwReleaseSample;
+      if(!entry||(!same&&!queued&&capture?.sequence!==fx.event.sequence)){
+        this.removeEffect(fx);this.active.splice(i,1);continue;
+      }
+      if(capture?.sequence!==fx.event.sequence&&(!same||now<active.startedAt+active.duration*.5)){
+        fx.started=now;continue;
+      }
+      if(capture?.sequence===fx.event.sequence&&capture.point)fx.from.copyFrom(capture.point);
+      fx.pendingRelease=false;fx.started=now;
+      // Finish flight before the next idle pose restores the held weapon.
+      if(same)fx.duration=Math.max(1,active.startedAt+active.duration-now);
+      fx.root.setEnabled(true);
+    }
+    super.updateFrame(now);
+  }
   updateEffect(fx,elapsed,p){
+    if(fx.pendingRelease)return;
     fx.ring.scaling.setAll(.45+1.45*vfxSmooth(p));
     fx.ring.visibility=(1-p)*.82;
     fx.spray.forEach((orb,i)=>{

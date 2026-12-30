@@ -1467,6 +1467,20 @@ export class RosterRenderPilot{
     (chosen!==release.clip||phase>=release.phase?1:0);
    if(completed>0)this.captureBowRelease(entry,active,now,completed);
   }
+  // Spear flight uses the same committed receipt and the real authored grip.
+  const thrown=k.spec.throwRelease;
+  const throwing=active&&committed&&thrown&&thrown.skillId===event.skillId&&chosen===thrown.clip;
+  if(throwing&&phase>=thrown.phase){
+   if(k.throwReleaseSample?.sequence!==event.sequence){
+    clip.goToFrame(clip.from+thrown.phase*(clip.to-clip.from));
+    const hand=clip.targetedAnimations?.map(a=>a.target).find(n=>n?.name?.endsWith('-'+thrown.hand));
+    hand?.computeWorldMatrix(true);
+    const point=hand?.getAbsolutePosition?.()?.clone();
+    k.throwReleaseSample={sequence:event.sequence,point:point&&[point.x,point.y,point.z].every(Number.isFinite)?point:null,time:active.startedAt+active.duration*.5};
+   }
+   // The ordinary opacity pass restores the held weapon on the next pose.
+   for(const mesh of k.geometry)if(mesh.name.includes('-'+thrown.mesh))mesh.visibility=0;
+  }
   const frame=clip.from+phase*(clip.to-clip.from);
   let sampledPhase=phase;
   const via=shieldSupport?.event?.path?.[1];

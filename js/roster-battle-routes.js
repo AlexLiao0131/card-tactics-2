@@ -93,11 +93,11 @@ export const MODEL_ROUTES=Object.freeze({
  lava_stone_giant:{idle:'Idle',walk:'Walk',skills:{lava_giant_smash:'Attack',lava_giant_quake:'CT2_Giant_Quake',lava_giant_toss:'CT2_Giant_Toss'},death:'Die'},
  ancient_treant:{idle:'idle',walk:'move',skills:{treant_smash:'attack',treant_root_snare:'CT2_Treant_RootSnare'}},
  water_lurker:{idle:'Idle',swim:'Swim',hurt:'Swim',stranded:'Idle',waterlineMesh:'Octopus mesh',skills:{water_tentacle:'TentacleReachCurl',claw:'TentacleReachCurl'}},
- sea_merfolk_spearman:{proceduralHumanoidWater:true,attack:stab,skills:{sea_trident_thrust:stab,sea_trident_throw:'CT2_Trident_Throw'}},
+ sea_merfolk_spearman:{proceduralHumanoidWater:true,attack:stab,throwRelease:{skillId:'sea_trident_throw',clip:'CT2_Trident_Throw',phase:.5,hand:'hand_r',mesh:'trident-Trident'},skills:{sea_trident_thrust:stab,sea_trident_throw:'CT2_Trident_Throw'}},
  sea_crab_guard:{proceduralHumanoidWater:true,attack:'Melee_1H_Attack_Chop',skills:{sea_pincer_crush:'Melee_1H_Attack_Chop'}},
  sea_siren:{proceduralHumanoidWater:true,skills:{sea_water_bolt:cast,sea_siren_song:raise,sea_siren_heal:raise,sea_siren_lure:raise}},
  sea_tide_mage:{proceduralHumanoidWater:true,skills:{sea_water_bolt:cast,sea_tide_pool:cast,sea_tide_whirlpool:cast,sea_tide_gather:cast,sea_tide_guide:cast,sea_cataclysm_tsunami:cast}},
- nereia:{proceduralHumanoidWater:true,skills:{nereia_trident_thrust:'CT2_Trident_Thrust',nereia_trident_throw:'CT2_Trident_Throw',nereia_deep_drag:'CT2_Nereia_Whirlpool_Raise_Release',nereia_ocean_song:raise,nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release',nereia_water_bullet:cast,nereia_tsunami:cast}},
+ nereia:{proceduralHumanoidWater:true,throwRelease:{skillId:'nereia_trident_throw',clip:'CT2_Trident_Throw',phase:.5,hand:'hand_l',mesh:'nereia_royal_trident'},skills:{nereia_trident_thrust:'CT2_Trident_Thrust',nereia_trident_throw:'CT2_Trident_Throw',nereia_deep_drag:'CT2_Nereia_Whirlpool_Raise_Release',nereia_ocean_song:raise,nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release',nereia_water_bullet:cast,nereia_tsunami:cast}},
  cat_thief_hero:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{
    cat_dual_slash:'CT2_Mila_DualDagger_CrossCut',cat_feral_feast:'CT2_Mila_DualDagger_CrossCut',
    cat_backstab:'KnifeThrustAndDrop',cat_smoke_bomb:'SmokeRelease',cat_poison_knife:'KnifeRelease'},

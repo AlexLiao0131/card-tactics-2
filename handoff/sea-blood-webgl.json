@@ -1,0 +1,1717 @@
+[
+  {
+    "actor": "sea_merfolk_spearman",
+    "skill": "sea_trident_throw",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.11999999999999941,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.4899999999999988,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000011,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.138453722000122,
+          1.445428490638733,
+          1.7923884391784668
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.138453722000122,
+            1.445428490638733,
+            1.7923884391784668
+          ],
+          "weapon": [
+            3.138453483581543,
+            1.445428490638733,
+            1.7923884391784668
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.138453722000122,
+          1.445428490638733,
+          1.7923884391784668
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.138453722000122,
+            1.445428490638733,
+            1.7923884391784668
+          ],
+          "weapon": [
+            5.494825839996338,
+            1.1422858238220215,
+            1.8930169343948364
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.138453722000122,
+          1.445428490638733,
+          1.7923884391784668
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.138453722000122,
+            1.445428490638733,
+            1.7923884391784668
+          ],
+          "weapon": [
+            7.858470439910889,
+            0.838207483291626,
+            1.9939559698104858
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "sea_merfolk_spearman",
+    "skill": "sea_trident_thrust",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.11999999999999941,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.4899999999999988,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000011,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "Melee_2H_Attack_Stab",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-trident-Trident",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "nereia",
+    "skill": "nereia_trident_throw",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.11999999999999941,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.4899999999999988,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": true,
+          "enabled": false,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": [
+            2,
+            1.0499999523162842,
+            2
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000011,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.1100692749023438,
+          1.3080692291259766,
+          2.1660802364349365
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.1100692749023438,
+            1.3080692291259766,
+            2.1660802364349365
+          ],
+          "weapon": [
+            3.1100692749023438,
+            1.3080692291259766,
+            2.1660802364349365
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.1100692749023438,
+          1.3080692291259766,
+          2.1660802364349365
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.1100692749023438,
+            1.3080692291259766,
+            2.1660802364349365
+          ],
+          "weapon": [
+            5.480198860168457,
+            1.07150399684906,
+            2.0855817794799805
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_Trident_Throw",
+        "shown": true,
+        "release": [
+          3.1100692749023438,
+          1.3080692291259766,
+          2.1660802364349365
+        ],
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 0
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 0
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            3.1100692749023438,
+            1.3080692291259766,
+            2.1660802364349365
+          ],
+          "weapon": [
+            7.857644081115723,
+            0.8342086672782898,
+            2.0048348903656006
+          ]
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "nereia",
+    "skill": "nereia_trident_thrust",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.11999999999999941,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.4899999999999988,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000011,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_Trident_Thrust",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "nereia",
+    "skill": "nereia_deep_drag",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.11999999999999941,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.4899999999999988,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000011,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_Nereia_Whirlpool_Raise_Release",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": {
+          "pending": false,
+          "enabled": true,
+          "from": [
+            2,
+            1.05,
+            2
+          ],
+          "weapon": null
+        },
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "nereia",
+    "skill": "nereia_ocean_song",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12000000000000095,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.48999999999999955,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000005,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "Ranged_Magic_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [
+          {
+            "name": "roster-a-nereia_royal_trident_primitive0",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive1",
+            "visibility": 1
+          },
+          {
+            "name": "roster-a-nereia_royal_trident_primitive2",
+            "visibility": 1
+          }
+        ],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "seraphina",
+    "skill": "seraphina_blood_drain",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12000000000000095,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.48999999999999955,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000005,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_Seraphina_BloodRendingThrust",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "seraphina",
+    "skill": "seraphina_blood_burst",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12000000000000095,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.48999999999999955,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000005,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_BloodBurst_Cast",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "seraphina",
+    "skill": "seraphina_regeneration",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12000000000000095,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.48999999999999955,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.5100000000000005,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "CT2_BloodRegen_Raise",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "water_lurker",
+    "skill": "water_tentacle",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.49,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.51,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  },
+  {
+    "actor": "water_lurker",
+    "skill": "claw",
+    "samples": [
+      {
+        "phase": 0.12,
+        "actual": 0.12,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.35,
+        "actual": 0.35,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.49,
+        "actual": 0.49,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.51,
+        "actual": 0.51,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.75,
+        "actual": 0.75,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      },
+      {
+        "phase": 0.95,
+        "actual": 0.95,
+        "clip": "TentacleReachCurl",
+        "shown": true,
+        "release": null,
+        "weapon": [],
+        "fx": null,
+        "renderer": {
+          "vendor": "Google Inc. (NVIDIA)",
+          "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1070 Ti (0x00001B82) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+          "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+        }
+      }
+    ],
+    "errors": []
+  }
+]

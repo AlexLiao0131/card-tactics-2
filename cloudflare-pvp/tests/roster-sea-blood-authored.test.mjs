@@ -52,3 +52,30 @@ for(const [actor,skills] of Object.entries(mapping)){
   }
  });
 }
+
+import {AquaticMagicVfx} from '../../js/aquatic-magic-vfx.js';
+function pendingThrow(){
+ const point={x:4,y:2,z:5};
+ const event={unitId:'a',sequence:91},entry={rosterPilot:{}};
+ let shown=false,disposed=false,updated=0;
+ const fx={event,pendingRelease:true,started:0,duration:850,from:{copyFrom(v){Object.assign(this,v);}},
+  root:{setEnabled(v){shown=v;}}};
+ const owner={units:{entries:new Map([['a',entry]]),activeAnimations:new Map(),animationQueues:new Map([['a',[event]]])},
+  active:[fx],removeEffect(){disposed=true;},updateEffect(a){if(!a.pendingRelease)updated++},updateAuras(){}};
+ const tick=t=>AquaticMagicVfx.prototype.updateFrame.call(owner,t);
+ return {point,event,entry,fx,owner,tick,get shown(){return shown},get disposed(){return disposed},get updated(){return updated}};
+}
+test('trident flight waits for actual queued contact then starts from captured hand, once',()=>{
+ const x=pendingThrow();x.tick(10000);assert.equal(x.shown,false);
+ x.owner.units.animationQueues.clear();x.owner.units.activeAnimations.set('a',{event:x.event,startedAt:11000,duration:500});
+ x.tick(11249);assert.equal(x.shown,false);
+ x.entry.rosterPilot.throwReleaseSample={sequence:91,point:x.point,time:11250};
+ x.tick(11250);assert.equal(x.shown,true);assert.equal(x.fx.pendingRelease,false);assert.equal(x.fx.from.x,4);assert.equal(x.fx.started,11250);assert.equal(x.fx.duration,250);assert.equal(x.updated,1);
+ x.tick(11400);assert.equal(x.fx.started,11250);
+});
+test('invisible or cancelled queued throw is discarded without showing a projectile',()=>{
+ const x=pendingThrow();x.owner.units.entries.clear();x.tick(1000);
+ assert.equal(x.disposed,true);assert.equal(x.shown,false);assert.equal(x.owner.active.length,0);
+ const y=pendingThrow();y.owner.units.animationQueues.clear();y.tick(1000);
+ assert.equal(y.disposed,true);assert.equal(y.shown,false);
+});
