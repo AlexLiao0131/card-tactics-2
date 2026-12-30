@@ -45,6 +45,14 @@ test('Actual ShellUI tab, card list and preparation renderer include Viola',()=>
     const shell=new ShellUI(null,null);
     shell.activeGroup='DARK_ELF';
     shell.renderTabs();shell.renderGroup();
+    const shown=Array.from(nodes.get('packCards').innerHTML.matchAll(/data-card="([^"]+)"/g),m=>m[1]);
+    const order=['viola_card','darkelf_oathblade_card','darkelf_wayfarer_card','darkelf_hexarcher_card',
+      'darkelf_veilweaver_card','darkelf_bondbreaker_card','darkelf_veil_card','darkelf_sever_card'];
+    assert.deepEqual(shown,order);
+    const recommended=DeckEngine.autoBuild(shell.activeGroup);
+    assert.equal(recommended[0],'viola_card');
+    assert.deepEqual(order.map(id=>recommended.filter(c=>c===id).length),[1,3,4,4,2,2,2,2]);
+    assert.equal(validateOfficialDeck(recommended).valid,true);
     assert.match(nodes.get('packTabs').innerHTML,/data-group="DARK_ELF">黑暗精靈/);
     assert.match(nodes.get('packCards').innerHTML,/data-card="viola_card"/);
     assert.doesNotMatch(nodes.get('packTabs').innerHTML,/data-group="WARLOCK_SUPPLEMENT"/);
