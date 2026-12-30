@@ -401,7 +401,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
         unit.character.combat[key]=Number(unit.character.combat[key]||0)+Number(m[key]);
         if(key==="move")moveEffectDelta+=Number(m[key]);
       }
-      for(const key of ["accuracy","evasion","crit","speed"])if(m[key]!=null)unit.character.modifiers[key]=Number(unit.character.modifiers[key]||0)+Number(m[key]);
+      for(const key of ["accuracy","evasion","crit","speed","parryChanceBonus"])if(m[key]!=null)unit.character.modifiers[key]=Number(unit.character.modifiers[key]||0)+Number(m[key]);
       if(m.powerMultiplier!=null){powerMultiplier*=Number(m.powerMultiplier);hasPowerMultiplier=true;}
       if(m.damageTakenMultiplier!=null)damageTakenMultiplier*=Number(m.damageTakenMultiplier);
       if(m.damageDealtMultiplier!=null)damageDealtMultiplier*=Number(m.damageDealtMultiplier);
@@ -811,16 +811,34 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   }
   function syncRosterPassives(units=[]){
     const recipients=units.filter(u=>u?.alive&&u.character?.passives?.some(id=>SkillDatabase.getPassive(id)?.rosterAura));
-    if(!recipients.length)return 0;
-    const teams=new Set();
+    const grants=SkillDatabase.rosterSourceAuras?.()||[];
+    // Source-authored auras use exact roster targets, never duplicate
+    // recipient passives. Include already active status IDs for removal.
+    const grantedRecipients=grants.length?units.filter(u=>u?.alive&&grants.some(a=>
+      a.recipientCharacterIds?.includes(u.character?.id)||u.effects?.some(e=>e.id===a.effect?.id))):[];
+    if(!recipients.length&&!grantedRecipients.length)return 0;
+    const teams=new Set(),sourceTeams=new Set();
+    const naturalAllegiance=u=>!u.hallucination&&!(u.controlOverride?.originalTeam&&u.controlOverride.originalTeam!==u.team);
+    const definition=u=>globalThis.CardDatabase?.get?.(u.cardId||u.character?.id+"_card");
     for(const u of units){
-      if(!u?.alive||u.hallucination||u.controlOverride?.originalTeam&&u.controlOverride.originalTeam!==u.team)continue;
-      const card=globalThis.CardDatabase?.get?.(u.cardId||u.character?.id+"_card");
-      if(card?.unitType==="HERO"&&card.characterId===u.character?.id)teams.add(u.team+":"+card.faction);
+      if(!u?.alive||!naturalAllegiance(u))continue;
+      const card=definition(u);
+      if(card?.unitType==="HERO"&&card.characterId===u.character?.id){
+        teams.add(u.team+":"+card.faction);
+        if(u.hp==null||Number(u.hp)>0)for(const a of grants)if(u.character.passives?.includes(a.passiveId))sourceTeams.add(u.team+":"+a.passiveId);
+      }
     }
     let changed=0;
     for(const unit of recipients)for(const p of SkillDatabase.passiveList(unit.character?.passives||[])){
       const a=p.rosterAura;if(a)changed+=syncDerivedEffect(unit,a.effect,teams.has(unit.team+":"+a.requiresHeroFaction))?1:0;
+    }
+    for(const unit of grantedRecipients){
+      const card=definition(unit);
+      for(const a of grants){
+        const eligible=naturalAllegiance(unit)&&card?.unitType==="UNIT"&&card.characterId===unit.character?.id&&
+          a.recipientCharacterIds?.includes(unit.character?.id);
+        changed+=syncDerivedEffect(unit,a.effect,eligible&&sourceTeams.has(unit.team+":"+a.passiveId))?1:0;
+      }
     }
     return changed;
   }

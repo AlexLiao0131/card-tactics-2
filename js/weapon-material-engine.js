@@ -20,9 +20,14 @@ export const WeaponMaterialEngine=Object.freeze({
     const incomingType=attackType==='INHERIT'?
       attackWeaponFor(attacker,skill)?.attackType:attackType;
     const rule=method?.vs?.[incomingType];
-    const basicChance=rule?.chance;
-    if(!rule||!Number.isFinite(Number(basicChance)))
-      return{chance:basicChance??null,pressure:0,materialAdvantage:false};
+    const authoredChance=rule?.chance;
+    if(!rule||!Number.isFinite(Number(authoredChance)))
+      return{chance:authoredChance??null,pressure:0,materialAdvantage:false};
+    // Only an already eligible physical parry receives an additive percentage
+    // point bonus. It cannot create a new defense method or parry magic.
+    const bonus=method?.method==='PARRY'&&incomingType!=='MAGIC'&&Number(authoredChance)>0
+      ? Number(defender?.character?.modifiers?.parryChanceBonus||0):0;
+    const basicChance=Number(authoredChance)+(Number.isFinite(bonus)?bonus:0);
     const weapon=attackWeaponFor(attacker,skill);
     if(weapon?.materialId!=='STAR_IRON'||skill?.pureHoly||skill?.attackClass==='RANGED'||
        !PHYSICAL_MELEE_TYPES.has(incomingType)||!CONTACT_DEFENSE_METHODS.has(method.method)||

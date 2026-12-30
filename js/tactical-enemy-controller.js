@@ -1053,7 +1053,7 @@
           const unit=ctx.createEnemyCardUnit(card,tile);
           if(!unit||!CardPhaseEngine.commit(cards,card,unit)){rejected.add(`${card.id}:${tile.x},${tile.y}`);afterStep(decide,0);return;}
           DeploymentEngine.applyCardDeploymentMobility(unit,state.map,card);
-          state.units.push(unit);ctx.onUnitCreated?.(unit);
+          state.units.push(unit);ctx.onUnitCreated?.(unit);globalThis.EffectEngine?.syncRosterPassives?.(state.units);
           ctx.pushLog(`敵方使用「${card.name}」部署至 (${tile.x},${tile.y})｜本回合待命｜消耗 ${card.cost} 水晶。`,"SYSTEM",{units:[unit]});
           ctx.applyEnvironmentHazardToUnit(unit,{reason:"部署進入環境",waterTrigger:"ENTER"});
           globalThis.EncounterRewardEngine?.resolveDominion?.(unit,state.units,{enemyCardState:()=>cards,pushLog:ctx.pushLog});

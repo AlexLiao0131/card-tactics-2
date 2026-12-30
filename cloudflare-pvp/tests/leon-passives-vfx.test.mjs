@@ -55,7 +55,7 @@ const engine=()=>createBattleResolution({random:()=>.01});
 const hooks={canUseSkill:()=>true,consumeSkill:()=>({cost:0,resources:{}}),onAction:()=>{}};
 
 test('passives are data-owned; retired sword-only speed bonus is not equipped',()=>{
-  assert.deepEqual(CHARACTERS.leon.passives,['FIRST_SWORD','OFFENSE_DEFENSE_UNITY']);
+  assert.deepEqual(CHARACTERS.leon.passives,['FIRST_SWORD','OFFENSE_DEFENSE_UNITY','LEON_EXEMPLAR']);
   assert.equal(SkillDatabase.getPassive('FIRST_SWORD').duelRules.initiative,'FIRST');
   assert.equal(SkillDatabase.getPassive('FIRST_SWORD').duelRules.defenseIgnoreRatio,null);
 });

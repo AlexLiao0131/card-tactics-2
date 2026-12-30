@@ -350,6 +350,7 @@ export const PASSIVES={
   CENTAUR_CHARGE:{id:"CENTAUR_CHARGE",name:"奔蹄",category:"PASSIVE",description:"人馬可獨立衝鋒，依地形與助跑累積衝擊力；不可與其他人馬或帝國騎兵集體合擊。",chargeFormationRules:{id:"CENTAUR_SOLO",skillId:"beast_centaur_charge",impactSkillId:"cavalry_trample",membership:"SINGLE",momentumPower:.1,maxPowerBonus:.5,forcePerMomentum:2,maxForce:3}},
   RIDING:{description:"相鄰同向騎兵可集體衝鋒。每騎依行進與地形阻力累積衝擊；同時傷及同一大型敵軍時合力破陣。單騎無法突破重型敵軍。",id:"RIDING",name:"騎乘",category:"PASSIVE",chargeFormationRules:{id:"CAVALRY_LINE",skillId:"cavalry_charge",impactSkillId:"cavalry_trample",momentumPower:.1,maxPowerBonus:.5,forcePerMomentum:2,maxForce:3}},
   FIRST_SWORD:{id:"FIRST_SWORD",name:"天下第一劍",category:"PASSIVE",description:"與相鄰敵人一對一決鬥時，單體劍技優先出手。雙方均不得有其他敵人相鄰。",duelRules:{attackClass:"MELEE",weaponKind:"SWORD",targetType:"SINGLE",initiative:"FIRST",defenseIgnoreRatio:null}},
+  LEON_EXEMPLAR:{id:"LEON_EXEMPLAR",name:"\u6977\u6a21",category:"PASSIVE",description:"\u96f7\u6602\u5728\u5834\u6642\uff0c\u6240\u6709\u53cb\u65b9\u5e1d\u570b\u528d\u5175\u7372\u5f97\u6fc0\u52f5\uff1a\u7269\u7406\u653b\u64ca\u529b+10%\u3001\u62db\u67b6\u7387+10\u500b\u767e\u5206\u9ede\u3002\u4e0d\u9650\u8ddd\u96e2\uff0c\u4e0d\u758a\u52a0\uff0c\u4e0d\u53ef\u9a45\u6563\uff1b\u96f7\u6602\u96e2\u5834\u6216\u9663\u4ea1\u5247\u89e3\u9664\u3002",rosterSourceAura:{recipientCharacterIds:["imperial_swordsman"],effect:{type:"BUFF",id:"LEON_INSPIRED",name:"\u6fc0\u52f5",classification:"POSITIVE",undispellable:true,modifiers:{combatStatMultipliers:{atk:1.10},parryChanceBonus:10}}}},
   OFFENSE_DEFENSE_UNITY:{id:"OFFENSE_DEFENSE_UNITY",name:"攻守一體",category:"PASSIVE",description:"成功招架或完全迴避攻擊後，若敵人在反擊射程內，立即反擊一次。反擊不會再次觸發此效果。",counterOnDefense:{methods:["PARRY","EVADE"],selection:"BEST_ARMOR_MATCH"}},
   HUNTER_OF_THE_EDGE:{id:"HUNTER_OF_THE_EDGE",name:"林邊的獵人",category:"PASSIVE",description:"在森林中提高命中與迴避，並忽略森林移動成本。",terrain:"FOREST",terrainTraits:["FOREST_WALK"],modifiers:{accuracy:10,evasion:10}},
   HERETIC:{id:"HERETIC",name:"魔力回收",description:"破術成功解除敵人增益或聖翼壁障時回復魔力，每次施放限一次。",category:"PASSIVE",dispelManaRefund:6},
@@ -402,6 +403,8 @@ export const PASSIVES={
   COGNITIVE_BACKLASH:{id:"COGNITIVE_BACKLASH",name:"認知反噬",category:"PASSIVE",description:"因認知失控造成友軍生命損失時，按傷害回復魔力，不超過本次施放消耗；每次施放限一次。",friendlyFireManaReturn:{hpLossRatio:.25}}
 };
 export const SkillDatabase=(()=>{
+  const SOURCE_ROSTER_AURAS=Object.freeze(Object.values(PASSIVES).filter(p=>p.rosterSourceAura).map(p=>Object.freeze({passiveId:p.id,...p.rosterSourceAura})));
+  const rosterSourceAuras=()=>SOURCE_ROSTER_AURAS;
   function get(id){const skill=SKILLS[id];if(!skill)throw new Error("Unknown skill: "+id);return skill}
   function list(ids){return(ids||[]).map(get)}
   // Both the browser's variant selection and authoritative network commands
@@ -666,7 +669,7 @@ export const SkillDatabase=(()=>{
     if(rule.allowOverdraft)notes.push('不足時仍可依技能規則施放');
     return {id,label:rule.shortLabel||rule.label||label(id),initial,max,naturalRecovery,description:notes.join('；')+'。'};
   }
-  return{get,list,resolveVariant,getPassive,passiveList,passiveDefenseProfiles,inspect,inspectVariants,inspectResource}
+  return{get,list,resolveVariant,getPassive,passiveList,rosterSourceAuras,passiveDefenseProfiles,inspect,inspectVariants,inspectResource}
 })();
 globalThis.SKILLS=SKILLS;
 globalThis.PASSIVES=PASSIVES;
