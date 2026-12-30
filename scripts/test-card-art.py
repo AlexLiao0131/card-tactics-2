@@ -170,7 +170,8 @@ class NormalizedUnitCardSourceTests(unittest.TestCase):
         ids = ('beast_wolfkin','beast_moon_priest','beast_boarkin','beast_catkin',
                'beast_foxkin','beast_centaur_archer','beast_centaur_axe',
                'vampire_swordsman','vampire_assassin','vampire_blood_mage',
-               'vampire_gargoyle','church_heavy_knight')
+               'vampire_gargoyle','church_heavy_knight','darkelf_oathblade','darkelf_wayfarer',
+               'darkelf_hexarcher','darkelf_veilweaver','darkelf_bondbreaker')
         for id in ids:
             with self.subTest(id=id), Image.open(ROOT/'assets/images/cards/units'/f'{id}.png') as source:
                 self.assertEqual(source.size, (1024,1536))

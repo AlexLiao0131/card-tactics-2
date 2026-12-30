@@ -16,8 +16,8 @@ export const CARD_GROUPS={
   BEAST_SUPPLEMENT:{id:"BEAST_SUPPLEMENT",name:"獸族補充包",cards:["cat_thief_hero_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card","steal_hand_card"]},
   ANGEL_SUPPLEMENT:{id:"ANGEL_SUPPLEMENT",name:"天使族補充包",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]},
   DEMON_SUPPLEMENT:{id:"DEMON_SUPPLEMENT",name:"魔族補充包",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
-  WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",cards:["viola_card"]},
-  DARK_ELF:{recommendedCopies:[4,4,4,2,2,2,2],"id":"DARK_ELF","name":"黑暗精靈・離誓者","cards":["darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card","darkelf_veil_card","darkelf_sever_card"]},
+  WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",collectionHidden:true,cards:["viola_card"]},
+  DARK_ELF:{recommendedCopies:[3,4,4,2,2,2,2,1],"id":"DARK_ELF","name":"黑暗精靈","cards":["darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card","darkelf_veil_card","darkelf_sever_card","viola_card"]},
   OTHER:{id:"OTHER",name:"其他／測試",cards:["rain_card","resurrection_card"]}
 };
 export const PACK_PRODUCTS={
@@ -40,7 +40,7 @@ export const PACK_PRODUCTS={
   BEAST_FIXED:{id:"BEAST_FIXED",name:"獸族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容開發版｜收錄米菈、狼人獵兵、月之祭司、野豬人破陣兵、貓人斥候、狐人投槍兵、人馬弓騎兵、人馬戰斧兵與偷竊戰術卡。",cards:["cat_thief_hero_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card","steal_hand_card"]},
   ANGEL_FIXED:{id:"ANGEL_FIXED",name:"天使族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容｜艾蕾希雅、折翼贖罪者、天槍裁決者、巡天弓衛、引魂使者、最後慈悲、天界禁令。",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]}
 };
-export const PackDatabase=(()=>({get:id=>CARD_GROUPS[id]||null,list:()=>Object.values(CARD_GROUPS),cards:id=>(CARD_GROUPS[id]?.cards||[]).map(cardId=>CardDatabase.get(cardId)).filter(Boolean),product:id=>PACK_PRODUCTS[id]||null,products:({season}={})=>Object.values(PACK_PRODUCTS).filter(p=>!season||p.season===season||p.season==="PERMANENT")}))();
+export const PackDatabase=(()=>({get:id=>CARD_GROUPS[id]||null,list:()=>Object.values(CARD_GROUPS).filter(group=>!group.collectionHidden),cards:id=>(CARD_GROUPS[id]?.cards||[]).map(cardId=>CardDatabase.get(cardId)).filter(Boolean),product:id=>PACK_PRODUCTS[id]||null,products:({season}={})=>Object.values(PACK_PRODUCTS).filter(p=>!season||p.season===season||p.season==="PERMANENT")}))();
 globalThis.CARD_GROUPS=CARD_GROUPS;
 globalThis.PACK_PRODUCTS=PACK_PRODUCTS;
 globalThis.PackDatabase=PackDatabase;

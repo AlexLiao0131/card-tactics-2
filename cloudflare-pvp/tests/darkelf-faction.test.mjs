@@ -52,7 +52,10 @@ test('only successful unbind marks',()=>{
  assert.equal(count(target),0);
 });
 test('pure and mixed decks, command gating, legacy identity',()=>{
- const ids=PackDatabase.cards('DARK_ELF').map(c=>c.id);
+ const collection=PackDatabase.cards('DARK_ELF').map(c=>c.id);
+ assert.equal(collection.length,8);
+ assert.equal(collection.filter(id=>id==='viola_card').length,1);
+ const ids=collection.filter(id=>id!=='viola_card');
  assert.equal(ids.length,7);
  const pure=ids.flatMap((id,i)=>Array(i<3?4:2).fill(id));
  assert.ok(DeckEngine.validate(pure).valid);
@@ -66,6 +69,7 @@ test('pure and mixed decks, command gating, legacy identity',()=>{
      globalThis.CardPhaseController={commandKind:()=>ready?'TARGETED':null};
      const deck=DeckEngine.autoBuild('DARK_ELF');
      assert.ok(DeckEngine.validate(deck).valid);
+     assert.equal(deck.filter(id=>id==='viola_card').length,1);
      assert.equal(deck.filter(id=>ids.slice(5).includes(id)).length,ready?4:0);
      assert.equal(new Set(deck.filter(id=>ids.slice(0,5).includes(id))).size,5);
    }

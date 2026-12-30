@@ -9,11 +9,14 @@ import '../../js/item-database.js';
 import {ShellUI} from '../../js/shell-ui.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
 
-test('Viola is discoverable under its own preparation category and retains its official identity',()=>{
+test('Viola shares the Dark Elf preparation category and retains its official identity',()=>{
   const card=CardDatabase.get('viola_card');
   assert.equal(card.pack,'WARLOCK_SUPPLEMENT');
   assert.equal(PackDatabase.get(card.pack).name,'黑暗精靈');
-  assert.ok(PackDatabase.list().some(group=>group.id===card.pack));
+  assert.ok(!PackDatabase.list().some(group=>group.id===card.pack));
+  assert.ok(PackDatabase.list().some(group=>group.id==='DARK_ELF'));
+  assert.equal(PackDatabase.cards('DARK_ELF').filter(c=>c.id===card.id).length,1);
+  assert.equal(CardDatabase.get('viola_card').faction,'DEMON');
   assert.deepEqual(PackDatabase.cards(card.pack),[card]);
   assert.deepEqual(PackDatabase.cards('DEMON_SUPPLEMENT').map(c=>c.id),['velsa_card','demon_imp_card','demon_warrior_card','demon_hellhound_card','demon_succubus_card','spell_demon_doom_mark','spell_demon_contract_call']);
   assert.deepEqual(PackEngine.open('WARLOCK_FIXED').cards,['viola_card']);
@@ -40,10 +43,12 @@ test('Actual ShellUI tab, card list and preparation renderer include Viola',()=>
   globalThis.document={getElementById(id){if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',querySelectorAll:()=>[]});return nodes.get(id);},querySelectorAll:()=>[]};
   try{
     const shell=new ShellUI(null,null);
-    shell.activeGroup='WARLOCK_SUPPLEMENT';
+    shell.activeGroup='DARK_ELF';
     shell.renderTabs();shell.renderGroup();
-    assert.match(nodes.get('packTabs').innerHTML,/data-group="WARLOCK_SUPPLEMENT">黑暗精靈/);
+    assert.match(nodes.get('packTabs').innerHTML,/data-group="DARK_ELF">黑暗精靈/);
     assert.match(nodes.get('packCards').innerHTML,/data-card="viola_card"/);
+    assert.doesNotMatch(nodes.get('packTabs').innerHTML,/data-group="WARLOCK_SUPPLEMENT"/);
+    for(const id of ["darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card","darkelf_veil_card","darkelf_sever_card"])assert.ok(nodes.get("packCards").innerHTML.includes('data-card="'+id+'"'),id);
     assert.match(nodes.get('packCards').innerHTML,/薇奧菈・月蝕/);
     shell.deck=DeckEngine.autoBuild(shell.activeGroup);
     shell.renderPreparation();

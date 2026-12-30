@@ -53,5 +53,6 @@ test('all five Dark Elf collectible portraits share the authored full-size card 
   assert.equal(image.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.equal(image.readUInt32BE(16),1024);
   assert.equal(image.readUInt32BE(20),1536);
+  assert.equal(image[25],6,'Dark Elf portrait must have true RGBA transparency');
  }
 });
