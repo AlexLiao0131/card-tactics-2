@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {staticMotionReceipt,finalClipCount} from './mobile-static-motion-receipt.mjs';
 import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
 import {selectMotion,sampleMotionPhase} from '../../js/roster-battle-routes.js';
 import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
@@ -11,12 +12,13 @@ const song=JSON.parse(readFileSync(new URL('../../handoff/elf_song_asset_report.
 for(const r of rows)test(`${r.file}: verified native clip source keys, preserved budget and actual carried bow`,()=>{
  const b=readFileSync(new URL('../../assets/actors/pilot/'+r.file,import.meta.url)),n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n).toString()),bin=b.subarray(n+28);
  const next=song.find(x=>x.file===r.file);if(next)assert.equal(next.oldSHA256,r.newSHA256);
- assert.equal(createHash('sha256').update(b).digest('hex'),next?.newSHA256??r.newSHA256);
+ const staticReceipt=staticMotionReceipt(r.file,b,next?.newSHA256??r.newSHA256);
+ assert.equal(createHash('sha256').update(b).digest('hex'),staticReceipt?.sha256After??next?.newSHA256??r.newSHA256);
  assert.equal(g.meshes.length,r.meshCount);assert.equal(g.skins.length,r.skinCount);assert.equal(g.materials.length,r.materialCount);assert.equal(g.textures.length,r.textureCount);assert.ok(r.delta<170000);
  const weights=i=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],off=(v.byteOffset??0)+(a.byteOffset??0);return Array.from({length:a.count},(_,k)=>bin.readFloatLE(off+k*4));};
  for(const clip of r.clips){
   assert.ok(clip.maxSampleError<1e-6);
-  const a=g.animations.find(a=>a.name===clip.name);assert.equal(a.channels.length,clip.channels);
+  const a=g.animations.find(a=>a.name===clip.name);assert.equal(a.channels.length,finalClipCount(staticReceipt,clip.name,clip.channels));
   const string=a.channels.find(c=>c.target.path==='weights'&&g.nodes[c.target.node].name.endsWith('Livia-bow-string'));
   assert.ok(string);assert.ok(weights(a.samplers[string.sampler].output).every(x=>x===0));
   const bow=a.channels.filter(c=>c.target.path==='scale'&&g.nodes[c.target.node].name.includes('Livia-ranger_bow'));

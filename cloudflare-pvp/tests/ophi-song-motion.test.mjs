@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {staticMotionReceipt,finalClipCount} from './mobile-static-motion-receipt.mjs';
 import {NATIVE_ROUTES} from '../../js/roster-native-factories.js';
 import {selectMotion,idleEffectMotion} from '../../js/roster-battle-routes.js';
 import {UnitAnimationEngine} from '../../js/unit-animation-engine.js';
@@ -10,10 +11,11 @@ import {EffectEngine} from '../../js/effect-engine.js';
 const rows=JSON.parse(readFileSync(new URL('../../handoff/elf_song_asset_report.json',import.meta.url)));
 for(const r of rows)test(`${r.file}: dedicated chant body entry and seamless loop, unchanged model and actual carried bow`,()=>{
  const b=readFileSync(new URL('../../assets/actors/pilot/'+r.file,import.meta.url)),n=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+n).toString()),bin=b.subarray(n+28);
- assert.equal(createHash('sha256').update(b).digest('hex'),r.newSHA256);assert.equal(g.meshes.length,r.meshCount);assert.equal(g.skins.length,r.skinCount);assert.equal(g.materials.length,r.materialCount);assert.equal(g.textures.length,r.textureCount);assert.ok(r.delta<155000);
+ const staticReceipt=staticMotionReceipt(r.file,b,r.newSHA256);
+ assert.equal(createHash('sha256').update(b).digest('hex'),staticReceipt?.sha256After??r.newSHA256);assert.equal(g.meshes.length,r.meshCount);assert.equal(g.skins.length,r.skinCount);assert.equal(g.materials.length,r.materialCount);assert.equal(g.textures.length,r.textureCount);assert.ok(r.delta<155000);
  const values=(i,k)=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],w={SCALAR:1,VEC3:3,VEC4:4}[a.type],o=(v.byteOffset??0)+(a.byteOffset??0)+Math.min(k,a.count-1)*(v.byteStride??w*4);return Array.from({length:w},(_,j)=>bin.readFloatLE(o+j*4));};
  for(const record of r.clips){
-  const a=g.animations.find(a=>a.name===record.name);assert.equal(a.channels.length,record.channels);
+  const a=g.animations.find(a=>a.name===record.name);assert.equal(a.channels.length,finalClipCount(staticReceipt,record.name,record.channels));
   const bow=a.channels.filter(c=>c.target.path==='scale'&&g.nodes[c.target.node].name.includes('Livia-ranger_bow'));
   assert.ok(bow.length>0&&bow.every(c=>values(a.samplers[c.sampler].output,0)[0]>0));
   assert.ok(a.channels.some(c=>/upperarm_r/.test(g.nodes[c.target.node].name)&&c.target.path==='rotation'&&g.accessors[a.samplers[c.sampler].input].count>2));

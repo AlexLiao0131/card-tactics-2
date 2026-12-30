@@ -1,0 +1,237 @@
+[
+  {
+    "actor": "livia",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Hurt",
+      "Hurt__bow",
+      "Hurt__sword",
+      "Dodge",
+      "Dodge__bow",
+      "Dodge__sword",
+      "Death",
+      "Death__bow",
+      "Death__sword",
+      "Slash",
+      "Shot",
+      "Parry"
+    ],
+    "channelsOld": 13244,
+    "channelsNew": 7882,
+    "nodes": 339,
+    "samples": 574,
+    "pairs": 194586,
+    "matrices": 194586,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      477.19999980926514,
+      484.1000003814697
+    ],
+    "cloneMs": [
+      131.5,
+      93.5
+    ],
+    "sampleMs": [
+      755.7000007629395,
+      527.7000050544739
+    ]
+  },
+  {
+    "actor": "reina",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Hurt",
+      "Hurt__bow",
+      "Hurt__sword",
+      "Dodge",
+      "Dodge__bow",
+      "Dodge__sword",
+      "Parry",
+      "Death",
+      "Death__bow",
+      "Death__sword",
+      "Slash",
+      "Shot",
+      "CT2_Reina_CommandAura"
+    ],
+    "channelsOld": 15135,
+    "channelsNew": 9390,
+    "nodes": 360,
+    "samples": 645,
+    "pairs": 232200,
+    "matrices": 232200,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      416,
+      237.09999990463257
+    ],
+    "cloneMs": [
+      193.7000002861023,
+      111.19999980926514
+    ],
+    "sampleMs": [
+      841.300000667572,
+      549.0999989509583
+    ]
+  },
+  {
+    "actor": "ophi",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Shot",
+      "Cast",
+      "CT2_Ophi_BackstepJump",
+      "CT2_Ophi_SongStart",
+      "CT2_Ophi_SongLoop"
+    ],
+    "channelsOld": 6517,
+    "channelsNew": 3864,
+    "nodes": 334,
+    "samples": 189,
+    "pairs": 63126,
+    "matrices": 63126,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      268.30000019073486,
+      97.19999980926514
+    ],
+    "cloneMs": [
+      54.90000009536743,
+      63.299999713897705
+    ],
+    "sampleMs": [
+      185.3000020980835,
+      120.09999799728394
+    ]
+  },
+  {
+    "actor": "kahn",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Slash",
+      "Shot"
+    ],
+    "channelsOld": 2896,
+    "channelsNew": 1756,
+    "nodes": 257,
+    "samples": 84,
+    "pairs": 21588,
+    "matrices": 21588,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      179.5,
+      54.200000286102295
+    ],
+    "cloneMs": [
+      29.799999713897705,
+      28.5
+    ],
+    "sampleMs": [
+      62.40000057220459,
+      30.199997901916504
+    ]
+  },
+  {
+    "actor": "colin",
+    "clips": [
+      "Idle",
+      "Walk",
+      "Melee_1H_Attack_Chop",
+      "ShieldBoat",
+      "ShieldSnowSled",
+      "ShieldIceSled",
+      "ShieldBoardReady",
+      "ShieldStepAssist",
+      "TowerShield"
+    ],
+    "channelsOld": 1890,
+    "channelsNew": 1890,
+    "nodes": 345,
+    "samples": 279,
+    "pairs": 96255,
+    "matrices": 96255,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      160.40000009536743,
+      54.700000286102295
+    ],
+    "cloneMs": [
+      63,
+      51.799999713897705
+    ],
+    "sampleMs": [
+      53.800004959106445,
+      51.79999828338623
+    ]
+  },
+  {
+    "actor": "leon",
+    "clips": [
+      "Idle",
+      "Walk",
+      "GreatSlash",
+      "Thrust",
+      "Strike",
+      "LionFlash"
+    ],
+    "channelsOld": 5256,
+    "channelsNew": 3138,
+    "nodes": 327,
+    "samples": 150,
+    "pairs": 49050,
+    "matrices": 49050,
+    "max": {
+      "local": 0,
+      "world": 0,
+      "morph": 0,
+      "bone": 0
+    },
+    "worst": {},
+    "loadMs": [
+      207,
+      77.59999990463257
+    ],
+    "cloneMs": [
+      42,
+      40.5
+    ],
+    "sampleMs": [
+      144.20000171661377,
+      108.10000085830688
+    ]
+  }
+]

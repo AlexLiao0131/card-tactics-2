@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
+import {staticMotionReceipt,finalClipCount} from './mobile-static-motion-receipt.mjs';
 const root=new URL('../../',import.meta.url);
 const report=JSON.parse(readFileSync(new URL('handoff/mobile_v7_asset_report.json',root),'utf8'));
 // Preserve the V7 geometry baseline and pin the later authored Parry-only asset revision.
@@ -25,7 +26,11 @@ for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices 
   expectedClips.push(...clips);expectedChannels+=clips.reduce((sum,c)=>sum+c.channels,0);if(step.newChannels!=null)assert.equal(step.newChannels,expectedChannels);
   expectedSHA=step.newSha1;expectedBytes=step.newBytes;
  }
- if(update)assert.equal(createHash('sha256').update(b).digest('hex'),update.newSHA256);
+ const staticReceipt=staticMotionReceipt(row.asset,b,update?.newSHA256??null);
+ if(staticReceipt){
+  assert.equal(staticReceipt.gitBlobBefore,expectedSHA);assert.equal(staticReceipt.beforeBytes,expectedBytes);assert.equal(staticReceipt.channelsBefore,expectedChannels);
+  expectedSHA=staticReceipt.gitBlobAfter;expectedBytes=staticReceipt.afterBytes;expectedChannels=staticReceipt.channelsAfter;
+ }else if(update)assert.equal(createHash('sha256').update(b).digest('hex'),update.newSHA256);
  assert.equal(sha,expectedSHA);assert.equal(b.length,expectedBytes);assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);
  const len=b.readUInt32LE(12),g=JSON.parse(b.toString('utf8',20,20+len)),binLen=b.readUInt32LE(20+len),bin=b.subarray(28+len,28+len+binLen);
  assert.equal(g.buffers.length,1);assert.ok(g.buffers[0].byteLength<=bin.length);
@@ -43,7 +48,7 @@ for(const row of report)test(`${row.asset}: GLB, skin palette, geometry indices 
  }
  for(const anim of g.animations){for(const s of anim.samplers){assert.ok(g.accessors[s.input]);assert.ok(g.accessors[s.output]);}for(const ch of anim.channels){assert.ok(anim.samplers[ch.sampler]);assert.ok(g.nodes[ch.target.node]);}}
  assert.equal(g.animations.reduce((n,a)=>n+a.channels.length,0),expectedChannels);
- if(update){for(const expected of expectedClips){const clip=g.animations.filter(a=>a.name===expected.name);assert.equal(clip.length,1);if(expected.channels!=null)assert.equal(clip[0].channels.length,expected.channels);if(expected.samplers!=null)assert.equal(clip[0].samplers.length,expected.samplers);}if(!melee){assert.equal(g.meshes.length,update.meshCount);assert.equal(g.skins.length,update.skinCount);assert.equal(g.materials.length,update.materialCount);assert.equal(g.textures.length,update.textureCount);}}
+ if(update){for(const expected of expectedClips){const clip=g.animations.filter(a=>a.name===expected.name);assert.equal(clip.length,1);if(expected.channels!=null)assert.equal(clip[0].channels.length,finalClipCount(staticReceipt,expected.name,expected.channels));if(expected.samplers!=null)assert.equal(clip[0].samplers.length,finalClipCount(staticReceipt,expected.name,expected.samplers,'samplers'));}if(!melee){assert.equal(g.meshes.length,update.meshCount);assert.equal(g.skins.length,update.skinCount);assert.equal(g.materials.length,update.materialCount);assert.equal(g.textures.length,update.textureCount);}}
  assert.equal(triangles,row.after.triangles);assert.equal(verts,row.after.vertices);assert.equal(primitives,row.after.draw_primitives);assert.equal(g.skins.reduce((n,s)=>n+s.joints.length,0),row.after.palette_joints);
  assert.ok(row.after.triangles<=row.before.triangles);assert.ok(row.after.draw_primitives<=row.before.draw_primitives);assert.ok(row.after.palette_joints<=row.before.palette_joints);
 });
