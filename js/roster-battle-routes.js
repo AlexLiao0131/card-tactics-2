@@ -76,7 +76,7 @@ export const MODEL_ROUTES=Object.freeze({
  avreshi_cheetah:{quadrupedWater:'cheetah',idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass',avreshi_bite:'CT2_Cheetah_Bite',avreshi_claw:'CT2_Cheetah_Claw',avreshi_shred:'CT2_Cheetah_Shred',avreshi_swipe:'CT2_Cheetah_Swipe'}},
  avreshi_seal:{idle:'Idle',walk:'Crawl',swim:'Swim',skills:{avreshi_press:'CT2_Seal_Press',avreshi_whirlpool:'CT2_Seal_Whirlpool'},skillVerticalModes:{avreshi_press:['SWIMMING','DIVING'],avreshi_whirlpool:['SWIMMING','DIVING']}},
  avreshi_raven:{idle:'Idle',walk:'Walk',fly:'Fly',skills:{avreshi_share_vision:'CT2_Raven_VisionCall'},skillVerticalModes:{avreshi_share_vision:['FLYING']}},
- elf_shapeshifter:{proceduralHumanoidWater:true,idle:'Melee_Unarmed_Idle'},
+ elf_shapeshifter:{proceduralHumanoidWater:true,idle:'Melee_Unarmed_Idle',attack:'CT2_Elf_HumanClaw',contact:.54,keepModelOnUnsupportedCombat:true,skills:{claw:'CT2_Elf_HumanClaw'}},
  elf_shapeshifter_bear:{quadrupedWater:'bear',idle:'Idle',walk:'Walk',attack:'CT2_Bear_Maul',contact:.56,keepModelOnUnsupportedCombat:true,skills:{elf_bear_maul:'CT2_Bear_Maul'}},
  elf_ranger:{proceduralHumanoidWater:true,idle:aim,contact:4/41,bowRelease:{skillId:'imperial_bow_shot',skillIds:['reina_command_shot'],clip:bow,phase:4/41,socketBone:'imperial-bow'},skills:{blessed_slash:slice,imperial_bow_shot:bow,reina_command_shot:bow},keepModelOnUnsupportedCombat:true},
  elf_guard:{proceduralHumanoidWater:true,attack:slice,skills:{blessed_slash:slice}},

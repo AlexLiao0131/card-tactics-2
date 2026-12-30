@@ -1,0 +1,212 @@
+[
+  {
+    "phase": 0.0,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.05,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.1,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.15,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.2,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.25,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.3,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.35,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.4,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.45,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.5,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.55,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.6,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.65,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.7,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.75,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.8,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.85,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.9,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 0.95,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  },
+  {
+    "phase": 1.0,
+    "handFaces": 916,
+    "oppositeArmFaces": 1268,
+    "collisions": {
+      "Head": 0,
+      "Ranger_Body": 0,
+      "opposite_arm": 0
+    }
+  }
+]
