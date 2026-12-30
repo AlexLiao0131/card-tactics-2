@@ -86,3 +86,53 @@ test('Ophi backstep fires first without speculative relocation and the one commi
  r.applyWalk(entry,a,walk,.5);assert.equal(entry.root.position.x,1);assert.ok(Math.abs(entry.root.position.y-.42)<1e-7);assert.equal(facing,'E');
  r.applyWalk(entry,a,walk,1);assert.equal(entry.root.position.x,0);assert.ok(Math.abs(entry.root.position.y)<1e-7);assert.equal(facing,'E');
 });
+
+test('verified melee routes use distinct contact beats and keep one-shot travel out of permanent mobility',async()=>{
+ const {MODEL_ROUTES,selectMotion,sampleMotionPhase}=await import('../../js/roster-battle-routes.js');
+ const {NATIVE_ROUTES}=await import('../../js/roster-native-factories.js');
+ const {SkillDatabase}=await import('../../js/skill-database.js');
+ const {UnitAnimationEngine}=await import('../../js/unit-animation-engine.js');
+ const u={id:'u',x:1,y:1,z:0,verticalMode:'GROUND'},target={id:'t',x:2,y:1};
+ const make=(id,detail={})=>UnitAnimationEngine.emitAction(u,target,SkillDatabase.get(id),detail);
+ assert.equal(selectMotion(MODEL_ROUTES.imperial_cavalry,u,'ATTACK',make('cavalry_slash')),'MountedCut');
+ const magda=MODEL_ROUTES.magda,livia=NATIVE_ROUTES.livia;
+ assert.equal(magda.mobility,undefined);assert.equal(livia.mobility,undefined);
+ const jump={kind:'LEAP'},teleport={kind:'TELEPORT'};
+ assert.equal(selectMotion(magda,u,'WALK',jump),'GroundSmash');
+ assert.equal(sampleMotionPhase(magda,'WALK',jump,1),.34);
+ const quake=make('magda_leap_quake');
+ assert.equal(selectMotion(magda,u,quake.state,quake),'GroundSmash');
+ assert.deepEqual([0,.5,1].map(p=>sampleMotionPhase(magda,quake.state,quake,p)),[.34,.5,1]);
+ assert.equal(selectMotion(livia,u,'WALK',teleport),'Dodge');
+ assert.equal(selectMotion(livia,u,'WALK',{kind:'FORCED_MOVE'}),null);
+ const shadow=make('nether_slash',{hitCount:4,performedContacts:4});
+ assert.equal(selectMotion(livia,u,shadow.state,shadow),'Slash');
+ assert.deepEqual([.125,.375,.625,.875].map(p=>sampleMotionPhase(livia,shadow.state,shadow,p)),[.5,.5,.5,.5]);
+ assert.equal(sampleMotionPhase(livia,shadow.state,{...shadow,performedContacts:2},.625),1);
+ const cat=MODEL_ROUTES.cat_thief_hero,feast=make('cat_feral_feast',{performedContacts:4});
+ assert.equal(selectMotion(cat,u,feast.state,feast),'CT2_Mila_DualDagger_CrossCut');
+ assert.deepEqual([.125,.375,.625,.875].map(p=>sampleMotionPhase(cat,feast.state,feast,p)),[.20,.54,.20,.54]);
+ assert.equal(sampleMotionPhase(cat,feast.state,{...feast,performedContacts:1},.375),1);
+ const smoke=make('cat_smoke_bomb');assert.equal(selectMotion(cat,u,smoke.state,smoke),'SmokeRelease');
+ const knife=make('cat_poison_knife');assert.equal(selectMotion(cat,u,knife.state,knife),'KnifeRelease');
+ const safiya=MODEL_ROUTES.safiya;for(let i=1;i<=6;i++){
+  const e=make('safiya_dance_of_death',{deathDanceStep:i});
+  assert.equal(selectMotion(safiya,u,e.state,e),'CT2_Safiya_SwordDance_ThreeBeat');
+  assert.equal(sampleMotionPhase(safiya,e.state,e,.5),[.193,.512,.928][(i-1)%3]);
+ }
+ UnitAnimationEngine.clear();
+});
+test('Colin integrated stance holds actual shield pose while canonical effect exists, never in shield travel',async()=>{
+ const {NATIVE_ROUTES}=await import('../../js/roster-native-factories.js');
+ const {selectMotion,sampleMotionPhase}=await import('../../js/roster-battle-routes.js');
+ const r=NATIVE_ROUTES.colin, spec={...r,skills:{...r.skills,...r.integratedSkills},stanceEffects:r.integratedStanceEffects};
+ const u={verticalMode:'GROUND',effects:[{id:'FULL_SHIELD_DEFENSE'}]};
+ assert.equal(selectMotion(spec,u,'IDLE'), 'TowerShield');
+ assert.equal(sampleMotionPhase(spec,'IDLE',{},0,u),.94);
+ assert.equal(selectMotion(spec,{...u,effects:[]},'IDLE'),'Idle');
+ assert.equal(selectMotion(spec,{...u,shieldMobilityMode:'BOAT'},'IDLE'),'ShieldBoat');
+ assert.equal(selectMotion(spec,u,'WALK',{kind:'SHIELD_BOAT'}),'ShieldBoat');
+ const e={type:'UNIT_ANIMATION',skillId:'colin_full_shield_defense',sequence:1};
+ assert.equal(selectMotion(spec,u,'CAST',e),'TowerShield');
+ assert.equal(sampleMotionPhase(spec,'CAST',e,1),.94);
+});

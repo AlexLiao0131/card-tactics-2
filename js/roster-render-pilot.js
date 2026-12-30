@@ -1079,7 +1079,8 @@ export class RosterRenderPilot{
   if(!this.enabled||!id||!Object.hasOwn(MODEL_ROUTES,id)&&!Object.hasOwn(NATIVE_ROUTES,id))return;
   if(this.serialModelBudget()&&!this.weatherModelBatch)this.beginWeatherModelBatch();
   const fromNative=Object.hasOwn(NATIVE_ROUTES,id),integrated=fromNative&&this.bakedNative&&BAKED_NATIVE_IDS.has(id);
-  const native=fromNative&&!integrated,spec=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const native=fromNative&&!integrated,route=fromNative?NATIVE_ROUTES[id]:MODEL_ROUTES[id],owner=this.owner;
+  const spec=integrated&&route.integratedSkills?{...route,skills:{...route.skills,...route.integratedSkills},stanceEffects:route.integratedStanceEffects}:route;
   const marker=entry.rosterPilot={id,spec,integrated,gait:spec.gait??GROUND_GAIT[id],disposed:false,status:'loading',slot:null,imported:null,active:null};
   // Only hide a model that can actually replace the old idle appearance.
   // Unsupported actors (e.g. an airborne unit without a fly clip) are unchanged.
@@ -1126,7 +1127,7 @@ export class RosterRenderPilot{
    const geometry=marker.slot.getChildMeshes(false).filter(m=>m.getTotalVertices()>0);
    for(const m of geometry)if(rosterVariantMeshHidden(spec,m.name,`roster-${unit.id}-`))m.setEnabled(false);
    const visibleGeometry=geometry.filter(m=>m.isEnabled(false));
-   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support].filter(Boolean);
+   const mapped=[spec.attack,spec.idle,spec.walk,spec.fly,spec.swim,spec.hurt,spec.dodge,spec.parry,spec.block,spec.death,marker.gait?.ready,marker.gait?.walk,...Object.values(spec.skills||{}),...Object.values(spec.walkClips||{}),...Object.values(spec.skillVariantMotions||{}).flatMap(variants=>Object.values(variants).map(row=>row.clip)),...Object.values(spec.travelClips||{}),...Object.values(spec.mobility?.travel||{}),...Object.values(spec.stanceEffects||{}).map(row=>row.clip),...Object.values(spec.mobility?.rest||{}),spec.mobility?.support].filter(Boolean);
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|centaur_axe_weapon|claw|bow|shield|sword/i.test(m.name));
    for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
@@ -1447,7 +1448,7 @@ export class RosterRenderPilot{
   const opacity=k.source[0]?.visibility??entry.visualOpacity??1;
   for(const mesh of k.geometry)if(!cheapIdle||mesh.visibility!==opacity)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
-  let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p);
+  let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p,unit);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
   if(aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.

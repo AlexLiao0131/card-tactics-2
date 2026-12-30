@@ -1,0 +1,156 @@
+[
+  {
+    "file": "cat_thief_hero-mobile512-rgba.glb",
+    "unchangedOldChannels": 205,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "cat_thief_hero-mobile512.glb",
+    "unchangedOldChannels": 205,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "cat_thief_hero-uastc.glb",
+    "unchangedOldChannels": 205,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "cat_thief_hero.glb",
+    "unchangedOldChannels": 205,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "colin-integrated-mobile512-rgba.glb",
+    "unchangedOldChannels": 1680,
+    "removedBindChannels": 5760,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "colin-integrated-mobile512.glb",
+    "unchangedOldChannels": 1680,
+    "removedBindChannels": 5760,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "colin-integrated.glb",
+    "unchangedOldChannels": 1880,
+    "removedBindChannels": 6376,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "imperial_cavalry-mobile512-rgba.glb",
+    "unchangedOldChannels": 300,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "imperial_cavalry-mobile512.glb",
+    "unchangedOldChannels": 300,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "imperial_cavalry-uastc.glb",
+    "unchangedOldChannels": 300,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "imperial_cavalry.glb",
+    "unchangedOldChannels": 300,
+    "removedBindChannels": 0,
+    "addedBindChannels": 12,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "livia-integrated-mobile512-rgba.glb",
+    "unchangedOldChannels": 12866,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "livia-integrated-mobile512.glb",
+    "unchangedOldChannels": 12866,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "livia-integrated.glb",
+    "unchangedOldChannels": 14210,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "magda-mobile512-rgba.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "magda-mobile512.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "magda-uastc.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "magda.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "safiya-mobile512-rgba.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "safiya-mobile512.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "safiya-uastc.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  },
+  {
+    "file": "safiya.glb",
+    "unchangedOldChannels": 198,
+    "removedBindChannels": 0,
+    "addedBindChannels": 0,
+    "physicalAssetFieldsAndBuffersUnchanged": true
+  }
+]

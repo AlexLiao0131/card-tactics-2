@@ -8,17 +8,22 @@ import {VfxDatabase} from './vfx-database.js';
 const MODULE='blade-stealth',IDS=VfxDatabase.skillIds(MODULE);
 const DUR={DOUBLE:760,BACKSTAB:760,POISON_KNIFE:890,SMOKE:790,STEAL:650,HIDE:650};
 export class BladeStealthVfx extends HeroCombatVfxBase{
-  constructor(scene){
+  constructor(scene,{units=null}={}){
     super(scene,{name:'blade-stealth',maxActive:8,colors:{
       blade:[[.88,.94,1],.95],shadow:[[.29,.31,.47],.65],poison:[[.52,.86,.18],.86],
       teal:[[.36,.94,.70],.83],mist:[[.59,.61,.68],.65]
     }});
+    this.units=units;this.pendingRelease=new Map();
   }
   sync(snapshot,events=[]){
     this.prepare(snapshot);
     const now=performance.now();
     for(const e of events){if(!this.acceptEvent(snapshot,e,IDS))continue;
-      this.cast(VfxDatabase.roleFor(MODULE,e.skillId),e,snapshot,now);
+      const role=VfxDatabase.roleFor(MODULE,e.skillId);
+      if(this.units&&['POISON_KNIFE','SMOKE'].includes(role)){
+        this.pendingRelease.set(e.sequence,{event:e,role,snapshot});
+        while(this.pendingRelease.size>32)this.pendingRelease.delete(this.pendingRelease.keys().next().value);
+      }else this.cast(role,e,snapshot,now);
     }
     const wanted=new Set();
     for(const unit of snapshot?.units||[]){
@@ -42,8 +47,40 @@ export class BladeStealthVfx extends HeroCombatVfxBase{
     const motes=Array.from({length:4},(_,i)=>this.orb(root,`${kind}-status-dot-${i}`,.09,kind));
     return {root,above:.18,ring,motes,kind};
   }
-  cast(kind,e,s,now){
+  releasePoint(event,role){
+    const entry=this.units?.entries?.get(event.unitId)||this.units?.entries?.get(String(event.unitId));
+    const marker=entry?.rosterPilot,name=role==='POISON_KNIFE'?'KnifeRelease':'SmokeRelease';
+    const clip=marker?.groups?.get(name);
+    if(marker?.status!=='loaded'||!marker.show||marker.clipName!==name||!clip)return null;
+    const joint=clip.targetedAnimations?.map(a=>a.target).find(n=>n?.getAbsolutePosition&&
+      (role==='POISON_KNIFE'?/beast_poison_throwing_knife stowed$/.test(n.name):/-hand_r$/.test(n.name)));
+    if(!joint)return null;
+    if(!Number.isFinite(marker.lastPhase))return null;
+    const restore=clip.from+(clip.to-clip.from)*marker.lastPhase;
+    try{
+      clip.goToFrame(clip.from+(clip.to-clip.from)*.5);joint.computeWorldMatrix?.(true);
+      const point=joint.getAbsolutePosition();
+      return point&&[point.x,point.y,point.z].every(Number.isFinite)?point.clone():null;
+    }finally{if(Number.isFinite(restore))clip.goToFrame(restore);}
+  }
+  updateFrame(now=performance.now()){
+    for(const [seq,row] of this.pendingRelease){
+      const same=e=>e?.sequence===seq&&String(e.unitId)===String(row.event.unitId);
+      const active=Array.from(this.units?.activeAnimations?.values?.()||[]).find(a=>same(a.event));
+      const queued=Array.from(this.units?.animationQueues?.values?.()||[]).some(q=>q.some(same));
+      if(active){
+        if(now-active.startedAt<active.duration*.5)continue;
+        this.pendingRelease.delete(seq);
+        this.cast(row.role,row.event,row.snapshot,now,this.releasePoint(row.event,row.role));
+      }else if(!queued)this.pendingRelease.delete(seq);
+    }
+    super.updateFrame(now);
+  }
+  clear(){this.pendingRelease?.clear();super.clear();}
+  diagnostics(){return{...super.diagnostics(),pending:this.pendingRelease.size};}
+  cast(kind,e,s,now,origin=null){
     const fx=this.createEffect(kind,e,s,now,DUR[kind]);
+    if(origin)fx.from=origin;
     fx.root.position.copyFrom(kind==='SMOKE'||kind==='HIDE'||kind==='STEAL'?fx.from:fx.to);
     fx.ring=this.ring(fx.root,`${kind}-impact-rune`,kind==='SMOKE'?1.48:.80,
       kind==='POISON_KNIFE'?'poison':kind==='HIDE'||kind==='BACKSTAB'?'shadow':'blade',14);

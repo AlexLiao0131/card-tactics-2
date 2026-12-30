@@ -7,7 +7,7 @@ async function setup(id,enabled){
  globalThis.document={createElement:()=>({}),head:{append(el){queueMicrotask(el.onload);}}};
  const req=[];let disposed=0;
  const box={getTotalVertices:()=>12,isEnabled:()=>true,computeWorldMatrix(){},isVisible:true,name:'body'};
- const asset={instantiateModelsToScene(rename){return {rootNodes:[{}],animationGroups:['Idle_Loop','Walk_Loop','CT2_Mila_DualDagger_CrossCut'].map(name=>({name:rename(name),stop(){}})),dispose(){}};},dispose(){disposed++;}};
+ const asset={instantiateModelsToScene(rename){return {rootNodes:[{}],animationGroups:['Idle_Loop','Walk_Loop','CT2_Mila_DualDagger_CrossCut','KnifeThrustAndDrop','SmokeRelease','KnifeRelease'].map(name=>({name:rename(name),stop(){}})),dispose(){}};},dispose(){disposed++;}};
  globalThis.BABYLON={TransformNode:class{
   constructor(){this.scaling={setAll(){}}}
   getChildMeshes(){return [box]}

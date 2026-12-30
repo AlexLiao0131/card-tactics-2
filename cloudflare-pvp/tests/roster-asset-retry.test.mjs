@@ -11,7 +11,7 @@ async function run(name,scriptOutcomes,assetOutcomes){
  }}};
  const box={getTotalVertices:()=>12,isEnabled:()=>true,computeWorldMatrix(){},isVisible:true,name:'body'};
  const asset={instantiateModelsToScene(rename){
-  return {rootNodes:[{}],animationGroups:['Idle_Loop','Walk_Loop','CT2_Safiya_SwordDance_ThreeBeat'].map(name=>({name:rename(name),stop(){}})),dispose(){}};
+  return {rootNodes:[{}],animationGroups:['Idle_Loop','Walk_Loop','CT2_Safiya_SwordDance_ThreeBeat','VeilFlourish'].map(name=>({name:rename(name),stop(){}})),dispose(){}};
  },dispose(){}};
  globalThis.BABYLON={TransformNode:class{
   constructor(){this.scaling={setAll(){}}}

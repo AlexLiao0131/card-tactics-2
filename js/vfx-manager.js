@@ -303,7 +303,7 @@ const factories=Object.freeze({
   'blood-ritual':(scene,ctx)=>new BloodRitualVfx(scene,{particlePool:ctx.particlePool}),
   'holy-ritual':(scene,ctx)=>new HolyRitualVfx(scene,{particlePool:ctx.particlePool}),
   'aquatic-magic':scene=>new AquaticMagicVfx(scene),
-  'blade-stealth':scene=>new BladeStealthVfx(scene),
+  'blade-stealth':(scene,ctx)=>new BladeStealthVfx(scene,{units:ctx.units}),
   'wild-magic':(scene,ctx)=>new WildMagicVfx(scene,{units:ctx.units,particlePool:ctx.particlePool})
 });
 

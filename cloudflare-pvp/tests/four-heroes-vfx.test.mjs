@@ -335,3 +335,23 @@ test('four actual VFX modules share the same two particle slots; dark dispel, lu
   assert.equal(JSON.stringify(world),before);
  }finally{BABYLON.ParticleSystem=previousPS;BABYLON.Color4=previousColor4;}
 });
+
+test('poison knife and smoke release wait for their actual visible receipt, capture the real socket only once, and restore the sampled pose',()=>{
+ const seq=913;const e=event('cat_poison_knife',seq),frames=[];
+ const joint={name:'roster-caster-beast_poison_throwing_knife stowed',computeWorldMatrix(){},getAbsolutePosition:()=>new Vec(3.2,1.7,4)};
+ const clip={from:0,to:60,targetedAnimations:[{target:joint}],goToFrame:f=>frames.push(f)};
+ const marker={status:'loaded',show:true,clipName:'KnifeRelease',lastPhase:.8,groups:new Map([['KnifeRelease',clip]])};
+ const units={entries:new Map([['caster',{rosterPilot:marker}]]),activeAnimations:new Map(),animationQueues:new Map([['caster',[e]]])};
+ const fx=new BladeStealthVfx(scene(),{units});
+ fx.sync(snapshot(),[e]);assert.equal(fx.diagnostics().pending,1);assert.equal(fx.active.length,0);
+ fx.updateFrame(10);assert.equal(fx.active.length,0);
+ units.animationQueues.clear();units.activeAnimations.set('caster',{event:e,startedAt:20,duration:100});
+ fx.updateFrame(69);assert.equal(fx.active.length,0);
+ fx.updateFrame(70);assert.equal(fx.active.length,1);assert.equal(fx.pendingRelease.size,0);
+ assert.deepEqual(frames,[30,48]);assert.deepEqual(fx.active[0].from,new Vec(3.2,1.7,4));
+ fx.updateFrame(71);assert.equal(fx.active.length,1);assert.equal(frames.length,2);
+ const smoke=event('cat_smoke_bomb',seq+1);fx.sync(snapshot(),[smoke]);
+ units.activeAnimations.clear();fx.updateFrame(100);assert.equal(fx.pendingRelease.size,0);
+ assert.equal(fx.active.length,1,'cancelled unseen release never allocates');
+ fx.clear();assert.equal(fx.active.length,0);
+});

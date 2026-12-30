@@ -53,9 +53,15 @@ export const MODEL_ROUTES=Object.freeze({
   skillVariantMotions:{alchemy_poison_potion:{THROW:{clip:merlianCast,segment:flaskRelease}}},
   skillSegments:{alchemist_staff_strike:directedCast,alchemy_mana_stone:directedCast,alchemy_poison_potion:gesture(.5),
    alchemy_explosion:areaCast,alchemy_world_transmutation:areaCast}},
- safiya:{proceduralHumanoidWater:true,idle:si,walk:sw,walkKinds:['DANCE_STEP'],skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance},
-  skillSegments:{safiya_sword_attack:{ranges:[safiyaBeats[0]]},safiya_sword_dance:{ordinal:'danceStep',ranges:safiyaBeats}}},
- magda:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass'}},
+ safiya:{proceduralHumanoidWater:true,idle:si,walk:sw,walkKinds:['DANCE_STEP'],skills:{safiya_sword_attack:safiyaSwordDance,safiya_sword_dance:safiyaSwordDance,
+  safiya_dance_of_death:safiyaSwordDance,safiya_enchantment_dance:'VeilFlourish',
+  safiya_inspiring_dance:'VeilFlourish',safiya_purifying_dance:'VeilFlourish'},
+  skillSegments:{safiya_sword_attack:{ranges:[safiyaBeats[0]]},safiya_sword_dance:{ordinal:'danceStep',ranges:safiyaBeats},
+   safiya_dance_of_death:{ordinal:'deathDanceStep',cycle:true,ranges:safiyaBeats}}},
+ magda:{proceduralHumanoidWater:true,idle:si,walk:sw,travelClips:{LEAP:'GroundSmash'},travelPhase:{LEAP:[0,.34]},skills:{
+  magda_breaking_cleave:'CT2_Magda_BreakingCleave_FirstPass',magda_rage_slash:'CT2_Magda_BreakingCleave_FirstPass',
+  magda_execution:'CT2_Magda_BreakingCleave_FirstPass',magda_leap_quake:'GroundSmash'},
+  skillSegments:{magda_leap_quake:{ranges:[[.34,.5,1]]},magda_rage_slash:{ranges:[[0,.535,1]]},magda_execution:{ranges:[[.14,.535,.94]]}}},
  cassandra:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{cassandra_magic_bolt:'CT2_Cassandra_MagicBolt',cassandra_fire_burst:'CT2_Cassandra_MagicBolt',cassandra_dissolve:'CT2_Cassandra_MagicBolt',cassandra_frost:'CT2_Cassandra_MagicBolt'},
   skillSegments:{cassandra_frost:gesture(.48)}},
  imperial_swordsman:{proceduralHumanoidWater:true,attack:slice,skills:{slash:slice}},
@@ -64,7 +70,7 @@ export const MODEL_ROUTES=Object.freeze({
  imperial_heavy_guard:{proceduralHumanoidWater:true,attack:slice,skills:{heavy_slash:slice}},
  imperial_hammer:{proceduralHumanoidWater:true,attack:'Imperial_Hammer_TwoHandHorizontal',skills:{smash:'Imperial_Hammer_TwoHandHorizontal'},contact:.57},
  imperial_mage:{proceduralHumanoidWater:true,skills:{magic_bolt:shoot}},
- imperial_cavalry:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',skills:{cavalry_trample:'Gallop'}},
+ imperial_cavalry:{quadrupedWater:'mount',idle:'Idle',walk:'Gallop',skills:{cavalry_trample:'Gallop',cavalry_slash:'MountedCut'}},
  forest_beast:{idle:'Idle',walk:'Walk',skills:{claw:'Attack'},death:'Die'},
  avreshi:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{avreshi_spear_thrust:'CT2_Avreshi_MoonSpear_Thrust',avreshi_moonfire:'CT2_Avreshi_Moonfire_Cast',avreshi_tornado:'CT2_Avreshi_Moonfire_Cast',avreshi_lightning:'CT2_Avreshi_Moonfire_Cast',avreshi_rejuvenation:'CT2_Avreshi_Moonfire_Cast',avreshi_starfall:'CT2_Avreshi_Moonfire_Cast'}},
  avreshi_cheetah:{quadrupedWater:'cheetah',idle:'idle',walk:'walk',skills:{avreshi_pounce:'PouncePass',avreshi_bite:'CT2_Cheetah_Bite',avreshi_claw:'CT2_Cheetah_Claw',avreshi_shred:'CT2_Cheetah_Shred',avreshi_swipe:'CT2_Cheetah_Swipe'}},
@@ -92,7 +98,12 @@ export const MODEL_ROUTES=Object.freeze({
  sea_siren:{proceduralHumanoidWater:true,skills:{sea_water_bolt:cast,sea_siren_song:raise,sea_siren_heal:raise,sea_siren_lure:raise}},
  sea_tide_mage:{proceduralHumanoidWater:true,skills:{sea_water_bolt:cast,sea_tide_pool:cast,sea_tide_whirlpool:cast,sea_tide_gather:cast,sea_tide_guide:cast,sea_cataclysm_tsunami:cast}},
  nereia:{proceduralHumanoidWater:true,skills:{nereia_trident_thrust:'CT2_Trident_Thrust',nereia_trident_throw:'CT2_Trident_Throw',nereia_deep_drag:'CT2_Nereia_Whirlpool_Raise_Release',nereia_ocean_song:raise,nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release',nereia_water_bullet:cast,nereia_tsunami:cast}},
- cat_thief_hero:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{cat_dual_slash:'CT2_Mila_DualDagger_CrossCut'},wholeSequence:['cat_dual_slash']},
+ cat_thief_hero:{proceduralHumanoidWater:true,idle:si,walk:sw,skills:{
+   cat_dual_slash:'CT2_Mila_DualDagger_CrossCut',cat_feral_feast:'CT2_Mila_DualDagger_CrossCut',
+   cat_backstab:'KnifeThrustAndDrop',cat_smoke_bomb:'SmokeRelease',cat_poison_knife:'KnifeRelease'},
+  wholeSequence:['cat_dual_slash'],repeatSkills:['cat_feral_feast'],
+  skillSegments:{cat_backstab:{ranges:[[0,.5,1]]},cat_smoke_bomb:{ranges:[[0,.5,1]]},
+   cat_feral_feast:{perBeat:true,ranges:[[0,.20,.35],[.35,.54,1],[0,.20,.35],[.35,.54,1]]}}},
  angel_penitent:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:twoSlice,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_penitent_slash:twoSlice,angel_redemption:'CT2_ReadyGround'}},
  angel_penitent_redeemed:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:twoSlice,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_penitent_slash:twoSlice,angel_redemption:'CT2_Angel_Airborne'}},
  angel_judicator:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',fly:'CT2_Angel_Airborne',flightCycleMs:900,attack:stab,hurt:'CT2_Angel_Hurt',dodge:'CT2_Angel_Dodge',block:'CT2_Angel_Block',parry:'CT2_Angel_Block',death:'CT2_Angel_Death',keepModelOnUnsupportedCombat:true,skills:{angel_judicator_thrust:stab}},
@@ -245,11 +256,11 @@ function variantMotion(spec,event){
  const variants=spec?.skillVariantMotions?.[event?.skillId];
  return Object.hasOwn(variants??{},event?.alchemyVariant)?variants[event.alchemyVariant]:null;
 }
-function segmentAt(spec,event){
+function segmentAt(spec,event,beatIndex=0){
  const segment=variantMotion(spec,event)?.segment??(Object.hasOwn(spec?.skillSegments??{},event?.skillId)?spec.skillSegments[event.skillId]:null);
  if(!segment)return undefined;
- const ordinal=segment.ordinal?event[segment.ordinal]:1;
- return Number.isSafeInteger(ordinal)&&ordinal>0?(segment.ranges[ordinal-1]??null):null;
+ const ordinal=segment.perBeat?beatIndex+1:segment.ordinal?event[segment.ordinal]:1;
+ return Number.isSafeInteger(ordinal)&&ordinal>0?(segment.ranges[segment.cycle?(ordinal-1)%segment.ranges.length:ordinal-1]??null):null;
 }
 // Shared contact ledger used by legacy and authored renderers. Stop
 // replaying an attack clip when BattleResolution has ended the contacts.
@@ -258,15 +269,27 @@ export function motionBeat(event,progress){
  const index=Math.min(count-1,Math.floor(t));
  return {index,phase:t-index,finished:index>=Number(event?.performedContacts??count)};
 }
-export function sampleMotionPhase(spec,state,event,progress){
+export function stancePose(spec,unit){
+ if(unit?.verticalMode&&!['GROUND','GROUNDED','LAND'].includes(unit.verticalMode))return null;
+ return unit?.effects?.map(e=>spec?.stanceEffects?.[e?.id]).find(Boolean)??null;
+}
+export function sampleMotionPhase(spec,state,event,progress,unit){
  let p=Math.min(1,Math.max(0,progress));
+ if(state==='IDLE'&&!mobilityMotion(spec,unit,state,event)){
+  const stance=stancePose(spec,unit);if(stance)return stance.phase;
+ }
+ if(state==='WALK'&&spec?.travelPhase?.[event?.kind]){
+  const [start,end]=spec.travelPhase[event.kind];
+  return start+p*(end-start);
+ }
  if(state!=='ATTACK'&&state!=='CAST')return p;
+ let beatIndex=0;
  if(spec?.repeatSkills?.includes(event?.skillId)){
   const beat=motionBeat(event,p);
   if(beat.finished)return 1;
-  p=beat.phase;
+  beatIndex=beat.index;p=beat.phase;
  }
- const range=segmentAt(spec,event);
+ const range=segmentAt(spec,event,beatIndex);
  if(range){
   const [start,contact,end]=range;
   return p<=.5?start+2*p*(contact-start):contact+2*(p-.5)*(end-contact);
@@ -275,9 +298,11 @@ export function sampleMotionPhase(spec,state,event,progress){
  return g==null?p:p<.5?p*2*g:g+(p-.5)*2*(1-g);
 }
 export function mobilityMotion(spec,unit,state,event={},support=false){
- if(!spec?.mobility||unit?.heldObjectType||unit?.shieldRidingOn||unit?.aquaticStranded)return null;
+ if(!spec||unit?.heldObjectType||unit?.shieldRidingOn||unit?.aquaticStranded)return null;
+ if(state==='WALK'&&spec.travelClips?.[event?.kind]&&(!event?.preview||spec.travelPhase?.[event.kind]))return spec.travelClips[event.kind];
+ if(!spec.mobility)return null;
  if(support&&state==='IDLE')return spec.mobility.support??null;
- if(state==='WALK'&&!event?.preview)return spec.mobility.travel?.[event?.kind]??null;
+ if(state==='WALK'&&(!event?.preview||spec.travelPhase?.[event.kind]))return spec.mobility.travel?.[event?.kind]??null;
  if(state==='IDLE')return spec.mobility.rest?.[unit?.shieldMobilityMode]??null;
  return null;
 }
@@ -291,7 +316,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
  if(state==='IDLE'){
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SINKING','SWIMMING'].includes(vertical))return spec.swim??null;
-  return spec.idle??gait?.ready??null;
+  return stancePose(spec,unit)?.clip??spec.idle??gait?.ready??null;
  }
  if(state==='WALK'){
   if(event.motion||(!['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;

@@ -18,7 +18,7 @@ test('the three actual Sword Dance attack receipts sample separate beats',()=>{
   assert.deepEqual([0,.5,1].map(p=>sampleMotionPhase(spec,event.state,event,p)),windows[beat-1]);
  }
 });
-test('normal sword slash does not play three attacks and unbound casts are not relabeled',()=>{
+test('normal sword slash does not play three attacks and a real flourish is bound separately',()=>{
  const swing=globalThis.UnitAnimationEngine.emitAction(unit,target,{id:'safiya_sword_attack'});
  assert.equal(selectMotion(spec,unit,swing.state,swing),expectedName);
  assert.equal(sampleMotionPhase(spec,swing.state,swing,1),.35);
@@ -27,7 +27,7 @@ test('normal sword slash does not play three attacks and unbound casts are not r
   assert.equal(selectMotion(spec,unit,invalid.state,invalid),null);
  }
  const spell=globalThis.UnitAnimationEngine.emitAction(unit,target,{id:'safiya_enchantment_dance',category:'MAGIC'});
- assert.equal(selectMotion(spec,unit,spell.state,spell),null);
+ assert.equal(selectMotion(spec,unit,spell.state,spell),'VeilFlourish');
 });
 
 test('Sword Dance reposition uses authored walking; unrelated forced moves still fall back',()=>{

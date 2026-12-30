@@ -1,0 +1,312 @@
+[
+  {
+    "file": "cat_thief_hero-mobile512-rgba.glb",
+    "oldBytes": 2758220,
+    "newBytes": 2759088,
+    "delta": 868,
+    "oldSha1": "e3213ba8b54fd9d5ea1c7372ff7dcf1fe3b779a2",
+    "newSha1": "3ccdf61fead6684bea273b638e6dac24711ecdc6",
+    "newSHA256": "400dcdd744f6505c7d39de3010b1c5853212a77b03711779b9e7f364bad8449e",
+    "oldChannels": 205,
+    "newChannels": 427,
+    "clips": [
+      "KnifeThrustAndDrop",
+      "SmokeRelease",
+      "KnifeRelease"
+    ]
+  },
+  {
+    "file": "cat_thief_hero-mobile512.glb",
+    "oldBytes": 2777400,
+    "newBytes": 2778268,
+    "delta": 868,
+    "oldSha1": "1a6777a9b1a49949de8914c746d401dd4a354869",
+    "newSha1": "0ccb2aff3a9a9d81f64e1ea85a2a0b5f1e0d8469",
+    "newSHA256": "f3c7e900029e1be5244060f27abe4f5adaf41d39e37159035a255ffeb2347a47",
+    "oldChannels": 205,
+    "newChannels": 427,
+    "clips": [
+      "KnifeThrustAndDrop",
+      "SmokeRelease",
+      "KnifeRelease"
+    ]
+  },
+  {
+    "file": "cat_thief_hero-uastc.glb",
+    "oldBytes": 5446796,
+    "newBytes": 5296380,
+    "delta": -150416,
+    "oldSha1": "3c45f2364e8bc9b748ae58dc162639e73571e5c8",
+    "newSha1": "ba48947b024090ac987a044bfa124a2348f6af2a",
+    "newSHA256": "e90352f61eb3432af639ed87a18f82c40090d0f443d049727de95e246fa9e62c",
+    "oldChannels": 205,
+    "newChannels": 427,
+    "clips": [
+      "KnifeThrustAndDrop",
+      "SmokeRelease",
+      "KnifeRelease"
+    ]
+  },
+  {
+    "file": "cat_thief_hero.glb",
+    "oldBytes": 4905288,
+    "newBytes": 4754872,
+    "delta": -150416,
+    "oldSha1": "2279f31a84fc96f2c2f0b04e387edf46451a973c",
+    "newSha1": "ebe0b4175a84aca99ca65958e8fc9b97ca54c248",
+    "newSHA256": "c31c46de798bef619e674e32ea75420f9524038bfbaba1baad25a8bb7618c1d3",
+    "oldChannels": 205,
+    "newChannels": 427,
+    "clips": [
+      "KnifeThrustAndDrop",
+      "SmokeRelease",
+      "KnifeRelease"
+    ]
+  },
+  {
+    "file": "colin-integrated-mobile512-rgba.glb",
+    "oldBytes": 2759132,
+    "newBytes": 2486128,
+    "delta": -273004,
+    "oldSha1": "f7fcbe1f11c4d28dc9767bb943769a0094d5e9d9",
+    "newSha1": "9deb91324e907b13e0d58cbc8806b2fdb9aea4d7",
+    "newSHA256": "7838e738f9817572d34b549cddcd22f28f1dabe52298322be21d43ab0639fa08",
+    "oldChannels": 7440,
+    "newChannels": 1890,
+    "clips": [
+      "TowerShield"
+    ]
+  },
+  {
+    "file": "colin-integrated-mobile512.glb",
+    "oldBytes": 4594944,
+    "newBytes": 4321940,
+    "delta": -273004,
+    "oldSha1": "03568d6ef2fbff803eb882880595a69dbb8b77b7",
+    "newSha1": "828bba859db10a7f2420e5bd4a177f2e798b4691",
+    "newSHA256": "f359f686b976ab839e55c2be64bc037cfc07646a9fe2a73126437a516c2af834",
+    "oldChannels": 7440,
+    "newChannels": 1890,
+    "clips": [
+      "TowerShield"
+    ]
+  },
+  {
+    "file": "colin-integrated.glb",
+    "oldBytes": 5950604,
+    "newBytes": 5295740,
+    "delta": -654864,
+    "oldSha1": "21bdc8666b3665341135db703c39d178e71bd2ef",
+    "newSha1": "5ebbe430431a0656836958746562c469d5031834",
+    "newSHA256": "118446f78a8c7bc496c5999448289013edf0b1d36fcf0db064b1e05029e83463",
+    "oldChannels": 8256,
+    "newChannels": 2115,
+    "clips": [
+      "TowerShield"
+    ]
+  },
+  {
+    "file": "imperial_cavalry-mobile512-rgba.glb",
+    "oldBytes": 3233992,
+    "newBytes": 3131984,
+    "delta": -102008,
+    "oldSha1": "6dfd79cb3ef36249d335c0247076c64d5a8084cc",
+    "newSha1": "ab5b439664d681f30ed829cf40a0d1a4ae0f8757",
+    "newSHA256": "8a94c65dfe0fcbb96978bc57e386cad62a3fbcf1694c9cfdc448bda15ded7b43",
+    "oldChannels": 300,
+    "newChannels": 468,
+    "clips": [
+      "MountedCut"
+    ]
+  },
+  {
+    "file": "imperial_cavalry-mobile512.glb",
+    "oldBytes": 3237324,
+    "newBytes": 3135312,
+    "delta": -102012,
+    "oldSha1": "89a5586c024c59250513fea18592abac84abe773",
+    "newSha1": "37633ad3ea2fa148e53a3e3f3953d46e4d8f853c",
+    "newSHA256": "500bd326528c8594eb28ffb6130a91efa630fe7dcb7cb22101e26d023a3e71fa",
+    "oldChannels": 300,
+    "newChannels": 468,
+    "clips": [
+      "MountedCut"
+    ]
+  },
+  {
+    "file": "imperial_cavalry-uastc.glb",
+    "oldBytes": 5139760,
+    "newBytes": 4918100,
+    "delta": -221660,
+    "oldSha1": "02953e8c0a7c0834cb8dea1502e268983eff8f0d",
+    "newSha1": "403dcd2b843d9ae9ad3015dc1138632a7d152733",
+    "newSHA256": "33ddf2d00389a687a0e1a592c7533876b227e3b1e6e10e22504cb594c53785cf",
+    "oldChannels": 300,
+    "newChannels": 468,
+    "clips": [
+      "MountedCut"
+    ]
+  },
+  {
+    "file": "imperial_cavalry.glb",
+    "oldBytes": 4510792,
+    "newBytes": 4289124,
+    "delta": -221668,
+    "oldSha1": "7cbcca58f0b9b6fe97dd8daa71b993a7c38a99b7",
+    "newSha1": "371cfb7501c5e8787517bff8d00c8f1eb97f91fa",
+    "newSHA256": "faabd028667477c434b111a4760a319a6b43a0425f8cdc3f9377451ee49a3d51",
+    "oldChannels": 300,
+    "newChannels": 468,
+    "clips": [
+      "MountedCut"
+    ]
+  },
+  {
+    "file": "livia-integrated-mobile512-rgba.glb",
+    "oldBytes": 5333884,
+    "newBytes": 5333884,
+    "delta": 0,
+    "oldSha1": "36596442b44c842fdaa37d6bc58d91c3124d5eb1",
+    "newSha1": "36596442b44c842fdaa37d6bc58d91c3124d5eb1",
+    "newSHA256": "3940349456e4df9537e60963cb665d4b5a86c0126e489692c6dd3d16e695c64d",
+    "oldChannels": 12866,
+    "newChannels": 12866,
+    "clips": []
+  },
+  {
+    "file": "livia-integrated-mobile512.glb",
+    "oldBytes": 7997860,
+    "newBytes": 7997860,
+    "delta": 0,
+    "oldSha1": "a7d95f46d348b9de5277d141485189e4c6dd7527",
+    "newSha1": "a7d95f46d348b9de5277d141485189e4c6dd7527",
+    "newSHA256": "856d2749edb2dbb10bddf35a61477670f512ee4f07a9f3c6a614f787f56dd0dc",
+    "oldChannels": 12866,
+    "newChannels": 12866,
+    "clips": []
+  },
+  {
+    "file": "livia-integrated.glb",
+    "oldBytes": 13101084,
+    "newBytes": 13101084,
+    "delta": 0,
+    "oldSha1": "9c70f54f4ccd1ae7244f16f34b233a53dd29d2a8",
+    "newSha1": "9c70f54f4ccd1ae7244f16f34b233a53dd29d2a8",
+    "newSHA256": "26965c25c6a1aa6deaefc541b2c986f87bd72e08c42b00db2f849f8e89cc8224",
+    "oldChannels": 14210,
+    "newChannels": 14210,
+    "clips": []
+  },
+  {
+    "file": "magda-mobile512-rgba.glb",
+    "oldBytes": 3113680,
+    "newBytes": 3050392,
+    "delta": -63288,
+    "oldSha1": "a78a66d2cad70ed0725f2dbff90134d513a3dd3f",
+    "newSha1": "6bfd9b6de60d085f16dd8be401990ed269c7d23a",
+    "newSHA256": "946fed587dff14a765e939332853bc26f9e669a0020ce3e8fc4f6bfc73df18b0",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "GroundSmash"
+    ]
+  },
+  {
+    "file": "magda-mobile512.glb",
+    "oldBytes": 4260516,
+    "newBytes": 4197148,
+    "delta": -63368,
+    "oldSha1": "5750fbfc5a5934d920b71ccdb83f034814a1dd24",
+    "newSha1": "84b85458b91814471ba415e14aa3ab75d8d9bb7e",
+    "newSHA256": "836f5a4165c503a6e29bdd10e0f39fb9212ed6e16e40a118775d2ff8541fef27",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "GroundSmash"
+    ]
+  },
+  {
+    "file": "magda-uastc.glb",
+    "oldBytes": 5668160,
+    "newBytes": 5604880,
+    "delta": -63280,
+    "oldSha1": "4f01d54ec6903b12d462ba385f59e6898f50c5ec",
+    "newSha1": "3f3362f8b4f411bec017395a41ac96d7f16e333a",
+    "newSHA256": "dc438bc136a85234dd56e9448268511847157612c93e81fbed3b11682f500490",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "GroundSmash"
+    ]
+  },
+  {
+    "file": "magda.glb",
+    "oldBytes": 5137072,
+    "newBytes": 5072888,
+    "delta": -64184,
+    "oldSha1": "f4f5e877da100719d87a7c0a7e9a5bda0f3260e6",
+    "newSha1": "00fccef5dd62fe7d8801c599004ec9e96fd704d2",
+    "newSHA256": "a47aab82266359e27dff21c9d88f06eccc427a9518c692bc60b78a1dac69ce06",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "GroundSmash"
+    ]
+  },
+  {
+    "file": "safiya-mobile512-rgba.glb",
+    "oldBytes": 3859876,
+    "newBytes": 3696136,
+    "delta": -163740,
+    "oldSha1": "e07b04bda37497664417948fd6d0d6f4b1ed4b50",
+    "newSha1": "01f6b43fdf76466d2ba7d038a3c4887eeaa952ff",
+    "newSHA256": "6d808c30de54d619f52a3a68bccd43e92b81e02644ba43cd5ebac9cd55004bd1",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "VeilFlourish"
+    ]
+  },
+  {
+    "file": "safiya-mobile512.glb",
+    "oldBytes": 3888616,
+    "newBytes": 3722340,
+    "delta": -166276,
+    "oldSha1": "122d53ef14e8937e3f9f6935c4a427884010583d",
+    "newSha1": "980bc654c41a819fba1cf2dd49cddf8f611cd1ee",
+    "newSHA256": "8e2bae8410c3c8122d43f098186b5173199d4c311b8b4876c01385bded1fcc08",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "VeilFlourish"
+    ]
+  },
+  {
+    "file": "safiya-uastc.glb",
+    "oldBytes": 7539456,
+    "newBytes": 7102256,
+    "delta": -437200,
+    "oldSha1": "5d7eeb9dadf80a27f2ad93f90e181c370f191b45",
+    "newSha1": "b7c5b7876f72e1d488192358306d1add283e2633",
+    "newSHA256": "a08281e6ed539c000b108a3297ecb92c789f883b1730f5e9c9f051344ce1347e",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "VeilFlourish"
+    ]
+  },
+  {
+    "file": "safiya.glb",
+    "oldBytes": 7390292,
+    "newBytes": 6952096,
+    "delta": -438196,
+    "oldSha1": "565896015810541bacd75ca91057c1751b324e6c",
+    "newSha1": "7bd3cfc0b8b1264a0d32038fa6092b72ae994ad8",
+    "newSHA256": "dd1a4a769011cfc6cf3bf4feb53730bbe4b0534182f59642c0c7a10c80ca251c",
+    "oldChannels": 198,
+    "newChannels": 264,
+    "clips": [
+      "VeilFlourish"
+    ]
+  }
+]

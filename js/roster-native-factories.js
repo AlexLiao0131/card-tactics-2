@@ -8,7 +8,7 @@ const measuredJog=(travel)=>Object.freeze({ready:'Idle',walk:'Walk',travel});
 // Both reference actors share one retarget/attachment contract.
 const referenceReactions=Object.freeze({hurt:'Hurt',death:'Death',dodge:'Dodge'});
 export const NATIVE_ROUTES=Object.freeze({
- livia:{proceduralHumanoidWater:true,...referenceReactions,idle:'Idle',walk:'Walk',parry:'Parry',skills:{black_slash:'Slash',ganfan:'Slash',bow_shot:'Shot',reina_command_shot:'Shot'}},
+ livia:{proceduralHumanoidWater:true,...referenceReactions,idle:'Idle',walk:'Walk',parry:'Parry',travelClips:{TELEPORT:'Dodge'},travelPhase:{TELEPORT:[.5,1]},repeatSkills:['nether_slash'],skills:{nether_slash:'Slash',black_slash:'Slash',ganfan:'Slash',bow_shot:'Shot',reina_command_shot:'Shot'}},
  leon:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.225321254660518),skills:{leon_slash:'GreatSlash',leon_thrust:'Thrust',leon_strike:'Strike',lion_flash:'LionFlash'}},
  kahn:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.225321254660518),skills:{kahn_knife:'Slash',kahn_precision:'Shot',kahn_snipe:'Shot',reina_command_shot:'Shot'}},
  // Both attacks and the sword parry use the authored Reina rig. The
@@ -17,7 +17,8 @@ export const NATIVE_ROUTES=Object.freeze({
   skills:{reina_blessed_slash:'Slash',reina_blessed_bow:'Shot',reina_command_shot:'Shot',reina_supply:'CT2_Reina_CommandAura',reina_sentries:'CT2_Reina_CommandAura'}},
  // Bow-string snap in the authored Ophi V2 Shot clip (see native view.mjs).
  ophi:{proceduralHumanoidWater:true,idle:'Idle',gait:measuredJog(5.116660367653183),walkKinds:['BACKSTEP'],walkClips:{BACKSTEP:'CT2_Ophi_BackstepJump'},contact:.63,repeatSkills:['ophi_triple_shot'],bowRelease:{skillId:'ophi_eagle_arc_shot',skillIds:['ophi_triple_shot','reina_command_shot','ophi_elven_shot','ophi_backstep_shot'],clip:'Shot',phase:.63},skills:{ophi_eagle_arc_shot:'Shot',ophi_triple_shot:'Shot',reina_command_shot:'Shot',ophi_elven_shot:'Shot',ophi_backstep_shot:'Shot',ophi_forest_wrath:'Cast',ophi_forest_entangle:'Cast'}},
- colin:{proceduralHumanoidWater:true,idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
+ colin:{proceduralHumanoidWater:true,idle:'Idle',mobility:{travel:{SHIELD_BOAT:'ShieldBoat',SHIELD_SNOW_SLED:'ShieldSnowSled',SHIELD_ICE_SLED:'ShieldIceSled'},rest:{BOAT:'ShieldBoat',SNOW_SLED:'ShieldSnowSled',ICE_SLED:'ShieldIceSled',BOARD_READY:'ShieldBoardReady'},support:'ShieldStepAssist'},gait:measuredJog(5.225321254660518),integratedSkills:{colin_shield_bash:'TowerShield',colin_full_shield_defense:'TowerShield'},integratedStanceEffects:{FULL_SHIELD_DEFENSE:{clip:'TowerShield',phase:.94}},
+  skillSegments:{colin_shield_bash:{ranges:[[0,.25,.5]]},colin_full_shield_defense:{ranges:[[.5,.75,.94]]}},skills:{colin_armor_breaking_strike:'Melee_1H_Attack_Chop'}},
 });
 const creators=Object.freeze({
  livia:['livia/reference-model.js','createReferenceLivia',{battleGear:true,rigidBattleCape:true}],
