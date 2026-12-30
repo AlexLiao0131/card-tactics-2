@@ -92,3 +92,13 @@ test('public full-map tsunami reaches the original renderer once without unit id
  assert.deepEqual(events,[wave]);
  assert.equal(bridge.accept({...packet(1),presentationEvents:[wave]}),false);
 });
+
+test('native bridge forwards only fresh Ganfan VFX receipts to original sync',()=>{
+ const calls=[];
+ const bridge=new PvpBattleRenderBridge({canvas:{parentElement:{classList:{contains:()=>true}}},seat:1,
+  createRenderer:()=>({sync:(snapshot,events)=>calls.push(events)})});
+ const events=[{type:'LIVIA_GANFAN_PARRY',sequence:1},{type:'LIVIA_GANFAN_BREAK_STANCE',sequence:2},
+  {type:'NOT_A_PUBLIC_EFFECT',sequence:3},{type:'LIVIA_GANFAN_PARRY',sequence:1}];
+ assert.equal(bridge.accept({...packet(4),presentationEvents:events}),true);
+ assert.deepEqual(calls,[[events[0],events[1]]]);
+});

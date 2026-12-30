@@ -110,3 +110,24 @@ test('instant-card receipt stays own-only, never includes revived/stolen card or
  assert.deepEqual(projectCanonicalRendererSnapshot(game,1,31).presentation.battleEvents,
   [{type:'CARD_EFFECT',cardId:'steal_hand_card',team:'E',sequence:9}]);
 });
+
+test('Ganfan defense VFX never exposes hidden source identity or coordinates; break requires previously and currently visible target',()=>{
+ const game=gameAtMap();beginCanonicalPlayerCardPhase(game);
+ const point=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...point},0);
+ const a=game.units.find(u=>u.team==='P');
+ const point2=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area.find(p=>p.x!==point.x||p.y!==point.y);
+ assert.ok(point2);
+ game.cards[0].crystals=10;
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...point2},0);
+ const b=game.units.find(u=>u.team==='P'&&u.id!==a.id);assert.ok(b);
+ const P={type:'LIVIA_GANFAN_PARRY',sequence:1,unitId:a.id,x:a.x,y:a.y,sourceId:'hidden',targetX:999,targetY:999,secret:'no'};
+ const B={type:'LIVIA_GANFAN_BREAK_STANCE',sequence:2,unitId:a.id,x:a.x,y:a.y,targetId:b.id,targetX:b.x,targetY:b.y,secret:'no'};
+ game.lastPresentation={revision:40,visibleBefore:[[a.id,b.id],[]],events:[P,B,{...B,sequence:3,targetId:'hidden'},{...P,sequence:4,unitId:'hidden'}]};
+ const got=projectCanonicalRendererSnapshot(game,0,40).presentation.battleEvents;
+ assert.deepEqual(got,[{type:P.type,sequence:1,unitId:a.id,x:a.x,y:a.y,skillId:'ganfan'},
+  {type:B.type,sequence:2,unitId:a.id,x:a.x,y:a.y,skillId:'ganfan',targetId:b.id}]);
+ assert.deepEqual(projectCanonicalRendererSnapshot(game,1,40).presentation.battleEvents,[]);
+ game.lastPresentation.visibleBefore[0]=[a.id];
+ assert.deepEqual(projectCanonicalRendererSnapshot(game,0,40).presentation.battleEvents,[got[0]]);
+});

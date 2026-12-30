@@ -157,6 +157,16 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           }
           continue;
         }
+        // Ganfan defense visuals are actor-local. Never send the hidden attacker's
+        // sourceId or position; guard-break needs an identified, visible target.
+        if(event.type==='LIVIA_GANFAN_PARRY'||event.type==='LIVIA_GANFAN_BREAK_STANCE'){
+          const {type,sequence,unitId,targetId,x,y}=event;
+          if(!previous.has(unitId)||!visible.has(unitId)||!Number.isSafeInteger(sequence)||
+            !Number.isSafeInteger(x)||!Number.isSafeInteger(y)||!TacticalEngine.tile(map,x,y))continue;
+          if(type==='LIVIA_GANFAN_BREAK_STANCE'&&(!previous.has(targetId)||!visible.has(targetId)))continue;
+          safe.push({type,sequence,unitId,x,y,skillId:'ganfan',...(type==='LIVIA_GANFAN_BREAK_STANCE'?{targetId}:{})});
+          continue;
+        }
         if(!previous.has(event.unitId))continue;
         if(event.type==='OBJECT_THROW'&&(!event.targetId||!previous.has(event.targetId)))continue;
         if(event.type==='OBJECT_PICKUP'&&!TacticalEngine.teamCanSee(map,game.units,viewer,{x:event.x,y:event.y},game.environmentState))continue;
