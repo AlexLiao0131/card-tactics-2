@@ -43,3 +43,14 @@ test('Adding Arena to collection does not create a fake shop product or change e
   assert.equal(Object.hasOwn(PACK_PRODUCTS,'ARENA'),false);
   assert.equal(PackDatabase.cards('IMPERIAL')[0].id,'leon_card');
 });
+
+test('General magic collection absorbs legacy Other without changing ownership or encounter-only availability',()=>{
+  const moved=['rain_card','resurrection_card'];
+  const magic=PackDatabase.cards('MAGIC');
+  assert.equal(magic.length,13);
+  assert.ok(moved.every(id=>magic.some(c=>c.id===id&&CardDatabase.canPersist(c)&&CardDatabase.isSpell(c))));
+  assert.ok(!PackDatabase.list().some(g=>g.id==='OTHER'));
+  assert.deepEqual(PackDatabase.get('OTHER').cards,moved);
+  assert.deepEqual(PACK_PRODUCTS.MAGIC_SEASON_TEST.pool,PackDatabase.get('MAGIC').cards);
+  assert.ok(!magic.some(c=>['ancient_tree_heart_card','flood_card'].includes(c.id)));
+});

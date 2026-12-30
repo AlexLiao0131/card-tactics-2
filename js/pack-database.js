@@ -4,7 +4,7 @@ export const CARD_GROUPS={
   LIVIA_SUPPLEMENT:{id:"LIVIA_SUPPLEMENT",name:"莉維亞補充包",cards:["livia_card","kahn_card","cassandra_card","bear_trap_card","avalanche_card","cassandra_blessing_card"]},
   IMPERIAL:{id:"IMPERIAL",name:"帝國",cards:["leon_card","imperial_swordsman_card","imperial_spearman_card","imperial_archer_card","imperial_heavy_guard_card","imperial_hammer_card","imperial_mage_card","imperial_cavalry_card","spell_imperial_hold_line","spell_imperial_flank_order"]},
   ARENA:{id:"ARENA",name:"鬥技場",cards:["magda_card"]},
-  MAGIC:{id:"MAGIC",name:"魔法",cards:["thunderstorm_card","typhoon_card","wildfire_card","tornado_card","whirlpool_card","miracle_card","fog_card","starfall_card","snow_card","blizzard_card","scorching_sun_card"]},
+  MAGIC:{id:"MAGIC",name:"魔法",cards:["thunderstorm_card","typhoon_card","wildfire_card","tornado_card","whirlpool_card","miracle_card","fog_card","starfall_card","rain_card","resurrection_card","snow_card","blizzard_card","scorching_sun_card"]},
   ELF_EMPIRE:{id:"ELF_EMPIRE",name:"精靈帝國",cards:["reina_card","elf_shapeshifter_card","elf_ranger_card","elf_guard_card","elf_priest_card"]},
   MOON_FOREST:{id:"MOON_FOREST",name:"月林祭司",cards:["avreshi_card"]},
   OPHI_SUPPLEMENT:{id:"OPHI_SUPPLEMENT",name:"奧菲補充包",cards:["ophi_card","colin_card","moon_goddess_blessing_card"]},
@@ -18,7 +18,7 @@ export const CARD_GROUPS={
   DEMON_SUPPLEMENT:{id:"DEMON_SUPPLEMENT",name:"魔族補充包",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
   WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",collectionHidden:true,cards:["viola_card"]},
   DARK_ELF:{recommendedCopies:[1,3,4,4,2,2,2,2],"id":"DARK_ELF","name":"黑暗精靈","cards":["viola_card","darkelf_oathblade_card","darkelf_wayfarer_card","darkelf_hexarcher_card","darkelf_veilweaver_card","darkelf_bondbreaker_card","darkelf_veil_card","darkelf_sever_card"]},
-  OTHER:{id:"OTHER",name:"其他／測試",cards:["rain_card","resurrection_card"]}
+  OTHER:{id:"OTHER",collectionHidden:true,name:"其他／測試",cards:["rain_card","resurrection_card"]}
 };
 export const PACK_PRODUCTS={
   DEMON_FIXED:{id:"DEMON_FIXED",name:"魔族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容｜薇爾莎 HERO＋小惡魔、惡魔戰士、地獄犬、魅魔、厄運契印、深淵徵召。",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
