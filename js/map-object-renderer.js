@@ -547,6 +547,32 @@ export class MapObjectRenderer{
     return root;
   }
 
+  createFacility(object){
+    const root=this.root(object),camp=canonicalType(object)==="FIELD_CAMP";
+    const box=(id,width,height,depth,x,y,z,rotation=0,material=this.materials.trunk)=>{
+      const mesh=this.mesh(root,BABYLON.MeshBuilder.CreateBox("facility-"+object.id+"-"+id,{width,height,depth},this.scene),material);
+      mesh.position.set(x,y,z);mesh.rotation.z=rotation;return mesh;
+    };
+    if(camp){
+      // Two low canvas roof panels, a ground roll and small supply crate.
+      // Existing color batches absorb these four static meshes.
+      box("roof-a",.50,.07,.90,-.18,.43,0,.85,this.materials.generic);
+      box("roof-b",.50,.07,.90,.18,.43,0,-.85,this.materials.generic);
+      box("bedroll",.52,.12,.65,0,.06,0,0,this.materials.deadTrunk);
+      box("supply",.24,.21,.26,.34,.105,.28,0,this.materials.trunk);
+      const flag=box("team-flag",.22,.16,.035,0,.72,.40,0,this.materials.generic);
+      flag.metadata={...flag.metadata,facilityTeamColor:object.ownerTeam===(this.facilityViewerTeam||"P")?[.18,.42,.82]:[.80,.19,.16]};
+    }else{
+      for(const z of [-.29,.29]){
+        box("stake-a"+z,.10,.67,.10,0,.27,z,-.64);
+        box("stake-b"+z,.10,.67,.10,0,.27,z,.64);
+      }
+      const beam=box("beam",.11,.11,.91,0,.28,0,0,this.materials.deadTrunk);
+      beam.metadata={...beam.metadata,facilityTeamColor:object.ownerTeam===(this.facilityViewerTeam||"P")?[.22,.40,.68]:[.65,.18,.14]};
+    }
+    return root;
+  }
+
   createObject(object){
     switch(canonicalType(object)){
       case"TREE":return this.createTree(object,false);
@@ -555,6 +581,7 @@ export class MapObjectRenderer{
       case"EXPEDITION_PORTAL":return this.createExpeditionPortal(object);
       case"EXPEDITION_GROUND_ITEM":return this.createExpeditionGroundItem(object);
       case"SUPPLY_CRATE":return this.createSupplyCrate(object);
+      case"FIELD_CAMP":case"CHEVAL_DE_FRISE":return this.createFacility(object);
       case"LOG":return this.createLog(object);
       case"BUSH":return this.createBush(object);
       case"BOULDER":
@@ -599,7 +626,7 @@ export class MapObjectRenderer{
     // not create texture requests or one material instance per object.
     const swayMeshes=[];
     for(const mesh of model.getChildMeshes()){
-      const baseColor=mesh.material?.diffuseColor?.asArray?.()||this.materials.generic.diffuseColor.asArray();
+      const baseColor=mesh.metadata?.facilityTeamColor||mesh.material?.diffuseColor?.asArray?.()||this.materials.generic.diffuseColor.asArray();
       mesh.metadata={...(mesh.metadata||{}),baseColor,visualMaterialRole:mesh.metadata?.visualMaterialRole||this.fallbackMaterialRole(type),
         staticBatchSource:true};
       mesh.material=this.surfaceMaterial;mesh.useVertexColors=true;mesh.receiveShadows=true;
@@ -798,7 +825,7 @@ export class MapObjectRenderer{
   }
 
   // Geometry only: movement, weather and durability do not rebuild the body.
-  signature(object){const type=canonicalType(object);return type==="EXPEDITION_PORTAL"?`${type}:${object.portalReady===true}`:type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.lootChest?`${type}:CHEST:${object.opened===true}`:object.charred?`${type}:CHARRED`:type==="BUSH"&&object.visualStyle==="VOLCANIC_SCRUB"?`${type}:VOLCANIC_SCRUB`:type;}
+  signature(object){const type=canonicalType(object);if(type==="FIELD_CAMP"||type==="CHEVAL_DE_FRISE")return type+":"+object.ownerTeam+":"+(this.facilityViewerTeam||"P");return type==="EXPEDITION_PORTAL"?`${type}:${object.portalReady===true}`:type==="HOLY_WING_BARRIER"?`${type}:${object.facing}`:object.lootChest?`${type}:CHEST:${object.opened===true}`:object.charred?`${type}:CHARRED`:type==="BUSH"&&object.visualStyle==="VOLCANIC_SCRUB"?`${type}:VOLCANIC_SCRUB`:type;}
 
   placementSignature(object,tile){
     // World transform needs the actual published ground, a float-on-water
@@ -1206,6 +1233,7 @@ export class MapObjectRenderer{
   }
 
   sync(state){
+    this.facilityViewerTeam=state?.presentation?.viewerOwner==="ENEMY"?"E":"P";
     this.syncOpticalSilhouettes(state);
     this.syncBloodTrailMarkers(state);
     this.vegetationWind=state?.presentation?.environment?.wind||null;

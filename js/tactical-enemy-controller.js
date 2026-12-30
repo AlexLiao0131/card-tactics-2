@@ -774,6 +774,7 @@
             if(attack&&(!plannedPath?.length||attack.free)){requestAttack(attack);return;}
           }
           if(picked?.kind==="WAIT"){
+            globalThis.EnvironmentObjectEngine?.supplyOnWait?.(ctx.map(),actor,{pushLog:ctx.pushLog});
             actor.moved=true;actor.acted=true;actor.waited=true;
             showStep("WAIT",`${actor.character.name} 選擇待機`,{unitId:actor.id});afterStep(continuePhase,300);return;
           }
@@ -791,6 +792,7 @@
             if(skipDefeatedActor(actor,marker))return;
             const attack=next?.kind==="ATTACK"?next.attack:next?.kind==="WAIT"?null:originalAttack();
             if(attack){requestAttack(attack);return;}
+            globalThis.EnvironmentObjectEngine?.supplyOnWait?.(ctx.map(),actor,{pushLog:ctx.pushLog});
             actor.moved=true;actor.acted=true;actor.waited=true;
             showStep("WAIT",`${actor.character.name} 待機`,{unitId:actor.id});afterStep(continuePhase,300);
           }),path.length?350:0);

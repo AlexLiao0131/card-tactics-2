@@ -26,6 +26,7 @@ test('compact Gemini profiles retain all legal card and actual skill IDs without
   assert.deepEqual(p.passives||[],detailed.passives);
   assert.deepEqual(p.capabilities||[],detailed.capabilities);
   assert.deepEqual(p.skills.map(s=>s.mp||0),detailed.skills.map(s=>s.mp));
+  assert.deepEqual(p.skills.map(s=>s.power||0),detailed.skills.map(s=>s.power||0));
   if(!detailed.passives.length)assert.ok(!('passives' in p));
   if(!detailed.capabilities.length)assert.ok(!('capabilities' in p));
  }

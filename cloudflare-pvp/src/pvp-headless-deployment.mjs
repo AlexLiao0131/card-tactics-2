@@ -59,7 +59,7 @@ export function projectCardDeployment(game,seat,cardIds=[]){
   const union=new Map(normal.map(t=>[t.x+","+t.y,t]));
   for(const id of new Set(cardIds)){
     const card=CardDatabase.get(id);
-    if(!CardDatabase.isCharacter(card)||card.faction!=="SEA_WORLD")continue;
+    if(!CardDatabase.isCharacter(card)||(card.faction!=="SEA_WORLD"&&!DeploymentEngine.campCells({map:game.battlefield.map,owner:OWNER[seat],card}).length))continue;
     const tiles=projectLegalDeploymentTiles(game,seat,id);
     byCard[id]=tiles;for(const t of tiles)union.set(t.x+","+t.y,t);
   }

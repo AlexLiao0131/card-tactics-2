@@ -984,6 +984,8 @@ export const VISUALS={
     spell_demon_doom_mark:{art:"assets/images/cards/spells/spell_demon_doom_mark.png"},
     spell_demon_contract_call:{art:"assets/images/cards/spells/spell_demon_contract_call.png"},
     bear_trap_card:{art:"assets/images/cards/spells/bear_trap_card.png"},
+    field_camp_card:{art:"assets/images/cards/spells/field_camp_card.png"},
+    cheval_de_frise_card:{art:"assets/images/cards/spells/cheval_de_frise_card.png"},
     cassandra_blessing_card:{art:"assets/images/cards/spells/cassandra_blessing_card.png"},
     elf_priest_card:{art:"assets/images/cards/units/elf_priest.png"},
     elf_shapeshifter_card:{art:"assets/images/cards/units/elf_shapeshifter.png"},

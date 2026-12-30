@@ -172,3 +172,13 @@ test('Moon Goddess AI uses legal night-only ELF team eligibility',async()=>{
  assert.ok(effect||elf.effects.some(f=>f.id?.includes('MOON')));assert.ok(!e.effects.some(f=>f.id?.includes('MOON')));assert.ok(!p.effects.some(f=>f.id?.includes('MOON')));
  await run(w,'moon_goddess_blessing_card',{expectCast:false});
 });
+
+test('AI uses shared empty-cell planner for both battlefield facilities',async()=>{
+ for(const [id,type] of [['field_camp_card','FIELD_CAMP'],['cheval_de_frise_card','CHEVAL_DE_FRISE']]){
+  const {w,m}=fixture();
+  await run(w,id);
+  const actual=m.objects.find(o=>o.type===type&&!o.destroyed);
+  assert.ok(actual,id);assert.equal(actual.ownerTeam,'E');
+  assert.ok(!T.occupantAt(w.units,actual.x,actual.y));
+ }
+});

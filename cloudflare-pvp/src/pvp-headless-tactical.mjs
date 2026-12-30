@@ -946,6 +946,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
           typeof action.unitId!=='string')fail('INVALID_WAIT_COMMAND');
       const unit=game.units.find(u=>u.id===action.unitId&&u.alive&&u.team===UNIT_TEAM[seat]);
       if(!unit||unit.acted||unit.waited)fail('UNIT_CANNOT_WAIT');
+      globalThis.EnvironmentObjectEngine?.supplyOnWait?.(game.battlefield.map,unit,{pushLog:hooks.pushLog});
       unit.moved=true;unit.acted=true;unit.waited=true;
       return {accepted:true,state:game};
     }

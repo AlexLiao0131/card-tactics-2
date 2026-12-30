@@ -63,6 +63,13 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   function planField(s,card,tile,team){
     const e=card.effect;
     if(e.operation==="WATER")return globalThis.HydrologyEngine?.planLocalWater(s.map,tile,e);
+    if(e.operation==="PLACE_OBJECT"){
+      const objects=globalThis.EnvironmentObjectEngine,world=cardWorld(s);
+      if(!objects?.profile?.(e.objectType)?.facility||!objects.facilityTerrain(tile)||
+        !trapPlacementTile(s,tile)||tile.captureZone||globalThis.EnvironmentEngine?.isBurning?.(s.environmentState,tile.x,tile.y)||objects.activeObjectsAt(s.map,tile.x,tile.y).length||
+        (world.stage?.deploymentPoints||[]).some(p=>(p.captureTiles||[]).some(t=>t.x===tile.x&&t.y===tile.y)))return null;
+      return {objectType:e.objectType};
+    }
     const owner=e.center?matchesFieldUnit(s,card,team,tile,e.center):null;
     if(e.center&&!owner||e.hpCost&&!(owner?.hp>e.hpCost))return null;
     if(e.operation==="SMOKE")return owner&&sanctuaryFootprint(s.map,owner,e.radius).length?{owner}:null;
@@ -107,6 +114,9 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       castWater(world,card,tile,plan,ctx);
       return true;
     }
+    if(e.operation==="PLACE_OBJECT"){
+      return !!globalThis.EnvironmentObjectEngine.spawn(world.map,{type:plan.objectType,x:tile.x,y:tile.y,ownerTeam:team});
+    }
     const {owner,targets}=plan;
     if(e.operation==="SMOKE"){
       return !!ctx.activateSmoke(owner,{name:card.name,radius:e.radius,smokeField:{duration:e.duration}});
@@ -136,7 +146,23 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     world={...world,castHand:world.enemyCardState};
     const e=card.effect;
     const candidates=new Set();
-    const anchors=e.center?.side==="ALLY"?world.units.filter(u=>u.alive&&u.team===team):known;
+    const allies=world.units.filter(u=>u.alive&&u.team===team);
+    if(e.operation==="PLACE_OBJECT"){
+      // Prefer a forward camp beside friendly bodies; barriers approach known
+      // threats without blocking an occupied or non-castable cell.
+      const anchors=e.objectType==="FIELD_CAMP"?allies:[...known,...allies];
+      for(const u of anchors){
+        for(const t of TacticalEngine.aoeTiles(world.map,u,1))if(t)candidates.add(t);
+        if(candidates.size>=64)break;
+      }
+      return [...candidates].filter(t=>canTargetTile(world,card,t,team))
+        .sort((a,b)=>{
+          const score=t=>allies.reduce((v,u)=>v+(Math.abs(u.x-t.x)+Math.abs(u.y-t.y)===1?1:0),0)+
+            known.reduce((v,u)=>v+1/(1+Math.abs(u.x-t.x)+Math.abs(u.y-t.y)),0);
+          return score(b)-score(a)||a.y-b.y||a.x-b.x;
+        });
+    }
+    const anchors=e.center?.side==="ALLY"?allies:known;
     for(const u of anchors){
       if(e.targets?.airborne&&!globalThis.VerticalMobilityEngine?.isAirborne(u))continue;
       if(e.operation==="WATER"){

@@ -645,6 +645,7 @@ function create(ctx){
  }
  function resolveEnvironmentEvents(events,{reason="環境連鎖",defeatCredit=null,effectCredits=null}={}){
   const list=events||[],s=state();if(!list.length)return 0;let affected=0;
+  for(const event of list)if(event.type==="ENV_OBJECT_DESTROYED"&&event.objectId)s.environmentState?.destroyedObjects?.add(event.objectId);
   if(list.some(e=>["ENV_OBJECT_TRANSFORMED","ENV_OBJECT_DESTROYED","TREE_FELLED","TREE_UPROOTED","TERRAIN_CHANGED","WATER_ACCUMULATED","WATER_REDUCED","HYDROLOGY_REBALANCED"].includes(e.type)))for(const u of s.units||[])globalThis.EffectEngine?.syncTerrainStealth?.(u,s.map,s.units);
   const creditFor=event=>effectCredits?.get(event)??defeatCredit;
   for(const event of list){
@@ -681,6 +682,11 @@ function create(ctx){
     // coordinate-bearing changes from this cast, never a global recheck.
     const touched=new Set(hydrologyChanges.flatMap(e=>[e,...(Array.isArray(e.tiles)?e.tiles:[])]
       .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>`${p.x},${p.y}`)));
+    const facilityEvents=[];
+    const waterContacts=hydrologyChanges.filter(e=>Number.isFinite(e.x)&&Number.isFinite(e.y)&&
+      ["WATER_FLOW","WATER_ACCUMULATED"].includes(e.type)&&Number(e.waterDepth||0)>Number(e.fromDepth||0));
+    globalThis.EnvironmentObjectEngine?.resolveFacilityWater?.(s.map,waterContacts,{events:facilityEvents,source:"WATER_FLOW"});
+    facilityEvents.forEach(e=>{s.environmentState?.destroyedObjects?.add(e.objectId);logEnvironmentEvent(e);});
     const wetEvents=[];
     for(const unit of (s.units||[]).filter(unit=>unit?.alive)){
       const damage=applyEnvironmentHazardToUnit(unit,{reason:"水位／冰面／地形變化",waterTrigger:"CHANGE",includeElectric:false,includeBoiling:false,includeFire:false,waterReactionEvents:wetEvents,
@@ -692,6 +698,12 @@ function create(ctx){
   if(hasElectric)for(const unit of (s.units||[]).filter(unit=>unit?.alive)){const damage=applyEnvironmentHazardToUnit(unit,{reason,waterTrigger:"CHECK",includeElectric:true,includeBoiling:false,includeFire:false});if(damage>0)affected++;}
   if(boilingTiles.size)for(const unit of (s.units||[]).filter(unit=>unit?.alive&&boilingTiles.has(`${unit.x},${unit.y}`))){const damage=applyEnvironmentHazardToUnit(unit,{reason:"水體受高熱影響",waterTrigger:"CHECK",includeElectric:false,includeBoiling:true,includeFire:false});if(damage>0)affected++;}
   for(const tornado of list.filter(event=>event.type==="TORNADO_ADVANCED"))affected+=resolveTornadoAdvance(tornado);
+  for(const wave of list.filter(event=>["ROGUE_WAVE","TSUNAMI_WAVE"].includes(event.type))){
+    const facilityEvents=[];
+    globalThis.EnvironmentObjectEngine?.resolveFacilityWater?.(s.map,wave.cells||wave.fronts?.flat()||[],
+      {events:facilityEvents,source:wave.type,waveHeight:Number(wave.waveHeight||0)});
+    facilityEvents.forEach(e=>{s.environmentState?.destroyedObjects?.add(e.objectId);logEnvironmentEvent(e);});
+  }
   for(const wave of list.filter(event=>event.type==="ROGUE_WAVE"))affected+=resolveRogueWave(wave);
   for(const wave of list.filter(event=>event.type==="TSUNAMI_WAVE"))affected+=resolveTsunamiWave(wave,creditFor(wave));
   for(const vortex of list.filter(event=>event.type==="WHIRLPOOL_PULSE"))affected+=resolveWhirlpool(vortex);

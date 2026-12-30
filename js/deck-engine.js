@@ -107,13 +107,13 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
       entry.stats=Object.fromEntries(["hp","atk","matk","def","mdef","move"].filter(k=>Number.isFinite(Number(combat[k]))).map(k=>[k,Number(combat[k])]));
       // Empty lists carry no information in the compact Gemini deck request.
       if(detailed||capabilities.length)entry.capabilities=capabilities;
-      // In the compact model payload an omitted mp means exactly zero MP.
-      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,power:s.power,...(detailed||Number(s.manaCost||0)>0?{mp:s.manaCost||0}:{}),range:s.range?[s.range.min,s.range.max]:null,...(detailed||tags(s).length?{tags:tags(s)}:{})}));
+      // In the compact model payload omitted mp or power means exactly zero; detailed retains both.
+      entry.skills=skills.map(s=>({id:s.id,...(detailed?{name:s.name}:{}),category:s.category,target:s.target,...(detailed||Number(s.power||0)!==0?{power:s.power}:{}),...(detailed||Number(s.manaCost||0)>0?{mp:s.manaCost||0}:{}),range:s.range?[s.range.min,s.range.max]:null,...(detailed||tags(s).length?{tags:tags(s)}:{})}));
       const passives=(character.passives||[]).map(id=>({id}));
       if(detailed||passives.length)entry.passives=passives;
       entry.equipment={armor:character.armorId||null,weapons:Object.values(character.weaponIds||{})};
       if(character.companionIds?.length)entry.companions=[...character.companionIds];
-    }else entry.effect={type:card.effect?.type,operation:card.effect?.operation,radius:card.effect?.radius,weather:card.effect?.weather,duration:card.effect?.durationTurns};
+    }else entry.effect={type:card.effect?.type,operation:card.effect?.operation,objectType:card.effect?.objectType,radius:card.effect?.radius,weather:card.effect?.weather,duration:card.effect?.durationTurns};
     return entry;
   }
   // Policy, not game stats: balance role coverage and the opening crystal budget.

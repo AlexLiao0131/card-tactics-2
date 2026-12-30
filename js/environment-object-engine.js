@@ -8,7 +8,9 @@ export const EnvironmentObjectEngine=(()=>{
     LOG:"LOG",
     BOULDER:"BOULDER",
     BUSH:"BUSH",
-    SPRING:"SPRING"
+    SPRING:"SPRING",
+    FIELD_CAMP:"FIELD_CAMP",
+    CHEVAL_DE_FRISE:"CHEVAL_DE_FRISE"
   });
 
   const ALIASES=Object.freeze({ROCK:TYPE.BOULDER});
@@ -54,6 +56,21 @@ export const EnvironmentObjectEngine=(()=>{
       flammable:true,burnDamage:26,mass:.3,rootStrength:.04,erosionResistance:.035,
       flowResistance:.07,flowBreakThreshold:.38,carryThreshold:.45,floatOnWater:false,
       windBreakThreshold:5.00,windUprootThreshold:5.60,windResistanceVariance:.40,windWetSoilPenalty:.60,windFrozenSoilBonus:.25
+    }),
+    [TYPE.FIELD_CAMP]:Object.freeze({
+      name:"\u71df\u5730",environment:"GRASS",destructible:true,maxDurability:100,blocksMovement:true,
+      collisionHeight:.8,hardness:1.4,collisionResponse:"BREAK",impactMultiplier:.9,
+      flammable:true,burnDamage:28,mass:1.2,rootStrength:0,erosionResistance:0,
+      flowResistance:.12,flowBreakThreshold:1.05,carryThreshold:99,floatOnWater:false,
+      windBreakThreshold:99,windUprootThreshold:99,facility:true,waterSweepDepth:.85,
+      deploymentRadius:1,supplyRadius:1,supplyHp:20,supplyMp:10,supplyFloodDepth:.4
+    }),
+    [TYPE.CHEVAL_DE_FRISE]:Object.freeze({
+      name:"\u62d2\u99ac",environment:"GRASS",destructible:true,maxDurability:70,blocksMovement:true,
+      collisionHeight:.55,hardness:1.5,collisionResponse:"BREAK",impactMultiplier:1,
+      flammable:true,burnDamage:26,mass:1.3,rootStrength:0,erosionResistance:0,
+      flowResistance:.16,flowBreakThreshold:.8,carryThreshold:99,floatOnWater:false,
+      windBreakThreshold:99,windUprootThreshold:99,facility:true,waterSweepDepth:.65
     }),
     [TYPE.SPRING]:Object.freeze({
       name:"泉眼",environment:"WATER",destructible:true,maxDurability:72,blocksMovement:false,
@@ -338,6 +355,67 @@ export const EnvironmentObjectEngine=(()=>{
     return affected;
   }
 
+  // Facilities use the existing destructible environment-object lifecycle.
+  // The canonical profile, never its drawable geometry, decides availability.
+  function facilityTerrain(tile){
+    return !!tile&&tile.terrain==="PLAIN"&&!tile.coveredPassage&&!tile.river&&
+      !globalThis.HydrologyEngine?.isWater?.(tile)&&
+      !(Number(tile.snowDepth||0)>0)&&!globalThis.ClimateEngine?.isSolidIce?.(tile)&&!(Number(tile.lavaDepth||0)>0);
+  }
+  // A dry construction site may become muddy or snowy without magically
+  // losing its supplies. A meaningful water column floods the tent instead.
+  function facilityOperational(map,object){
+    const tile=globalThis.HydrologyEngine?.tileAt?.(map,object.x,object.y)||map.tiles?.find(t=>t.x===object.x&&t.y===object.y);
+    return !!tile&&!tile.coveredPassage&&!tile.river&&
+      globalThis.TERRAINS?.[tile.terrain]?.passable===true&&!(Number(tile.lavaDepth||0)>0)&&
+      Number(tile.waterDepth||0)<profile(object.type).supplyFloodDepth;
+  }
+  function facilityDeploymentTerrain(tile){
+    return !!tile&&["PLAIN","MUD"].includes(tile.terrain)&&!tile.coveredPassage&&!tile.river&&
+      !globalThis.HydrologyEngine?.isWater?.(tile)&&!(Number(tile.lavaDepth||0)>0);
+  }
+  function activeFacilities(map,team=null){
+    return (map?.objects||[]).filter(o=>!o.destroyed&&!o.carriedBy&&profile(o.type)?.facility===true&&
+      (team===null||o.ownerTeam===team));
+  }
+  function activeCamps(map,team){
+    return activeFacilities(map,team).filter(o=>normalizeType(o.type)===TYPE.FIELD_CAMP&&
+      facilityOperational(map,o));
+  }
+  function supplyOnWait(map,unit,{pushLog=null}={}){
+    if(!unit?.alive||unit.acted||unit.waited||unit.occupiesTile===false||unit.carriedByUnitId||
+      unit.shieldRidingOn||globalThis.VerticalMobilityEngine?.contactsGround?.(unit)===false)return null;
+    const cells=globalThis.TacticalEngine?.occupiedCells?.(unit)||[unit];
+    const tactical=globalThis.TacticalEngine;
+    const camp=activeCamps(map,unit.team).find(o=>{
+      const anchor=tactical?.tile?.(map,o.x,o.y);
+      return cells.some(cell=>Math.abs(cell.x-o.x)+Math.abs(cell.y-o.y)<=profile(o.type).supplyRadius&&
+        tactical?.tile?.(map,cell.x,cell.y)?.elevation===anchor?.elevation&&tactical?.passageContact?.(map,cell,anchor)!==false);
+    });
+    if(!camp)return null;
+    const rules=profile(camp.type),source={id:camp.id,team:unit.team};
+    const hp=globalThis.EffectEngine?.apply?.({source,target:unit,effect:{type:"HEAL",amount:rules.supplyHp}})?.amount||0;
+    const mp=globalThis.EffectEngine?.apply?.({source,target:unit,effect:{type:"RESTORE_MANA",amount:rules.supplyMp}})?.amount||0;
+    if(hp>0)globalThis.UnitAnimationEngine?.emitHealingOverTime?.(unit,hp);
+    if(hp>0||mp>0)pushLog?.(`${unit.character?.name||unit.id} \u71df\u5730\u88dc\u7d66 +${hp} HP / +${mp} MP`,"SYSTEM",{units:[unit]});
+    return {objectId:camp.id,hp,mp};
+  }
+  // Real water depth and contacts, not the existence of a weather status.
+  // A swept object goes through destroy once; no duplicate pulse damage.
+  function resolveFacilityWater(map,cells,{events=[],source="FLOOD",waveHeight=0}={}){
+    const facilities=activeFacilities(map);
+    if(!facilities.length||!cells?.length)return 0;
+    const contacts=new Set(cells.map(c=>key(c.x,c.y)));let destroyed=0;
+    for(const object of facilities){
+      if(!contacts.has(key(object.x,object.y)))continue;
+      const tile=globalThis.HydrologyEngine?.tileAt?.(map,object.x,object.y)||map.tiles?.find(t=>t.x===object.x&&t.y===object.y);
+      const depth=globalThis.HydrologyEngine?.waterDepth?.(tile)??Number(tile?.waterDepth||0);
+      const threshold=profile(object.type).waterSweepDepth;
+      if(Math.max(depth,Number(waveHeight||0))>=threshold&&destroy(map,object,{events,reason:source+"_SWEPT"}))destroyed++;
+    }
+    return destroyed;
+  }
+
   function resolveMassFlow(map,flow,{events=[],source="MASS_FLOW"}={}){
     if(!map||!flow?.path?.length)return{affected:0,moved:0,destroyed:0};
     let affected=0,moved=0,destroyed=0;
@@ -361,7 +439,7 @@ export const EnvironmentObjectEngine=(()=>{
   return Object.freeze({
     TYPE,PROFILES,normalizeType,profile,isEnvironmentObject,hydrate,initializeMap,seedTerrainObjects,
     activeObjectsAt,spawn,transform,destroy,fellTree,uprootTree,moveObject,carriedObjects,carryObject,adjacentCarryCandidate,pickupAdjacentObject,releaseObject,applyDamage,burnAt,applyForces,tickBurning,
-    rootStrengthAt,erosionResistanceAt,flowResistanceAt,flammableAt,windResistance,resolveWindAt,resolveWind,resolveMassFlow,sortObjects
+    rootStrengthAt,erosionResistanceAt,flowResistanceAt,flammableAt,windResistance,resolveWindAt,resolveWind,resolveMassFlow,facilityTerrain,facilityDeploymentTerrain,activeFacilities,activeCamps,supplyOnWait,resolveFacilityWater,sortObjects
   });
 })();
 globalThis.EnvironmentObjectEngine=EnvironmentObjectEngine;

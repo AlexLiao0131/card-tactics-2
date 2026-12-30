@@ -2334,6 +2334,7 @@ export const HydrologyEngine=(()=>{
     }
     const baseSurface=existingSurfaces.length?Math.max(...existingSurfaces):Math.min(...area.map(elevation)),
       targetSurface=Number.isFinite(absoluteSurface)?absoluteSurface:baseSurface+Math.max(0,Number(surfaceRise||0));let injectedVolume=0;
+    const facilityContacts=globalThis.EnvironmentObjectEngine?.activeFacilities?.(map)?.length?[]:null;
     const ordered=volumePerTile==null?[...area].sort((a,b)=>elevation(a)-elevation(b)||a.y-b.y||a.x-b.x):area;
     for(const tile of ordered){
       const before=waterDepth(tile),required=Math.max(before,targetSurface-elevation(tile));
@@ -2342,8 +2343,10 @@ export const HydrologyEngine=(()=>{
       const remaining=typeof intercept==="function"?Math.max(0,Math.min(delivered,Number(intercept(tile,delivered,events)))):delivered;
       if(volumePerTile!=null||Number.isFinite(maxVolume)){if(remaining>0)addWater(tile,remaining,events);}
       else {const sediment=captureSediment(tile);tile.waterDepth=before+remaining;setSediment(tile,sediment);}
+      if(facilityContacts&&remaining>0)facilityContacts.push(tile);
       injectedVolume+=delivered;
     }
+    if(facilityContacts?.length)globalThis.EnvironmentObjectEngine.resolveFacilityWater(map,facilityContacts,{events,source});
     redistribute(map,{source,events});
     // A volume pulse (e.g. tsunami) has its own contact receipt already; avoid
     // allocating a second whole-board snapshot during that animation.
