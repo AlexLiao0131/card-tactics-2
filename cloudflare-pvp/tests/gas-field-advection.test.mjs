@@ -60,6 +60,20 @@ test('skill cloud, common blocker grid and stealth move together once per round 
  assert.equal(entering.effects.length,0);
 });
 
+test('real off-board wind may remove a skill smoke field before its nominal expiry',()=>{
+ const map=board(),env=gas.create(),state=createBattleAreaFieldState();
+ let round=1;
+ const caster={id:'cat',team:'P',x:0,y:0,alive:true,character:{name:'cat'},effects:[]};
+ const rules={state:u=>u.effects,applyStealth:(u,e)=>u.effects.push({...e,type:'STEALTH'}),resolveProximityReveal:()=>{},syncModifiers:()=>{}};
+ const field=createBattleAreaFieldEngine({state,map:()=>map,units:()=>[caster],round:()=>round,effect:()=>rules,pushLog:()=>{},handleDefeated:()=>{},environmentState:()=>env});
+ field.activateSmoke(caster,{radius:2,smokeField:{duration:2}});
+ assert.equal(field.smokeFields.length,1);
+ gas.setWind(env,{direction:'NW',strength:2});round++;field.expireSmoke();
+ assert.equal(field.smokeFields.length,0);
+ assert.deepEqual(cells(env,'SKILL_SMOKE'),[]);
+ assert.equal(caster.effects.length,0);
+});
+
 test('renderer reads only published gas cells, keeping empty lanes and fogged cells out of the mesh input',()=>{
  const renderer=Object.create(EnvironmentRenderer.prototype);
  const state={map:{tiles:[

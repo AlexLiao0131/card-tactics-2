@@ -512,9 +512,14 @@ test('Durable Object shared smoke field commits once, stays seat-private and sur
  await send(pair.room,pair.ws[0],{type:'END_CARD_PHASE'});
  const saved=await pair.room.ctx.storage.get('authoritative-battle-session');
  const {withCanonicalEngines}=await import('../src/pvp-engine-context.mjs');
- const spots=saved.state.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area;
+ const map=saved.state.battlefield.map;
  withCanonicalEngines(saved.state,e=>{
-   const loc=spots.find(p=>globalThis.TERRAINS[TacticalEngine.tile(saved.state.battlefield.map,p.x,p.y)?.terrain]?.passable);
+   // This fixture tests persistence until expiry, not wind carrying smoke off-board.
+   // Keep the radius-2 cloud and up to 2 cells of real wind drift inside the map.
+   const margin=SkillDatabase.get('cat_smoke_bomb').radius+2;
+   const loc=map.tiles.find(t=>t.x>=margin&&t.y>=margin&&t.x<map.width-margin&&t.y<map.height-margin&&
+     globalThis.TERRAINS[t.terrain]?.passable&&!(map.objects||[]).some(o=>o.blocksMovement&&o.x===t.x&&o.y===t.y));
+   assert.ok(loc,'real passable interior tile for smoke persistence');
    const cat=e.unitRuntime.create({id:'pvp_cat_field',team:'P',characterId:'cat_thief_hero',x:loc.x,y:loc.y,
      map:saved.state.battlefield.map,cores:saved.state.battlefield.cores});
    assert.ok(cat);delete cat._runtimeMap;saved.state.units.push(cat);
@@ -545,6 +550,8 @@ test('Durable Object shared smoke field commits once, stays seat-private and sur
  const next=await send(pair.room,pair.ws[1],{type:'END_TACTICAL_PHASE'});
  assert.equal(next.state.state.round,2);
  assert.equal(next.state.state.fieldState.smokeFields.length,1);
+ assert.equal(next.state.state.fieldState.smokeFields[0].id,recovered.state.fieldState.smokeFields[0].id);
+ assert.equal(next.state.state.fieldState.smokeFields[0].expiresRound,3);
 });
 
 test('Durable Object WebSocket map-target skill delegates to original hydrology engine, hides private choices and deduplicates',async()=>{
