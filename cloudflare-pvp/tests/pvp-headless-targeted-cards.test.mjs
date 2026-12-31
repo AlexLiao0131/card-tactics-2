@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
-import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand} from '../src/pvp-headless-tactical.mjs';
+import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebugProjection,experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
 import {isCanonicalSynchronousTargetCard} from '../src/pvp-headless-targeted-cards.mjs';
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {CardDatabase} from '../../js/card-database.js';
+import {CardPhaseEngine} from '../../js/card-phase-engine.js';
 import {StageDatabase} from '../../js/stage-database.js';
 const deck0=Array(20).fill('imperial_archer_card'),deck1=Array(20).fill('imperial_swordsman_card');
 function fixture(){
@@ -243,4 +244,97 @@ test('browser dragon breath uses the same delayed authoritative ground footprint
  assert.equal(events.filter(e=>e.type==='MOLTEN_SPELL_INPUT').length,1);
  assert.equal(roof.lavaDepth,undefined);
  assert.equal(EnvironmentEngine.isBurning(g.environmentState,roof.x,roof.y),false);
+});
+
+// The defender retains prior-turn crystals, never starts a second card phase.
+function cardReactionFixture({crystals=6,barrier=true}={}){
+ const {g,unit,point}=fixture(),map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0});
+ map.objects=[];
+ // The incoming caster and target must both have a legal own-side cast source.
+ const center={x:Math.min(map.width-2,point.x+2),y:point.y};
+ const enemy=withCanonicalEngines(g,e=>e.unitRuntime.create({id:'reaction-enemy',team:'E',characterId:'imperial_swordsman',x:center.x,y:center.y,map,cores:g.battlefield.cores}));
+ delete enemy._runtimeMap;g.units.push(enemy);
+ g.cards[1].active=false;g.cards[1].crystals=crystals;
+ if(barrier)g.cards[1].zones.hand.push('magic_field_card');
+ supply(g,'starfall_card');
+ return {g,unit,enemy,center};
+}
+test('magic barrier reacts before incoming starfall, preserves phase, pays retained crystals once and protects terrain',()=>{
+ const {g,enemy,center}=cardReactionFixture();
+ const previousHP=enemy.hp,phase=g.phase,round=g.round;
+ const before=structuredClone(g.cards[1]);
+ const started=cast(g,'starfall_card',center);
+ assert.equal(started.cardReactionPending,true);
+ assert.equal(g.phase,phase);assert.equal(g.activeSeat,0);assert.equal(g.round,round);
+ assert.equal(g.cards[0].crystals,10);assert.deepEqual(g.cards[1],before);assert.equal(enemy.hp,previousHP);
+ assert.ok(structuredClone(g).pendingCardReaction);
+ const defender=tacticalDebugProjection(g,1).cardReaction,attacker=tacticalDebugProjection(g,0).cardReaction;
+ assert.ok(defender.options.some(o=>o.cardId==='magic_field_card'));
+ assert.equal(attacker.options,undefined,'the attacker cannot read the defender hand/coordinates');
+ assert.equal(experimentalTacticalCore.canActOutOfTurn(g,{type:'REACT_CARD'},{seat:1}),true);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0),{code:'CARD_REACTION_REQUIRED'});
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:-1,y:-1},1),{code:'ILLEGAL_CARD_REACTION'});
+ assert.deepEqual(g.cards[1],before);
+ const tile=defender.options[0].tiles.find(t=>t.x===center.x&&t.y===center.y)||defender.options[0].tiles[0];
+ const impactTile=TacticalEngine.tile(g.battlefield.map,center.x,center.y),elevationBefore=impactTile.elevation;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:tile.x,y:tile.y},1).accepted,true);
+ assert.equal(g.pendingCardReaction,null);assert.equal(g.phase,phase);assert.equal(g.round,round);
+ assert.equal(g.cards[0].crystals,0);assert.equal(g.cards[1].crystals,0);
+ assert.equal(g.cards[1].zones.discard.filter(id=>id==='magic_field_card').length,1);
+ assert.equal(g.fieldState.magicBarriers[0].expiresRound,round+3);
+ assert.equal(enemy.hp,previousHP);
+ assert.equal(impactTile.elevation,elevationBefore);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',pass:true},1),{code:'NOT_YOUR_TURN'});
+ CardPhaseEngine.begin(g.cards[1]); assert.equal(g.cards[1].crystals,g.cards[1].crystalCapacity,'next normal phase refills');
+});
+test('decline consumes no defending card, while no retained crystals does not open a reaction',()=>{
+ for(const crystals of [6,5]){
+   const {g,enemy,center}=cardReactionFixture({crystals});
+   const previousHP=enemy.hp;
+   const started=cast(g,'starfall_card',center);
+   if(crystals===6){
+     assert.equal(started.cardReactionPending,true);
+     assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',pass:true},1).accepted,true);
+   }else assert.equal(started.cardReactionPending,undefined);
+   assert.equal(g.cards[1].crystals,crystals);assert.ok(g.cards[1].zones.hand.includes('magic_field_card'));
+   assert.ok(enemy.hp<previousHP);assert.equal(g.fieldState.magicBarriers.length,0);
+ }
+});
+test('active magic barrier uses original card phase and blocks a later card only while active',()=>{
+ const {g,unit,point}=fixture();
+ supply(g,'magic_field_card');
+ assert.equal(cast(g,'magic_field_card',point).accepted,true);
+ assert.equal(g.cards[0].crystals,4);
+ const hp=unit.hp;
+ supply(g,'starfall_card');
+ assert.equal(cast(g,'starfall_card',point).accepted,true);
+ assert.equal(unit.hp,hp);
+ g.round+=3;
+ supply(g,'starfall_card');
+ assert.equal(cast(g,'starfall_card',point).accepted,true);
+ assert.ok(unit.hp<hp);
+});
+
+test('dome blocks external caster magic only and exposes only seen cells to an opponent',async()=>{
+ const {g,unit,point}=fixture();
+ supply(g,'magic_field_card');assert.equal(cast(g,'magic_field_card',point).accepted,true);
+ const {activeFieldTiles}=await import('../../js/battle-area-field-engine.js');
+ const field=g.fieldState.magicBarriers[0],outside={id:'caster-other',team:'E',x:unit.x+4,y:unit.y},
+ inside={id:'caster-inside',team:'E',x:unit.x,y:unit.y};
+ withCanonicalEngines(g,e=>{
+  const hp=unit.hp;
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'MAGIC'}).hpLoss,0);
+  assert.equal(e.effect.applyDamage(unit,20,{source:inside,damageType:'MAGIC'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'PHYSICAL'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'MAGIC',kind:'INTERNAL'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{damageType:'FIRE'}).hpLoss>0,true);
+  assert.ok(unit.hp<hp);
+ });
+ const own=activeFieldTiles({map:g.battlefield.map,fieldState:g.fieldState,round:g.round,viewerTeam:'P'});
+ assert.equal([...own.values()].flat().filter(f=>f.visual==='MAGIC_BARRIER').length,field.cells.length);
+ const remoteCell=field.cells.find(v=>v!==point.x+','+point.y);
+ const remote=activeFieldTiles({map:g.battlefield.map,fieldState:g.fieldState,round:g.round,viewerTeam:'E',canSeeCell:k=>k===remoteCell});
+ const visible=remote.get(remoteCell).find(f=>f.visual==='MAGIC_BARRIER');
+ assert.equal(visible.complete,false);assert.equal(visible.center,undefined);assert.equal(visible.radius,undefined);
 });

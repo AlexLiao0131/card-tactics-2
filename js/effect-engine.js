@@ -25,11 +25,13 @@ export function isSupportedChannelRule(rule){
     (!rule.enemyEffects||Array.isArray(rule.enemyEffects));
 }
 
-export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=null,cooperativeThreat=null}={}) {
+export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=null,magicBarrierProtects=null,cooperativeThreat=null}={}) {
   // Browser defaults to its current battle field; the Worker supplies the
   // room-owned field state instead of reading an unrelated browser runtime.
   const underSanctuary=unit=>typeof sanctuaryProtects==='function'
     ?sanctuaryProtects(unit):!!globalThis.CardTacticsRuntime?.sanctuaryProtects?.(unit);
+  const underMagicBarrier=(unit,source,targetCell)=>typeof magicBarrierProtects==='function'
+    ?magicBarrierProtects(unit,source,targetCell):!!globalThis.CardTacticsRuntime?.magicBarrierProtects?.(unit,source,targetCell);
   function threatMonster(unit){return !!(unit?.alive&&unit.team==='N'&&!unit.controlOverride&&!unit.hallucination&&
     (unit.boss||MonsterDatabase.get(unit.monsterId)));}
   const clone=v=>JSON.parse(JSON.stringify(v));
@@ -206,6 +208,8 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     const elementalProtection=kind!=='INTERNAL'?elementalWard(target,damageType):null;
     if(elementalProtection)return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),
       bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),elementWard:elementalProtection.id};
+    if(damageType==="MAGIC"&&kind!=="INTERNAL"&&underMagicBarrier(target,source,targetCell))
+      return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),magicBarrierImmune:true};
     if(damageType==="MAGIC"&&kind!=="INTERNAL"&&underSanctuary(target))
       return{damage:0,absorbed:Math.max(0,Math.round(Number(amount||0))),bloodAbsorbed:0,hpLoss:0,shieldHp:shieldHp(target),sanctuaryImmune:true};
     // Direct combat has already applied the element rule in BattleEngine.

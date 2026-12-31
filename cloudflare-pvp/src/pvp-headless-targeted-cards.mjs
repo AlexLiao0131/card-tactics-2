@@ -21,7 +21,7 @@ export function isCanonicalSynchronousTargetCard(card){
   return globalThis.CardPhaseController.commandKind(card)==='TARGETED';
 }
 
-export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMatchEnd){
+export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMatchEnd,{skipReaction=false}={}){
   if(game.phase!==PHASE[seat]||game.activeSeat!==seat)fail('NOT_CARD_PHASE');
   const hasChoice=CardDatabase.get(action?.cardId)?.effect?.operation==='DISPEL_SELECTED';
   if(!exact(action,['type','cardId','x','y',...(hasChoice?['buffId']:[])])||
@@ -40,7 +40,19 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
   let pendingCard=null;
   const state=()=>({stage,map,units:game.units,cores:game.battlefield.cores,
     round:game.round,phase:'PVP_CARD_ACTIVE',cardState:cards,
-    enemyCardState:game.cards[1-seat],environmentState:game.environmentState});
+    enemyCardState:game.cards[1-seat],environmentState:game.environmentState,fieldState:game.fieldState});
+  const center=TacticalEngine.tile(map,action.x,action.y);
+  if(!center||!globalThis.CardPhaseController.canTargetTile(state(),card,center,seat===0?'P':'E'))fail('OFFICIAL_TARGET_CARD_REJECTED');
+  // The durable room keeps the original card declaration. No terrain, damage
+  // or resource changes occur before the defender's one reaction is resolved.
+  if(!skipReaction){
+    const choices=globalThis.CardPhaseController.reactionOptions(state(),card,center,game.cards[1-seat],seat===0?'E':'P');
+    if(choices.length){
+      game.pendingCardReaction={cardId:card.id,x:action.x,y:action.y,attackingSeat:seat,defendingSeat:1-seat,
+        ...(action.buffId?{buffId:action.buffId}:{})};
+      return {accepted:true,state:game,cardReactionPending:true};
+    }
+  }
   const ctrl=globalThis.CardPhaseController.create({
     TEAM:{PLAYER:seat===0?'P':'E',ENEMY:seat===0?'E':'P'},
     PHASE:{CARD:'PVP_CARD_ACTIVE',PLAYER:'PVP_TACTICAL_ACTIVE'},
@@ -66,4 +78,37 @@ export function playCanonicalTargetedCard(game,action,seat,engine,hooks,checkMat
   if(ok!==true)fail('OFFICIAL_TARGET_CARD_REJECTED');
   return {accepted:true,state:game,cardId:card.id,x:action.x,y:action.y,
     crystalsBefore:before,crystalsAfter:cards.crystals};
+}
+
+function reactionWorld(game){
+  const stage=StageDatabase.get(game.stageId);
+  return {stage:{...stage,cores:game.battlefield.cores,deploymentPoints:game.battlefield.deploymentPoints},
+    map:game.battlefield.map,units:game.units,cores:game.battlefield.cores,round:game.round,
+    environmentState:game.environmentState,fieldState:game.fieldState};
+}
+export function pendingCardReactionView(game,seat){
+  const p=game.pendingCardReaction;
+  if(!p)return null;
+  const info={cardId:p.cardId,x:p.x,y:p.y,attackingSeat:p.attackingSeat,defendingSeat:p.defendingSeat,deadlineAt:p.deadlineAt??null};
+  if(seat!==p.defendingSeat)return info;
+  return {...info,options:globalThis.CardPhaseController.reactionOptions(reactionWorld(game),CardDatabase.get(p.cardId),
+    {x:p.x,y:p.y},game.cards[seat],seat===0?'P':'E')};
+}
+export function resolveCanonicalCardReaction(game,action,seat,engine,hooks,checkMatchEnd){
+  const p=game.pendingCardReaction;
+  if(!p||p.defendingSeat!==seat||game.activeSeat!==p.attackingSeat||game.phase!==PHASE[p.attackingSeat])
+    fail('NO_CARD_REACTION_PENDING');
+  const pass=action?.type==='REACT_CARD'&&action.pass===true&&exact(action,['type','pass']);
+  if(!pass){
+    if(action?.type!=='REACT_CARD'||!exact(action,['type','cardId','x','y'])||
+      typeof action.cardId!=='string'||!Number.isSafeInteger(action.x)||!Number.isSafeInteger(action.y))
+      fail('INVALID_CARD_REACTION');
+    if(!globalThis.CardPhaseController.resolveCardReaction({world:reactionWorld(game),incoming:CardDatabase.get(p.cardId),
+      center:{x:p.x,y:p.y},defenderCards:game.cards[seat],team:seat===0?'P':'E',
+      cardId:action.cardId,x:action.x,y:action.y}))fail('ILLEGAL_CARD_REACTION');
+    hooks.pushLog?.(CardDatabase.get(action.cardId).name+' (reaction)','SYSTEM',{viewerTeam:seat===0?'P':'E'});
+  }
+  game.pendingCardReaction=null;
+  return playCanonicalTargetedCard(game,{type:'PLAY_TARGET_CARD',cardId:p.cardId,x:p.x,y:p.y,
+    ...(p.buffId?{buffId:p.buffId}:{})},p.attackingSeat,engine,hooks,checkMatchEnd,{skipReaction:true});
 }

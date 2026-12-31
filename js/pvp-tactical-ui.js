@@ -87,6 +87,9 @@ export class PvpTacticalUI {
     if(this.match&&match.revision<this.match.revision)return false;
     const previous=this.match?.view?.phase,previousSeat=this.match?.view?.activeSeat;
     this.match=match;
+    const cardReaction=match.view?.cardReaction;
+    const reactionCardKey=cardReaction?`${cardReaction.cardId}:${cardReaction.x},${cardReaction.y}:${cardReaction.attackingSeat}`:null;
+    if(reactionCardKey!==this.reactionCardKey){this.cardReactionSelection=null;this.reactionCardKey=reactionCardKey;}
     const pendingAttack=match.view?.pendingAttack;
     const reactionKey=pendingAttack?`${match.revision}:${pendingAttack.attackerId}:${pendingAttack.defenderId??pendingAttack.targetId}:${pendingAttack.skillId}`:null;
     if(reactionKey!==this.reactionAttackKey){
@@ -134,7 +137,7 @@ export class PvpTacticalUI {
     if(clearSelection)this.selectedUnitId=null;
   }
   chooseCard(cardId,graveyardCardId=null){
-    if(!this.canDeployCards()||!this.myTurn()||!this.isConnected())return false;
+    if(this.match?.view?.cardReaction||!this.canDeployCards()||!this.myTurn()||!this.isConnected())return false;
     const available=this.match.view.own?.hand||[];
     if(!available.some(card=>card.id===cardId))return false;
     const playable=this.match.view.own?.playableCardIds;
@@ -187,6 +190,8 @@ export class PvpTacticalUI {
 
   request(action){
     if(!this.isConnected())return false;
+    const reaction=this.match?.view?.cardReaction;
+    if(reaction)return reaction.defendingSeat===this.seat&&action?.type==='REACT_CARD'&&this.sendCommand(action);
     if(!this.myTurn()&&!(action?.type==='BEGIN_BATTLE'&&
        this.match?.view?.phase==='BATTLEFIELD_READY'&&this.seat===0))return false;
     return this.sendCommand(action);
@@ -293,7 +298,8 @@ export class PvpTacticalUI {
     const environmentAim=this.mode==='DECLARE_ATTACK'&&unit?.aimOptions?.find(entry=>
       entry.type==='CAST_ENVIRONMENT_CONTACT'&&entry.skillId===this.target?.skillId);
     const range=new Set([...(aim?.tiles||[]),...(environmentAim?.tiles||[])].map(t=>`${t.x},${t.y}`));
-    const attackable=new Set([...(aim?.actionableTiles||[]),...(environmentAim?.actionableTiles||[])].map(t=>`${t.x},${t.y}`));
+    const reactionTiles=this.match?.view?.cardReaction?.options?.find(o=>o.cardId===this.cardReactionSelection)?.tiles||[];
+    const attackable=new Set([...(aim?.actionableTiles||[]),...(environmentAim?.actionableTiles||[]),...reactionTiles].map(t=>`${t.x},${t.y}`));
     if(unit&&this.mode!=='SELECT'&&this.target?.skillId){
       const key=`${this.match.revision}:${unit.id}:${this.mode}:${this.target.skillId}:${this.target.variantId||''}`;
       if(this.lastAimAuditKey!==key){
@@ -871,6 +877,17 @@ export class PvpTacticalUI {
     if(end){end.hidden=!this.isTacticalPhase()||!canAct;end.disabled=!canAct||!this.isTacticalPhase();}
     if(next){next.hidden=!this.isTacticalPhase()||!canAct;next.disabled=!canAct||!this.isTacticalPhase();}
     if(v.phase==='MATCH_ENDED')return;
+    if(v.cardReaction){
+      const p=v.cardReaction;
+      this.menuUI.heading("反應牌 | "+(CardDatabase.get(p.cardId)?.name||p.cardId));
+      if(p.defendingSeat!==this.seat){this.menuUI.heading("等待對手反應");return;}
+      if(this.cardReactionSelection)this.menuUI.heading("點選防護罩中心");
+      else for(const option of p.options||[])this.add((CardDatabase.get(option.cardId)?.name||option.cardId)+" | "+option.cost+" 水晶",()=>{
+        this.cardReactionSelection=option.cardId;this.update();this.refreshNativePresentation();
+      },{disabled:!this.isConnected()});
+      this.add("放棄反應",()=>this.request({type:'REACT_CARD',pass:true}),{disabled:!this.isConnected()});
+      return;
+    }
     if(v.phase==='BATTLEFIELD_READY')return;
     if(v.phase==='PVP_REACTION_PENDING'){
       if(canAct)this.renderReaction(v.reactionOptions);
@@ -972,6 +989,12 @@ export class PvpTacticalUI {
   }
   tilePicked({seat,x,y,aimOnly=false,friendlyUnitId=null}={}){
     const v=this.match?.view;
+    if(v?.cardReaction){
+      const p=v.cardReaction,option=p.options?.find(o=>o.cardId===this.cardReactionSelection);
+      if(seat!==this.seat||p.defendingSeat!==seat||aimOnly||!this.isConnected()||
+        !option?.tiles.some(t=>t.x===x&&t.y===y))return false;
+      return this.request({type:'REACT_CARD',cardId:option.cardId,x,y});
+    }
     if(seat!==this.seat||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
        !this.myTurn()||!this.isConnected())return false;
     const type=this.mode,choice=this.target;

@@ -32,6 +32,12 @@ export function activeFieldTiles({map,units=[],fieldState={},environmentState=nu
     const kind=f.mode==='HEALING'?(f.ticksRemaining>0?'heal':'buff'):'damage';
     add(f.cells,f.team,{name:f.mode==='HEALING'?'聖域・庇護':'聖域・懲戒',kind,remaining:Math.max(0,f.ticksRemaining),clock:'PULSES',ward:f.mode==='HEALING'});
   }
+  for(const f of fieldState.magicBarriers||[]){
+    if(round>=f.expiresRound)continue;
+    const centerVisible=f.team===viewerTeam||canSeeCell(key(f.center.x,f.center.y));
+    add(f.cells,f.team,{name:'魔法力場',kind:'buff',visual:'MAGIC_BARRIER',remaining:f.expiresRound-round,
+      clock:'ROUNDS',fieldId:f.id,ownerTeam:f.team,complete:f.team===viewerTeam||f.cells.every(c=>canSeeCell(c)),...(centerVisible?{center:{...f.center},radius:f.radius}:{})});
+  }
   for(const f of fieldState.smokeFields||[]){
     if(round>=f.expiresRound)continue;
     add(f.cells,f.team,{name:'煙霧彈',kind:'control',visual:'SKILL_SMOKE',remaining:f.expiresRound-round,clock:'ROUNDS'});
@@ -59,7 +65,34 @@ export function activeFieldTiles({map,units=[],fieldState={},environmentState=nu
 // via its field controller. The existing presentation IIFE consumes the export.
 globalThis.BattleAreaFieldProjection=activeFieldTiles;
 export function createBattleAreaFieldState(){
-  return {sanctuaries:[],smokeFields:[],sanctuarySerial:0,smokeSerial:0,persistentAreas:[],persistentSerial:0};
+  return {sanctuaries:[],smokeFields:[],sanctuarySerial:0,smokeSerial:0,persistentAreas:[],persistentSerial:0,magicBarriers:[],magicBarrierSerial:0};
+}
+// Use the same terrain-aware field footprint, and no independent map layer.
+export function magicBarrierFootprint(map,center,radius){
+  return sanctuaryFootprint(map,center,radius).filter(t=>TacticalEngine.passageContact?.(map,center,t)!==false);
+}
+export function magicBarrierAt(fields,round,tile){
+  return (fields?.magicBarriers||[]).find(f=>round<f.expiresRound&&f.cells.includes(key(tile.x,tile.y)))||null;
+}
+export function magicBarrierBlocks(fields,round,tile,origin=null){
+  // Card impact originates outside the dome, including a meteor falling above its center.
+  // A caster already inside the same field is not blocked by its own boundary.
+  return (fields?.magicBarriers||[]).some(f=>round<f.expiresRound&&f.cells.includes(key(tile.x,tile.y))&&
+    (!origin||!f.cells.includes(key(origin.x,origin.y))));
+}
+export function magicBarrierProtectsUnit(fields,round,target,source,targetCell=null){
+  if(!source||(!Number.isFinite(source.x)||!Number.isFinite(source.y))&&source.id!=="CARD_SOURCE")return false;
+  return magicBarrierBlocks(fields,round,targetCell||target,source.id==="CARD_SOURCE"?null:source);
+}
+export function activateMagicBarrier(fields,map,round,team,center,rule){
+  if(!fields||!['P','E'].includes(team)||!Number.isInteger(round))return null;
+  const tiles=magicBarrierFootprint(map,center,rule.radius);
+  if(!tiles.length)return null;
+  fields.magicBarriers??=[];fields.magicBarrierSerial??=0;
+  const field={id:'magic-barrier-'+(++fields.magicBarrierSerial),team,center:{x:center.x,y:center.y},
+    radius:rule.radius,cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round+rule.duration};
+  fields.magicBarriers.push(field);
+  return field;
 }
 export function isSanctuaryProtected(fields,unit){
   return !!unit?.alive && (fields?.sanctuaries||[]).some(field=>
@@ -186,6 +219,7 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
     cells.persistentAreas.push(field);pulsePersistentArea(field);return field;
   }
   function tickSanctuaries(team){
+    if(cells.magicBarriers)cells.magicBarriers=cells.magicBarriers.filter(f=>round()<f.expiresRound);
     for(const field of cells.persistentAreas){
       if(field.team===team&&field.ticksRemaining>0&&round()>=field.nextRound){pulsePersistentArea(field);field.ticksRemaining--;field.nextRound=round()+1;}
     }
@@ -205,6 +239,7 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
     cells.sanctuaries.length=0;cells.smokeFields.length=0;
     cells.sanctuarySerial=0;cells.smokeSerial=0;publishSmokeFootprints();
     cells.persistentAreas.length=0;cells.persistentSerial=0;
+    cells.magicBarriers=[];cells.magicBarrierSerial=0;
   }
   return Object.freeze({state:cells,sanctuaries:cells.sanctuaries,smokeFields:cells.smokeFields,
     sanctuaryTiles,sanctuaryProtects:unit=>isSanctuaryProtected(cells,unit),syncSmokeCover,

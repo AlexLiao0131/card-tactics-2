@@ -11,7 +11,7 @@ import '../../js/reward-database.js';
 import {createEffectEngine} from '../../js/effect-engine.js';
 import {createBattleResolution} from '../../js/battle-resolution.js';
 import {PvpCommandError} from '../../shared/pvp-command-contract.mjs';
-import {isSanctuaryProtected} from '../../js/battle-area-field-engine.js';
+import {isSanctuaryProtected,magicBarrierProtectsUnit} from '../../js/battle-area-field-engine.js';
 import {createCanonicalPerception} from './pvp-perception-controller.mjs';
 
 export function canonicalRandom(state) {
@@ -45,6 +45,7 @@ export function withCanonicalEngines(state, execute) {
       return spent;
     }},
     effect:createEffectEngine({random,sanctuaryProtects:unit=>isSanctuaryProtected(state.fieldState,unit),
+      magicBarrierProtects:(unit,source,targetCell)=>magicBarrierProtectsUnit(state.fieldState,state.round,unit,source,targetCell),
       cooperativeThreat:state.stageState?.coopParty
         ?()=>({units:state.units,map:state.battlefield?.map,environmentState:state.environmentState}):null}),
     battleResolution:createBattleResolution({random})

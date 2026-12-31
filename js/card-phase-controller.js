@@ -1,5 +1,5 @@
 import {AreaSpellMechanics} from "./area-spell-mechanics.js";
-import {sanctuaryFootprint} from './battle-area-field-engine.js';
+import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagicBarrier} from './battle-area-field-engine.js';
 (()=>{
 "use strict";
   const TARGETED_SPELL_EFFECTS=new Set(["AREA_FIRE","AREA_PUSH","AREA_HEAL","AREA_DAMAGE","AREA_RELATION","AREA_BUFF","DISPEL","HYDROLOGY_FLOOD","WHIRLPOOL","TRAP","FIELD_SPELL"]);
@@ -62,6 +62,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   }
   function planField(s,card,tile,team){
     const e=card.effect;
+    if(e.operation==="MAGIC_BARRIER")return s.fieldState&&magicBarrierFootprint(s.map,tile,e.radius).some(t=>!magicBarrierBlocks(s.fieldState,s.round,t))?{center:tile}:null;
     if(e.operation==="WATER")return globalThis.HydrologyEngine?.planLocalWater(s.map,tile,e);
     if(e.operation==="PLACE_OBJECT"){
       const objects=globalThis.EnvironmentObjectEngine,world=cardWorld(s);
@@ -110,6 +111,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     if(!plan||((e.operation==="SMOKE")&&typeof ctx.activateSmoke!=="function")||
        (e.operation==="DISPEL_SELECTED"&&!plan.choices.some(c=>c.id===buffId))||
        (e.operation!=="DISPEL_SELECTED"&&buffId!==null)||!CardPhaseEngine.commit(cardState,card))return false;
+    if(e.operation==="MAGIC_BARRIER")return !!activateMagicBarrier(world.fieldState,world.map,world.round,team,tile,e);
     if(e.operation==="WATER"){
       castWater(world,card,tile,plan,ctx);
       return true;
@@ -147,6 +149,20 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     const e=card.effect;
     const candidates=new Set();
     const allies=world.units.filter(u=>u.alive&&u.team===team);
+    if(e.operation==="MAGIC_BARRIER"){
+      // Keep this costly reserve in hand unless a concentrated threat is known.
+      if(!known.length)return [];
+      const threats=allies.filter(u=>known.some(v=>Math.abs(u.x-v.x)+Math.abs(u.y-v.y)<=4));
+      const tiles=new Set();
+      for(const u of threats){
+        for(const t of TacticalEngine.aoeTiles(world.map,u,e.radius))tiles.add(t);
+        if(tiles.size>=64)break;
+      }
+      return [...tiles].filter(t=>canTargetTile(world,card,t,team)).map(tile=>{
+        const footprint=magicBarrierFootprint(world.map,tile,e.radius);
+        return {tile,score:threats.filter(u=>footprint.some(t=>TacticalEngine.occupiesCell(u,t.x,t.y))).length};
+      }).filter(r=>r.score>=2).sort((a,b)=>b.score-a.score||a.tile.y-b.tile.y||a.tile.x-b.tile.x).map(r=>r.tile);
+    }
     if(e.operation==="PLACE_OBJECT"){
       // Prefer a forward camp beside friendly bodies; barriers approach known
       // threats without blocking an occupied or non-castable cell.
@@ -200,6 +216,40 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
         (rule.type==="HEAL"?wounded(u):u.team===team||TacticalEngine.teamCanIdentifyUnit(cardWorld(s),team,u,s.environmentState))))return true;
     }
     return false;
+  }
+  // A reaction is offered only for actual unprotected defending-team bodies in
+  // the declared impact footprint. The candidate selection never exposes enemies.
+  const reactionTrigger=card=>card?.effect?.type==="AREA_DAMAGE"&&Number(card.effect.damage)>0&&Number(card.effect.radius)>0?"AREA_DAMAGE":null;
+  function reactionOptions(world,incoming,center,defenderCards,team){
+    const trigger=reactionTrigger(incoming);
+    if(!trigger||!world?.fieldState||!center)return [];
+    const impact=TacticalEngine.aoeTiles(world.map,center,Number(incoming.effect.radius)+Number(incoming.effect.shockwave?.outerRadius||0))
+      .filter(t=>TacticalEngine.passageContact?.(world.map,center,t)!==false&&!magicBarrierBlocks(world.fieldState,world.round,t));
+    const threatened=impact.filter(t=>world.units.some(u=>u.alive&&u.team===team&&TacticalEngine.occupiesCell(u,t.x,t.y)&&
+      (!incoming.effect.groundOnly||!globalThis.VerticalMobilityEngine?.isAirborne?.(u))));
+    if(!threatened.length)return [];
+    const result=[];
+    for(const id of new Set(defenderCards?.zones?.hand||[])){
+      const card=CardDatabase.get(id);
+      if(!CardPhaseEngine.canReact(defenderCards,card,trigger)||card.effect?.operation!=="MAGIC_BARRIER")continue;
+      const candidates=new Set(threatened.flatMap(t=>TacticalEngine.aoeTiles(world.map,t,card.effect.radius)));
+      const tiles=[...candidates].filter(t=>legalCenter(world,card,t,team)&&planField(world,card,t,team))
+        .map(t=>{const footprint=new Set(magicBarrierFootprint(world.map,t,card.effect.radius));return {x:t.x,y:t.y,score:threatened.filter(p=>footprint.has(p)).length};})
+        .filter(t=>t.score>0).sort((a,b)=>b.score-a.score||a.y-b.y||a.x-b.x);
+      if(tiles.length)result.push({cardId:id,cost:card.cost,tiles:tiles.map(({x,y})=>({x,y}))});
+    }
+    return result;
+  }
+  function resolveCardReaction({world,incoming,center,defenderCards,team,cardId,x,y}){
+    const allowed=reactionOptions(world,incoming,center,defenderCards,team);
+    const option=allowed.find(o=>o.cardId===cardId&&o.tiles.some(t=>t.x===x&&t.y===y));
+    if(!option)return false;
+    const card=CardDatabase.get(cardId);
+    if(!CardPhaseEngine.commitReaction(defenderCards,card,reactionTrigger(incoming)))return false;
+    const field=activateMagicBarrier(world.fieldState,world.map,world.round,team,{x,y},card.effect);
+    if(!field)throw Error("MAGIC_BARRIER_COMMIT_REJECTED");
+    emitCardEffect(card,team,{x,y});
+    return true;
   }
   function canTargetTile(s,card,tile,team){
     return commandKind(card)==="TARGETED"&&legalCenter(s,card,tile,team)&&canAffectTile(s,card,tile,team);
@@ -366,6 +416,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   // to determine damage, force ordering, or the committed battlefield state.
   const defeatCreditFor=(card,s)=>globalThis.DeathLifecycleEngine?.redDragonCredit(TEAM.PLAYER,s.round,card);
   function resolveAreaDamageTile(card,effect,tile,s,environmentEvents,contacted){
+    if(magicBarrierBlocks(s.fieldState,s.round,tile))return;
     const u=unitContact(tile,contacted);
     if(AreaSpellMechanics.canDirectDamage(u,effect)&&Number(effect.damage||0)>0)ctx.damageUnitFlat(u,effect.damage||0,card.name,defeatCreditFor(card,s),effect.damageType?{damageType:effect.damageType}:undefined);
     if(effect.moltenDepth)return;
@@ -377,7 +428,7 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
     const defeatCredit=defeatCreditFor(card,s);
     if(effect.moltenDepth)environmentEvents.push(...AreaSpellMechanics.applyAreaMoltenImpact({world:s,affected,effect,source:card.id,logEnvironmentEvent:ctx.logEnvironmentEvent}));
     AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(effect.radius||0),
-      shockwave:effect.shockwave||null,aoeTiles:(p,r)=>ctx.aoeTiles(p,r).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false),unitAt:ctx.unitAt,
+      shockwave:effect.shockwave||null,aoeTiles:(p,r)=>ctx.aoeTiles(p,r).filter(t=>TacticalEngine.passageContact?.(s.map,center,t)!==false&&!magicBarrierBlocks(s.fieldState,s.round,t)),unitAt:ctx.unitAt,
       applyForcedMovement:ctx.applyForcedMovement,name:card.name,pushLog:ctx.pushLog,defeatCredit});
     ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${card.name} 引發環境連鎖`,defeatCredit});
   }
@@ -433,7 +484,15 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
       }
       finishResolvedCard();return true;
     }
-    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);localCardFeedback(`${card.name} 只能施放在實際水域。`);return false;}const affected=AreaSpellMechanics.damageFootprint(s.map,center,effect,ctx.aoeTiles);if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
+    if(String(effect.targetEnvironment||"").toUpperCase()==="WATER"&&!globalThis.HydrologyEngine?.isWater?.(centerTile)){cardFailure(card,"REQUIRES_WATER_TILE",center);localCardFeedback(`${card.name} 只能施放在實際水域。`);return false;}
+    if(!CardPhaseEngine.canPlay(s.cardState,card))return false;
+    if(ctx.autoReactToCard===true){
+      const options=reactionOptions(s,card,centerTile,s.enemyCardState,TEAM.ENEMY),choice=options[0],tile=choice?.tiles[0];
+      if(tile)resolveCardReaction({world:s,incoming:card,center:centerTile,defenderCards:s.enemyCardState,team:TEAM.ENEMY,cardId:choice.cardId,x:tile.x,y:tile.y});
+    }
+    // The same shield-filtered footprint owns direct damage, terrain batch and VFX receipt.
+    const affected=AreaSpellMechanics.damageFootprint(s.map,center,effect,ctx.aoeTiles).filter(t=>effect.type!=="AREA_DAMAGE"||!magicBarrierBlocks(s.fieldState,s.round,t));
+    if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
     const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){
@@ -527,5 +586,5 @@ import {sanctuaryFootprint} from './battle-area-field-engine.js';
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyRaceNightBuff,raceNightBuffTargets,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd});
+globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyRaceNightBuff,raceNightBuffTargets,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd,reactionOptions,resolveCardReaction,reactionTrigger});
 })();

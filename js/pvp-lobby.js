@@ -679,7 +679,7 @@ export class PvpLobbyController {
       opponentHandCount:view.opponent?.handCount,
       crystals:cardPhase?view.own?.crystals??null:null,
       playableCardIds:view.own?.playableCardIds??null,graveyardCardIds:view.own?.graveyardCardIds||[],
-      canAct:(opening||cardPhase)&&view.activeSeat===this.session.seat&&
+      canAct:!view.cardReaction&&(opening||cardPhase)&&view.activeSeat===this.session.seat&&
         (!opening||view.own?.openingDecisionAvailable===true)&&
         this.isConnected()&&!this.commandInFlight,
       onDecision:action=>this.sendCommand(action),
