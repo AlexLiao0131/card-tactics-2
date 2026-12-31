@@ -169,6 +169,15 @@
 .hero-info-resources li { margin-bottom: 6px; }
 .hero-info-resources small { display: block; line-height: 1.5; }
 
+/* Existing troop and opening-hand label stays in the aperture, clear of the gold frame. */
+.hero-card .hero-card__kind {
+  position: absolute; z-index: 4; left: 19%; bottom: 9%; margin: 0;
+  padding: .4cqw 1.1cqw; max-width: 62%; color: #fff6dc;
+  background: #0b1424cc; border-radius: 1.2cqw;
+  font-size: clamp(7px,4.4cqw,14px); line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
+}
 /* Existing hand buttons remain the sole interactive controls. */
 .fan-card.hero-fan-card {
   padding: 0; line-height: normal;
