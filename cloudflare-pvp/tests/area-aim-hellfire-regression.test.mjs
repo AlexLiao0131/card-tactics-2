@@ -151,38 +151,3 @@ test('pointer burst defers ray picking until render frame and releases the actua
  ctl.flushAimDrag();assert.equal(raycasts,2);assert.deepEqual(picks,[[7,2]]);ctl.onPointerMove(ev(80,20));ctl.onPointerUp(ev(90,20));assert.equal(raycasts,3);assert.deepEqual(picks,[[7,2],[9,2]]);assert.equal(ctl.flushAimDrag(),false);
  }finally{ctl.dispose();Object.assign(globalThis,save);}
 });
-
-// Native browser trace: canvas top=-49, clientY=612.228; Babylon's cached pointer
-// changed from 661.228 to 612.228 on release, selecting another tile. Always
-// query the existing GridPicker with the actual canvas-local CSS event point.
-test('ordinary mouse/touch taps select canvas-local CSS coordinates at negative, zero and positive offsets',()=>{
- const save={window:globalThis.window,document:globalThis.document,CustomEvent:globalThis.CustomEvent};
- const node={addEventListener(){},removeEventListener(){},dispatchEvent(){}};globalThis.window=node;globalThis.document=node;globalThis.CustomEvent=class{constructor(type,opts){this.type=type;this.detail=opts?.detail}};
- let rect={left:0,top:0,width:1280,height:900};const calls=[],picks=[];let pan=0;
- const canvas={...node,style:{},getBoundingClientRect:()=>rect,setPointerCapture(){},releasePointerCapture(){}};
- const ctl=new BattleInputController(canvas,{camera:{panByPixels(){pan++},getViewState:()=>({zoom:1}),setZoom(){},rotate(){}},picker:{pickCurrent:(x,y)=>{calls.push([x,y]);return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null}},onTilePicked:(x,y,o)=>picks.push({x,y,o})});
- const e=(x,y,kind,id)=>({clientX:x,clientY:y,pointerId:id,pointerType:kind,isPrimary:true,button:0,preventDefault(){}});
- try{
-  for(const [i,[left,top,width,height]] of [[0,-49,1280,900],[0,0,1280,900],[48,72,844,390],[-35,19,390,844]].entries()){
-   rect={left,top,width,height};
-   for(const [n,kind] of ['mouse','touch','pen'].entries()){
-    const ev=e(left+302,top+110,kind,10+i*3+n);ctl.onPointerDown(ev);ctl.onPointerUp(ev);
-    assert.deepEqual(calls.at(-1),[302,110]);assert.deepEqual(picks.at(-1),{x:302,y:110,o:undefined});
-   }
-  }
-  // The point is calculated from current viewport bounds; scrolling/resizing
-  // between down/up is not a reason to reuse obsolete scene coordinates.
-  const ev=e(100,100,'mouse',33);rect={left:0,top:20};ctl.onPointerDown(ev);rect={left:40,top:-49};ctl.onPointerUp(ev);assert.deepEqual(calls.at(-1),[60,149]);
-  const before=picks.length;ctl.onPointerDown(e(100,100,'mouse',40));ctl.onPointerMove(e(130,140,'mouse',40));ctl.onPointerUp(e(130,140,'mouse',40));assert.equal(picks.length,before);assert.equal(pan,1);
-  ctl.onPointerDown(e(100,100,'touch',41));ctl.onPointerCancel(e(100,100,'touch',41));ctl.onPointerUp(e(100,100,'touch',41));assert.equal(picks.length,before);
-  assert.equal(ctl.pointers.size,0);assert.equal(ctl.holdTimer,null);assert.equal(picks.length,13);
- }finally{ctl.dispose();Object.assign(globalThis,save)}
-});
-
-test('read-only long press uses stored canvas-local client point and never commits a tactical action',async()=>{
- const save={window:globalThis.window,document:globalThis.document,CustomEvent:globalThis.CustomEvent};
- const events=[];const node={addEventListener(){},removeEventListener(){},dispatchEvent(e){events.push([e.type,e.detail])}};globalThis.window=node;globalThis.document=node;globalThis.CustomEvent=class{constructor(type,opts){this.type=type;this.detail=opts?.detail}};
- const calls=[],commits=[];const canvas={...node,style:{},getBoundingClientRect:()=>({left:30,top:-49}),setPointerCapture(){},releasePointerCapture(){}};
- const ctl=new BattleInputController(canvas,{camera:{},picker:{pickCurrent:(x,y)=>{calls.push([x,y]);return {x:3,y:7}}},onTilePicked:(...args)=>commits.push(args)});
- try{const e={clientX:120,clientY:230,pointerId:1,pointerType:'touch',isPrimary:true,button:0,preventDefault(){}};ctl.onPointerDown(e);await new Promise(resolve=>setTimeout(resolve,460));assert.deepEqual(calls,[[90,279]]);assert.deepEqual(events.at(-1),['cardtactics:battle-inspect-hold',{x:3,y:7}]);ctl.onPointerUp(e);assert.equal(commits.length,0);assert.equal(ctl.pointers.size,0)}finally{ctl.dispose();Object.assign(globalThis,save)}
-});

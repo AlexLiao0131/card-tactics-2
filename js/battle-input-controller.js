@@ -37,9 +37,7 @@ export class BattleInputController{
       this.holdTimer=null;
       const pointer=this.pointers.get(id);
       if(!pointer||pointer.moved||this.pointers.size!==1||this.gesture?.type!=="PAN")return;
-      // Use the stored client coordinate, not Babylon's last pointer position.
-      // The canvas can be offset by scrolling/responsive layout.
-      const tile=this.pickAt({clientX:pointer.x,clientY:pointer.y});
+      const tile=this.picker.pickCurrent();
       if(!tile)return;
       pointer.moved=true;
       this.holdActive=true;
@@ -169,9 +167,7 @@ export class BattleInputController{
         if(!this.getAreaAim()||wasAim)return; // tap inside existing frame keeps its center
         const tile=this.pickAt(event);if(tile)this.onTilePicked(tile.x,tile.y,{aimOnly:true});return;
       }
-      // The native pointer-up carries viewport coordinates. Babylon's cached
-      // pointer can be relative to a different element after pointer capture.
-      const tile=this.pickAt(event);
+      const tile=this.picker.pickCurrent();
       if(tile)this.onTilePicked(tile.x,tile.y);
     };
     this.onPointerCancel=event=>{
