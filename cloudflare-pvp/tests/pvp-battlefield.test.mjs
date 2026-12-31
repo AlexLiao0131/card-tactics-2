@@ -92,3 +92,23 @@ test('both seats receive identical map but their own private cards',()=>{
   assert.throws(()=>command(seat1.nextSession,0,'badattack111',{type:'ATTACK',unitId:'p0',damage:99999}),/CLIENT_RESULT_FORBIDDEN/);
   assert.deepEqual(seat1.nextSession,before);
 });
+
+test('shared strategic route fords preserve the authored one-step grade on formerly rejected seeds',()=>{
+ const size='MEDIUM',stage=StageDatabase.get(PVP_STAGE_ID);
+ const edges=[
+   {seed:3931485688,ford:{x:16,y:5},banks:[{x:15,y:5},{x:17,y:5}]},
+   {seed:2527141997,ford:{x:14,y:5},banks:[]}
+ ];
+ for(const {seed,ford,banks} of edges){
+   const a=createOfficialBattlefield({serverSeed:seed,mapSize:size});
+   const b=MapGenerator.generateVersus({size,seed,coreRules:stage.coreRules});
+   assert.equal(a.meta.validation,'PASS');assert.equal(a.meta.seed,seed);
+   assert.deepEqual(a.map,b.map);
+   const tile=p=>a.map.tiles.find(t=>t.x===p.x&&t.y===p.y);
+   const f=tile(ford);assert.ok(f.river&&f.ford);
+   assert.equal(f.waterDepth,0);
+   for(const bank of banks){const t=tile(bank);assert.ok(t.routeId&&t.routeId!==f.routeId);
+    assert.ok(Math.abs(t.elevation-f.elevation)<=1.0001);
+   }
+ }
+});

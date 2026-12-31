@@ -66,7 +66,7 @@ async function openSocket(service,code,token){
   headers:{Origin:origin,Upgrade:'websocket'}}),service.env);
  assert.equal(result.status,101);return result.webSocket;
 }
-async function createReadyRoom(flag=true,scenario=null){
+async function createReadyRoom(flag=true,scenario=null,serverSeedForTest=null){
  const service=createService(flag),a=(await post(service.env,'/v1/rooms',{name:'Player A',...(scenario?{scenario}:{})})).data;
  const b=(await post(service.env,`/v1/rooms/${a.code}/join`,{name:'Player B'})).data;
  const deck=Array(20).fill('imperial_swordsman_card');
@@ -75,7 +75,22 @@ async function createReadyRoom(flag=true,scenario=null){
  await openSocket(service,a.code,a.token);await openSocket(service,a.code,b.token);
  const room=service.rooms.get(`ct2:${a.code}`),[wsA,wsB]=room.ctx.getWebSockets();
  await room.do.webSocketMessage(wsA,JSON.stringify({type:'SET_READY',ready:true}));
- await room.do.webSocketMessage(wsB,JSON.stringify({type:'SET_READY',ready:true}));
+ if(serverSeedForTest===null){
+   await room.do.webSocketMessage(wsB,JSON.stringify({type:'SET_READY',ready:true}));
+ }else{
+   // Test-only deterministic server map seed, not a client-provided setting.
+   // Preserve all other secure RNG calls (tokens, tickets, room IDs).
+   const crypt=globalThis.crypto,original=crypt.getRandomValues;
+   const own=Object.getOwnPropertyDescriptor(crypt,'getRandomValues');
+   let supplied=0;
+   Object.defineProperty(crypt,'getRandomValues',{configurable:true,writable:true,value(array){
+     if(array instanceof Uint32Array&&array.length===1){array[0]=serverSeedForTest;supplied++;return array;}
+     return original.call(this,array);
+   }});
+   try{await room.do.webSocketMessage(wsB,JSON.stringify({type:'SET_READY',ready:true}));}
+   finally{if(own)Object.defineProperty(crypt,'getRandomValues',own);else delete crypt.getRandomValues;}
+   assert.equal(supplied,1,'test must seed precisely the actual server map initialization');
+ }
  return {service,room,ws:[wsA,wsB],players:[a,b]};
 }
 let serial=0;
@@ -1622,3 +1637,22 @@ test('Durable Object retains card reaction on restart, defends once or passes on
  assert.equal(timed.state.cards[1].crystals,6,'timeout did not charge reaction');
  assert.ok(timed.state.cards[1].zones.hand.includes('magic_field_card'));
 });
+
+for(const serverSeed of [3931485688,2527141997]){
+ test('formerly rejected shared-route seed '+serverSeed+' finishes both Worker opening decisions',async()=>{
+   const pair=await createReadyRoom(true,null,serverSeed);
+   const initial=await pair.room.ctx.storage.get('authoritative-battle-session');
+   assert.equal(initial.state.serverMapSeed,serverSeed);
+   const first=await send(pair.room,pair.ws[0],{type:'KEEP_OPENING_HAND'});
+   assert.equal(first.state.revision,1);assert.deepEqual(first.state.state.pendingSeats,[1]);
+   const second=await send(pair.room,pair.ws[1],{type:'KEEP_OPENING_HAND'});
+   assert.equal(second.state.revision,2,JSON.stringify(second.messages.filter(m=>m.type==='ERROR')));
+   assert.equal(second.state.state.phase,'BATTLEFIELD_READY');
+   assert.equal(second.state.state.battlefield.meta.seed,serverSeed);
+   assert.equal(second.state.state.battlefield.meta.validation,'PASS');
+   assert.ok(pair.ws[1].sent.some(m=>m.type==='MATCH_ACK'&&m.commandId===second.envelope.commandId));
+   const begin=await send(pair.room,pair.ws[0],{type:'BEGIN_BATTLE'});
+   assert.equal(begin.state.state.phase,'PLAYER_CARD_PHASE');
+   assert.equal(begin.state.revision,3);
+ });
+}

@@ -176,7 +176,7 @@ export const MapGenerator=(()=>{
     let best=route[0],d=Infinity;for(const p of route){const q=Math.abs(p.x-x);if(q<d){best=p;d=q;}}return best?.y??0;
   }
 
-  function finalizeGeneratedRiverProfile(map,protectedKeys){
+  function finalizeGeneratedRiverProfile(map,protectedKeys,routeEdges){
     const rivers=(map.tiles||[]).filter(tile=>tile?.river===true);
     if(!rivers.length)return{sources:[],drains:[],cascades:[]};
     const by=new Map(rivers.map(tile=>[key(tile.x,tile.y),tile]));
@@ -373,7 +373,7 @@ export const MapGenerator=(()=>{
     // actual gameplay elevation change, sampled by the existing 3x3 terrain
     // triangles, NOT a water mesh or a manufactured waterDepth. Preserve fords.
     const bankGeology=new Map(map.tiles.map(tile=>[key(tile.x,tile.y),Number(tile.hydrologyChannelBaseElevation??tile.elevation??0)]));
-    const {count:incised,adjustedBanks}=carveGeneratedRiverbeds(map,rivers,downstreamByKey,distance);
+    const {count:incised,adjustedBanks}=carveGeneratedRiverbeds(map,rivers,downstreamByKey,distance,routeEdges);
     // Pockets are continuous river-bed depressions, preferentially located in
     // spring tributaries. Their water must arrive from a real upstream source.
     const pools=carveNaturalRiverPools(map,rivers,downstreamByKey,protectedKeys,bankGeology);
@@ -403,7 +403,7 @@ export const MapGenerator=(()=>{
   // pits. TerrainRenderer retains ownership of the existing 3x3 slopes.
   // WaterRenderer subsequently clips the stored free surface against those
   // registered world-space terrain triangles; this function makes ONLY terrain.
-  function softenCarvedBanks(map,rivers,previous){
+  function softenCarvedBanks(map,rivers,previous,routeEdges){
     const allBy=new Map(map.tiles.map(t=>[key(t.x,t.y),t]));
     const riverKeys=new Set(rivers.map(t=>key(t.x,t.y)));
     const originalLand=new Map(map.tiles.map(t=>[key(t.x,t.y),Number(t.elevation||0)]));
@@ -415,7 +415,13 @@ export const MapGenerator=(()=>{
         const bank=allBy.get(key(river.x+dx,river.y+dy));
         if(!bank||riverKeys.has(key(bank.x,bank.y))||bank.terrain==='WATER')continue;
         const smoothBefore=Math.abs(Number(bank.elevation||0)-oldRiver)<=1.0001;
-        const roadCrossing=river.routeId&&river.routeId===bank.routeId&&
+        // Overlapping authored routes can overwrite a tile's display routeId.
+        // Their actual consecutive path edges still require the existing ford
+        // shoulder grading; unrelated neighboring routes are not inferred.
+        const connectedRoad=(river.routeId&&river.routeId===bank.routeId)||
+          (routeEdges.has(key(river.x,river.y)+">"+key(bank.x,bank.y))&&
+            Math.abs(Number(bank.elevation||0)-Number(river.elevation||0))>1.0001);
+        const roadCrossing=connectedRoad&&
           Math.abs(Number(bank.elevation||0)-geological)<=1.0001;
         if(!smoothBefore&&!roadCrossing)continue;
         const cap=Number(river.elevation||0)+.95;
@@ -449,7 +455,7 @@ export const MapGenerator=(()=>{
     return changed.size;
   }
 
-  function carveGeneratedRiverbeds(map,rivers,downstreamByKey,distance){
+  function carveGeneratedRiverbeds(map,rivers,downstreamByKey,distance,routeEdges){
     const previous=new Map(rivers.map(tile=>[key(tile.x,tile.y),Number(tile.elevation||0)]));
     // All normal reaches already have a monotone grade from the outlet-up
     // profile above. Incise coherently along that grade; importantly, NEVER
@@ -475,7 +481,7 @@ export const MapGenerator=(()=>{
         next.hydrologyChannelIncision=Number((Number(previous.get(key(next.x,next.y)))-next.elevation).toFixed(4));
       }
     }
-    const banks=softenCarvedBanks(map,rivers,previous);
+    const banks=softenCarvedBanks(map,rivers,previous,routeEdges);
     return{count:rivers.length,bankSlopeFloors:new Map(),adjustedBanks:banks};
   }
 
@@ -1089,7 +1095,14 @@ export const MapGenerator=(()=>{
       });
       spring.hydrologySource=true;
     }
-    const profile=finalizeGeneratedRiverProfile(map,protectedKeys);
+    // Preserve shared route connectivity even if a tile's single routeId was
+    // reassigned while ensuring each route has a ford.
+    const routeEdges=new Set();
+    for(const route of routes)for(let i=1;i<route.length;i++){
+      const a=key(route[i-1].x,route[i-1].y),b=key(route[i].x,route[i].y);
+      routeEdges.add(a+">"+b);routeEdges.add(b+">"+a);
+    }
+    const profile=finalizeGeneratedRiverProfile(map,protectedKeys,routeEdges);
     profile.inletBranches=inletBranches;
     profile.tributaries=tributary.length?[{
       kind:"SPRING_FED",source:{x:spring.x,y:spring.y},
