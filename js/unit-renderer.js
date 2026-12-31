@@ -621,16 +621,20 @@ export class UnitRenderer{
       this.markerTerrain?.surfaceResolver?.renderedSurfaceGeometryRevision||0].join('|');
     if(band.key!==key){
       const {positions,radii}=band,segments=GROUND_RING.segments;
+      // A presentation revision can change unrelated gameplay data. Still sample
+      // the authoritative surface, but avoid notifying Babylon of identical Float32 vertices.
+      let changed=band.key==null;
       for(let i=0;i<=segments;i++){
         const angle=(start+length*i/segments)*Math.PI*2;
         for(let edge=0;edge<2;edge++){
           const radius=radii[edge]*TILE_SIZE*scale,x=Math.sin(angle)*radius,z=-Math.cos(angle)*radius;
           const k=(i*2+edge)*3;
-          positions[k]=x;positions[k+1]=this.groundMarkerSurfaceY(pose.x+x,pose.z+z,pose.y)-pose.y+GROUND_RING.lift;
-          positions[k+2]=z;
+          const fx=Math.fround(x),fy=Math.fround(this.groundMarkerSurfaceY(pose.x+x,pose.z+z,pose.y)-pose.y+GROUND_RING.lift),fz=Math.fround(z);
+          if(!Object.is(positions[k],fx)||!Object.is(positions[k+1],fy)||!Object.is(positions[k+2],fz))changed=true;
+          positions[k]=fx;positions[k+1]=fy;positions[k+2]=fz;
         }
       }
-      band.mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,true);
+      if(changed)band.mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,true);
       band.key=key;
     }
     if(band.mesh.material!==material)band.mesh.material=material;

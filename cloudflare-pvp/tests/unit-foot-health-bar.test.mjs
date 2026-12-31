@@ -76,3 +76,18 @@ test('production wiring uses shared renderer terrain and actual tap callback; ai
     assert.equal(read(page).match(/unit-hud\.css\?v=([\w-]+)/)?.[1],hudVersion);
   assert.match(read('js/unit-renderer.js'),/if\(this\.hasDeathPending\(id\)\)\{this\.hideGroundMarker/);assert.match(read('js/unit-renderer.js'),/!visible\.has\(this\.groundHealthTarget\)/);
 });
+
+test('identical Float32 ring geometry on a new publication avoids redundant uploads but real surface changes still upload',()=>withFixture(({r,state,add,resolver,samples})=>{
+  const a=add(u('a',60,{x:1,y:1})),band=a.groundMarker.outer;
+  const n=band.mesh.updates,initial=Array.from(band.positions),before=samples();
+  // A fresh immutable snapshot has a new revision even if only unrelated game fields changed.
+  r.syncGroundMarkerSurface({map:{id:'a',tiles:state.map.tiles.map(t=>({...t}))}});
+  r.refreshGroundMarker(a);
+  assert.ok(samples()>before,'resample the authoritative surface');
+  assert.equal(band.mesh.updates,n,'do not reupload identical Float32 vertices');
+  assert.deepEqual(Array.from(band.positions),initial);
+  resolver.renderedSurfaceGeometryRevision++;r.markerTiles.get('1,1').waterSurfaceZ=3;
+  r.refreshGroundMarker(a);assert.equal(band.mesh.updates,n+1);
+  assert.notDeepEqual(Array.from(band.positions),initial);
+  assert.deepEqual(band.mesh.positions,Array.from(band.positions));
+}));
