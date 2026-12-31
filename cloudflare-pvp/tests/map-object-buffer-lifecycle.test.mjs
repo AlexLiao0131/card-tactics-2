@@ -174,3 +174,28 @@ if(baseline){
     }
   });
 }
+
+test('authored rock uses a closed, consistently wound solid within the original mobile budget',()=>{
+ const rock=JSON.parse(source.match(/const ART_ROCK=(\{.*?\});/)[1]);
+ const v=Array.from({length:rock.positions.length/3},(_,i)=>rock.positions.slice(i*3,i*3+3));
+ assert.ok(v.length<=60&&rock.indices.length/3<=20);
+ const edges=new Map(),vertices=new Set(v.map(p=>p.join(',')));
+ let signedVolume=0;
+ for(let i=0;i<rock.indices.length;i+=3){
+  const [a,b,c]=rock.indices.slice(i,i+3).map(j=>v[j]);
+  const cross=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];
+  const sub=(x,y)=>x.map((q,k)=>q-y[k]); const dot=(x,y)=>x.reduce((n,q,k)=>n+q*y[k],0);
+  assert.ok(Math.hypot(...cross(sub(b,a),sub(c,a)))>1e-6,'degenerate triangle');
+  signedVolume+=dot(a,cross(b,c))/6;
+  for(const [x,y] of [[a,b],[b,c],[c,a]]){
+   const u=x.join(','),w=y.join(','),key=[u,w].sort().join('|'),dir=u<w?1:-1;
+   const entry=edges.get(key)??{n:0,d:0};entry.n++;entry.d+=dir;edges.set(key,entry);
+  }
+ }
+ for(const [key,e] of edges){assert.equal(e.n,2,key+' open or nonmanifold edge');assert.equal(e.d,0,key+' inconsistent winding')}
+ assert.equal(vertices.size-edges.size+rock.indices.length/3,2,'solid Euler characteristic');
+ // Blender Y-up reflection is clockwise in Babylon's left-handed system.
+ assert.ok(signedVolume<-.01,'reflected solid must be consistently outward');
+ const bounds=v[0].map((_,k)=>[Math.min(...v.map(x=>x[k])),Math.max(...v.map(x=>x[k]))]);
+ assert.deepEqual(bounds,[[-.61,.61],[-.57,.57],[-.71,.71]]);
+});
