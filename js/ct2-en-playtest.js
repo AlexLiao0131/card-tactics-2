@@ -152,7 +152,81 @@ dictionary.set("月輪法杖","Crescent Staff");
 dictionary.set("\u653e\u68c4\u53cd\u61c9","Decline reaction");
 dictionary.set("45 \u79d2\u5167\u9078\u64c7\uff0c\u903e\u6642\u653e\u68c4\u53cd\u61c9","Choose within 45 seconds or decline automatically");
 dictionary.set("\u53cd\u61c9\u903e\u6642\uff0c\u5df2\u653e\u68c4\u53cd\u61c9\u3002","Reaction timed out. Reaction declined.");
+dictionary.set("\u528d\u821e\u59ec\u88dc\u5145\u5305","Sword Dancer Supplement");
+dictionary.set("\u7149\u91d1\u8853\u58eb\u88dc\u5145\u5305","Alchemist Supplement");
+dictionary.set("\u8389\u7dad\u4e9e\u88dc\u5145\u5305","Livia Supplement");
+dictionary.set("\u5e1d\u570b","Empire");
+dictionary.set("\u9b25\u6280\u5834","Arena");
+dictionary.set("\u9b54\u6cd5","Magic");
+dictionary.set("\u7cbe\u9748\u5e1d\u570b","Elven Empire");
+dictionary.set("\u6708\u6797\u796d\u53f8","Moonforest Priest");
+dictionary.set("\u5967\u83f2\u88dc\u5145\u5305","Ophi Supplement");
+dictionary.set("\u6559\u6703","Church");
+dictionary.set("\u8056\u5973\u88dc\u5145\u5305","Saint Supplement");
+dictionary.set("Seraphina \u88dc\u5145\u5305","Seraphina Supplement");
+dictionary.set("\u6d77\u4e16\u754c\u88dc\u5145\u5305","Sea World Supplement");
+dictionary.set("\u7378\u65cf\u88dc\u5145\u5305","Beastfolk Supplement");
+dictionary.set("\u5929\u4f7f\u65cf\u88dc\u5145\u5305","Angel Supplement");
+dictionary.set("\u9b54\u65cf\u88dc\u5145\u5305","Demon Supplement");
+dictionary.set("\u5176\u4ed6\uff0f\u6e2c\u8a66","Other / Test");
+dictionary.set("\u5c0f\u60e1\u9b54","Imp");
+dictionary.set("\u60e1\u9b54\u6230\u58eb","Demon Warrior");
+dictionary.set("\u5730\u7344\u72ac","Hellhound");
+dictionary.set("\u9b45\u9b54","Succubus");
+dictionary.set("\u51fa\u64ca\u724c\u7d44\u8a2d\u5b9a","Battle Deck Setup");
+dictionary.set("\u52a0\u5165\u724c\u7d44","Add to Deck");
+dictionary.set("\u518d\u52a0\u5165\u4e00\u5f35","Add Another");
+dictionary.set("\u79fb\u9664","Remove");
+dictionary.set("\u724c\u7d44\u5df2\u6eff","Deck Full");
+dictionary.set("HERO \u5df2\u52a0\u5165","Hero Added");
+dictionary.set("HERO \u5df2\u52a0\u5165\u724c\u7d44","Hero Already in Deck");
+dictionary.set("\u5c1a\u672a\u52a0\u5165\u5361\u724c","No Cards Added");
+dictionary.set("\u89d2\u8272\u4ecb\u7d39","Character Introduction");
+dictionary.set("\u8a73\u7d30\u8cc7\u8a0a\uff08\u80fd\u529b\uff0f\u6280\u80fd\uff0f\u88ab\u52d5\uff09","Details (Stats / Skills / Passives)");
+dictionary.set("\u95dc\u9589\u5361\u724c\u9810\u89bd","Close Card Preview");
+dictionary.set("\u5361\u724c\u9810\u89bd","Card Preview");
+dictionary.set("\u89d2\u8272\u4ecb\u7d39\uff0c\u53ef\u4e0a\u4e0b\u6372\u52d5","Character introduction, scrollable");
+dictionary.set("\u5361\u724c\u6548\u679c\uff0c\u53ef\u4e0a\u4e0b\u6372\u52d5","Card effect, scrollable");
+dictionary.set("\u51fa\u64ca\u6e96\u5099","Battle Preparation");
+dictionary.set("\u78ba\u8a8d\u724c\u7d44\u4e26\u8fd4\u56de\u9023\u7dda\u623f\u9593","Confirm Deck and Return to Room");
+dictionary.set("\u724c\u7d44\u5167\u6c92\u6709\u89d2\u8272\u5361\u3002","No character cards in deck.");
+dictionary.set("\u9019\u500b\u89d2\u8272\u7684\u9053\u5177\u6b04\u5df2\u6eff\u3002","This character has no empty item slots.");
+dictionary.set("\u5c0f\u578b\u751f\u547d\u85e5\u6c34","Small Health Potion");
+dictionary.set("\u4e2d\u578b\u751f\u547d\u85e5\u6c34","Medium Health Potion");
+dictionary.set("\u5927\u578b\u751f\u547d\u85e5\u6c34","Large Health Potion");
+dictionary.set("\u5c0f\u578b\u9b54\u529b\u85e5\u6c34","Small Mana Potion");
+dictionary.set("\u4e2d\u578b\u9b54\u529b\u85e5\u6c34","Medium Mana Potion");
+dictionary.set("\u5927\u578b\u9b54\u529b\u85e5\u6c34","Large Mana Potion");
+dictionary.set("\u526f\u672c\u8cc7\u6e90\u74f6","Expedition Resource Bottle");
+dictionary.set("\u96b1\u8eab\u85e5\u6c34","Stealth Potion");
+dictionary.set("\u6c34\u4e0b\u547c\u5438\u8349","Underwater Breathing Herb");
+dictionary.set("\u5929\u4f7f\u4e4b\u7fbd","Angel Feather");
+dictionary.set("\u907f\u96f7\u91dd","Lightning Rod");
+dictionary.set("\u7368\u6728\u821f","Canoe");
+dictionary.set("\u706b\u628a","Torch");
+dictionary.set("\u6d88\u8017\u4e00\u6b21\u884c\u52d5\uff0c\u9078\u64c7\u56de\u5fa9\u9b54\u529b\u6216\u89d2\u8272\u652f\u63f4\u7684\u5c08\u5c6c\u8cc7\u6e90\u3002\u53ea\u9650\u672c\u6b21\u526f\u672c\u4f7f\u7528\u3002","Spend one action to restore mana or a supported character-specific resource. Usable only in this expedition.");
+dictionary.set("\u9032\u5165\u6f5b\u884c 2 \u56de\u5408\uff1b\u4e3b\u52d5\u653b\u64ca\uff0f\u6280\u80fd\u7b49\u65e2\u6709\u898f\u5247\u4ecd\u6703\u89e3\u9664\u6f5b\u884c\u3002","Enter stealth for 2 rounds; existing rules such as attacking or using skills still break stealth.");
+dictionary.set("4 \u56de\u5408\u5167\u53ef\u5728\u6c34\u4e0b\u547c\u5438\uff1b\u4e0d\u6703\u984d\u5916\u8ce6\u4e88\u6e38\u6cf3\u6216\u6f5b\u6c34\u80fd\u529b\u3002","Breathe underwater for 4 rounds; grants no additional swimming or diving ability.");
+dictionary.set("\u651c\u5e36\u6642\uff0c\u53d7\u5230\u589c\u843d\u50b7\u5bb3\u6703\u81ea\u52d5\u6d88\u8017 1 \u500b\u4e26\u9632\u6b62\u8a72\u6b21\u589c\u843d\u50b7\u5bb3\u3002","While carried, automatically consumes one feather to prevent an instance of fall damage.");
+dictionary.set("\u651c\u5e36\u6642\uff0c\u906d\u53d7\u843d\u96f7\u6216\u6c34\u9ad4\u96f7\u96fb\u50b3\u5c0e\u6703\u81ea\u52d5\u6d88\u8017 1 \u500b\u4e26\u9632\u6b62\u8a72\u6b21\u96f7\u96fb\u50b7\u5bb3\u3002","While carried, automatically consumes one rod to prevent an instance of lightning or electricity conducted through water.");
+dictionary.set("\u555f\u7528\u5f8c\u4ee5\u821f\u8247\u72c0\u614b\u5728\u6c34\u9762\u79fb\u52d5\uff0c\u4e0d\u6703\u56e0\u6e38\u6cf3\u75b2\u52de\u4e0b\u6c89\uff0c\u6c34\u57df\u79fb\u52d5\u6210\u672c\u56fa\u5b9a\u70ba 1\u3002","Once activated, move on the water surface by canoe without sinking from swimming fatigue. Water movement cost is fixed at 1.");
+dictionary.set("\u555f\u7528\u5f8c\u8996\u91ce +3\u3002","Once activated, vision +3.");
+dictionary.set("\u56de\u5fa9 50 HP\u3002","Restore 50 HP.");
+dictionary.set("\u56de\u5fa9 100 HP\u3002","Restore 100 HP.");
+dictionary.set("\u56de\u5fa9 180 HP\u3002","Restore 180 HP.");
+dictionary.set("\u56de\u5fa9 30 MP\u3002","Restore 30 MP.");
+dictionary.set("\u56de\u5fa9 60 MP\u3002","Restore 60 MP.");
+dictionary.set("\u56de\u5fa9 100 MP\u3002","Restore 100 MP.");
 const transforms = [
+    [/^查看 (.+) 的卡牌介紹$/,(_,card)=>`View ${translate(card)} card details`],
+    [/^(.+) 卡牌預覽$/,(_,card)=>`${translate(card)} Card Preview`],
+    [/^目前牌組 (\d+) 張$/,(_,n)=>`In Deck: ${n}`],
+    [/^牌組 ×(\d+)｜查看$/,(_,n)=>`In Deck ×${n} | View`],
+    [/^(.+) #(\d+)$/,(_,card,n)=>`${translate(card)} #${n}`],
+    [/^Gold (\d+) G｜龍晶 (\d+)$/,(_,g,c)=>`Gold ${g} G | Dragon Crystals ${c}`],
+    [/^出擊牌組 (\d+\/\d+) 張｜角色卡 (\d+) 張｜道具倉庫 (\d+) 件$/,(_,n,u,i)=>`Battle Deck ${n} | Character Cards ${u} | Items ${i}`],
+    [/^空欄 (\d+)$/,(_,n)=>`Empty Slot ${n}`],
+    [/^持有 (\d+)｜可配置 (\d+)$/,(_,n,a)=>`Owned ${n} | Available ${a}`],
     [/^施放卡牌魔法「(.+)」｜消耗 (\d+) 水晶。$/,(_,card,n)=>`Cast ${translate(card)} | Spent ${n} crystals.`],
     [/^反應牌 \| (.+)$/,(_,card)=>`Reaction card | ${translate(card)}`],
  [/^(.+) \| (\d+) 水晶$/,(_,card,n)=>`${translate(card)} | ${n} crystals`],

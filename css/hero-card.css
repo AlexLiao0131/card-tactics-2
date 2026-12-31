@@ -147,6 +147,23 @@
   color: #4a2f1d; font-size: clamp(7px, 6.8cqw, 24px); font-weight: 900;
   white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
 }
+/* Collection/deck-inspection only: fit two lines in the original
+   top header without moving the crystal orb or centered art aperture. */
+:is(.hero-card--collection,.collection-inspector .hero-card--preview) .hero-card__name {
+  left: 23%; right: 10%; top: 4.8%; height: 10%;
+  display: grid; align-content: center; justify-content: stretch;
+  padding: .15cqw .7cqw;
+  border: .4cqw solid #c5a56a; border-radius: 1.4cqw;
+  background: #ded0a8 url('../assets/images/cards/heroes/hero-background.png') center / cover no-repeat;
+  box-shadow: inset 0 0 .6cqw rgba(105,73,36,.45);
+  font-size: clamp(10px, 5.5cqw, 22px); line-height: 1;
+  white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+  overflow: visible; text-overflow: clip;
+}
+.collection-inspector__header strong { min-width: 0; overflow-wrap: anywhere; }
+.collection-inspector__header button { flex: none; }
+.deck-row--preview button[data-deck-preview] { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
 .hero-info-resource span { color: #aeb8c4; }
 .hero-info-resources { margin: 6px 0 8px; padding: 0 0 0 18px; color: #e1d0ee; }
 .hero-info-resources li { margin-bottom: 6px; }
