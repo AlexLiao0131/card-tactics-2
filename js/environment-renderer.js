@@ -186,7 +186,8 @@ export class EnvironmentRenderer{
     this.friendlyMaterialSignature="";
     this.meteorBursts=[];
     this.cardEffectPulses=[];
-    scene.onDisposeObservable?.addOnce?.(()=>this.clearCardEffectPulses());
+    this.magicFieldDomes=new Map();
+    scene.onDisposeObservable?.addOnce?.(()=>{this.clearCardEffectPulses();this.clearMagicFieldDomes();});
     this.seenPresentationSequences=new Set();
     this.tornadoClusters=new Map();
     this.tornadoClusterSignature="";
@@ -951,6 +952,9 @@ export class EnvironmentRenderer{
     // when enemy terrain is visible; never show hidden enemy cast coordinates.
     const owner=state?.presentation?.viewerOwner==="ENEMY"?"E":"P";
     if(event.team!==owner&&(e.type==="TRAP"||tile.atmosphericVisible!==true))return;
+    if(e.presentation?.type==="DRAGON_BREATH"){
+      this.createDragonBreathSweep(event,state,e);return;
+    }
     if(e.presentation?.type==="METEOR_STRIKE"){
       this.createMeteorStrike({...event,...e.presentation,innerRadius:Number(e.radius||0),shockwaveRadius:Number(e.radius||0)+Number(e.shockwave?.outerRadius||0)},state);return;
     }
@@ -966,13 +970,131 @@ export class EnvironmentRenderer{
     while(this.cardEffectPulses.length>=4)this.cardEffectPulses.shift().mesh.dispose();
     this.cardEffectPulses.push({mesh,age:0});
   }
+  // Ground-cast flame sweep shares the existing card-event lifetime and fire
+  // material. One texture-free batched mesh, not a character model or emitter
+  // per tile. Persistent flame/lava remains exclusively snapshot-driven.
+  createDragonBreathSweep(event,state,e){
+    const r=Math.max(0,Math.min(5,Number(e.radius||0)));
+    const authorized=Array.isArray(event.cells)?new Set(event.cells.map(p=>`${p.x},${p.y}`)):null;
+    const cells=(state?.map?.tiles||[]).filter(t=>t.atmosphericVisible===true&&
+      Math.abs(t.x-event.x)+Math.abs(t.y-event.y)<=r&&(!authorized||authorized.has(`${t.x},${t.y}`)));
+    if(!cells.length)return;
+    const positions=[],indices=[],colors=[],waves=[];
+    for(const t of cells){
+      const x=t.x*TILE_SIZE,y=this.meteorTargetY(state,t.x,t.y),z=t.y*TILE_SIZE;
+      const phase=(t.x-event.x+r)/(Math.max(1,r*2))*.48;
+      // Three tapered ribbons per tile, all encoded in one draw.
+      for(let k=0;k<3;k++){
+        const start=positions.length/3,off=(k-1)*TILE_SIZE*.27;
+        const h=TILE_SIZE*(1.2+k*.18),w=TILE_SIZE*(.22+k*.07);
+        positions.push(x-TILE_SIZE*.48,y+h,z+off,x-TILE_SIZE*.02,y+h*.78,z+off-w,
+          x+TILE_SIZE*.45,y+.06,z+off-w*.65,x+TILE_SIZE*.45,y+.06,z+off+w*.65,
+          x-TILE_SIZE*.02,y+h*.78,z+off+w);
+        indices.push(start,start+1,start+4,start+1,start+2,start+3,start+1,start+3,start+4);
+        const a=[.12,.75,.42,.42,.75];
+        for(let i=0;i<5;i++){colors.push(1,i===1||i===4?.60:.27,i===1||i===4?.10:.015,0);waves.push({phase,alpha:a[i]});}
+      }
+    }
+    const mesh=new BABYLON.Mesh("card-flame-sweep-"+event.sequence,this.scene),data=new BABYLON.VertexData();
+    const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+    Object.assign(data,{positions,indices,normals,colors});data.applyToMesh(mesh,true);
+    if(!this.dragonSweepMaterial){
+      this.dragonSweepMaterial=this.mat("card-flame-sweep-shared",new BABYLON.Color3(1,1,1),.98,new BABYLON.Color3(1,.48,.12));
+      this.dragonSweepMaterial.disableLighting=true;this.dragonSweepMaterial.backFaceCulling=false;
+      this.dragonSweepMaterial.disableDepthWrite=true;
+      if(BABYLON.Material?.MATERIAL_ALPHABLEND!=null)this.dragonSweepMaterial.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
+    }
+    mesh.material=this.dragonSweepMaterial;mesh.hasVertexAlpha=true;mesh.isPickable=false;
+    mesh.metadata={castShadow:false,cardFlameSweep:true,cellCount:cells.length,triangles:indices.length/3};
+    while(this.cardEffectPulses.length>=4)this.cardEffectPulses.shift().mesh.dispose();
+    this.cardEffectPulses.push({mesh,age:0,duration:1.30,colors,waves});
+  }
+
+  // Only the already-filtered field projection is read by the renderer. A
+  // visible fragment without a complete public footprint gets a low rim,
+  // never a reconstructed hidden dome. The dome is a single open top mesh,
+  // four ring bands, no textures/lights/shadows/physics or per-frame rebuild.
+  collectMagicFieldTile(groups,tile){
+    for(const f of tile.activeFields||[]){
+      if(f.visual!=="MAGIC_BARRIER"||!f.fieldId||!(Number(f.remaining)>0))continue;
+      let group=groups.get(f.fieldId);
+      if(!group){group={field:f,tiles:[]};groups.set(f.fieldId,group);}
+      group.tiles.push(tile);
+      if(f.complete===true&&f.center)group.field=f;
+    }
+  }
+  makeMagicFieldDome(group){
+    const {field,tiles}=group;
+    const full=field.complete===true&&Number.isFinite(field.center?.x)&&Number.isFinite(field.center?.y);
+    const cells=new Set(tiles.map(t=>`${t.x},${t.y}`));
+    const positions=[],indices=[],colors=[];
+    const cx=Number(field.center?.x||0)*TILE_SIZE,cz=Number(field.center?.y||0)*TILE_SIZE;
+    const apex=Math.max(...tiles.map(t=>surfaceOf(t)*ELEVATION_HEIGHT))+TILE_SIZE*Math.max(1,Number(field.radius||0))*.83;
+    const edges=[[-1,0,-.5,-.5,-.5,.5],[1,0,.5,.5,.5,-.5],[0,-1,.5,-.5,-.5,-.5],[0,1,-.5,.5,.5,.5]];
+    for(const tile of tiles){
+      const y=surfaceOf(tile)*ELEVATION_HEIGHT+.08;
+      for(const [dx,dy,ax,az,bx,bz] of edges){
+        if(cells.has(`${tile.x+dx},${tile.y+dy}`))continue;
+        const a=[(tile.x+ax)*TILE_SIZE,(tile.y+az)*TILE_SIZE],b=[(tile.x+bx)*TILE_SIZE,(tile.y+bz)*TILE_SIZE];
+        const n=full?5:1,start=positions.length/3;
+        for(let i=0;i<=n;i++){
+          const t=i/n,angle=t*Math.PI*.5,scale=full?Math.cos(angle):1;
+          const h=full?y+(apex-y)*Math.sin(angle):y+t*.12*TILE_SIZE;
+          for(const pt of [a,b]){
+            positions.push(full?cx+(pt[0]-cx)*scale:pt[0],h,full?cz+(pt[1]-cz)*scale:pt[1]);
+            const alpha=full?(i===0?.62:i===1?.38:.20):.60;
+            colors.push(.20+t*.21,.72+t*.15,1,alpha);
+          }
+          if(i>0){const j=start+(i-1)*2;indices.push(j,j+1,j+2);if(i<n||!full)indices.push(j+1,j+3,j+2);}
+        }
+      }
+    }
+    if(!indices.length)return null;
+    const mesh=new BABYLON.Mesh("magic-field-"+field.fieldId,this.scene),data=new BABYLON.VertexData(),normals=[];
+    BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+    Object.assign(data,{positions,indices,normals,colors});data.applyToMesh(mesh,false);
+    if(!this.magicDomeMaterial){
+      this.magicDomeMaterial=this.mat("magic-field-dome-shared",new BABYLON.Color3(.74,.90,1),.66,new BABYLON.Color3(.20,.53,.78));
+      this.magicDomeMaterial.disableLighting=true;this.magicDomeMaterial.backFaceCulling=false;
+      this.magicDomeMaterial.disableDepthWrite=true;
+      if(BABYLON.Material?.MATERIAL_ALPHABLEND!=null)this.magicDomeMaterial.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
+    }
+    mesh.material=this.magicDomeMaterial;mesh.hasVertexAlpha=true;mesh.isPickable=false;
+    mesh.metadata={castShadow:false,magicField:true,fullDome:full,cellCount:tiles.length,triangles:indices.length/3};
+    return mesh;
+  }
+  syncMagicFieldDomes(groups){
+    this.magicFieldDomes??=new Map();
+    for(const [id,group] of groups){
+      const f=group.field;
+      const signature=JSON.stringify([f.complete===true,f.center,f.radius,group.tiles.map(t=>[t.x,t.y,surfaceOf(t)])]);
+      const prior=this.magicFieldDomes.get(id);
+      if(prior?.signature===signature)continue;
+      prior?.mesh.dispose();this.magicFieldDomes.delete(id);
+      const mesh=this.makeMagicFieldDome(group);
+      if(mesh)this.magicFieldDomes.set(id,{mesh,signature});
+    }
+    for(const [id,entry] of this.magicFieldDomes)if(!groups.has(id)){entry.mesh.dispose();this.magicFieldDomes.delete(id);}
+  }
+  clearMagicFieldDomes(){
+    for(const entry of this.magicFieldDomes?.values()||[])if(!entry.mesh.isDisposed?.())entry.mesh.dispose();
+    this.magicFieldDomes?.clear();
+  }
+
   clearCardEffectPulses(){
     for(const p of this.cardEffectPulses||[])if(!p.mesh.isDisposed?.())p.mesh.dispose();
     this.cardEffectPulses=[];
   }
   updateCardEffectPulses(dt){
     this.cardEffectPulses=this.cardEffectPulses.filter(p=>{
-      p.age+=dt;const t=Math.min(1,p.age/1.2);p.mesh.alpha=1-t;p.mesh.scaling.setAll(.65+t*1.15);
+      p.age+=dt;const t=Math.min(1,p.age/(p.duration||1.2));
+      if(p.waves){
+        for(let i=0;i<p.waves.length;i++){
+          const {phase,alpha}=p.waves[i],l=clamp((t-phase)/.46,0,1);
+          p.colors[i*4+3]=Math.sin(l*Math.PI)*alpha;
+        }
+        p.mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,p.colors);
+      }else{p.mesh.alpha=1-t;p.mesh.scaling.setAll(.65+t*1.15);}
       if(t>=1){p.mesh.dispose();return false;}return true;
     });
   }
@@ -2627,7 +2749,7 @@ export class EnvironmentRenderer{
 
   sync(state,presentationEvents=[]){
     const previousState=this.lastState;
-    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.seenPresentationSequences.clear();}
+    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.clearMagicFieldDomes();this.seenPresentationSequences.clear();}
     this.lastState=state;
     this.timedEnvironmentSync("atmosphere",()=>this.syncAtmosphere(state));
     this.timedEnvironmentSync("surfaceLayers",()=>this.syncSurfaceLayers(state));
@@ -2642,11 +2764,12 @@ export class EnvironmentRenderer{
     this.timedEnvironmentSync("lightField",()=>this.syncLightField(state));
     this.timedEnvironmentSync("fireGlows",()=>this.syncFireGlows(state));
     const visibleLights=new Set((state?.presentation?.environment?.lightSources||[]).filter(light=>light.visible).map(light=>`${light.x},${light.y}:${light.source}`));
-    const alive=new Set();
+    const alive=new Set(),magicFields=new Map();
     const env=state?.presentation?.environment;
     const jets=env?.volcanicAtmosphere?.phase==="ERUPTING"
       ?new Set((env.volcanicVents||[]).map(p=>`${p.x},${p.y}`)):null;
     for(const tile of state?.map?.tiles||[]){
+      if(tile.activeFields?.length)this.collectMagicFieldTile(magicFields,tile);
       const surface=surfaceOf(tile)*ELEVATION_HEIGHT;
       const types=this.desiredNodeTypes(tile);
       if(jets?.has(`${tile.x},${tile.y}`)&&Number(tile.lavaDepth)>0)types.add("VOLCANIC_JET");
@@ -2659,6 +2782,7 @@ export class EnvironmentRenderer{
         node.getChildMeshes().forEach(mesh=>mesh.visibility=visible);
       }
     }
+    this.syncMagicFieldDomes(magicFields);
     for(const[key,node]of this.nodes){
       if(alive.has(key))continue;
       this.animated.delete(key);node.dispose();this.nodes.delete(key);
@@ -2703,6 +2827,7 @@ export class EnvironmentRenderer{
       massFlowPresentation:{...this.massFlowStats,active:this.massFlowEffects.length,pool:this.massFlowPool.length},
       lightningBursts:this.lightningBursts.length,
       meteorBursts:this.meteorBursts.length,
+      magicFieldDomes:[...(this.magicFieldDomes?.values()||[])].map(e=>({...e.mesh.metadata})),
       fireGlows:this.fireGlows.size,
       structureGlows:[...this.fireGlows.values()].filter(mesh=>mesh.metadata?.source==="CORE_LIGHT"||mesh.metadata?.source==="CAPTURE_LIGHT").length,
       fireLights:{physicalLights:this.fireLights.filter(light=>light.isEnabled()).length,

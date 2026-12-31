@@ -967,6 +967,8 @@ export const VISUALS={
     miracle_card:{art:"assets/images/cards/spells/miracle_card.png"},
     moon_goddess_blessing_card:{art:"assets/images/cards/spells/moon_goddess_blessing_card.png"},
     starfall_card:{art:"assets/images/cards/spells/starfall_card.png"},
+    dragon_breath_card:{art:"assets/images/cards/spells/dragon_breath_card.png"},
+    magic_field_card:{art:"assets/images/cards/spells/magic_field_card.png"},
     tornado_card:{art:"assets/images/cards/spells/tornado_card.png"},
     wildfire_card:{art:"assets/images/cards/spells/wildfire_card.png"},
     elf_guard_card:{art:"assets/images/cards/units/elf_guard.png"},
