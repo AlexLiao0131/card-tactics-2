@@ -70,3 +70,17 @@ test('directed transport reuse is identical, safe against caller mutation, inval
  publish(r,from,.2);r.beginPublishedSurfaceSampling();const changed=r.transportSurfacePath(edge);assert.deepEqual(changed,r.solveTransportSurfacePath(from,to,1,0));assert.notDeepEqual(changed,expected);
  r.registerRenderedCliffGeometry(from,{dx:1,dy:0},{lip:[],segments:[],drop:1});assert.deepEqual(r.transportSurfacePath(edge),[]);assert.equal(r.transportRouteStats.cliffBypasses,1);
 });
+
+test('water comparison handles reordered keys, ignored gaps and equal-size substitutions',()=>{
+ const value=t=>({header:{v:1},tiles:[t],objects:[],wind:null});
+ const a=value({x:1,reachable:true,y:2,flow:{n:0,s:3}});
+ for(const b of [value({x:1,y:2,flow:{n:0,s:3}}),value({aimPreview:true,flow:{s:3,n:0},y:2,x:1})]){
+  assert.ok(sameWaterVisualInput(a,b));
+  assert.ok(sameWaterVisualInput(b,a));
+  b.tiles[0].flow={s:3,w:0};
+  assert.equal(sameWaterVisualInput(a,b),false);
+ }
+ const extra=value({...a.tiles[0],waterDepth:undefined});
+ assert.equal(sameWaterVisualInput(a,extra),false);
+ assert.equal(sameWaterVisualInput(extra,a),false);
+});

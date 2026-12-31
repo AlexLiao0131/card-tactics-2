@@ -80,13 +80,21 @@ function equalWaterValue(a,b,ignore=null){
     for(let i=0;i<a.length;i++)if(!equalWaterValue(a[i],b[i]))return false;
     return true;
   }
-  let count=0;
-  for(const key of Object.keys(a)){
+  // Matching key order proves ownership. Reordered publications still compare by name.
+  const left=Object.keys(a),right=Object.keys(b);
+  if(!ignore&&left.length!==right.length)return false;
+  let count=0,ordered=true;
+  for(const key of left){
     if(ignore?.has(key))continue;
+    if(right[count]!==key){
+      ordered=false;
+      if(!Object.hasOwn(b,key))return false;
+    }
+    if(!equalWaterValue(a[key],b[key]))return false;
     count++;
-    if(!Object.hasOwn(b,key)||!equalWaterValue(a[key],b[key]))return false;
   }
-  let other=0;for(const key of Object.keys(b))if(!ignore?.has(key))other++;
+  if(!ignore||ordered&&count===right.length)return true;
+  let other=0;for(const key of right)if(!ignore.has(key))other++;
   return count===other;
 }
 function copyWaterValue(value,ignore=null){
