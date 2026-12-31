@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,heldObjectMotion,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,heldObjectMotion,isWaveSweep,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,nativeBattleRoute,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -1353,8 +1353,9 @@ export class RosterRenderPilot{
   if(fallback)chosen=selectMotion(k.spec,unit,'IDLE',{},k.gait);
   // Reuse the existing aquatic pose, not a silent ground loop. Authored
   // combat contacts and the non-humanoid waterline rig remain unchanged.
-  const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke;
-  const aquatic=k.waterRig&&eligible&&['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
+  const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke,swept=committed&&eligible&&isWaveSweep(event);
+  if(swept)chosen=k.gait?.ready??k.spec.idle??chosen;
+  const aquatic=!swept&&k.waterRig&&eligible&&['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
    (state==='IDLE'||state==='WALK'||state==='DEATH'||defense&&(quad||k.waterPose.mode)&&!k.groups.has(name));
   if(aquatic)chosen=k.gait?.ready??k.spec.idle;
   // If the GLB arrives during an unsupported action, make its first appearance
@@ -1455,7 +1456,7 @@ export class RosterRenderPilot{
   const idleLoop=state==='IDLE'?idleEffectMotion(k.spec,unit):null;
   const loopPhase=idleEffectLoopPhase(idleLoop,chosen,k,now);
   if(loopPhase!=null)phase=loopPhase;
-  if(aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH')phase=0;
+  if(swept||aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH')phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
   if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -1512,7 +1513,9 @@ export class RosterRenderPilot{
    if(needsSample)clip.goToFrame(sampleFrame);
    k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;
   }
-  if(aquatic){
+  if(swept&&k.waterRig&&k.waterPose?.mode==='WAVE_SWEEP'){
+   sampleWaterRig(k.waterRig,k.waterPose,(k.gaitYaw??k.nativeWalkYaw)===Math.PI);
+  }else if(aquatic){
    const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;
    if(quad){
     const legs=Math.max(1,(event.path?.length??1)-1);

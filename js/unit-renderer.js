@@ -1,6 +1,6 @@
 import { RosterRenderPilot, SCENE_OVERLAY_ROLE } from "./roster-render-pilot.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import {motionBeat} from "./roster-battle-routes.js";
+import {motionBeat,isWaveSweep} from "./roster-battle-routes.js";
 
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
 const FACING_ANGLE=Object.freeze({S:0,E:Math.PI/2,N:Math.PI,W:-Math.PI/2});
@@ -3225,6 +3225,13 @@ export class UnitRenderer{
     const queue=this.animationQueues.get(id)||[];
     if(!queue.length)return null;
     const next=queue[0];
+    if(next?.waveSweep===true&&isWaveSweep(next)&&Number.isSafeInteger(next.waveSequence)&&
+       this.waveContactReady?.(next.waveSequence,next.path[0])===false){
+      // Bounded renderer-local wait, not a gameplay lock. A stalled or
+      // missing wave, reconnect or stale receipt can never hold this queue.
+      next.waveWaitAt??=now;
+      if(now-next.waveWaitAt<3000)return null;
+    }
     if(Number.isSafeInteger(next.afterSequence)&&next.afterSequence<next.sequence){
       for(const active of this.activeAnimations.values()){
         if(active.event.sequence!==next.afterSequence)continue;
@@ -3902,7 +3909,9 @@ export class UnitRenderer{
       entry.facingMarker.root.position.copyFrom(this.markerPositionFor(point,entry));
       return;
     }
-    const scaled=clamp01(progress)*(points.length-1),index=Math.min(points.length-2,Math.floor(scaled)),local=scaled-index;
+    const swept=event?.waveSweep===true&&isWaveSweep(event),t=clamp01(progress);
+    const travel=swept?t*t*(3-2*t):t;
+    const scaled=travel*(points.length-1),index=Math.min(points.length-2,Math.floor(scaled)),local=scaled-index;
     const a=points[index],b=points[index+1];
     const point={x:lerp(a.x,b.x,local),y:lerp(a.y,b.y,local),z:lerp(a.z,b.z,local)};
     entry.root.position.copyFrom(this.positionFor(entry,point));
@@ -3913,8 +3922,54 @@ export class UnitRenderer{
     // actual destination height. The ground marker stays on the ground.
     if(leap)entry.root.position.y+=Math.sin(Math.PI*clamp01(progress))*
       Math.max(0,Number(event.arcHeight??.9))*ELEVATION_HEIGHT;
-    const facing=backstep?(event.facing||unit.facing):facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
+    const facing=backstep||swept?(event.facing||unit.facing):facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
     this.applyFacing(entry,unit,entry.definition,facing,"WALK");
+    if(swept&&entry.kind!=='AQUATIC_MONSTER'){
+      // Passive loss of footing: one impulse and recovery, never cyclic gait.
+      // Preserve actual facing, weapon grip, path and authoritative elevation.
+      const force=Math.pow(Math.sin(Math.PI*t),.7);
+      const f=FACING_VECTOR[normalizeFacing(facing)],first=points[0],last=points.at(-1);
+      const dx=last.x-first.x,dz=last.y-first.y,length=Math.max(1e-6,Math.hypot(dx,dz));
+      const forward=(dx*f.x+dz*f.z)/length,side=(dx*f.z-dz*f.x)/length;
+      const fallTilt=entry.kind==='QUADRUPED'?.76:1.20;
+      entry.root.rotation.x+=force*forward*fallTilt;
+      entry.root.rotation.z-=force*side*fallTilt;
+      // Floating is visual only and driven by the current deformed water
+      // triangle. Keep part of a previously visible body above the surface
+      // without changing the path/ground marker or exposing submerged actors.
+      // No dry-land bob or arbitrary vertical throw when water is absent.
+      const originMode=event.waveOriginMode,canFloat=['GROUND','GROUNDED','LAND','WADING','SWIMMING'].includes(originMode)&&
+        !['DIVING','SINKING'].includes(unit.verticalMode);
+      const surface=canFloat?this.waveSurfaceY?.(event.waveSequence,point):null;
+      if(Number.isFinite(surface)){
+        // Cache the actual body envelope once per single receipt. Its
+        // projected height shrinks as the existing body rolls over.
+        const anchor=entry.waveVisualEnvelope;
+        const bounds=anchor?.sequence===event.sequence?anchor.bounds:this.transportBodyEnvelope(entry);
+        if(anchor?.sequence!==event.sequence)entry.waveVisualEnvelope={sequence:event.sequence,bounds};
+        const projected=Math.max(.05,(bounds.max-bounds.min)*Math.cos(force*fallTilt));
+        // Aim for head/upper torso exposed, feet remain below the real water.
+        const wetRoot=surface-projected*.58;
+        const lift=Math.max(0,wetRoot-entry.root.position.y);
+        entry.root.position.y+=force*lift;
+      }
+      const pose={mode:'WAVE_SWEEP',pitch:0,leftArmX:-.38*force,rightArmX:-.30*force,
+        leftArmZ:.72*force,rightArmZ:-.62*force,leftLegX:.52*force,rightLegX:-.32*force,
+        headX:-.18*force,bodyZ:.12*force,
+        fl:-.55*force,fr:-.34*force,hl:.50*force,hr:.28*force,
+        fll:.20*force,frr:.13*force,hll:-.16*force,hrr:-.12*force,head:-.16*force};
+      if(entry.rosterPilot?.waterPose)Object.assign(entry.rosterPilot.waterPose,pose);
+      const p=entry.figureParts||{};
+      if(p.leftArm){p.leftArm.rotation.x+=pose.leftArmX;p.leftArm.rotation.z+=pose.leftArmZ;}
+      if(p.rightArm){p.rightArm.rotation.x+=pose.rightArmX;p.rightArm.rotation.z+=pose.rightArmZ;}
+      if(p.leftLeg)p.leftLeg.rotation.x+=pose.leftLegX;
+      if(p.rightLeg)p.rightLeg.rotation.x+=pose.rightLegX;
+      if(p.head)p.head.rotation.x+=pose.headX;
+      if(p.body)p.body.rotation.z+=pose.bodyZ;
+      for(const [id,n] of [['front-l','fl'],['front-r','fr'],['rear-l','hl'],['rear-r','hr']])
+        if(entry.quadParts?.[id])entry.quadParts[id].rotation.x+=pose[n];
+      return;
+    }
     if(entry.kind==='AQUATIC_MONSTER')return;
     if(leap){
       // The unit is in flight, not taking WALK steps on an invisible floor.
@@ -4599,8 +4654,16 @@ export class UnitRenderer{
         active=this.startNext(id,now);
       }
 
+      const waitingEvent=!active&&this.animationQueues?.get?.(id)?.[0];
+      const waveWaiting=waitingEvent?.waveSweep===true&&isWaveSweep(waitingEvent);
+      if(waveWaiting&&waitingEvent.waveOriginMode)unit={...unit,verticalMode:waitingEvent.waveOriginMode};
       if(entry.rosterPilot?.waterRig)entry.rosterPilot.waterPose.mode=null;
       this.resetPose(entry,unit);
+      if(waveWaiting){
+        const origin=waitingEvent.path[0];
+        entry.root.position.copyFrom(this.positionFor(entry,origin));
+        entry.facingMarker.root.position.copyFrom(this.markerPositionFor(origin,entry));
+      }
       const state=active?.event?.state||"IDLE",duration=active?.duration||1200;
       const progress=active?clamp01((now-active.startedAt)/duration):((now%duration)/duration);
       const definition=this.animationDefinition(unit,state);
@@ -4631,7 +4694,8 @@ export class UnitRenderer{
         this.applyProcedural(entry,unit,state,progress,now,event,definition);
       // While the carrier is still approaching, retain the passenger's
       // original visible pose rather than snapping the final snapshot early.
-      const waitingTransport=!active&&this.animationQueues?.get?.(id)?.[0];
+      const waitingTransport=waitingEvent;
+      if(entry.waveVisualEnvelope&&event.waveSweep!==true&&!waveWaiting)entry.waveVisualEnvelope=null;
       if(event.kind!=="TRANSPORT_PASSENGER"&&waitingTransport?.kind!=="TRANSPORT_PASSENGER")
         entry.transportVisualAnchor=null;
       if(waitingTransport?.kind==="TRANSPORT_PASSENGER")
@@ -4663,7 +4727,7 @@ export class UnitRenderer{
         !entry.definition?.figure?.fieldBow&&!shieldSupport&&
         !unit.shieldRidingOn&&!unit.shieldPassengerId&&!unit.heldObjectType;
       if(!twoHandOnly&&parts?.rightForearm)this.applyGripConstraints(entry,state,event,progress);
-      if(state!=="DEATH"&&entry.rosterPilot?.waterPose&&!entry.rosterPilot.waterPose.mode)
+      if(state!=="DEATH"&&!(event.waveSweep===true&&isWaveSweep(event))&&entry.rosterPilot?.waterPose&&!entry.rosterPilot.waterPose.mode)
         this.recordCapsuleWaterPose(entry,unit,progress,state==="WALK",now);
       // The game already committed the object removal. Keep only its visible
       // receipt's prop until contact; no new inventory or re-created world object.

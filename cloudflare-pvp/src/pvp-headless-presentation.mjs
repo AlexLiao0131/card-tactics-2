@@ -260,6 +260,12 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
             (event.targetId&&!previous.has(event.targetId)))continue;
         }
         const copy={...event};
+        if(copy.waveSweep===true){
+          const origin=copy.path?.[0];
+          if(!safe.some(w=>w.type==='ROGUE_WAVE'&&w.sequence===copy.waveSequence&&
+             w.source==='TYPHOON'&&w.cells?.some(p=>p.x===origin?.x&&p.y===origin?.y)))
+            delete copy.waveSequence;
+        }
         if(copy.targetId&&!previous.has(copy.targetId)){
           delete copy.targetId;delete copy.targetX;delete copy.targetY;
         }

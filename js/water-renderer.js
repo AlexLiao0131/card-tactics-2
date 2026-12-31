@@ -979,6 +979,60 @@ export class WaterRenderer{
     }
   }
 
+  // Sample an existing, already deformed water triangle at the visible actor.
+  // Only the active public wave's liquid footprint and mesh owners are read;
+  // no GPU readback, new water solver, or per-frame vertex-buffer copies.
+  waveSurfaceY(sequence,point){
+    if(!Number.isSafeInteger(sequence)||sequence<=0)return null;
+    const wave=this.rogueWaves?.find(w=>w.token===String(sequence)&&!w.tsunami&&!w.fullMap);
+    if(!wave||!point||!wave.surfaceIds?.size)return null;
+    const wx=Number(point.x)*TILE_SIZE,wz=Number(point.y)*TILE_SIZE;
+    if(!Number.isFinite(wx)||!Number.isFinite(wz))return null;
+    const cx=Math.round(point.x),cy=Math.round(point.y),keys=[];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const key=keyOf(cx+dx,cy+dy);if(wave.liquidCellKeys?.has(key))keys.push(key);
+    }
+    const dot=(ax,az,bx,bz)=>ax*bx+az*bz;
+    for(const id of wave.surfaceIds){
+      const entry=this.surfaceAnimations?.get(id),positions=entry?.positions;
+      const ranges=entry?.mesh?.metadata?.tileIndexRanges,indices=entry?.mesh?.getIndices?.();
+      if(!positions||!indices||!ranges)continue;
+      for(const key of keys){
+        const range=ranges.get(key);if(!range)continue;
+        for(let i=range.startIndex;i+2<range.startIndex+range.indexCount;i+=3){
+          const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+          const ux=positions[b]-positions[a],uz=positions[b+2]-positions[a+2],
+            vx=positions[c]-positions[a],vz=positions[c+2]-positions[a+2],
+            px=wx-positions[a],pz=wz-positions[a+2];
+          const uu=dot(ux,uz,ux,uz),uv=dot(ux,uz,vx,vz),vv=dot(vx,vz,vx,vz),
+            pu=dot(px,pz,ux,uz),pv=dot(px,pz,vx,vz),det=uu*vv-uv*uv;
+          if(Math.abs(det)<1e-10)continue;
+          const u=(pu*vv-pv*uv)/det,v=(pv*uu-pu*uv)/det,w=1-u-v;
+          if(Math.min(u,v,w)<-1e-5)continue;
+          const y=w*positions[a+1]+u*positions[b+1]+v*positions[c+1];
+          if(Number.isFinite(y))return y;
+        }
+      }
+    }
+    return null;
+  }
+
+  // Read the existing rendered front clock; no additional timer or guessed
+  // event duration. If a wave was hidden/retired/unavailable, fail open.
+  waveContactReady(sequence,origin){
+    const wave=this.rogueWaves?.find(w=>w.token===String(sequence)&&!w.tsunami&&!w.fullMap);
+    if(!wave||!wave.surfaceIds?.size||!origin||!wave.liquidCellKeys?.has(keyOf(origin.x,origin.y)))return true;
+    const t=clamp((this.waveTime-wave.startedAt)/wave.duration,0,1);
+    const crest=wave.startAlong+(wave.endAlong-wave.startAlong)*smooth01(t);
+    const along=(origin.x*wave.dx+origin.y*wave.dz)*TILE_SIZE;
+    if(t>=1)return true;
+    // The retreat/front edge can arrive before the rising crest exists.
+    // Start when the positive front reaches the actor, not during retreat.
+    if(crest+TILE_SIZE*.10<along||t<.22)return false;
+    const y=this.waveSurfaceY(sequence,origin),base=wave.cells?.find(c=>c.key===keyOf(origin.x,origin.y))?.surfaceY;
+    return !Number.isFinite(y)||!Number.isFinite(base)||y>=base+.015||crest>=along+TILE_SIZE*.62;
+  }
+
   syncRogueWaveEvents(events=[],state=null){
     for(const event of events||[]){
       if(String(event?.type||"").toUpperCase()!=="ROGUE_WAVE")continue;

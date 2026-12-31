@@ -39,7 +39,12 @@ export const PostEngagementEngine=(()=>{
     push(result.end);
     if(!path.length)return result;
     const duration=Math.max(360,Math.round(path.length*165+Math.max(0,Number(result.lift||0))*110));
-    UnitAnimationEngine.emitMove(target,{from:result.start,path,kind:Number(result.lift||0)>0?"AIRBORNE_FORCE":"FORCED_MOVE",duration});
+    const wave=effect.presentationWave;
+    UnitAnimationEngine.emitMove(target,{from:result.start,path,kind:Number(result.lift||0)>0?"AIRBORNE_FORCE":"FORCED_MOVE",duration,
+      // Only actual non-airborne wave contact carries the presentation link.
+      // Collision chains construct their own effect and never inherit it.
+      ...(Number(result.lift||0)<=0&&result.steps?.length>0&&Number.isSafeInteger(wave?.sequence)?
+        {waveSweep:true,waveSequence:wave.sequence,waveOriginMode:wave.originMode}: {})});
     return result;
   }
   function forcedMove({map,units,source,target,effect,_depth=0,_visited=new Set(),onCollision=null}){

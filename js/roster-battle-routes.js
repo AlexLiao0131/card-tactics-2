@@ -324,6 +324,10 @@ export function heldObjectMotion(spec,unit,state,event={}){
  if(state==='WALK'&&['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!event.motion)return hold.walk;
  return null;
 }
+export function isWaveSweep(event){
+ return event?.type==='UNIT_ANIMATION'&&event.state==='WALK'&&event.kind==='FORCED_MOVE'&&
+  event.waveSweep===true&&!event.preview&&Array.isArray(event.path)&&event.path.length>=2;
+}
 export function selectMotion(spec,unit,state,event={},gait=null){
  const held=heldObjectMotion(spec,unit,state,event);
  if(held)return held;

@@ -293,7 +293,7 @@ export const UnitAnimationEngine=(()=>{
     return emit(unit,STATE.DEATH,{duration:durationFor(unit,STATE.DEATH,detail),...detail});
   }
 
-  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false}={}){
+  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false,waveSweep=false,waveSequence=null,waveOriginMode=null}={}){
     if(!unit?.id)return null;
     const points=[];
     const push=point=>{
@@ -325,6 +325,8 @@ export const UnitAnimationEngine=(()=>{
     }
     return emit(unit,STATE.WALK,{
       kind,shieldSupportId,shieldSupportFacing,
+      ...(waveSweep===true&&kind==="FORCED_MOVE"&&Number.isSafeInteger(waveSequence)&&waveSequence>0?
+        {waveSweep:true,waveSequence,waveOriginMode}:{}),
       ...(traversal?{traversal:true}:{}),
       ...(arcHeight==null?{}:{arcHeight:Math.max(0,Number(arcHeight)||0)}),
       path:points,

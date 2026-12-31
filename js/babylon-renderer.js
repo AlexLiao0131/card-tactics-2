@@ -265,6 +265,8 @@ export class BabylonRenderer{
     this.objectives=new ObjectiveRenderer(this.scene,{environment:this.environment,terrain:this.terrain});
     this.highlights=new HighlightRenderer(this.scene,{terrain:this.terrain,environment:this.environment});
     this.units=new UnitRenderer(this.scene,{terrain:this.terrain});
+    this.units.waveContactReady=(sequence,origin)=>this.water.waveContactReady(sequence,origin);
+    this.units.waveSurfaceY=(sequence,point)=>this.water.waveSurfaceY(sequence,point);
     this.units.setHealthBarsEnabled(UnitHudOverlay.healthBarsEnabled());
     const releaseHealthPreference=UnitHudOverlay.subscribeHealthBars(enabled=>this.units.setHealthBarsEnabled(enabled));
     this.scene.onDisposeObservable.addOnce(releaseHealthPreference);

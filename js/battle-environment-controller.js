@@ -380,11 +380,11 @@ function create(ctx){
    resolveEnvironmentEvents(events,{reason:`${entry.skill.name} 水流接觸`,defeatCredit:actorCredit(entry.actor?.team,entry.skill)});
  }
  function applyEnvironmentHazardToUnit(unit,{reason="環境",waterTrigger="CHANGE",includeElectric=true,includeBoiling=true,includeFire=true,waterReactionEvents=null,defeatCredit=null}={}){const s=state();if(!unit?.alive)return 0;let total=0;const water=applyWaterInteraction(unit,{trigger:waterTrigger,reason,defeatCredit});total+=Number(water?.damage||0);if(!unit.alive||!s.environmentState)return total;resolveWetContact(unit,{reason,events:waterReactionEvents});const effects=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y);if(includeElectric&&unit.alive)total+=applyElectricHazard(unit,effects,reason);if(includeBoiling&&unit.alive)total+=applyBoilingHazard(unit,effects,reason);if(includeFire&&unit.alive)total+=applyFireHazard(unit,effects,reason,defeatCredit);return total;}
- function applyForcedMovement(source,target,distance,{name="強制位移",lift=0,damage=0,damageType="PHYSICAL",resistAxes=null,type="KNOCKBACK",defeatCredit=null,direction=null}={}){
+ function applyForcedMovement(source,target,distance,{name="強制位移",lift=0,damage=0,damageType="PHYSICAL",resistAxes=null,type="KNOCKBACK",defeatCredit=null,direction=null,presentationWave=null}={}){
   // The center controls direction only. An instant skill can separately own
   // its damage/landing without assigning credit to later ambient hazards.
   const s=state();if(damage>0&&target?.alive)ctx.damageUnitFlat(target,damage,name,defeatCredit);if(!target?.alive)return{applied:false,defeated:true,steps:[],falls:[],fallDamage:0};
-  const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{}),...(direction?{direction}:{})},onCollision:defeatCredit
+  const movementType=String(type||"KNOCKBACK").toUpperCase()==="PULL"?"PULL":"KNOCKBACK",result=PostEngagementEngine.forcedMove({map:s.map,units:s.units,source,target,effect:{type:movementType,distance,lift,force:{horizontal:distance,vertical:lift},...(resistAxes?{resistAxes}:{}),...(direction?{direction}:{}),...(presentationWave?{presentationWave}:{})},onCollision:defeatCredit
     ?(collision,impact)=>resolveCollisionRuntime(collision,{...impact,source:defeatCredit.unit??null,defeatCredit})
     :resolveCollisionRuntime});
   if(result.applied){if(result.airborne){const d=result.displacement;ctx.pushLog(`${target.character.name} 被${name}捲起至 Z${result.travelZ}，位移 ${result.steps.length} 格${d?`｜重量 ${d.weightClass}｜力 ${d.baseLift}→有效升空 ${d.lift}`:""}。`,"BATTLE");}else ctx.pushLog(`${target.character.name} 被${name}${movementType==="PULL"?"拉向中心":"推離"} ${result.steps.length} 格。`,"BATTLE");if(result.landing)ctx.pushLog(`${target.character.name} 落地 Z${result.landing.fromZ}→H${result.landing.toZ}${result.fallDamage?`｜墜落傷害 ${result.fallDamage}｜HP ${target.hp}`:"｜無墜落傷害"}。`,result.fallDamage?"BATTLE":"DETAIL");if(target.alive)enterTile(target,{defeatCredit});}
@@ -516,7 +516,7 @@ function create(ctx){
  }
  function resolveRogueWave(event){
   const s=state(),cells=event.cells||[],cellKeys=new Set(cells.map(point=>`${point.x},${point.y}`));if(!cellKeys.size)return 0;
-  globalThis.UnitAnimationEngine?.emitPresentation?.("ROGUE_WAVE",{...event});
+  const waveReceipt=globalThis.UnitAnimationEngine?.emitPresentation?.("ROGUE_WAVE",{...event});
   const initial=(s.units||[]).filter(unit=>unit?.alive&&cellKeys.has(`${unit.x},${unit.y}`));let count=0;
   for(const unit of initial){
     if(!unit.alive||globalThis.VerticalMobilityEngine?.ignoresWaterInteraction?.(unit))continue;
@@ -527,7 +527,9 @@ function create(ctx){
     const before={x:unit.x,y:unit.y};
     // The authoritative collision/weight/forced-move pipeline performs motion.
     applyForcedMovement({x:unit.x-dx,y:unit.y-dy},unit,Math.max(1,Number(event.pushDistance||1)),
-      {name:"瘋狗浪",damage:Number(event.damage||0),damageType:"WATER",resistAxes:{horizontal:false,vertical:true}});
+      {name:"瘋狗浪",damage:Number(event.damage||0),damageType:"WATER",resistAxes:{horizontal:false,vertical:true},
+        presentationWave:Number.isSafeInteger(waveReceipt?.sequence)?{
+          sequence:waveReceipt.sequence,originMode:unit.verticalState?.mode??null}:null});
     if(!unit.alive){count++;continue;}
     const destination=TacticalEngine.tile(s.map,unit.x,unit.y),depth=Number(HydrologyEngine.waterDepth(destination)||0);
     // Only a genuinely different, submerged landing location can drown; contact
