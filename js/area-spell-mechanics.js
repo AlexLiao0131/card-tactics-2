@@ -5,6 +5,33 @@
  * an attack roll or a fixed card base damage.
  */
 export const AreaSpellMechanics=Object.freeze({
+  spellTerrainProtection(world){
+    const protectedCells=new Set();
+    const add=p=>{if(Number.isSafeInteger(p?.x)&&Number.isSafeInteger(p?.y))protectedCells.add(`${p.x},${p.y}`);};
+    for(const point of world?.stage?.deploymentPoints||[])for(const p of [...(point.area||[]),...(point.captureTiles||[])])add(p);
+    for(const p of world?.cores||world?.stage?.cores||[])add(p);
+    return protectedCells;
+  },
+  // Ground dragonfire cannot enter a roofed passage; direct targets are still
+  // live occupants, so objective ground protection cannot grant invulnerability.
+  damageFootprint(map,center,effect,aoeTiles=(p,r)=>TacticalEngine.aoeTiles(map,p,r)){
+    return aoeTiles(center,Math.max(0,Number(effect?.radius||0))).filter(t=>
+      TacticalEngine.passageContact?.(map,center,t)!==false&&(!effect?.protectedTerrain||t.terrain!=="WALL"&&!t.coveredPassage));
+  },
+  canDirectDamage(unit,effect){return !!unit?.alive&&(!effect?.groundOnly||!globalThis.VerticalMobilityEngine?.isAirborne(unit));},
+  applyAreaMoltenImpact({world,affected,effect,source,logEnvironmentEvent}){
+    const map=world.map,env=world.environmentState,mass=globalThis.MassFlowEngine;
+    const protectedCells=this.spellTerrainProtection(world);
+    const grounds=affected.filter(tile=>mass?.spellMoltenAllowed(map,tile,protectedCells));
+    // Resolve a single certified footprint, once. No repeated full-map molten
+    // scans per card tile. Existing Heat/terrain/object forces own the burning.
+    const events=this.applyTerrainImpact({map,environmentState:env,affected:grounds,forces:effect.forces||[],logEnvironmentEvent});
+    const start=events.length;
+    mass.addSpellMolten(map,grounds,{depth:effect.moltenDepth,protectedCells,source,events});
+    EnvironmentEngine.resolveMoltenWaterContact(map,env,events,grounds);
+    events.slice(start).forEach(logEnvironmentEvent);
+    return events;
+  },
   // Within one intended impact, a body is a target, not one target per tile.
   // A second authored impact (e.g. a separate projectile) calls this anew.
   distinctLivingOccupants(tiles,unitAt){

@@ -204,9 +204,9 @@ function serverCallbacks(game,engine){
     BattlefieldFieldEngine.pruneManaWells(game.battlefield.map,game.units);
     return result;
   };
-  const damageUnitFlat=(unit,rawDamage,name='ENVIRONMENT',defeatCredit=null)=>{
+  const damageUnitFlat=(unit,rawDamage,name='ENVIRONMENT',defeatCredit=null,{damageType="PHYSICAL"}={})=>{
     if(!unit?.alive)return;
-    const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL'});
+    const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL',damageType,...(damageType==='FIRE'?{map:game.battlefield.map,environmentState:game.environmentState}:{})});
     if(!actual)fail('CANONICAL_ENVIRONMENT_DAMAGE_FAILED');
     pushLog(`${name} → ${unit.character.name}｜${actual.hpLoss} 傷害｜HP ${unit.hp}。`,'BATTLE',{units:[unit],combat:true});
     if(unit.hp<=0)handleDefeated(unit,defeatCredit?.unit??null,DeathLifecycleEngine.creditedCause(defeatCredit?.cause??{type:'ENVIRONMENT',name},defeatCredit));

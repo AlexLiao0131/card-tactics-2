@@ -116,3 +116,58 @@ test('a solidified bank or changed slope can divert the same spilled magma to an
  assert.ok(source.lavaOutflows.some(e=>e.y===2));
  assert.ok(!source.lavaOutflows.some(e=>e.y===0));
 });
+
+
+// Spell lava on ordinary terrain uses the same finite-volume/cliff/rock
+// machinery as the volcano, without inventing a new map.volcano or vents.
+function ordinaryMoltenFixture(){
+ const map={width:5,height:3,tiles:[],objects:[]};
+ for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)map.tiles.push({x,y,terrain:'PLAIN',elevation:2,waterDepth:0});
+ HydrologyEngine.initializeMap(map);return map;
+}
+
+test('spell molten input is finite, de-duplicated and follows actual downward terrain; protected cells never receive lava',()=>{
+ const map=ordinaryMoltenFixture(),source=at(map,2),receiver=at(map,3),protectedTile=at(map,1);
+ source.elevation=1;receiver.elevation=0;protectedTile.elevation=-1;
+ const roof=at(map,2,0);roof.coveredPassage={id:'roof',axis:'X'};roof.elevation=-2;
+ const input=MassFlowEngine.addSpellMolten(map,[source,source,protectedTile,roof],{depth:.35,protectedCells:new Set(['1,1']),source:'dragon_breath_card'}).find(e=>e.type==='MOLTEN_SPELL_INPUT');
+ assert.equal(input.injected,.35);assert.deepEqual(input.cells.map(({x,y})=>({x,y})),[{x:2,y:1}]);
+ const before=source.elevation;let previous=.35,totalCrust=0;
+ for(let i=0;i<10&&map.tiles.some(t=>t.lavaDepth>0);i++){
+   const result=MassFlowEngine.advanceMolten(map,VOLCANO).find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+   assert.equal(result.residual,0);assert.equal(result.injected,0);assert.ok(Math.abs(result.before-previous)<1e-8);
+   if(i===0){assert.ok(result.transferred>0);assert.ok(source.lavaOutflows.some(e=>e.x===3&&e.y===1));assert.ok(receiver.lavaDepth>0);}
+   totalCrust+=result.solidified;previous=result.after;
+   assert.ok(!protectedTile.lavaDepth&&!roof.lavaDepth);
+ }
+ assert.ok(Math.abs(totalCrust-.35)<1e-8);assert.ok(source.elevation>before);assert.equal(previous,0);
+ assert.equal(map.volcano,undefined);assert.ok(map.tiles.every(t=>!t.spellMolten));
+});
+
+test('thin spell lava contacts a frozen deep lake through real water volume and quenches, without draining the lake',()=>{
+ const map={width:1,height:1,tiles:[{x:0,y:0,terrain:'WATER',dryTerrain:'PLAIN',elevation:0,waterDepth:2,iceThickness:2}],objects:[]};
+ HydrologyEngine.initializeMap(map);const env=EnvironmentEngine.create({weather:'CLEAR'}),tile=at(map,0,0);
+ // Hydrology initialization owns water storage: preserve explicit test ice.
+ tile.iceThickness=HydrologyEngine.waterDepth(tile);
+ const water=HydrologyEngine.waterDepth(tile);
+ MassFlowEngine.addSpellMolten(map,[tile],{depth:.35});
+ const events=EnvironmentEngine.resolveMoltenWaterContact(map,env,[]);
+ assert.ok(events.some(e=>e.type==='STEAM_CREATED'));
+ assert.ok(events.some(e=>e.type==='ICE_MELT'));
+ assert.ok(events.some(e=>e.type==='MOLTEN_SPELL_COOLED'&&e.solidified===.35));
+ assert.equal(tile.lavaDepth,undefined);assert.ok(HydrologyEngine.isWater(tile));
+ assert.ok(Math.abs(HydrologyEngine.waterDepth(tile)-(water-.35))<.001,JSON.stringify(tile));
+ assert.ok(Math.abs(tile.iceThickness-(water-.35))<.001);
+ assert.ok(Math.abs(tile.elevation-.35)<.001);
+ assert.ok(Math.abs(events.filter(e=>e.type==='WATER_EVAPORATION').reduce((n,e)=>n+e.amount,0)-.35)<.001);
+ assert.equal(EnvironmentEngine.isBoiling(env,0,0),false);
+});
+
+test('ordinary environment clock advances a spell molten pool exactly once and uses wet cooling',()=>{
+ const map=ordinaryMoltenFixture(),source=at(map,2),env=EnvironmentEngine.create({weather:'CLEAR'});
+ MassFlowEngine.addSpellMolten(map,[source],{depth:.35});
+ const events=EnvironmentEngine.advanceEnvironmentTurn(map,env);
+ const balances=events.filter(e=>e.type==='VOLCANIC_LAVA_BALANCE');assert.equal(balances.length,1);
+ assert.equal(balances[0].injected,0);assert.equal(balances[0].residual,0);assert.equal(map.volcano,undefined);
+ assert.ok(balances[0].solidified>0);assert.equal(events.filter(e=>e.type==='VOLCANIC_ERUPTION').length,0);
+});

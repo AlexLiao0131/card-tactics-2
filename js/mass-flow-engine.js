@@ -334,6 +334,60 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       (o.type==="CORE"||o.type==="EXPEDITION_PORTAL"));
   }
 
+  // A magical input may reach ordinary soil/rock, but never a protected
+  // objective, covered passage or permanent volcanic reservoir. The stored
+  // protection list is immutable objective geometry, NOT a second lava state.
+  function spellMoltenAllowed(map,tile,protectedCells=null){
+    if(!flowPassable(tile)||tile.passageMouth||tile.captureZone||tile.core||tile.volcanicRidge===true||tile.volcanic===true)return false;
+    const k=key(tile.x,tile.y);
+    if(protectedCells?protectedCells.has(k):(map.spellLavaProtectedCells||[]).includes(k))return false;
+    const bounds=map.volcano?.raidBounds;
+    if(bounds&&(tile.x<bounds.left||tile.x>bounds.right))return false;
+    return !map.objects?.some(o=>o.x===tile.x&&o.y===tile.y&&!o.destroyed&&
+      (o.type==="CORE"||o.type==="EXPEDITION_PORTAL"));
+  }
+  // Fixed authored spell volume, recorded as an external input, not a
+  // permanent vent or free surface fabricated by the renderer.
+  function addSpellMolten(map,tiles,{depth=0,protectedCells=new Set(),source="SPELL",events=[]}={}){
+    if(!map?.tiles||units(depth)<=0)return events;
+    const seen=new Set(),cells=[],protection=new Set([...(map.spellLavaProtectedCells||[]),...protectedCells]);let injected=0;
+    map.spellLavaProtectedCells=[...protection].sort();
+    for(const point of tiles||[]){
+      const k=key(point.x,point.y),tile=tileAt(map,point.x,point.y);
+      if(seen.has(k)||!spellMoltenAllowed(map,tile,protection))continue;
+      seen.add(k);
+      const before=units(tile.lavaDepth);
+      // Do not reclassify a live natural lava source merely because it was hit.
+      if(before&&!tile.spellMolten)continue;
+      const amount=units(depth);
+      tile.lavaDepth=volume(before+amount);tile.lavaScorched=true;tile.spellMolten=true;
+      injected+=amount;cells.push({x:tile.x,y:tile.y,added:volume(amount),depth:tile.lavaDepth});
+    }
+    if(injected)events.push({type:"MOLTEN_SPELL_INPUT",source,injected:volume(injected),cells});
+    return events;
+  }
+  // Cooling always translates the same conserved lava mass into rock and
+  // physical elevation. For contact/quench callers, collect the batch edits.
+  function solidifyMolten(map,t,crust,remaining,events,source,edits=null){
+    if(!(crust>0))return;
+    t.rockMass=clean(rockMass(t,map)+volume(crust));
+    if(!t.basalt){globalThis.HydrologyEngine.setGroundMaterial(t,"ROCK",events,source);t.basalt=true;}
+    if(!remaining)t.volcanicFacies="GLASS";
+    const next=elevation(t)+volume(crust);
+    if(edits)edits.push({x:t.x,y:t.y,setElevation:next});
+    else events.push(...globalThis.HydrologyEngine.deformTerrain(map,t.x,t.y,{setElevation:next,source}));
+  }
+  function coolSpellMoltenContact(map,tile,waterAmount,{events=[],edits=[]}={}){
+    if(!tile?.spellMolten)return 0;
+    const amount=units(tile.lavaDepth),crust=Math.min(amount,units(waterAmount)),remainder=amount-crust;
+    if(!crust)return 0;
+    if(remainder>0)tile.lavaDepth=volume(remainder);
+    else {delete tile.lavaDepth;delete tile.lavaScorched;delete tile.spellMolten;delete tile.lavaOutflows;}
+    solidifyMolten(map,tile,crust,remainder,events,"MOLTEN_WATER_CONTACT",edits);
+    events.push({type:"MOLTEN_SPELL_COOLED",source:"MOLTEN_WATER_CONTACT",x:tile.x,y:tile.y,solidified:volume(crust),before:volume(amount),after:volume(remainder)});
+    return volume(crust);
+  }
+
   // Most existing maps keep the exact original natural liquid footprint.
   // A map can open a basalt crossing to overland flow without turning it
   // into a source; if the live head is low or deposits raise the road, it
@@ -366,13 +420,16 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   }
 
   function advanceMolten(map,rules,{events=[],inflow=0,wet=false,cycle=null}={}){
-    if(!map.volcano)return events;
-    const source="VOLCANIC_LAVA",allowed=t=>naturalMoltenReceiver(map,t);
-    const scorched=map.volcano.lake?map.tiles.filter(t=>flowPassable(t)&&t.volcanicRidge!==true&&t.lavaScorched&&units(t.lavaDepth)>0):[];
+    if(!map?.tiles||!map.volcano&&!map.spellLavaProtectedCells)return events;
+    const volcano=map.volcano,source=volcano?"VOLCANIC_LAVA":"MOLTEN_SPELL",allowed=t=>!!volcano&&naturalMoltenReceiver(map,t);
+    const scorched=map.tiles.filter(t=>flowPassable(t)&&t.volcanicRidge!==true&&
+      (volcano?.lake&&t.lavaScorched||t.spellMolten||!volcano&&units(t.lavaDepth)>0)&&units(t.lavaDepth)>0);
+    const protectedCells=new Set(map.spellLavaProtectedCells||[]);
+    const canRunoff=(from,to)=>from.spellMolten||!volcano?spellMoltenAllowed(map,to,protectedCells):moltenRunoffAllowed(map,to);
     const dynamic=new Set(scorched),runoff=new Set();
     for(const t of scorched)for(const [dx,dy] of DIRS){
       const next=tileAt(map,t.x+dx,t.y+dy);
-      if(moltenRunoffAllowed(map,next))runoff.add(next);
+      if(canRunoff(t,next))runoff.add(next);
     }
     const tiles=map.tiles.filter(t=>allowed(t)||dynamic.has(t)||runoff.has(t));
     const byKey=new Map(tiles.map(t=>[key(t.x,t.y),t]));
@@ -389,7 +446,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       returned+=Math.max(0,prior-target);
       stores.set(t,target);
     };
-    const lake=(cycle?map.volcano.lake??[]:[]).map(p=>byKey.get(key(p.x,p.y))).filter(Boolean);
+    const lake=(cycle?volcano?.lake??[]:[]).map(p=>byKey.get(key(p.x,p.y))).filter(Boolean);
     const lakeGroups=lakeComponents(lake,byKey);
     if(lake.length){
       const ventKeys=new Set(map.volcano.vents.map(t=>key(t.x,t.y)));
@@ -415,7 +472,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
         for(const cell of group)reservoirs.set(cell,{lip:null,rim:0});
       }
     }
-    for(const [i,vent] of map.volcano.vents.entries()){
+    for(const [i,vent] of (volcano?.vents||[]).entries()){
       const t=byKey.get(key(vent.x,vent.y));
       if(!t)continue;
       const p=cycle&&map.volcano.outlets?.[i];
@@ -447,13 +504,14 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       if(cycle&&!cycle.flow&&(reservoir||(!lake.length&&!mobile)))continue;
       const edges=moltenOutflows(t,stores,byKey,rules,reservoir?
         {accept:to=>to===reservoir.lip,capacity:Math.max(0,stores.get(t)-reservoir.rim)}:
-        {accept:to=>!reservoirs.has(to)&&(allowed(to)||mobile&&runoff.has(to))});
+        {accept:to=>!reservoirs.has(to)&&(allowed(to)||mobile&&runoff.has(to)&&canRunoff(t,to))});
       for(const edge of edges){
         const {to,amount}=edge;
         record(t,edge);
         add(t,-amount);add(to,amount);transferred+=amount;
         if(reservoir)spilled+=amount;
         if(mobile)to.lavaScorched=true;
+        if((t.spellMolten||!volcano)&&!allowed(to))to.spellMolten=true;
       }
     }
     // Spill transfers remove exact volume from their connected pool before
@@ -495,21 +553,18 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     for(const [t,edges] of out)t.lavaOutflows=[...edges].map(([to,amount])=>({x:to.x,y:to.y,volume:volume(amount)}));
     for(const [t,amount] of stores){
       const molten=amount+(delta.get(t)||0);
-      if(!molten){delete t.lavaDepth;delete t.lavaScorched;continue;}
+      if(!molten){delete t.lavaDepth;delete t.lavaScorched;delete t.spellMolten;continue;}
       const cooling=wet||globalThis.HydrologyEngine.isWater(t)?rules.wetCrust:rules.ambientCrust;
       const crust=reservoirs.has(t)||cycle?.flow&&!t.lavaScorched?0:Math.min(molten,
         cycle&&!t.lavaScorched?Math.max(cooling,Math.ceil(molten/cycle.coolingTurns)):cooling);
       const remainder=molten-crust;
-      if(remainder>0)t.lavaDepth=volume(remainder);else {delete t.lavaDepth;delete t.lavaScorched;}
+      if(remainder>0)t.lavaDepth=volume(remainder);else {delete t.lavaDepth;delete t.lavaScorched;delete t.spellMolten;}
       if(crust>0){
-        t.rockMass=clean(rockMass(t,map)+volume(crust));
-        if(!t.basalt){globalThis.HydrologyEngine.setGroundMaterial(t,"ROCK",events,source);t.basalt=true;}
-        if(!remainder)t.volcanicFacies="GLASS";
-        const prior=elevation(t),next=prior+volume(crust);
-        events.push(...globalThis.HydrologyEngine.deformTerrain(map,t.x,t.y,{setElevation:next,source}));
+        solidifyMolten(map,t,crust,remainder,events,source);
         solidified+=crust;cells++;
       }
     }
+    if(!volcano&&!occupied.some(t=>units(t.lavaDepth)>0))delete map.spellLavaProtectedCells;
     if(injected||before){
       const after=occupied.reduce((sum,t)=>sum+units(t.lavaDepth),0);
       events.push({type:"VOLCANIC_LAVA_BALANCE",source,injected:volume(injected),transferred:volume(transferred),
@@ -529,6 +584,6 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       extra:terrainEvolution?{terrainEvolution}:{}});
   }
 
-  return Object.freeze({MATERIAL,CFG,advanceMolten,meltRock,initializeMoltenOutflows,rockfallEvent,rockfallDamage,previewGround,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
+  return Object.freeze({MATERIAL,CFG,advanceMolten,meltRock,spellMoltenAllowed,addSpellMolten,coolSpellMoltenContact,initializeMoltenOutflows,rockfallEvent,rockfallDamage,previewGround,tileAt,elevation,snow,rockMass,downhill,trace,apply,event});
 })();
 globalThis.MassFlowEngine=MassFlowEngine;

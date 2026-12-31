@@ -301,7 +301,7 @@ function create(ctx){
   if(!unit?.alive)return 0;
   const s=state(),tile=tileFor(unit);
   const burning=effects.find(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING);
-  const lava=s.map.volcano&&(TacticalEngine.occupiedCells(unit)||[]).some(cell=>{
+  const lava=(TacticalEngine.occupiedCells(unit)||[]).some(cell=>{
     const surface=TacticalEngine.tile(s.map,cell.x,cell.y),depth=Number(surface?.lavaDepth||0);
     return depth>0&&profileContacts(unit,surface,"SURFACE_FLOW",{verticalHeight:depth});
   });

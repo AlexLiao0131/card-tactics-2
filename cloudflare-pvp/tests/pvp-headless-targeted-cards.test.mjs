@@ -186,3 +186,61 @@ test('Cassandra blessing targets only allied unwarded unit and consumes one actu
  assert.equal(next.applied,true);
  assert.ok(unit.effects.some(e=>e.id===negative.id));
 });
+
+
+test('dragon breath authoritative PVP cast uses 13 cells, damages both grounded teams once, and batch-adds real lava',()=>{
+ const {g,unit}=fixture(),map=g.battlefield.map;
+ const center={x:4,y:5};
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',dryTerrain:'PLAIN',elevation:0,waterDepth:0,waterSurfaceZ:null,snowDepth:0,iceThickness:0});
+ map.objects=[];
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ Object.assign(unit,{x:4,y:5,z:0});unit.footprint={width:2,height:1};
+ const make=(id,x,y,characterId)=>withCanonicalEngines(g,e=>e.unitRuntime.create({id,team:'E',characterId,x,y,map,cores:g.battlefield.cores}));
+ const soldier=make('ground-foe',3,5,'imperial_swordsman'),airborne=make('air-foe',4,4,'angel_sentinel');
+ airborne.verticalMode='FLYING';airborne.verticalState={requestedMode:'FLYING',mode:'FLYING',altitude:2};
+ g.units.push(soldier,airborne);
+ const protectedTile=TacticalEngine.tile(map,4,6);protectedTile.captureZone=true;
+ const forest=TacticalEngine.tile(map,3,5);forest.terrain='FOREST';forest.dryTerrain='FOREST';
+ const hp=[unit.hp,soldier.hp,airborne.hp],footprint=TacticalEngine.aoeTiles(map,center,2);assert.equal(footprint.length,13);
+ supply(g,'dragon_breath_card');
+ let before=structuredClone(g.cards[0]);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'dragon_breath_card',x:4,y:5,damage:999},0),{code:'INVALID_TARGET_CARD_COMMAND'});
+ assert.deepEqual(g.cards[0],before);
+ const result=cast(g,'dragon_breath_card',center);
+ assert.ok(result.accepted);assert.equal(g.cards[0].crystals,0);
+ assert.equal(g.cards[0].zones.discard.filter(id=>id==='dragon_breath_card').length,1);
+ assert.equal(hp[0]-unit.hp,100);assert.equal(hp[1]-soldier.hp,100);assert.equal(airborne.hp,hp[2]);
+ assert.equal(protectedTile.lavaDepth,undefined);
+ assert.ok(forest.lavaDepth>.0);assert.ok(EnvironmentEngine.isBurning(g.environmentState,forest.x,forest.y));
+ assert.ok(map.tiles.filter(t=>t.spellMolten).every(t=>footprint.includes(t)&&t.lavaDepth<=.35));
+ assert.equal(map.volcano,undefined);assert.doesNotThrow(()=>structuredClone(g));
+});
+
+
+test('browser dragon breath uses the same delayed authoritative ground footprint and molten batch as Worker',async()=>{
+ const {g,center,dragon,soldier,map}=footprintImpact(),card=CardDatabase.get('dragon_breath_card');
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ const roof=TacticalEngine.tile(map,center.x+1,center.y+1);roof.coveredPassage={id:'qa-roof',axis:'X'};roof.terrain='PLAIN';
+ const primary=[],events=[];let pending=card,completed;
+ const done=new Promise(r=>{completed=r;});supply(g,card.id);
+ const state=()=>({stage:{...StageDatabase.get(g.stageId),deploymentPoints:[]},map,units:g.units,cores:[],round:g.round,
+   phase:'CARD',cardState:g.cards[0],environmentState:g.environmentState});
+ const ctrl=globalThis.CardPhaseController.create({
+   TEAM:{PLAYER:'P',ENEMY:'E'},PHASE:{CARD:'CARD',PLAYER:'TAC'},state,
+   getPendingCard:()=>pending,setPendingCard:v=>{pending=v;},
+   damageUnitFlat:(u,d,_name,_credit,options)=>primary.push([u.id,d,options.damageType]),
+   applyForcedMovement:()=>assert.fail('dragonfire does not apply meteor shockwave'),
+   aoeTiles:(tile,r)=>TacticalEngine.aoeTiles(map,tile,r),
+   unitAt:(x,y)=>TacticalEngine.occupantAt(g.units,x,y),
+   logEnvironmentEvent:()=>{},resolveEnvironmentEvents:ev=>events.push(...ev),
+   pushLog:()=>{},checkMatchEnd:completed,render:()=>{},emitState:()=>{},deferPhaseCompletion:true
+ });
+ assert.equal(ctrl.resolveAt(card,center),true);
+ assert.deepEqual(primary,[]);assert.equal(g.cards[0].crystals,0);
+ await done;
+ assert.deepEqual(primary.filter(([id])=>id===dragon.id),[[dragon.id,100,'FIRE']]);
+ assert.deepEqual(primary.filter(([id])=>id===soldier.id),[[soldier.id,100,'FIRE']]);
+ assert.equal(events.filter(e=>e.type==='MOLTEN_SPELL_INPUT').length,1);
+ assert.equal(roof.lavaDepth,undefined);
+ assert.equal(EnvironmentEngine.isBurning(g.environmentState,roof.x,roof.y),false);
+});

@@ -897,7 +897,8 @@
                 case "AREA_PUSH": value=ally?-1.5:Math.max(.25,amount(u,e.damage));break;
                 case "AREA_DAMAGE":
                   if(avalanche)value=ally?-1.5:.5;
-                  else {const inner=TacticalEngine.aoeTiles(w.map,center,radius).filter(t=>TacticalEngine.passageContact?.(w.map,center,t)!==false);
+                  else {const inner=globalThis.AreaSpellMechanics.damageFootprint(w.map,center,e);
+                    if(!globalThis.AreaSpellMechanics.canDirectDamage(u,e))break;
                     value=(ally?-1.5:1)*amount(u,touches(u,inner)?e.damage:e.shockwave?.damage);}
                   break;
               }

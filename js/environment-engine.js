@@ -1049,7 +1049,8 @@ export const EnvironmentEngine=(()=>{
       advanceTornadoes(map,state,events);advanceWhirlpools(map,state,events);windDrivenWaterEvents(map,state,events);
       resolveStandingWaterFire(map,state,events,{source:"TORNADO_AND_FLOW_CONTACT"});
       events.push(...spreadFire(map,state));globalThis.EnvironmentObjectEngine?.tickBurning?.(map,state,events);advanceSmoke(map,state,events);recordDestroyedObjects(state,events);
-      advanceVolcano(map,state,environmentTurn,events);
+      if(map.volcano)advanceVolcano(map,state,environmentTurn,events);
+      else globalThis.MassFlowEngine?.advanceMolten?.(map,VOLCANO,{events,wet:precipitationAt(state).type!==PRECIPITATION.NONE});
       HydrologyEngine.endEnvironmentTurn(map,{events,source:"ENVIRONMENT_TURN"});
       const physicalStep=events[events.length-1];
       resolveMoltenWaterContact(map,state,events);
@@ -1302,20 +1303,30 @@ export const EnvironmentEngine=(()=>{
   // a second standing/boiling lake at the same coordinates. Wet crust stays
   // with the lava solver; record real removed water in the normal ledger.
   function resolveMoltenWaterContact(map,state,events=[],tiles=map?.tiles||[]){
-    if(!map?.volcano||!state)return events;
+    if(!map?.tiles||!state||!map.volcano&&!map.spellLavaProtectedCells)return events;
+    const edits=[];
     for(const tile of tiles){
       if(!(Number(tile?.lavaDepth)>0))continue;
       removeEffect(state,tile.x,tile.y,EFFECT.BOILING);
       if(!HydrologyEngine.isWater(tile))continue;
+      // Natural volcanic reservoirs retain their authored contact behavior.
+      // Finite spell lava is quenched against an equal volume of surface water
+      // or thawed ice: a thin film cannot evaporate a deep lake for free.
+      const finite=tile.spellMolten===true&&!!globalThis.MassFlowEngine?.coolSpellMoltenContact;
+      const requested=finite?Math.min(Number(tile.lavaDepth),waterDepth(tile)):waterDepth(tile);
       if(Number(tile.iceThickness)>0){
-        tile.iceThickness=0;
+        const melt=finite?Math.max(0,Math.min(Number(tile.iceThickness),requested-HydrologyEngine.liquidDepth(tile))):Number(tile.iceThickness);
+        tile.iceThickness=Math.max(0,Number(tile.iceThickness)-melt);
+        if(finite&&melt>0)events.push({type:"ICE_MELT",x:tile.x,y:tile.y,amount:melt,remaining:tile.iceThickness,source:"MOLTEN_CONTACT"});
         globalThis.ClimateEngine?.syncTileVisuals?.(state,tile);
       }
-      const amount=removeWater(tile,waterDepth(tile),events);
+      const amount=removeWater(tile,requested,events);
       if(amount<=0)continue;
       events.push({type:"WATER_EVAPORATION",x:tile.x,y:tile.y,amount,waterDepth:waterDepth(tile),source:"MOLTEN_CONTACT"});
       addSteam(state,tile.x,tile.y,events,{reason:"MOLTEN_CONTACT"});
+      if(finite)globalThis.MassFlowEngine.coolSpellMoltenContact(map,tile,amount,{events,edits});
     }
+    if(edits.length)events.push(...HydrologyEngine.deformTerrainBatch(map,edits,{source:"MOLTEN_WATER_CONTACT"}));
     return events;
   }
   function heatWater(map,state,x,y,events=[]){
