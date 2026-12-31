@@ -1194,6 +1194,13 @@ export const VisualDatabase=(()=>{
     return path?artworkUrl(path,"hud"):null;
   }
   // Exact portrait-like visual lookup. IDs are canonical skill identities, never names or weapon guesses.
+  // Same lazy DOM atlas owner, separate exact item ID catalogue.
+  const ITEM_ICON_INDEX=Object.freeze({"hp_potion_small":0,"hp_potion_medium":1,"hp_potion_large":2,"mp_potion_small":3,"mp_potion_medium":4,"mp_potion_large":5,"expedition_resource_bottle":6,"stealth_potion":7,"underwater_breathing_herb":8,"angel_feather":9,"lightning_rod":10,"canoe":11,"torch":12});
+  function itemIcon(itemId){
+    if(typeof itemId!=="string"||!Object.hasOwn(ITEM_ICON_INDEX,itemId))return null;
+    const slot=ITEM_ICON_INDEX[itemId];
+    return {url:"assets/ui/item-icons/item-atlas-01-46ae33c1d999.webp",column:slot%4,row:Math.floor(slot/4),columns:4,rows:4};
+  }
   function skillIcon(semanticId){
     if(typeof semanticId!=="string"||!Object.hasOwn(SKILL_ICON_INDEX,semanticId))return null;
     const index=SKILL_ICON_INDEX[semanticId],slot=index%12;
@@ -1207,7 +1214,7 @@ export const VisualDatabase=(()=>{
 
   return{
     group,get,asset,presentation,register,
-    character,characterBattle,characterHudPortrait,characterCardArt,characterCardScenery,campaignSpeakerArt,artworkUrl,originalArtworkFor,skillIcon,card,terrainMaterial,object,effect,animation
+    character,characterBattle,characterHudPortrait,characterCardArt,characterCardScenery,campaignSpeakerArt,artworkUrl,originalArtworkFor,skillIcon,itemIcon,card,terrainMaterial,object,effect,animation
   };
 })();
 

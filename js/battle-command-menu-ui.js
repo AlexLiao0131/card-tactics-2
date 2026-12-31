@@ -35,11 +35,11 @@ export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chest
     if(!items.length&&!ground.length&&!chests.length)result.push({id:'EMPTY',label:'沒有可用道具',disabled:true});
     for(const item of items){
       if(Array.isArray(item.choices)){
-        for(const choice of item.choices)result.push({id:'USE',payloadId:item.payloadId,effectId:choice.id,
+        for(const choice of item.choices)result.push({id:'USE',payloadId:item.payloadId,effectId:choice.id,...(item.itemId?{itemId:item.itemId}:{}),
           label:`${item.name}｜${choice.label}`,disabled:choice.usable!==true});
-      }else result.push({id:'USE',payloadId:item.payloadId,label:`使用｜${item.name}`,disabled:item.usable!==true});
+      }else result.push({id:'USE',payloadId:item.payloadId,...(item.itemId?{itemId:item.itemId}:{}),label:`使用｜${item.name}`,disabled:item.usable!==true});
     }
-    for(const entry of ground)result.push({id:'PICKUP',groundId:entry.groundId,
+    for(const entry of ground)result.push({id:'PICKUP',groundId:entry.groundId,...(entry.itemId?{itemId:entry.itemId}:{}),
       label:`${separateLogistics?'撿拾':'拾取'}｜${entry.name}`,disabled:entry.usable!==true});
     for(const chest of chests)result.push({id:'OPEN_CHEST',chestId:chest.chestId,
       label:`開啟｜${chest.name}`,disabled:!interactionAvailable});
@@ -49,9 +49,9 @@ export function battleItemMenuEntries({mode='item-menu',items=[],ground=[],chest
     }else if(items.length)result.push({id:'OPEN_MANAGE',label:'放下／轉交',disabled:!interactionAvailable});
   }else if(['item-manage','item-drop','item-transfer'].includes(mode)){
     for(const item of items){
-      if(mode!=='item-transfer')result.push({id:'DROP',payloadId:item.payloadId,
+      if(mode!=='item-transfer')result.push({id:'DROP',payloadId:item.payloadId,...(item.itemId?{itemId:item.itemId}:{}),
         label:`${mode==='item-drop'?'放到地上':'放下'}｜${item.name}`,disabled:!interactionAvailable});
-      if(mode!=='item-drop')for(const ally of allies)result.push({id:'TRANSFER',payloadId:item.payloadId,targetUnitId:ally.unitId,
+      if(mode!=='item-drop')for(const ally of allies)result.push({id:'TRANSFER',payloadId:item.payloadId,targetUnitId:ally.unitId,...(item.itemId?{itemId:item.itemId}:{}),
         label:`交給 ${ally.name}｜${item.name}`,disabled:!interactionAvailable||ally.canReceive===false});
     }
   }
@@ -233,9 +233,13 @@ export function bindSkillInspectionInput(root,{registry,show,hide,tooltipId,win=
 // This observer owns only still-unseen icon spans; a loaded atlas URL is shared by browser cache.
 const ICON_SELECTOR='[data-skill-icon]';
 let skillIconObserver=null;
+function iconData(key){
+  return typeof key==='string'&&key.startsWith('item:')?globalThis.VisualDatabase?.itemIcon?.(key.slice(5)):globalThis.VisualDatabase?.skillIcon?.(key);
+}
+export function itemIconMarkup(itemId){return typeof itemId==='string'?skillIconMarkup('item:'+itemId):'';}
 function iconKey(skill){
   const key=typeof skill==='string'?skill:globalThis.SkillDatabase?.semanticIconId?.(skill);
-  return globalThis.VisualDatabase?.skillIcon?.(key)?key:null;
+  return iconData(key)?key:null;
 }
 export function skillIconMarkup(skill){
   const key=iconKey(skill);
@@ -243,10 +247,12 @@ export function skillIconMarkup(skill){
 }
 function revealSkillIcon(node){
   if(!node?.isConnected||!node.getClientRects?.().length)return;
-  const data=globalThis.VisualDatabase?.skillIcon?.(node.dataset.skillIcon);
+  const data=iconData(node.dataset.skillIcon);
   if(!data)return;
   node.style.backgroundImage=`url("${new URL(data.url,document.baseURI).href}")`;
-  node.style.backgroundPosition=`${data.column*100/3}% ${data.row*50}%`;
+  const columns=data.columns??4,rows=data.rows??3;
+  node.style.backgroundSize=`${columns*100}% ${rows*100}%`;
+  node.style.backgroundPosition=`${data.column*100/(columns-1)}% ${data.row*100/(rows-1)}%`;
   node.dataset.skillIconReady='1';skillIconObserver?.unobserve(node);
 }
 function visitSkillIcons(root,fn){
@@ -288,6 +294,7 @@ export class BattleCommandMenuUI {
     if(button&&skill){BattleCommandMenuUI.skillRegistry.set(button,skill);attachSkillIcon(button,skill);}
     return button;
   }
+  registerItemIcon(button,itemId){if(itemId)attachSkillIcon(button,'item:'+itemId);return button;}
   constructor(root) {
     if (!root || typeof root.appendChild !== 'function')
       throw Error('BATTLE_COMMAND_MENU_ROOT_REQUIRED');

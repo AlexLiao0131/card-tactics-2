@@ -84,6 +84,7 @@ button{cursor:pointer;font-weight:700}button:disabled{opacity:.42;cursor:not-all
 
 /* Shared skill atlas: 4x3 cells, no image URL before visible observer reveal. */
 .skill-icon{display:inline-block;flex:0 0 auto;width:28px;height:28px;aspect-ratio:1;background-color:#111b27;background-repeat:no-repeat;background-size:400% 300%;border-radius:4px;pointer-events:none;vertical-align:middle;overflow:hidden}
+.prep-slot .skill-icon{width:22px;height:22px;margin-right:3px}.shop-stash-row .skill-icon{margin-right:4px}
 .skillbar button.has-skill-icon{display:flex;align-items:center;gap:5px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.25;min-height:38px}
 .engagement-threat .has-skill-icon{display:flex;align-items:center;gap:5px}
 /* Tactical menu anchored to selected Babylon unit */

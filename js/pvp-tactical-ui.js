@@ -970,10 +970,10 @@ export class PvpTacticalUI {
     if(['items','item-drop','item-transfer'].includes(this.menu)){
       this.menuUI.close(()=>{this.menu='closed';this.update();});
       const items=(actor.itemChoices||[]).map(item=>({
-        payloadId:item.payloadId,name:item.name,usable:item.usable===true,choices:item.choices
+        payloadId:item.payloadId,itemId:item.itemId,name:item.name,usable:item.usable===true,choices:item.choices
       }));
       const ground=(actor.groundItemChoices||[]).map(item=>({
-        groundId:item.groundId,name:item.name,usable:!!actor.itemInteractionAvailable&&item.usable!==false
+        groundId:item.groundId,itemId:item.itemId,name:item.name,usable:!!actor.itemInteractionAvailable&&item.usable!==false
       }));
       const allies=(actor.itemTransferTargets||[]).map(item=>({
         unitId:item.unitId,name:item.name
@@ -991,7 +991,7 @@ export class PvpTacticalUI {
             payloadId:entry.payloadId,targetUnitId:entry.targetUnitId}),
           EMPTY:()=>{}
         };
-        this.add(entry.label,actions[entry.id],{disabled:entry.disabled});
+        this.menuUI.registerItemIcon(this.add(entry.label,actions[entry.id],{disabled:entry.disabled}),entry.itemId);
       }
       this.menuBack(this.menu==='items'?'command':'items');return;
     }

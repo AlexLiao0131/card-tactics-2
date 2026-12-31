@@ -5,7 +5,8 @@ import {createHash} from 'node:crypto';
 import {SKILLS,PASSIVES,SkillDatabase as D} from '../../js/skill-database.js';
 import {RESOURCE_PROFILES} from '../../js/resource-profile-database.js';
 import {VisualDatabase as V} from '../../js/visual-database.js';
-import {skillIconMarkup,observeSkillIcons,releaseSkillIcons} from '../../js/battle-command-menu-ui.js';
+import {ItemDatabase} from '../../js/item-database.js';
+import {skillIconMarkup,itemIconMarkup,battleItemMenuEntries,observeSkillIcons,releaseSkillIcons} from '../../js/battle-command-menu-ui.js';
 const root=new URL('../../',import.meta.url);
 const pathFor=url=>new URL(url,root);
 const sha=b=>createHash('sha256').update(b).digest('hex');
@@ -51,5 +52,24 @@ test('lazy DOM icon observer performs no URL binding before visibility, exact ce
  instance.cb([{target:hidden,isIntersecting:false,intersectionRatio:0},{target:first,isIntersecting:true,intersectionRatio:1},{target:second,isIntersecting:true,intersectionRatio:1}]);
  assert.ok(first.style.backgroundImage.includes(V.skillIcon('ganfan').url));assert.equal(first.style.backgroundImage,second.style.backgroundImage);assert.notEqual(first.style.backgroundPosition,second.style.backgroundPosition);assert.equal(first.dataset.skillIconReady,'1');assert.equal(hidden.style.backgroundImage,undefined);assert.equal(instance.pending.size,1);
  releaseSkillIcons(hidden);hidden.isConnected=false;instance.cb([{target:hidden,isIntersecting:true,intersectionRatio:1}]);assert.equal(hidden.style.backgroundImage,undefined);assert.equal(instance.pending.size,0);
+ const item=n('item:torch');observeSkillIcons(item);assert.equal(item.style.backgroundImage,undefined);
+ instance.cb([{target:item,isIntersecting:true,intersectionRatio:1}]);assert.ok(item.style.backgroundImage.includes(V.itemIcon('torch').url));assert.equal(item.style.backgroundSize,'400% 400%');assert.equal(item.style.backgroundPosition,'0% 100%');assert.equal(instance.pending.size,0);
  }finally{globalThis.document=oldD;globalThis.IntersectionObserver=oldI;}
+});
+
+test('all thirteen actual item IDs resolve thirteen unique cells of one separate lazy atlas',()=>{
+ const ids=ItemDatabase.list().map(i=>i.id);assert.equal(ids.length,13);
+ const unique=new Set(),urls=new Set();
+ for(const id of ids){const d=V.itemIcon(id);assert.ok(d,id);assert.equal(d.columns,4);assert.equal(d.rows,4);unique.add(d.row*4+d.column);urls.add(d.url);assert.match(itemIconMarkup(id),new RegExp('data-skill-icon="item:'+id+'"'));assert.doesNotMatch(itemIconMarkup(id),/url\(|\.webp|src=/);}
+ assert.equal(unique.size,13);assert.equal(urls.size,1);const url=[...urls][0],bytes=readFileSync(pathFor(url));assert.deepEqual(webpSize(bytes),[384,384]);assert.ok(sha(bytes).startsWith(url.match(/([a-f0-9]{12})\.webp$/)[1]));
+ assert.equal(V.itemIcon('UNKNOWN'),null);assert.equal(itemIconMarkup('UNKNOWN'),'');assert.equal(V.skillIcon('torch'),null);
+});
+test('item menu keeps exact canonical item IDs separate from payload and target IDs',()=>{
+ const item={itemId:'expedition_resource_bottle',name:'test',payloadId:'payload-a',choices:[{id:'MP',label:'mp',usable:true}]};
+ const ground={itemId:'torch',name:'test',groundId:'ground-a',usable:true};
+ const entries=battleItemMenuEntries({items:[item],ground:[ground],interactionAvailable:true});
+ const use=entries.find(e=>e.id==='USE');assert.equal(use.payloadId,'payload-a');assert.equal(use.effectId,'MP');assert.equal(use.itemId,'expedition_resource_bottle');assert.equal(use.disabled,false);assert.ok(use.label.includes('mp'));
+ assert.equal(entries.find(e=>e.id==='PICKUP').itemId,'torch');
+ const manage=battleItemMenuEntries({mode:'item-manage',items:[item],allies:[{unitId:'ally-a',name:'ally'}],interactionAvailable:true});
+ assert.equal(manage.find(e=>e.id==='DROP').itemId,item.itemId);assert.equal(manage.find(e=>e.id==='TRANSFER').targetUnitId,'ally-a');assert.equal(manage.find(e=>e.id==='TRANSFER').itemId,item.itemId);
 });

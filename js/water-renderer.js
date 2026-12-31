@@ -333,6 +333,8 @@ export class WaterRenderer{
         attribute vec2 waterSource;
         vec3 waterWaveValue;
         varying float waterRogueFoam;
+        varying float waterAmbientTone;
+        varying vec3 waterCurrentPhase;
         // Natural events have compact cell sets. Two 24-bit exact float masks
         // represent the canonical 6x6 cell footprint without an added buffer.
         // If a future event exceeds this visual capacity, its foam is omitted.
@@ -357,6 +359,8 @@ export class WaterRenderer{
           float rawWind=clamp(waterWind.z,0.0,8.0);
           float windStrength=clamp(waterWind.w,0.0,8.0);
           float calmAmp=waterElevationHeight*.009;
+          waterAmbientTone=0.0;
+          waterCurrentPhase=vec3(0.0);
           if(fs>.001&&flowLength>.001){
             flow/=flowLength;
             vec2 flowPerp=vec2(-flow.y,flow.x);
@@ -369,8 +373,15 @@ export class WaterRenderer{
             float cross=dot(p.xz,flowPerp);
             float p1=along*flowK-waterTime*rate*2.8;
             float p2=cross*crossK-waterTime*rate*1.12;
+            // Preserve the unwrapped actual downstream phase across the triangle.
+            // A fragment crest is then readable even at coarse river mesh LOD.
+            waterCurrentPhase=vec3(p1*.159154943,p2*.159154943,.65+.35*flowUnit);
             float s1=sin(p1),s2=sin(p2),c1=cos(p1),c2=cos(p2);
             height+=flowAmp*(s1+.28*s2);
+            // Reuse the exact directional wave phases already evaluated for
+            // each vertex. Interpolated colour motion survives small screens
+            // without a texture, extra triangles, or per-fragment trig.
+            waterAmbientTone+=(.72*s1+.28*s2)*(.40+.60*flowUnit);
             dydx+=flowAmp*(c1*flowK*flow.x+.28*c2*crossK*flowPerp.x);
             dydz+=flowAmp*(c1*flowK*flow.y+.28*c2*crossK*flowPerp.y);
           }else if(rawWind<=.001){
@@ -378,6 +389,7 @@ export class WaterRenderer{
             float p2=(p.x*.31-p.z*.86)*(2.6/waterTileSize)+waterTime*.31;
             float s1=sin(p1),s2=sin(p2),c1=cos(p1),c2=cos(p2);
             height+=calmAmp*(s1+.42*s2);
+            waterAmbientTone+=.24*(.70*s1+.30*s2);
             dydx+=calmAmp*(c1*(2.0/waterTileSize)*.78+.42*c2*(2.6/waterTileSize)*.31);
             dydz+=calmAmp*(c1*(2.0/waterTileSize)*.42-.42*c2*(2.6/waterTileSize)*.86);
           }
@@ -396,6 +408,7 @@ export class WaterRenderer{
             float p2=cross*(windK*1.42)+waterTime*windRate*.72;
             float s1=sin(p1),s2=sin(p2),c1=cos(p1),c2=cos(p2);
             height+=windAmp*(s1+.36*s2);
+            waterAmbientTone+=(.20+.40*waterSmooth01(windStrength/8.0))*(.72*s1+.28*s2)*windPresence;
             dydx+=windAmp*(c1*windK*wind.x+.36*c2*windK*1.42*windPerp.x);
             dydz+=windAmp*(c1*windK*wind.y+.36*c2*windK*1.42*windPerp.y);
           }
@@ -404,11 +417,25 @@ export class WaterRenderer{
       `);
       m.Vertex_Before_PositionUpdated(`
         waterWaveValue=waterAmbientWave(vec3(waterBaseXZ.x,positionUpdated.y,waterBaseXZ.y),waterAnim);
+        // Optical motion is not geometric displacement. Wet polygons and
+        // existing alpha already clip/fade at the bank. Preserve current
+        // highlights in narrow real-flow channels even when slope geometry
+        // demands near-zero wave displacement; do not invent flow in pools.
+        float toneWeight=max(waterAnim.w,.65*step(.001,waterAnim.z));
+        waterAmbientTone=clamp(waterAmbientTone,-1.0,1.0)*toneWeight;
         float sourcePulse=waterSource.x*(0.58+0.42*sin(waterTime*4.4-waterSource.y*6.2831853));
         positionUpdated.y+=waterWaveValue.x*waterAnim.w+waterElevationHeight*.034*sourcePulse;
       `);
-      m.Fragment_Definitions(`varying float waterRogueFoam;`);
+      m.Fragment_Definitions(`varying float waterRogueFoam; varying float waterAmbientTone; varying vec3 waterCurrentPhase;`);
       m.Fragment_Custom_Diffuse(`
+        // Relative luminance only: preserve liquid alpha, colour/turbidity,
+        // directional geometry, and the separate natural rogue-wave foam.
+        // Broken downstream surface streaks from existing flow phases only.
+        // No normal/alpha/geometry change, no extra texture, no fragment trig.
+        float currentCrest=1.0-smoothstep(.10,.34,abs(fract(waterCurrentPhase.x)-.5));
+        float currentBreak=.35+.65*(1.0-abs(fract(waterCurrentPhase.y)-.5)*2.0);
+        float currentTone=(currentCrest*currentBreak-.18)*waterCurrentPhase.z;
+        baseColor.rgb*=clamp(1.0+.30*waterAmbientTone+.48*currentTone,.72,1.45);
         if(waterSpecialActive>1.5){
           // Only real natural event cells with a deformed leading face receive a
           // broken white lip. No texture, mesh, or general water-phase whitening.

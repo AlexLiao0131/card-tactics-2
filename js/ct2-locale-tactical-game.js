@@ -1517,10 +1517,10 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(mode==="item-menu"||mode==="item-manage"){
       addCommandPanelClose();
       const items=itemEntries(selected).map(({payload,item})=>({
-        payloadId:payload.id,name:item.name,usable:ItemRuntimeEngine.canUse(selected,payload.id)
+        payloadId:payload.id,itemId:item.id,name:item.name,usable:ItemRuntimeEngine.canUse(selected,payload.id)
       }));
       const ground=groundItemEntries(selected).map(entry=>({
-        groundId:entry.id,name:ItemDatabase.get(entry.itemId)?.name||entry.itemId,
+        groundId:entry.id,itemId:entry.itemId,name:ItemDatabase.get(entry.itemId)?.name||entry.itemId,
         usable:ItemRuntimeEngine.interactionAvailable(selected)
       }));
       const allies=mode==="item-manage"?adjacentAllies(selected).map(unit=>({
@@ -1536,7 +1536,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
           TRANSFER:()=>transferBattleItem(selected,entry.payloadId,entry.targetUnitId),
           EMPTY:()=>{}
         };
-        addActionButton(entry.label,handlers[entry.id],entry.disabled);
+        commandMenuUI.registerItemIcon(addActionButton(entry.label,handlers[entry.id],entry.disabled),entry.itemId);
       }
       addActionButton("返回",()=>{mode=mode==="item-manage"?"item-menu":"command";render();});return;
     }
