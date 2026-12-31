@@ -832,3 +832,17 @@ test('native revival card selection sends no command until an own graveyard targ
   assert.deepEqual(f.commands,[{type:'PLAY_INSTANT_CARD',cardId:'resurrection_card',graveyardCardId:'livia_card'}]);
  }finally{f.restore()}
 });
+
+test('card reaction uses native menu and permits only the certified defending-seat center',()=>{
+ const f=fixture(1);try{
+  const match=game(1,'PLAYER_CARD_PHASE',100);match.view.activeSeat=0;
+  match.view.cardReaction={cardId:'starfall_card',attackingSeat:0,defendingSeat:1,x:4,y:3,
+    options:[{cardId:'magic_field_card',cost:6,tiles:[{x:4,y:4}]}]};
+  f.ui.receiveMatch(match);
+  f.click('魔法力場 | 6 水晶');
+  assert.equal(f.ui.tilePicked({seat:1,x:9,y:9}),false);assert.deepEqual(f.commands,[]);
+  assert.equal(f.ui.tilePicked({seat:1,x:4,y:4}),true);
+  assert.deepEqual(f.commands,[{type:'REACT_CARD',cardId:'magic_field_card',x:4,y:4}]);
+  assert.equal(f.ui.request({type:'END_CARD_PHASE'}),false);
+ }finally{f.restore();}
+});

@@ -105,7 +105,7 @@ export const TacticalEngine=(()=>{
     return occupiedCells(unit,{x,y}).every((c,i)=>{
       const t=tile(map,c.x,c.y),old=tile(map,previous[i].x,previous[i].y);
       // A hostile drop is a forced contact, not permission to walk into deep lava.
-      const lavaImpact=forcedDrop&&!!map.volcano&&isDeepVolcanicLava(t)&&TERRAINS[t?.terrain]?.passable===true;
+      const lavaImpact=forcedDrop&&isDeepVolcanicLava(t)&&TERRAINS[t?.terrain]?.passable===true;
       return !!t&&(!t.coveredPassage||globalThis.VerticalMobilityEngine?.isAirborne?.(unit)||
           (footprintOf(unit).width===1&&footprintOf(unit).height===1))&&
         (!old||passageStep(old,t,unit))&&(lavaImpact||canOccupyTerrain(unit,t))&&!isBlockedByObject(map,c.x,c.y,unit)&&

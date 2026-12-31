@@ -33,7 +33,7 @@ class MockData{
   applyToMesh(m){m.positionBuffer=[...this.positions];m.indices=[...this.indices];}
 }
 function fakeRenderer(){
-  globalThis.BABYLON={Mesh:MockMesh,VertexData:MockData,VertexBuffer:{PositionKind:'positionBuffer',NormalKind:'normals'},Color3:class{},Vector3:class{constructor(x,y,z){Object.assign(this,{x,y,z});}},StandardMaterial:class{},MeshBuilder:{CreatePolyhedron:n=>new MockMesh(n),CreateSphere:n=>new MockMesh(n),CreateLines:n=>new MockMesh(n)}};
+  globalThis.BABYLON={Mesh:MockMesh,VertexData:MockData,VertexBuffer:{PositionKind:'positionBuffer',NormalKind:'normals',ColorKind:'colors'},Color3:class{static Black(){return new this();}},Vector3:class{constructor(x,y,z){Object.assign(this,{x,y,z});}},StandardMaterial:class{},MeshBuilder:{CreatePolyhedron:n=>new MockMesh(n),CreateSphere:n=>new MockMesh(n),CreateLines:n=>new MockMesh(n)}};
   return Object.assign(Object.create(EnvironmentRenderer.prototype),{scene:{},surfaceResolver:new VisualSurfaceResolver(),massFlowEffects:[],massFlowMaterials:new Map(),massFlowPool:[],massFlowTokens:new Set(),massFlowStats:{started:0,warnings:0,completed:0},cardEffectPulses:[],seenPresentationSequences:new Set()});
 }
 for(const kind of ['SOIL','ROCK','SNOW'])test(`${kind}: real mass-flow path, canonical changes, common presentation and bounded transient geometry`,()=>{
@@ -162,4 +162,47 @@ test('PVP starfall card receipt invokes existing meteor visual once with authore
  assert.equal(received[0].innerRadius,2);assert.equal(received[0].shockwaveRadius,3);
  assert.equal(received[0].fallDuration,650);assert.equal(received[0].impactDuration,700);
  assert.equal(r.cardEffectPulses.length,0);
+});
+
+test('dragon card sweep batches only projected, visible contacts, fades and releases one mesh',()=>{
+ const r=fakeRenderer(),tiles=[];
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++)tiles.push({x,y,elevation:0,atmosphericVisible:true});
+ tiles.find(t=>t.x===2&&t.y===1).atmosphericVisible=false;
+ const map={id:'breath',tiles},before=structuredClone(map);
+ const event={type:'CARD_EFFECT',sequence:11,team:'P',x:2,y:2,cells:[{x:1,y:2},{x:2,y:2},{x:2,y:1}]};
+ r.createDragonBreathSweep(event,{map},{radius:2});
+ assert.equal(r.cardEffectPulses.length,1);
+ const pulse=r.cardEffectPulses[0],mesh=pulse.mesh;
+ assert.equal(mesh.metadata.cellCount,2);
+ assert.equal(mesh.metadata.triangles,18);
+ assert.equal(mesh.isPickable,false);
+ r.updateCardEffectPulses(.45);
+ assert.ok(mesh.colors.some((v,i)=>i%4===3&&v>0));
+ r.updateCardEffectPulses(1.3);
+ assert.equal(r.cardEffectPulses.length,0);assert.equal(mesh.disposed,true);
+ assert.deepEqual(map,before);
+ r.createDragonBreathSweep({...event,cells:[]},{map},{radius:2});
+ assert.equal(r.cardEffectPulses.length,0,'empty authoritative contacts suppress blast');
+});
+test('magic field dome uses authorized footprint, reuses geometry and expires; partial field only has rim',()=>{
+ const r=fakeRenderer(),tiles=[];
+ const field={visual:'MAGIC_BARRIER',fieldId:'field-1',remaining:3,center:{x:2,y:2},radius:2,complete:true};
+ for(let y=0;y<5;y++)for(let x=0;x<5;x++)if(Math.abs(x-2)+Math.abs(y-2)<=2)tiles.push({x,y,elevation:0,activeFields:[{...field}]});
+ const before=structuredClone(tiles),groups=new Map();
+ for(const t of tiles)r.collectMagicFieldTile(groups,t);
+ r.syncMagicFieldDomes(groups);
+ assert.equal(r.magicFieldDomes.size,1);
+ const mesh=r.magicFieldDomes.get('field-1').mesh;
+ assert.equal(mesh.metadata.fullDome,true);assert.equal(mesh.metadata.cellCount,13);
+ assert.ok(mesh.metadata.triangles<=240);
+ assert.equal(mesh.isPickable,false);
+ r.syncMagicFieldDomes(groups);assert.equal(r.magicFieldDomes.get('field-1').mesh,mesh);
+ assert.deepEqual(tiles,before);
+ const partial=new Map();r.collectMagicFieldTile(partial,{x:3,y:2,elevation:0,activeFields:[{visual:'MAGIC_BARRIER',fieldId:'field-1',remaining:2,complete:false}]});
+ r.syncMagicFieldDomes(partial);
+ assert.equal(mesh.disposed,true);
+ const rim=r.magicFieldDomes.get('field-1').mesh;
+ assert.equal(rim.metadata.fullDome,false);assert.equal(rim.metadata.cellCount,1);
+ assert.equal(rim.metadata.triangles,8);
+ r.syncMagicFieldDomes(new Map());assert.equal(r.magicFieldDomes.size,0);assert.equal(rim.disposed,true);
 });

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
-import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand} from '../src/pvp-headless-tactical.mjs';
+import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebugProjection,experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
 import {isCanonicalSynchronousTargetCard} from '../src/pvp-headless-targeted-cards.mjs';
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {CardDatabase} from '../../js/card-database.js';
+import {CardPhaseEngine} from '../../js/card-phase-engine.js';
 import {StageDatabase} from '../../js/stage-database.js';
 const deck0=Array(20).fill('imperial_archer_card'),deck1=Array(20).fill('imperial_swordsman_card');
 function fixture(){
@@ -185,4 +186,183 @@ test('Cassandra blessing targets only allied unwarded unit and consumes one actu
  const next=globalThis.EffectEngine.apply({source:{team:'E'},target:unit,effect:negative});
  assert.equal(next.applied,true);
  assert.ok(unit.effects.some(e=>e.id===negative.id));
+});
+
+
+test('dragon breath authoritative PVP cast uses 13 cells, damages both grounded teams once, and batch-adds real lava',()=>{
+ const {g,unit}=fixture(),map=g.battlefield.map;
+ const center={x:4,y:5};
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',dryTerrain:'PLAIN',elevation:0,waterDepth:0,waterSurfaceZ:null,snowDepth:0,iceThickness:0});
+ map.objects=[];
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ Object.assign(unit,{x:4,y:5,z:0});unit.footprint={width:2,height:1};
+ const make=(id,x,y,characterId)=>withCanonicalEngines(g,e=>e.unitRuntime.create({id,team:'E',characterId,x,y,map,cores:g.battlefield.cores}));
+ const soldier=make('ground-foe',3,5,'imperial_swordsman'),airborne=make('air-foe',4,4,'angel_sentinel');
+ airborne.verticalMode='FLYING';airborne.verticalState={requestedMode:'FLYING',mode:'FLYING',altitude:2};
+ g.units.push(soldier,airborne);
+ const protectedTile=TacticalEngine.tile(map,4,6);protectedTile.captureZone=true;
+ const forest=TacticalEngine.tile(map,3,5);forest.terrain='FOREST';forest.dryTerrain='FOREST';
+ const hp=[unit.hp,soldier.hp,airborne.hp],footprint=TacticalEngine.aoeTiles(map,center,2);assert.equal(footprint.length,13);
+ supply(g,'dragon_breath_card');
+ let before=structuredClone(g.cards[0]);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:'dragon_breath_card',x:4,y:5,damage:999},0),{code:'INVALID_TARGET_CARD_COMMAND'});
+ assert.deepEqual(g.cards[0],before);
+ const result=cast(g,'dragon_breath_card',center);
+ assert.ok(result.accepted);assert.equal(g.cards[0].crystals,0);
+ assert.equal(g.cards[0].zones.discard.filter(id=>id==='dragon_breath_card').length,1);
+ assert.equal(hp[0]-unit.hp,100);assert.equal(hp[1]-soldier.hp,100);assert.equal(airborne.hp,hp[2]);
+ assert.equal(protectedTile.lavaDepth,undefined);
+ assert.ok(forest.lavaDepth>.0);assert.ok(EnvironmentEngine.isBurning(g.environmentState,forest.x,forest.y));
+ assert.ok(map.tiles.filter(t=>t.spellMolten).every(t=>footprint.includes(t)&&t.lavaDepth<=.35));
+ assert.equal(map.volcano,undefined);assert.doesNotThrow(()=>structuredClone(g));
+});
+
+
+test('browser dragon breath uses the same delayed authoritative ground footprint and molten batch as Worker',async()=>{
+ const {g,center,dragon,soldier,map}=footprintImpact(),card=CardDatabase.get('dragon_breath_card');
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ const roof=TacticalEngine.tile(map,center.x+1,center.y+1);roof.coveredPassage={id:'qa-roof',axis:'X'};roof.terrain='PLAIN';
+ const primary=[],events=[];let pending=card,completed;
+ const done=new Promise(r=>{completed=r;});supply(g,card.id);
+ const state=()=>({stage:{...StageDatabase.get(g.stageId),deploymentPoints:[]},map,units:g.units,cores:[],round:g.round,
+   phase:'CARD',cardState:g.cards[0],environmentState:g.environmentState});
+ const ctrl=globalThis.CardPhaseController.create({
+   TEAM:{PLAYER:'P',ENEMY:'E'},PHASE:{CARD:'CARD',PLAYER:'TAC'},state,
+   getPendingCard:()=>pending,setPendingCard:v=>{pending=v;},
+   damageUnitFlat:(u,d,_name,_credit,options)=>primary.push([u.id,d,options.damageType]),
+   applyForcedMovement:()=>assert.fail('dragonfire does not apply meteor shockwave'),
+   aoeTiles:(tile,r)=>TacticalEngine.aoeTiles(map,tile,r),
+   unitAt:(x,y)=>TacticalEngine.occupantAt(g.units,x,y),
+   logEnvironmentEvent:()=>{},resolveEnvironmentEvents:ev=>events.push(...ev),
+   pushLog:()=>{},checkMatchEnd:completed,render:()=>{},emitState:()=>{},deferPhaseCompletion:true
+ });
+ assert.equal(ctrl.resolveAt(card,center),true);
+ assert.deepEqual(primary,[]);assert.equal(g.cards[0].crystals,0);
+ await done;
+ assert.deepEqual(primary.filter(([id])=>id===dragon.id),[[dragon.id,100,'FIRE']]);
+ assert.deepEqual(primary.filter(([id])=>id===soldier.id),[[soldier.id,100,'FIRE']]);
+ assert.equal(events.filter(e=>e.type==='MOLTEN_SPELL_INPUT').length,1);
+ assert.equal(roof.lavaDepth,undefined);
+ assert.equal(EnvironmentEngine.isBurning(g.environmentState,roof.x,roof.y),false);
+});
+
+// The defender retains prior-turn crystals, never starts a second card phase.
+function cardReactionFixture({crystals=6,barrier=true}={}){
+ const {g,unit,point}=fixture(),map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0});
+ map.objects=[];
+ // The incoming caster and target must both have a legal own-side cast source.
+ const center={x:Math.min(map.width-2,point.x+2),y:point.y};
+ const enemy=withCanonicalEngines(g,e=>e.unitRuntime.create({id:'reaction-enemy',team:'E',characterId:'imperial_swordsman',x:center.x,y:center.y,map,cores:g.battlefield.cores}));
+ delete enemy._runtimeMap;g.units.push(enemy);
+ g.cards[1].active=false;g.cards[1].crystals=crystals;
+ if(barrier)g.cards[1].zones.hand.push('magic_field_card');
+ supply(g,'starfall_card');
+ return {g,unit,enemy,center};
+}
+test('magic barrier reacts before incoming starfall, preserves phase, pays retained crystals once and protects terrain',()=>{
+ const {g,enemy,center}=cardReactionFixture();
+ const previousHP=enemy.hp,phase=g.phase,round=g.round;
+ const before=structuredClone(g.cards[1]);
+ const started=cast(g,'starfall_card',center);
+ assert.equal(started.cardReactionPending,true);
+ assert.equal(g.phase,phase);assert.equal(g.activeSeat,0);assert.equal(g.round,round);
+ assert.equal(g.cards[0].crystals,10);assert.deepEqual(g.cards[1],before);assert.equal(enemy.hp,previousHP);
+ assert.ok(structuredClone(g).pendingCardReaction);
+ const defender=tacticalDebugProjection(g,1).cardReaction,attacker=tacticalDebugProjection(g,0).cardReaction;
+ assert.ok(defender.options.some(o=>o.cardId==='magic_field_card'));
+ assert.equal(attacker.options,undefined,'the attacker cannot read the defender hand/coordinates');
+ assert.ok(defender.impact.some(t=>t.x===center.x&&t.y===center.y),'defender receives authoritative visible impact warning');
+ assert.equal(attacker.impact,undefined,'no defender-specific warning footprint crosses the seat boundary');
+ assert.equal(experimentalTacticalCore.canActOutOfTurn(g,{type:'REACT_CARD'},{seat:1}),true);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0),{code:'CARD_REACTION_REQUIRED'});
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:-1,y:-1},1),{code:'ILLEGAL_CARD_REACTION'});
+ assert.deepEqual(g.cards[1],before);
+ const tile=defender.options[0].tiles.find(t=>t.x===center.x&&t.y===center.y)||defender.options[0].tiles[0];
+ const impactTile=TacticalEngine.tile(g.battlefield.map,center.x,center.y),elevationBefore=impactTile.elevation;
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:tile.x,y:tile.y},1).accepted,true);
+ assert.equal(g.pendingCardReaction,null);assert.equal(g.phase,phase);assert.equal(g.round,round);
+ assert.equal(g.cards[0].crystals,0);assert.equal(g.cards[1].crystals,0);
+ assert.equal(g.cards[1].zones.discard.filter(id=>id==='magic_field_card').length,1);
+ assert.equal(g.fieldState.magicBarriers[0].expiresRound,round+3);
+ assert.equal(enemy.hp,previousHP);
+ assert.equal(impactTile.elevation,elevationBefore);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',pass:true},1),{code:'NOT_YOUR_TURN'});
+ CardPhaseEngine.begin(g.cards[1]); assert.equal(g.cards[1].crystals,g.cards[1].crystalCapacity,'next normal phase refills');
+});
+test('decline consumes no defending card, while no retained crystals does not open a reaction',()=>{
+ for(const crystals of [6,5]){
+   const {g,enemy,center}=cardReactionFixture({crystals});
+   const previousHP=enemy.hp;
+   const started=cast(g,'starfall_card',center);
+   if(crystals===6){
+     assert.equal(started.cardReactionPending,true);
+     assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',pass:true},1).accepted,true);
+   }else assert.equal(started.cardReactionPending,undefined);
+   assert.equal(g.cards[1].crystals,crystals);assert.ok(g.cards[1].zones.hand.includes('magic_field_card'));
+   assert.ok(enemy.hp<previousHP);assert.equal(g.fieldState.magicBarriers.length,0);
+ }
+});
+test('active magic barrier uses original card phase and blocks a later card only while active',()=>{
+ const {g,unit,point}=fixture();
+ supply(g,'magic_field_card');
+ assert.equal(cast(g,'magic_field_card',point).accepted,true);
+ assert.equal(g.cards[0].crystals,4);
+ const hp=unit.hp;
+ supply(g,'starfall_card');
+ assert.equal(cast(g,'starfall_card',point).accepted,true);
+ assert.equal(unit.hp,hp);
+ g.round+=3;
+ supply(g,'starfall_card');
+ assert.equal(cast(g,'starfall_card',point).accepted,true);
+ assert.ok(unit.hp<hp);
+});
+
+test('dome blocks external caster magic only and exposes only seen cells to an opponent',async()=>{
+ const {g,unit,point}=fixture();
+ supply(g,'magic_field_card');assert.equal(cast(g,'magic_field_card',point).accepted,true);
+ const {activeFieldTiles}=await import('../../js/battle-area-field-engine.js');
+ const field=g.fieldState.magicBarriers[0],outside={id:'caster-other',team:'E',x:unit.x+4,y:unit.y},
+ inside={id:'caster-inside',team:'E',x:unit.x,y:unit.y};
+ withCanonicalEngines(g,e=>{
+  const hp=unit.hp;
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'MAGIC'}).hpLoss,0);
+  assert.equal(e.effect.applyDamage(unit,20,{source:inside,damageType:'MAGIC'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'PHYSICAL'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{source:outside,damageType:'MAGIC',kind:'INTERNAL'}).hpLoss,20);
+  assert.equal(e.effect.applyDamage(unit,20,{damageType:'FIRE'}).hpLoss>0,true);
+  assert.ok(unit.hp<hp);
+ });
+ const own=activeFieldTiles({map:g.battlefield.map,fieldState:g.fieldState,round:g.round,viewerTeam:'P'});
+ assert.equal([...own.values()].flat().filter(f=>f.visual==='MAGIC_BARRIER').length,field.cells.length);
+ const remoteCell=field.cells.find(v=>v!==point.x+','+point.y);
+ const remote=activeFieldTiles({map:g.battlefield.map,fieldState:g.fieldState,round:g.round,viewerTeam:'E',canSeeCell:k=>k===remoteCell});
+ const visible=remote.get(remoteCell).find(f=>f.visual==='MAGIC_BARRIER');
+ assert.equal(visible.complete,false);assert.equal(visible.center,undefined);assert.equal(visible.radius,undefined);
+});
+
+
+test('integrated Dragon Breath reaction blocks the same ground damage, fire, molten batch, and projected receipt footprint',()=>{
+ const {g,enemy,center}=cardReactionFixture(),map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'FOREST',dryTerrain:'FOREST',elevation:0,waterDepth:0,waterSurfaceZ:null,snowDepth:0,iceThickness:0});
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ // Allied caster remains a real visible source, defenders can react.
+ supply(g,'dragon_breath_card');
+ const hp=enemy.hp, before=g.cards[1].crystals;
+ assert.equal(cast(g,'dragon_breath_card',center).cardReactionPending,true);
+ assert.equal(enemy.hp,hp);assert.equal(map.tiles.some(t=>t.spellMolten),false);
+ const options=tacticalDebugProjection(g,1).cardReaction.options;
+ const opt=options.find(x=>x.cardId==='magic_field_card');
+ assert.ok(opt);
+ const target=opt.tiles.find(t=>t.x!==center.x||t.y!==center.y)||opt.tiles[0];
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:target.x,y:target.y},1).accepted,true);
+ const field=g.fieldState.magicBarriers[0],protectedCells=new Set(field.cells),footprint=TacticalEngine.aoeTiles(map,center,2);
+ assert.equal(g.cards[1].crystals,before-6);assert.equal(g.cards[0].crystals,0);assert.equal(enemy.hp,hp);
+ for(const t of footprint.filter(t=>protectedCells.has(t.x+','+t.y))){
+   assert.equal(Number(t.lavaDepth||0),0,'barrier must block molten volume, not merely HP');
+   assert.equal(EnvironmentEngine.isBurning(g.environmentState,t.x,t.y),false,'barrier must block this cast ignition');
+ }
+ assert.ok(footprint.filter(t=>!protectedCells.has(t.x+','+t.y)).some(t=>t.lavaDepth>0));
+ assert.equal(g.pendingCardReaction,null);
+ assert.doesNotThrow(()=>structuredClone(g));
 });

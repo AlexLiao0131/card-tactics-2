@@ -8,6 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {PVP_COMMAND_PROTOCOL} from '../../shared/pvp-command-contract.mjs';
 import {TacticalEngine} from '../../js/tactical-engine.js';
+import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {SkillDatabase} from '../../js/skill-database.js';
 const dir=path.dirname(fileURLToPath(import.meta.url));
 const runtimePath=path.resolve(dir,'../src/.worker-tactical-test.mjs');
@@ -1546,4 +1547,78 @@ test('co-op generated companion hand is private and deploys over authenticated W
  assert.equal(view(ws[1]).units.find(unit=>unit.id===eagle.id)?.controlled,true);
  assert.equal(view(rejoined).units.find(unit=>unit.id===eagle.id)?.controlled,false);
  assert.equal(current.seatCount,2);
+});
+
+test('Durable Object retains card reaction on restart, defends once or passes on alarm, then continues original phase',async()=>{
+ const pair=await createReadyRoom(true);await prepare(pair);
+ await send(pair.room,pair.ws[0],{type:'BEGIN_BATTLE'});
+ const key='authoritative-battle-session',draft=await pair.room.ctx.storage.get(key),g=draft.state;
+ const map=g.battlefield.map,point=g.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0});map.objects=[];
+ const center={x:Math.min(map.width-2,point.x+2),y:point.y};
+ withCanonicalEngines(g,e=>{
+  for(const [id,team,tile] of [['caster','P',point],['target','E',center]]){
+    const unit=e.unitRuntime.create({id,team,characterId:'imperial_swordsman',...tile,map,cores:g.battlefield.cores});
+    delete unit._runtimeMap; g.units.push(unit);
+  }
+ });
+ g.cards[0].zones.hand.push('starfall_card','starfall_card');g.cards[0].crystals=20;
+ g.cards[1].active=false;g.cards[1].crystals=6;g.cards[1].zones.hand.push('magic_field_card','magic_field_card');
+ await pair.room.ctx.storage.put(key,draft);
+ const action={type:'PLAY_TARGET_CARD',cardId:'starfall_card',x:center.x,y:center.y};
+ const pending=await send(pair.room,pair.ws[0],action);
+ assert.ok(pending.state.state.pendingCardReaction.deadlineAt>Date.now());
+ assert.equal(pair.room.ctx.storage.alarmTime,pending.state.state.pendingCardReaction.deadlineAt);
+ assert.equal(pending.state.state.phase,draft.state.phase);
+ assert.equal(pending.state.state.activeSeat,0);
+ const snapshot=pair.ws[1].sent.findLast(m=>m.type==='MATCH_STATE').match.view.cardReaction;
+ assert.equal(snapshot.options[0].cardId,'magic_field_card');
+ const attacker=pair.ws[0].sent.findLast(m=>m.type==='MATCH_STATE').match.view.cardReaction;
+ assert.equal(attacker.options,undefined);
+ const repeat=await send(pair.room,pair.ws[0],action,pending.envelope.baseRevision,pending.envelope.commandId);
+ assert.equal(repeat.state.revision,pending.state.revision);
+ const wrong=await send(pair.room,pair.ws[0],{type:'REACT_CARD',pass:true});assert.equal(wrong.state.revision,pending.state.revision);
+ const restart=new PvpRoom(pair.room.ctx,pair.service.env);
+ pair.room.do=restart;
+ const tile=snapshot.options[0].tiles.find(t=>t.x===center.x&&t.y===center.y)||snapshot.options[0].tiles[0];
+ const react={type:'REACT_CARD',cardId:'magic_field_card',x:tile.x,y:tile.y};
+ const done=await send(pair.room,pair.ws[1],react);
+ assert.equal(done.state.state.pendingCardReaction,null);assert.equal(done.state.state.cards[1].crystals,0);
+ assert.equal(done.state.state.cards[1].zones.discard.filter(id=>id==='magic_field_card').length,1);
+ const dup=await send(pair.room,pair.ws[1],react,done.envelope.baseRevision,done.envelope.commandId);
+ assert.equal(dup.state.revision,done.state.revision);
+ // With a second copy but no saved crystals, the next hostile card cannot offer a second reaction.
+ const later=await pair.room.ctx.storage.get(key);
+ later.state.round+=3; // expiry removes shield coverage; keep the attacker card phase for this isolated fixture
+ await pair.room.ctx.storage.put(key,later);
+ const second=await send(pair.room,pair.ws[0],action);
+ assert.equal(second.state.state.pendingCardReaction,null);
+ assert.equal(second.state.revision,later.revision+1);
+ // Use a pristine second room so the previous meteor's terrain and HP effects
+ // cannot influence formation of the timeout window.
+ const timeoutPair=await createReadyRoom(true);await prepare(timeoutPair);
+ await send(timeoutPair.room,timeoutPair.ws[0],{type:'BEGIN_BATTLE'});
+ const next=await timeoutPair.room.ctx.storage.get(key),world=next.state,newMap=world.battlefield.map;
+ const newPoint=world.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ for(const t of newMap.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0});newMap.objects=[];
+ const newCenter={x:Math.min(newMap.width-2,newPoint.x+2),y:newPoint.y};
+ withCanonicalEngines(world,e=>{
+  for(const [id,team,tile] of [['timeout-caster','P',newPoint],['timeout-target','E',newCenter]]){
+    const unit=e.unitRuntime.create({id,team,characterId:'imperial_swordsman',...tile,map:newMap,cores:world.battlefield.cores});
+    delete unit._runtimeMap;world.units.push(unit);
+  }
+ });
+ world.cards[0].zones.hand.push('starfall_card');world.cards[0].crystals=10;
+ world.cards[1].active=false;world.cards[1].crystals=6;world.cards[1].zones.hand.push('magic_field_card');
+ await timeoutPair.room.ctx.storage.put(key,next);
+ const waiting=await send(timeoutPair.room,timeoutPair.ws[0],{type:'PLAY_TARGET_CARD',cardId:'starfall_card',...newCenter});
+ assert.ok(waiting.state.state.pendingCardReaction);
+ waiting.state.state.pendingCardReaction.deadlineAt=Date.now()-1;
+ await timeoutPair.room.ctx.storage.put(key,waiting.state);
+ const timerRoom=new PvpRoom(timeoutPair.room.ctx,timeoutPair.service.env);
+ await timerRoom.alarm();
+ const timed=await timeoutPair.room.ctx.storage.get(key);
+ assert.equal(timed.state.pendingCardReaction,null);assert.equal(timed.revision,waiting.state.revision+1);
+ assert.equal(timed.state.cards[1].crystals,6,'timeout did not charge reaction');
+ assert.ok(timed.state.cards[1].zones.hand.includes('magic_field_card'));
 });

@@ -413,3 +413,20 @@ test('the same crater overflow actually reaches both lower foothills over succes
   }
  }
 });
+
+
+test('ordinary spell lava delivers the same existing contact hazard and airborne immunity',()=>{
+ const map={width:1,height:1,objects:[],tiles:[{x:0,y:0,elevation:0,terrain:'PLAIN',waterDepth:0}]};
+ HydrologyEngine.initializeMap(map);const env=EnvironmentEngine.create({weather:'CLEAR'}),tile=map.tiles[0];
+ MassFlowEngine.addSpellMolten(map,[tile],{depth:.35});
+ const unit={id:'spell-ground',alive:true,hp:100,team:'P',x:0,y:0,z:0,character:{name:'spell-ground',collision:{height:1},combat:{hp:100},passives:[]},effects:[]};
+ const previous=globalThis.EffectEngine;globalThis.EffectEngine={hasEffect:()=>false,applyDamage:(u,n,details)=>{assert.equal(details.damageType,'FIRE');u.hp-=n;return{hpLoss:n};}};
+ try{
+   const battle=BattleEnvironmentController.create({TEAM:team,state:()=>({map,environmentState:env,units:[unit]}),
+     stageEvent:()=>{},pushLog:()=>{},handleDefeated:()=>assert.fail('unexpected death')});
+   assert.equal(battle.applyEnvironmentHazardToUnit(unit),EnvironmentEngine.HAZARD.BURNING_DAMAGE);
+   assert.equal(map.volcano,undefined);
+   unit.character.verticalMobility={canFly:true};assert.ok(VerticalMobilityEngine.setMode(unit,tile,'FLYING',{altitude:2}).ok);
+   assert.equal(battle.applyEnvironmentHazardToUnit(unit),0);
+ }finally{globalThis.EffectEngine=previous;}
+});

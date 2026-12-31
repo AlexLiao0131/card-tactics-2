@@ -182,3 +182,18 @@ test('AI uses shared empty-cell planner for both battlefield facilities',async()
   assert.ok(!T.occupantAt(w.units,actual.x,actual.y));
  }
 });
+
+
+test('dragon breath AI ranks the common ground footprint, pays ten once, and avoids friendly burn',async()=>{
+ const {w,p,e,m}=fixture();const hp=p.hp,own=e.hp;
+ Object.assign(T.tile(m,p.x,p.y),{terrain:'FOREST',dryTerrain:'FOREST'});
+ const result=await run(w,'dragon_breath_card');
+ assert.equal(result.cp.crystals,0);assert.equal(hp-p.hp,100);assert.equal(e.hp,own);
+ assert.ok(result.events.some(event=>event.type==='MOLTEN_SPELL_INPUT'&&event.injected>0));
+ assert.ok(E.isBurning(w.environmentState,p.x,p.y));
+});
+test('dragon breath AI does not use the expensive spell for an airborne-only foe',async()=>{
+ const {w,p}=fixture();p.character={...p.character,verticalMobility:{defaultMode:'FLYING',modes:['GROUND','FLYING'],canFly:true,flightAltitude:2,maxFlightAltitude:4}};p.verticalMode='FLYING';p.verticalState={mode:'FLYING',requestedMode:'FLYING',altitude:2};
+ assert.equal(VerticalMobilityEngine.isAirborne(p),true);
+ await run(w,'dragon_breath_card',{expectCast:false});
+});

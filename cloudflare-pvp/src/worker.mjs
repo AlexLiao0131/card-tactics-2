@@ -21,7 +21,7 @@ import { createRenderUpdate } from '../../js/pvp-render-delta.js';
 import { createAuthoritySession, commitAuthorityCommand, projectAuthoritySession }
   from './battle-authority.mjs';
 import { BATTLE_STORAGE_KEY } from './battle-store.mjs';
-import { PvpCommandError } from '../../shared/pvp-command-contract.mjs';
+import { PvpCommandError, PVP_COMMAND_PROTOCOL } from '../../shared/pvp-command-contract.mjs';
 
 import { analyticsRoute, isAnalyticsPath, isAnalyticsObject, analyticsObjectRequest, analyticsObjectAlarm, createRoomActivityPublisher, analyticsEnabled, soloUsageRoute, SOLO_USAGE_PATH } from './player-analytics.mjs';
 
@@ -31,6 +31,15 @@ import { PVP_ROOM_CHAT_VERSION, normalizePvpRoomChat, pvpRoomStickerLabel, readC
 const ROOM_CHAT_INTERVAL_MS = 1000;
 const COOP_REACTION_WINDOW_MS = 45_000;
 const coopReaction=state=>state?.pendingAttack?.kind==='COOP_NEUTRAL'&&state.pendingAttack;
+const cardReaction=state=>state?.pendingCardReaction;
+const CARD_REACTION_WINDOW_MS=45000;
+export function commitCardReactionTimeout(session,now){
+  const pending=cardReaction(session?.state);
+  if(!pending||!Number.isFinite(pending.deadlineAt)||pending.deadlineAt>now)return null;
+  return commitAuthorityCommand({session,core:pvpAuthoritativeMatchCore,seat:pending.defendingSeat,envelope:{
+    protocol:PVP_COMMAND_PROTOCOL,baseRevision:session.revision,commandId:`card-timeout-${session.revision}`,
+    action:{type:'REACT_CARD',pass:true}}}).nextSession;
+}
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const HEX_SIZE = 32;
 // Item submission contains a whole official 20-card deck and its prepared slots.
@@ -534,9 +543,10 @@ export class PvpRoom extends DurableObject {
           const session=await txn.get(BATTLE_STORAGE_KEY);
           if (!session) throw new PvpCommandError('OPENING_NOT_STARTED');
           round=session.state?.round;
-          const now=Date.now(),reaction=coopReaction(session.state);
+          const now=Date.now(),reaction=coopReaction(session.state),pendingCard=cardReaction(session.state);
           const retry=session.receipts.some(r=>r.seat===seat&&r.commandId===action.envelope?.commandId);
           if(!retry&&reaction&&reaction.deadlineAt<=now)throw new PvpCommandError('COOP_REACTION_EXPIRED');
+          if(!retry&&pendingCard&&pendingCard.deadlineAt<=now&&action.envelope?.action?.type!=='SURRENDER')throw new PvpCommandError('CARD_REACTION_EXPIRED');
           result=commitAuthorityCommand({session,seat,envelope:action.envelope,core:this.authorityCore(session.state)});
           aiSteps=[];
           if (!result.duplicate) {
@@ -545,7 +555,10 @@ export class PvpRoom extends DurableObject {
             if(isCoopRoom(latest)&&(reaction||coopReaction(final.state))){
               await this.persistCooperativeTurn(txn,latest,final,now);
             }else{
+              const cardPending=cardReaction(final.state);
+              if(cardPending)cardPending.deadlineAt??=now+CARD_REACTION_WINDOW_MS;
               await txn.put(BATTLE_STORAGE_KEY,final);
+              if(pendingCard||cardPending)await txn.setAlarm(Math.min(latest.expiresAt,cardPending?.deadlineAt??Infinity));
               const phase=final.state.phase;
               if(phase!==latest.phase){latest.phase=phase;latest.version++;await txn.put('room',latest);}
             }
@@ -630,6 +643,18 @@ export class PvpRoom extends DurableObject {
       room=await txn.get('room');
       const now=Date.now();
       if(!room||room.expiresAt<=now){expired=true;return;}
+      if(!isCoopRoom(room)){
+        const current=await txn.get(BATTLE_STORAGE_KEY),pending=cardReaction(current?.state);
+        if(pending){
+          session=commitCardReactionTimeout(current,now);
+          if(session){
+            await txn.put(BATTLE_STORAGE_KEY,session);
+            if(session.state.phase!==room.phase){room.phase=session.state.phase;room.version++;await txn.put('room',room);}
+          }
+          await txn.setAlarm(Math.min(room.expiresAt,session?Infinity:pending.deadlineAt??Infinity));
+          return;
+        }
+      }
       if(isCoopRoom(room)&&coopBattleEnabled(this.env)){
         const current=await txn.get(BATTLE_STORAGE_KEY);
         const pending=coopReaction(current?.state);

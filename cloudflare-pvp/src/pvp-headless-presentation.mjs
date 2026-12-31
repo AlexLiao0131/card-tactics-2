@@ -111,8 +111,23 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
             if(owns)safe.push({type,sequence,cardId,team});
           }else if(Number.isSafeInteger(x)&&Number.isSafeInteger(y)){
             const tile=TacticalEngine.tile(map,x,y);
-            if(tile&&(owns||(card.effect?.type!=='TRAP'&&TacticalEngine.teamCanSee(map,game.units,viewer,tile,game.environmentState))))
-              safe.push({type,sequence,cardId,team,x,y});
+            if(tile&&(owns||(card.effect?.type!=='TRAP'&&TacticalEngine.teamCanSee(map,game.units,viewer,tile,game.environmentState)))){
+              const receipt={type,sequence,cardId,team,x,y};
+              // The dragon cast is an actorless card event. Only actual
+              // authorized, publicly-visible terrain contacts may cross the
+              // seat boundary; never transmit shielded or hidden tile data.
+              if(card.effect?.presentation?.type==='DRAGON_BREATH'&&Array.isArray(event.cells)){
+                const seen=new Set(),radius=Number(card.effect.radius||0);
+                receipt.cells=[];
+                for(const p of event.cells){
+                  if(!Number.isSafeInteger(p?.x)||!Number.isSafeInteger(p?.y)||Math.abs(p.x-x)+Math.abs(p.y-y)>radius)continue;
+                  const cell=TacticalEngine.tile(map,p.x,p.y),key=p.x+','+p.y;
+                  if(!cell||seen.has(key)||!TacticalEngine.teamCanSee(map,game.units,viewer,cell,game.environmentState))continue;
+                  seen.add(key);receipt.cells.push({x:p.x,y:p.y});
+                }
+              }
+              safe.push(receipt);
+            }
           }
           continue;
         }

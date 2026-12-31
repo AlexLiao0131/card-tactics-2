@@ -897,7 +897,8 @@
                 case "AREA_PUSH": value=ally?-1.5:Math.max(.25,amount(u,e.damage));break;
                 case "AREA_DAMAGE":
                   if(avalanche)value=ally?-1.5:.5;
-                  else {const inner=TacticalEngine.aoeTiles(w.map,center,radius).filter(t=>TacticalEngine.passageContact?.(w.map,center,t)!==false);
+                  else {const inner=globalThis.AreaSpellMechanics.damageFootprint(w.map,center,e);
+                    if(!globalThis.AreaSpellMechanics.canDirectDamage(u,e))break;
                     value=(ally?-1.5:1)*amount(u,touches(u,inner)?e.damage:e.shockwave?.damage);}
                   break;
               }
@@ -941,7 +942,20 @@
             random:ctx.random||Math.random});
           if(kind==="GRAVEYARD")return scoped.select(card.id,action.targetId);
           if(!scoped.select(card.id))return false;
-          if(kind==="TARGETED")return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
+          if(kind==="TARGETED"){
+            const w=ctx.state();
+            const options=ctx.requestCardReaction&&cardCtrl.reactionTrigger?.(card)?cardCtrl.reactionOptions(w,card,action.tile,w.cardState,ctx.TEAM.PLAYER):[];
+            if(options.length){
+              // Only an actual reaction suspends resolution; other cards remain synchronous.
+              return Promise.resolve(ctx.requestCardReaction(card,action.tile,options)).then(decision=>{
+                if(marker!==generation||ctx.state().matchResult)return false;
+                if(decision?.cardId&&!cardCtrl.resolveCardReaction({world:ctx.state(),incoming:card,center:action.tile,
+                    defenderCards:ctx.state().cardState,team:ctx.TEAM.PLAYER,...decision}))return false;
+                return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
+              });
+            }
+            return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
+          }
           return kind==="INSTANT";
         };
         const cardActions=()=>{
@@ -1041,7 +1055,10 @@
           if(action.kind!=="DEPLOY"){
             const w=ctx.state(),{roster,known}=knownRoster(w);
             const meaningful=action.kind!=="AREA_SPELL"||boundedAreaTiles(w,card,roster,known).some(a=>a.tile.x===action.tile.x&&a.tile.y===action.tile.y);
-            if(!meaningful||!castCanonical(action))rejected.add(card.id);
+            let casted=meaningful&&castCanonical(action);
+            if(casted?.then)casted=await casted;
+            if(marker!==generation)return;
+            if(!casted)rejected.add(card.id);
             else showStep("SPELL",card.name,{cardId:card.id});
             if(ctx.state().matchResult)return;
             afterStep(decide,0);return;

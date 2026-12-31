@@ -50,7 +50,7 @@ import {castCanonicalSelfUtility,canonicalSelfUtilityOptions} from './pvp-headle
 import {castCanonicalEnvironmentContact,canonicalEnvironmentContactOptions} from './pvp-headless-environment-contact.mjs';
 import {castCanonicalEnchantment,completeCanonicalEnchantmentFollowup,canonicalEnchantmentOptions,createOfficialEnchantmentController,canonicalEnchantmentImpactHooks} from './pvp-headless-enchantment.mjs';
 import {playCanonicalInstantCard} from './pvp-headless-instant-cards.mjs';
-import {playCanonicalTargetedCard} from './pvp-headless-targeted-cards.mjs';
+import {playCanonicalTargetedCard,resolveCanonicalCardReaction,pendingCardReactionView} from './pvp-headless-targeted-cards.mjs';
 import {castCanonicalBloodShadow,chooseCanonicalBloodMemory,canonicalBloodShadowTargets,bloodMemoryOptionsForSeat} from './pvp-headless-blood-shadow.mjs';
 import {castCanonicalBloodBurst,canonicalBloodBurstSkills} from './pvp-headless-blood-burst.mjs';
 import {castCanonicalAreaField,canonicalAreaFieldSkillOptions,createCanonicalAreaFields} from './pvp-field-controller.mjs';
@@ -204,9 +204,9 @@ function serverCallbacks(game,engine){
     BattlefieldFieldEngine.pruneManaWells(game.battlefield.map,game.units);
     return result;
   };
-  const damageUnitFlat=(unit,rawDamage,name='ENVIRONMENT',defeatCredit=null)=>{
+  const damageUnitFlat=(unit,rawDamage,name='ENVIRONMENT',defeatCredit=null,{damageType="PHYSICAL"}={})=>{
     if(!unit?.alive)return;
-    const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL'});
+    const actual=engine.effect.applyDamage(unit,rawDamage,{kind:'EXTERNAL',damageType,...(damageType==='FIRE'?{map:game.battlefield.map,environmentState:game.environmentState}:{})});
     if(!actual)fail('CANONICAL_ENVIRONMENT_DAMAGE_FAILED');
     pushLog(`${name} → ${unit.character.name}｜${actual.hpLoss} 傷害｜HP ${unit.hp}。`,'BATTLE',{units:[unit],combat:true});
     if(unit.hp<=0)handleDefeated(unit,defeatCredit?.unit??null,DeathLifecycleEngine.creditedCause(defeatCredit?.cause??{type:'ENVIRONMENT',name},defeatCredit));
@@ -232,7 +232,7 @@ function matchObjectiveAuthority(game,hooks){
     setMatchResult:(result,reason)=>{
       game.matchResult=result;game.matchEndReason=reason||'CORE_DESTROYED';
       game.phase='MATCH_ENDED';game.activeSeat=null;
-      game.pendingAttack=null;game.pendingBloodMemoryChoice=null;
+      game.pendingAttack=null;game.pendingCardReaction=null;game.pendingBloodMemoryChoice=null;
       game.pendingEnchantmentFollowup=null;game.pendingMove=null;
     },
     onMatchEnd:(result,reason)=>{
@@ -521,7 +521,9 @@ function enterExpeditionPortal(game,action,seat,engine,hooks){
 /** Explicit turn + card-phase validation only; official engines perform action rules. */
 export function resolveCanonicalPlayerCommand(game,action,seat){
   requireReady(game);
-  if(!seatOwner(game,seat))fail('NOT_YOUR_TURN');
+  if(game.pendingCardReaction){
+    if(action?.type!=='REACT_CARD'||game.pendingCardReaction.defendingSeat!==seat)fail('CARD_REACTION_REQUIRED');
+  }else if(!seatOwner(game,seat))fail('NOT_YOUR_TURN');
   return withCanonicalEngines(game,engine=>{
     // Viewing/rotating the moved actor is NOT a tactical commitment.
     // Preserve the official pending-move origin until an actual action
@@ -548,6 +550,7 @@ export function resolveCanonicalPlayerCommand(game,action,seat){
     }
     engine.unitRuntime.syncLiveRoster(game.units);
     const hooks=serverCallbacks(game,engine);
+    if(game.pendingCardReaction)return resolveCanonicalCardReaction(game,action,seat,engine,hooks,matchObjectiveAuthority(game,hooks).checkMatchEnd);
     // A blood-shadow attack has already committed teleport/drain before the
     // optional memory choice. No later instruction may replay that attack.
     if(game.pendingBloodMemoryChoice&&action?.type!=='CHOOSE_BLOOD_MEMORY')
@@ -960,9 +963,9 @@ function cardWorldForSeat(game,seat){
   const stage=StageDatabase.get(game.stageId);
   return {stage:{...stage,cores:game.battlefield.cores,deploymentPoints:game.battlefield.deploymentPoints},
     map:game.battlefield.map,cores:game.battlefield.cores,units:game.units,round:game.round,
-    cardState:game.cards[seat],enemyCardState:game.cards[1-seat],environmentState:game.environmentState,matchResult:game.matchResult};
+    cardState:game.cards[seat],enemyCardState:game.cards[1-seat],environmentState:game.environmentState,fieldState:game.fieldState,matchResult:game.matchResult};
 }
-function pendingPhaseDecision(game){return !!(game.pendingAttack||game.pendingBloodMemoryChoice||game.pendingEnchantmentFollowup||game.pendingMove);}
+function pendingPhaseDecision(game){return !!(game.pendingAttack||game.pendingCardReaction||game.pendingBloodMemoryChoice||game.pendingEnchantmentFollowup||game.pendingMove);}
 // Automatic phase transitions use the exact same authoritative manual command
 // path. Resolve one complete round at most per accepted command: a board with
 // mutually blocked actors must yield to manual input, not spin in a Worker.
@@ -1164,9 +1167,10 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
       })),
       pendingMoveUnitId:game.pendingMove?.seat===seat?game.pendingMove.unitId:null,
       own:{crystals:game.cards[seat].crystals,hand:[...game.cards[seat].zones.hand],
-        playableCardIds:game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
+        playableCardIds:!game.pendingCardReaction&&game.phase===CARD_PHASE[seat]&&game.activeSeat===seat
           ?[...new Set(game.cards[seat].zones.hand)].filter(id=>globalThis.CardPhaseController.canResolveInWorld(cardWorldForSeat(game,seat),CardDatabase.get(id),{team:UNIT_TEAM[seat]})):[]},
       opponent:{handCount:game.cards[1-seat].zones.hand.length},
+      cardReaction:pendingCardReactionView(game,seat),
       reactionOptions:reactionVisible&&game.pendingAttack?.defendingSeat===seat
         ?pendingReactionOptions(game,seat,engine):null,
       bloodMemoryChoice:allowsCommand("CHOOSE_BLOOD_MEMORY")?bloodMemoryOptionsForSeat(game,seat):null,
@@ -1191,7 +1195,7 @@ export const experimentalTacticalCore=Object.freeze({
     return game.activeSeat===0||game.activeSeat===1?game.activeSeat:null;
   },
   canActOutOfTurn(game,action,{seat}){
-    return [0,1].includes(seat)&&action?.type==='SURRENDER'&&canSurrenderBattle(game);
+    return [0,1].includes(seat)&&((action?.type==='SURRENDER'&&canSurrenderBattle(game))||(action?.type==='REACT_CARD'&&game.pendingCardReaction?.defendingSeat===seat));
   },
   reduce(game,action,{seat,revision,coopAutoSeat=null}) {
     if(action?.type==='SURRENDER'){
