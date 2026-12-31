@@ -18,18 +18,19 @@ const WET_GRASS=Object.freeze([.29,.43,.24]);
 const WET_FOREST=Object.freeze([.14,.28,.18]);
 const WET_SAND=Object.freeze([.48,.42,.29]);
 const WET_MUD=Object.freeze([.24,.20,.15]);
-const SILT_BANK=Object.freeze([.34,.34,.24]);
-const FOREST_SOIL=Object.freeze([.24,.31,.20]);
-const GRAVEL=Object.freeze([.43,.42,.37]);
+const SILT_BANK=Object.freeze([.46,.39,.26]);
+const SHORE_BANK=Object.freeze([.55,.45,.27]);
+const FOREST_SOIL=Object.freeze([.24,.24,.12]);
+const GRAVEL=Object.freeze([.52,.47,.37]);
 const WET_ROCK=Object.freeze([.24,.30,.29]);
 const PATCH_OFFSETS=Object.freeze([-.5,-1/6,1/6,.5]);
 const CLIFF_EDGE_SEGMENTS=3;
 const CLIFF_RUGGEDNESS=.13;
 
 export const VISUAL_TERRAIN_COLORS=Object.freeze({
-  PLAIN:[.39,.55,.28],
-  FOREST:[.17,.37,.21],
-  HIGH_GROUND:[.40,.43,.39],
+  PLAIN:[.45,.56,.25],
+  FOREST:[.16,.30,.12],
+  HIGH_GROUND:[.48,.44,.38],
   WATER:[.29,.37,.31],
   MUD:[.36,.28,.18],
   SAND:[.68,.60,.40],
@@ -1564,6 +1565,15 @@ export class VisualSurfaceResolver{
 
     const terrain=baseTerrainOf(tile);
     let color=this.wetDryColor(tile);
+    // Broad continuous meadow variation (view-space independent, no new texture or shader).
+    // Samples align at shared vertices, with wetness, ash, snow and fog retaining existing ownership.
+    if(terrain==="PLAIN"||terrain==="FOREST"){
+      const x=tile.x+ox,z=tile.y+oz;
+      const macro=.5+.5*Math.sin(x*.81+Math.sin(z*.63)*1.7+z*.39);
+      const patch=.5+.5*Math.sin(x*2.1-z*1.17);
+      color=mixColor(color,terrain==="PLAIN"?[.63,.60,.29]:[.28,.37,.15],macro*(.20+.18*patch));
+      color=mixColor(color,terrain==="PLAIN"?[.25,.37,.15]:[.10,.21,.08],(1-macro)*.24);
+    }
     const influences=this.localInfluences(tile,byKey,ox,oz);
 
     const waterInfluence=this.shoreContactAt(tile,byKey,ox,oz);
@@ -1597,7 +1607,7 @@ export class VisualSurfaceResolver{
         color=mixColor(color,WET_ROCK,.70*wet);
       }else{
         color=mixColor(color,WET_GRASS,.70*wet);
-        color=mixColor(color,SILT_BANK,.56*smooth01((wet-.38)/.62));
+        color=mixColor(color,SHORE_BANK,.88*smooth01((wet-.24)/.76));
       }
     }
     if(tile.basalt&&TerrainMaterial.isRock(tile)){

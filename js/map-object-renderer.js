@@ -23,6 +23,23 @@ function updatePropBuffer(mesh,kind,values,updateExtends=false){
   return true;
 }
 
+// Offline photo-derived low-frequency colour grain from Poly Haven CC0 bark and rock.
+// CPU-only 2x256 samples; same baked vertex colour buffer / static row batches.
+const AUTHORED_PROP_BARK=Object.freeze([106,53,64,74,90,143,159,223,149,181,186,143,149,175,159,112,90,42,58,101,117,175,202,191,122,207,202,127,122,159,159,37,80,122,74,112,143,165,202,191,175,175,196,170,122,138,122,85,96,48,69,117,154,175,196,202,175,165,170,154,154,154,96,112,74,58,58,112,143,154,181,186,154,154,202,138,149,154,159,138,85,96,80,69,85,133,117,154,181,186,191,143,127,133,149,117,85,53,58,64,80,149,106,143,159,196,181,138,154,154,154,106,69,106,64,58,90,143,138,149,186,207,196,127,143,138,175,106,74,64,64,64,74,112,175,154,175,186,186,127,143,149,154,96,42,27,69,37,101,127,138,138,181,207,181,138,133,133,149,106,11,32,53,53,101,96,122,165,165,186,133,159,143,170,154,101,0,21,80,48,90,165,175,165,170,181,127,133,165,165,133,74,0,69,74,64,85,138,143,175,181,186,175,117,154,127,138,64,37,85,69,58,64,85,117,165,196,191,170,138,143,170,133,74,64,101,64,48,117,127,80,159,165,181,175,159,149,170,149,42,106,74,42,64,101,143,122,202,165,202,212,154,143,149,149,117]);
+const AUTHORED_PROP_ROCK=Object.freeze([136,153,136,136,162,179,162,145,145,102,85,85,145,170,213,221,60,111,136,136,153,162,170,187,153,162,162,145,170,196,230,128,85,102,102,94,102,111,196,145,60,170,187,145,187,221,247,170,153,145,111,102,145,128,162,187,187,238,136,145,136,128,196,179,153,128,94,119,102,111,111,111,153,204,170,213,145,119,145,170,255,230,145,94,94,111,102,119,111,128,85,94,162,153,230,213,153,170,111,94,102,128,94,85,153,179,128,128,136,145,187,111,111,136,136,128,102,111,111,119,145,136,153,128,111,68,9,60,136,179,153,136,77,102,111,119,94,102,77,102,77,77,68,119,102,102,102,102,94,111,119,136,145,68,102,111,77,60,77,102,128,68,94,77,102,119,102,128,94,60,60,51,34,111,111,94,136,94,77,128,111,128,128,145,179,119,85,94,102,136,162,196,102,85,102,119,102,119,136,153,162,128,85,60,94,136,153,170,102,119,145,119,94,102,102,77,85,9,94,94,85,128,119,94,68,128,102,111,153,94,94,77,94,221,204,162,94,119,111,204,77,119,94,77,162,179,136,128,111,170,230,204,162,102,145,213]);
+function propGrain(table,u,v){
+  const x=Math.floor(u*16)&15,y=Math.floor(v*16)&15;
+  return table[y*16+x]/255;
+}
+// Blender-authored bounded geometry: three broadleaf lobes, branched trunk, Poly Haven rock_09 CC0 scan LOD.
+const ART_CANOPY={"positions":[-0.3,0.98,0.08,0.04057,1.23428,-0.19738,-0.44311,1.23428,-0.33839,-0.72038,1.23428,0.08,-0.41669,1.23428,0.49839,0.03962,1.23428,0.35738,-0.15689,1.64572,-0.33839,-0.64057,1.64572,-0.19738,-0.63962,1.64572,0.35738,-0.18331,1.64572,0.49839,0.12038,1.64572,0.08,-0.3,1.9,0.08,0.33,1.08,0.1,0.64544,1.32875,-0.11737,0.18536,1.32875,-0.23765,-0.13906,1.32875,0.1,0.19994,1.32875,0.43765,0.64492,1.32875,0.31737,0.47464,1.73125,-0.29652,0.01456,1.73125,-0.1539,0.01508,1.73125,0.3539,0.46006,1.73125,0.49652,0.79906,1.73125,0.1,0.33,1.98,0.1,0.02,1.43,-0.12,0.3454,1.66217,-0.34718,-0.11762,1.66217,-0.49966,-0.47194,1.66217,-0.12,-0.12931,1.66217,0.25966,0.34583,1.66217,0.10718,0.15762,2.03783,-0.56905,-0.3054,2.03783,-0.39025,-0.30583,2.03783,0.15025,0.16931,2.03783,0.32905,0.51194,2.03783,-0.12,0.02,2.27,-0.12],"indices":[0,1,2,1,0,5,0,2,3,0,3,4,0,4,5,1,5,10,2,1,6,3,2,7,4,3,8,5,4,9,1,10,6,2,6,7,3,7,8,4,8,9,5,9,10,6,10,11,7,6,11,8,7,11,9,8,11,10,9,11,12,13,14,13,12,17,12,14,15,12,15,16,12,16,17,13,17,22,14,13,18,15,14,19,16,15,20,17,16,21,13,22,18,14,18,19,15,19,20,16,20,21,17,21,22,18,22,23,19,18,23,20,19,23,21,20,23,22,21,23,24,25,26,25,24,29,24,26,27,24,27,28,24,28,29,25,29,34,26,25,30,27,26,31,28,27,32,29,28,33,25,34,30,26,30,31,27,31,32,28,32,33,29,33,34,30,34,35,31,30,35,32,31,35,33,32,35,34,33,35]};
+const ART_TRUNK={"positions":[-0.13998,0.00211,0.0,-0.04328,-0.00095,-0.13314,0.11323,-0.0027,-0.08228,0.11326,-0.00071,0.08228,-0.04323,0.00226,0.13314,-0.03999,1.66098,-0.02,0.0049,1.65956,-0.08181,0.07757,1.65875,-0.0582,0.07759,1.65967,0.0182,0.00493,1.66105,0.04181,-0.06911,0.59892,0.0,0.04777,0.65009,-0.07345,0.05134,0.641,0.07345,-0.36188,1.45355,0.06,-0.3,1.48063,0.02111,-0.29811,1.47582,0.09889,-0.04303,0.89158,0.02,0.06183,0.85028,-0.04461,0.05619,0.83813,0.08461,0.31372,1.57684,0.1,0.36964,1.55482,0.06554,0.36664,1.54834,0.13446],"indices":[0,1,5,1,6,5,1,2,6,2,7,6,2,3,7,3,8,7,3,4,8,4,9,8,4,0,9,0,5,9,0,2,1,5,6,7,0,3,2,5,7,8,0,4,3,5,8,9,10,11,13,11,14,13,11,12,14,12,15,14,12,10,15,10,13,15,16,17,19,17,20,19,17,18,20,18,21,20,18,16,21,16,19,21]};
+const ART_ROCK={"positions":[0.40738,-0.4618,-0.3342,0.38126,0.41169,-0.08112,-0.18722,-0.57,-0.68095,0.39312,-0.51433,-0.36642,-0.18838,-0.5563,-0.71,-0.40515,-0.39441,-0.01157,0.38126,0.41169,-0.08112,-0.23221,0.42357,-0.43362,-0.18722,-0.57,-0.68095,-0.59469,-0.50179,-0.42745,-0.40515,-0.39441,-0.01157,-0.18838,-0.5563,-0.71,-0.22557,0.34605,-0.41981,-0.38392,-0.41423,-0.07648,-0.37198,-0.52953,-0.7017,-0.40515,-0.39441,-0.01157,0.29488,-0.56729,0.04556,0.39312,-0.51433,-0.36642,0.61,0.30759,0.16028,0.4285,-0.50034,-0.32136,0.31415,-0.5692,0.09928,-0.38392,-0.41423,-0.07648,-0.22557,0.34605,-0.41981,-0.34969,0.2349,0.17115,-0.39029,0.37489,0.14438,-0.21652,0.49536,-0.40584,0.22057,0.57,-0.16252,-0.12475,-0.4366,0.61668,-0.49066,0.10575,0.52859,0.17516,0.13034,0.6716,-0.38392,-0.41423,-0.07648,-0.34969,0.2349,0.17115,-0.61,-0.32254,0.37575,-0.42079,0.24729,0.54535,-0.61,-0.32254,0.37575,-0.34969,0.2349,0.17115,-0.60583,-0.18505,0.52815,0.29488,-0.56729,0.04556,-0.40515,-0.39441,-0.01157,-0.01791,0.08336,0.66259,-0.40698,0.31432,0.5777,-0.39029,0.37489,0.14438,-0.39029,0.37489,0.14438,0.22057,0.57,-0.16252,-0.01791,0.08336,0.66259,0.29488,-0.56729,0.04556,-0.60583,-0.18505,0.52815,0.01608,-0.41054,0.71,0.31415,-0.5692,0.09928,0.1311,-0.4561,0.62618,0.34197,-0.01411,0.65053,0.46934,0.21718,0.54154,-0.01791,0.08336,0.66259,0.22057,0.57,-0.16252,0.48653,0.357,-0.03829,0.46934,0.21718,0.54154,0.22057,0.57,-0.16252,0.34197,-0.01411,0.65053,0.61,0.30759,0.16028,0.31415,-0.5692,0.09928],"indices":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59]};
+function authoredPropMesh(name,geometry,scene){
+  const mesh=new BABYLON.Mesh(name,scene),positions=geometry.positions.slice(),indices=geometry.indices.slice(),normals=[];
+  BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+  const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals});data.applyToMesh(mesh,true);return mesh;
+}
 const tileKey=(x,y)=>`${x},${y}`;
 function canonicalType(object){return globalThis.EnvironmentObjectEngine?.normalizeType?.(object?.type)||String(object?.type||"").toUpperCase();}
 function groundY(tile){return Number(tile?.elevation||0)*ELEVATION_HEIGHT;}
@@ -61,9 +78,9 @@ export class MapObjectRenderer{
     this.materials={
       trunk:this.mat("prop-trunk",new BABYLON.Color3(.28,.17,.09)),
       deadTrunk:this.mat("prop-dead-trunk",new BABYLON.Color3(.25,.23,.20)),
-      foliage:this.mat("prop-foliage",new BABYLON.Color3(.10,.34,.16)),
+      foliage:this.mat("prop-foliage",new BABYLON.Color3(.18,.38,.10)),
       bush:this.mat("prop-bush",new BABYLON.Color3(.13,.39,.18)),
-      rock:this.mat("prop-rock",new BABYLON.Color3(.36,.38,.42)),
+      rock:this.mat("prop-rock",new BABYLON.Color3(.48,.45,.40)),
       rubble:this.mat("prop-rubble",new BABYLON.Color3(.34,.33,.31)),
       spring:this.mat("prop-spring",new BABYLON.Color3(.13,.50,.62)),
       generic:this.mat("prop-generic",new BABYLON.Color3(.38,.34,.28))
@@ -145,37 +162,53 @@ export class MapObjectRenderer{
 
   createTree(object,dead=false){
     const root=this.root(object),seed=hash01(object.id),trunkMat=dead?this.materials.deadTrunk:this.materials.trunk;
-    const trunk=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreateCylinder(`tree-trunk-${object.id}`,{height:1.25,diameter:.24,tessellation:7},this.scene),trunkMat),dead?"dead-wood":"live-bark");
-    trunk.position.y=.625;
+    const pine=!dead&&hash01(object.id+":tree-species")<.45;
+    const trunk=this.markMaterial(this.mesh(root,(dead||pine)?BABYLON.MeshBuilder.CreateCylinder(`tree-trunk-${object.id}`,{height:1.25,diameter:.24,tessellation:7},this.scene):authoredPropMesh(`tree-trunk-${object.id}`,ART_TRUNK,this.scene),trunkMat),dead?"dead-wood":"live-bark");
+    trunk.position.y=(dead||pine)?.625:0;
     if(!dead){
-      const positions=[],indices=[],segments=7;
-      let randomState=Math.floor(seed*4294967295);
-      const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296;};
-      // Overlapping, asymmetric foliage tiers retain the existing tree footprint
-      // and height. All tiers share one mesh rather than adding draw calls.
-      for(let tier=0;tier<3;tier++){
-        const base=positions.length/3,bottom=.81+tier*.32,height=.70-tier*.025;
-        const radius=.58-tier*.13,angle=tier*1.1+random()*.4;
-        const cx=(random()-.5)*.13,cz=(random()-.5)*.13;
-        const sizes=Array.from({length:segments},()=>.84+random()*.25);
-        for(let ring=0;ring<2;ring++)for(let i=0;i<segments;i++){
-          const a=angle+i/segments*Math.PI*2,r=radius*sizes[i]*(ring?.62:1);
-          positions.push(cx+Math.cos(a)*r,bottom+ring*height*.48+(random()-.5)*.055,cz+Math.sin(a)*r);
+      let canopy;
+      if(pine){
+        const positions=[],indices=[],segments=7;
+        let randomState=Math.floor(seed*4294967295);
+        const random=()=>{randomState=(Math.imul(randomState,1664525)+1013904223)>>>0;return randomState/4294967296;};
+        // Overlapping, asymmetric foliage tiers retain the existing tree footprint
+        // and height. All tiers share one mesh rather than adding draw calls.
+        for(let tier=0;tier<3;tier++){
+          const base=positions.length/3,bottom=.81+tier*.32,height=.70-tier*.025;
+          const radius=.58-tier*.13,angle=tier*1.1+random()*.4;
+          const cx=(random()-.5)*.13,cz=(random()-.5)*.13;
+          const sizes=Array.from({length:segments},()=>.84+random()*.25);
+          for(let ring=0;ring<2;ring++)for(let i=0;i<segments;i++){
+            const a=angle+i/segments*Math.PI*2,r=radius*sizes[i]*(ring?.62:1);
+            positions.push(cx+Math.cos(a)*r,bottom+ring*height*.48+(random()-.5)*.055,cz+Math.sin(a)*r);
+          }
+          const tip=positions.length/3;positions.push(cx+.035,bottom+height,cz-.025);
+          const centre=positions.length/3;positions.push(cx,bottom,cz);
+          for(let i=0;i<segments;i++){
+            const next=(i+1)%segments,a=base+i,b=base+next,c=base+segments+i,d=base+segments+next;
+            indices.push(a,b,c,b,d,c,c,d,tip,centre,b,a);
+          }
         }
-        const tip=positions.length/3;positions.push(cx+.035,bottom+height,cz-.025);
-        const centre=positions.length/3;positions.push(cx,bottom,cz);
-        for(let i=0;i<segments;i++){
-          const next=(i+1)%segments,a=base+i,b=base+next,c=base+segments+i,d=base+segments+next;
-          indices.push(a,b,c,b,d,c,c,d,tip,centre,b,a);
+        const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
+        canopy=this.mesh(root,new BABYLON.Mesh(`tree-canopy-${object.id}`,this.scene),this.materials.foliage);
+        const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals});data.applyToMesh(canopy,true);
+        canopy.convertToFlatShadedMesh();
+      }else{
+        canopy=this.mesh(root,authoredPropMesh(`tree-canopy-${object.id}`,ART_CANOPY,this.scene),this.materials.foliage);
+        // Subtle deterministic per-tree silhouette variation with no topology change.
+        const positions=canopy.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+        for(let i=0;i<positions.length;i+=3){
+          positions[i]*=.92+seed*.18;positions[i+2]*=1.08-seed*.14;
+          positions[i+1]=1.20+(positions[i+1]-1.20)*(.96+seed*.08);
         }
+        const normals=[];BABYLON.VertexData.ComputeNormals(positions,canopy.getIndices(),normals);
+        canopy.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,true,false);
+        canopy.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals);
+        canopy.convertToFlatShadedMesh();
       }
-      const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
-      const canopy=this.mesh(root,new BABYLON.Mesh(`tree-canopy-${object.id}`,this.scene),this.materials.foliage);
-      const data=new BABYLON.VertexData();Object.assign(data,{positions,indices,normals});data.applyToMesh(canopy,true);
-      canopy.convertToFlatShadedMesh();
       const rest=new Float32Array(canopy.getVerticesData(BABYLON.VertexBuffer.PositionKind));
       const weights=Array.from({length:rest.length/3},(_,i)=>Math.pow(clamp((rest[i*3+1]-1)/1.2,0,1),1.5));
-      canopy.metadata={leafSway:{rest,positions:new Float32Array(rest),weights,phase:random()*Math.PI*2,amplitude:.04,speed:1.25},visualMaterialRole:"foliage"};
+      canopy.metadata={leafSway:{rest,positions:new Float32Array(rest),weights,phase:seed*Math.PI*2,amplitude:.04,speed:1.25},visualMaterialRole:"foliage",treeSpecies:pine?"pine":"broadleaf"};
       const bounds=canopy.getBoundingInfo().boundingBox;
       canopy.setBoundingInfo(new BABYLON.BoundingInfo(bounds.minimum.subtract(new BABYLON.Vector3(.42,0,.42)),bounds.maximum.add(new BABYLON.Vector3(.42,0,.42))));
     }else{
@@ -423,8 +456,8 @@ export class MapObjectRenderer{
   }
 
   createBoulder(object){
-    const root=this.root(object),rock=this.markMaterial(this.mesh(root,BABYLON.MeshBuilder.CreatePolyhedron(`boulder-${object.id}`,{type:2,size:.72},this.scene),this.materials.rock),"boulder"),seed=hash01(object.id);
-    rock.scaling.set(.95+seed*.28,.75+seed*.48,.9+(1-seed)*.32);rock.rotation.set(seed*.35,seed*Math.PI*2,(1-seed)*.22);rock.position.y=.58;return root;
+    const root=this.root(object),rock=this.markMaterial(this.mesh(root,authoredPropMesh(`boulder-${object.id}`,ART_ROCK,this.scene),this.materials.rock),"boulder"),seed=hash01(object.id);
+    rock.scaling.set(1.02+seed*.12,.98+seed*.20,1.02+(1-seed)*.12);rock.rotation.set(seed*.13,seed*Math.PI*2,(1-seed)*.12);rock.position.y=.58;return root;
   }
 
   createSpring(object){
@@ -674,7 +707,7 @@ export class MapObjectRenderer{
     }else if(role==="live-bark"){
       // Vertical furrows are tied to the cylinder angle, with a slower height
       // modulation to keep trunks readable even on very low-poly geometry.
-      const grain=.5+.5*Math.sin(angle*7.0+point.y*1.65+seed*12.0);
+      const grain=propGrain(AUTHORED_PROP_BARK,angle/(Math.PI*2)*2+seed,point.y*.40+seed);
       const furrow=Math.pow(1-grain,1.7);
       color=mixColor(color,[.16,.085,.040],.12+.25*furrow+.08*noise);
       color=mixColor(color,[.38,.235,.115],.08+.13*grain);
@@ -694,9 +727,10 @@ export class MapObjectRenderer{
         color=mixColor(color,[.38,.23,.11],.08+.12*grain);
       }
     }else if(role==="foliage"){
-      const heightBand=.5+.5*Math.sin(point.y*8.0+seed*8.0),facet=clamp(.35+.65*up,0,1);
-      color=mixColor(color,[.055,.235,.095],.12+.16*(1-facet)+.07*noise);
-      color=mixColor(color,[.18,.43,.18],.07+.13*heightBand*facet);
+      const heightBand=clamp((point.y-1.0)/1.2,0,1),facet=clamp(.65*up+.35*heightBand,0,1);
+      const season=hash01(objectId+":foliage-tone");
+      color=mesh.metadata.treeSpecies==="pine"?mixColor([.04,.15,.09],[.20,.38,.21],facet*.83):mixColor([.075,.20,.07],[.49,.59,.17],facet*.78);
+      color=mixColor(color,mesh.metadata.treeSpecies==="pine"?[.12,.29,.18]:[.26,.43,.09],season*.26+noise*.07);
     }else if(role==="bush-leaf"){
       const variation=.45+.55*noise,tip=clamp(point.y/.95,0,1);
       color=mixColor(color,[.07,.28,.10],.10+.13*(1-variation));
@@ -711,11 +745,11 @@ export class MapObjectRenderer{
         if(newGrowth>.75)color=mixColor(color,[.43,.285,.15],tip*.40);
       }
     }else if(role==="boulder"){
-      const strata=.5+.5*Math.sin(point.y*8.5+point.x*4.0-point.z*3.0+seed*7.0);
+      const strata=propGrain(AUTHORED_PROP_ROCK,point.x+point.z*.29+seed,point.y+.23*point.z+seed);
       const face=clamp(Math.abs(worldNormal.y)*.65+noise*.35,0,1);
-      color=mixColor(color,[.27,.285,.30],.10+.17*(1-strata));
-      color=mixColor(color,[.47,.455,.42],.06+.13*strata*face);
-      if(noise>.80)color=mixColor(color,[.29,.34,.27],.08);
+      color=mixColor(color,[.25,.24,.21],.18+.30*(1-strata));
+      color=mixColor(color,[.68,.61,.49],.08+.33*strata*face);
+      if(noise>.65)color=mixColor(color,[.34,.42,.18],.28*face);
     }else if(role==="spring-water"){
       const ripple=.5+.5*Math.sin((point.x+point.z)*18+seed*8);
       color=mixColor(color,[.08,.42,.54],.10+.18*ripple);

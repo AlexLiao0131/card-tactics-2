@@ -16,8 +16,8 @@ const WATER_DEPTH_RANGE=1.5;
 const WATER_SHALLOW_COLOR=Object.freeze([.43,.78,.72]);
 const WATER_DEEP_COLOR=Object.freeze([.045,.23,.38]);
 const WATER_MURKY_COLOR=Object.freeze([.29,.31,.18]);
-const WATER_SHALLOW_ALPHA=.46;
-const WATER_DEEP_ALPHA=.82;
+const WATER_SHALLOW_ALPHA=.30;
+const WATER_DEEP_ALPHA=.74;
 // Runoff UVs use world-distance phase so adjacent hydrology edges read as one
 // moving stream instead of restarting their texture at every tile boundary.
 const RUNOFF_UV_REPEAT_DISTANCE=TILE_SIZE*.78;
@@ -1197,7 +1197,7 @@ export class WaterRenderer{
   waterTurbidityVisual(color,alpha,turbidity){
     const murky=clamp(Number(turbidity||0),0,1);
     return{color:mixColor(color,WATER_MURKY_COLOR,murky*.58),
-      alpha:clamp(alpha+murky*.06,WATER_SHALLOW_ALPHA,.88)};
+      alpha:clamp(alpha+murky*.06,WATER_SHALLOW_ALPHA,.80)};
   }
 
   // Bilinear samples at the *existing* water vertices, anchored to the
