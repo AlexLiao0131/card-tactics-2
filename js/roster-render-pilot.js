@@ -1575,11 +1575,21 @@ export class RosterRenderPilot{
   const ownedMorphs=k.ownedMorphs??[];
   k.ownedMorphs=null;
   if(ownedMorphs.length&&!this.scene.isDisposed){
-   const stillBound=new Set(this.scene.meshes.map(m=>m.morphTargetManager).filter(Boolean));
-   const playing=new Set(this.scene.animationGroups.flatMap(g=>(g.targetedAnimations??[]).map(a=>a.target)));
-   for(const m of ownedMorphs){
-    if(stillBound.has(m)||!this.scene.morphTargetManagers.includes(m))continue;
-    if(Array.from({length:m.numTargets},(_,i)=>m.getTarget(i)).some(t=>playing.has(t)))continue;
+   // Bound scratch space to this instance, even with thousands of unrelated tracks.
+   const candidates=new Set(ownedMorphs);
+   for(const mesh of this.scene.meshes)candidates.delete(mesh.morphTargetManager);
+   const unused=new Set();
+   for(const m of candidates){
+    if(!this.scene.morphTargetManagers.includes(m)){candidates.delete(m);continue;}
+    for(let i=0;i<m.numTargets;i++)unused.add(m.getTarget(i));
+   }
+   for(const group of this.scene.animationGroups){
+    if(!unused.size)break;
+    for(const track of group.targetedAnimations??[])unused.delete(track.target);
+   }
+   // One animation target can be referenced by more than one manager.
+   managers:for(const m of candidates){
+    for(let i=0;i<m.numTargets;i++)if(!unused.has(m.getTarget(i)))continue managers;
     m.dispose();
    }
   }

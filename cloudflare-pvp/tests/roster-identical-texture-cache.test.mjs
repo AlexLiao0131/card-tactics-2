@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {attachRosterImagePool} from '../../js/roster-render-pilot.js';
 
 class Observable{
@@ -18,7 +19,8 @@ const setup=()=>{
  activation.emit({onTextureLoadedObservable:loaded,onDisposeObservable:disposed});
  class Texture{
   static OnTextureLoadErrorObservable=new Observable();
-  constructor({srgb=false,wrap=1,owner=scene,defer=false}={}){
+  constructor({srgb=false,wrap=1,owner=scene,defer=false,mime}={}){
+   this._mimeType=mime;
    this.owner=owner;this._useSRGBBuffer=srgb;this.wrapU=wrap;this.wrapV=wrap;this.defer=defer;
    this.onLoadObservable=new Observable();this.onDisposeObservable=new Observable();this.uploads=0;
   }
@@ -44,6 +46,34 @@ test('one actual GPU image for identical WebP bytes and sampler/color-space sett
  b.dispose();assert.equal(cache.length,0);
  const c=upload('data:c#image4',webp(1));
  assert.notEqual(a.internal,c.internal);
+});
+test('30 shared image retirements retain only compact bytes until the last owner releases',t=>{
+ const glb=readFileSync(new URL('../../assets/actors/pilot/demon_imp-mobile512-rgba.glb',import.meta.url));
+ const end=20+glb.readUInt32LE(12),data=JSON.parse(glb.toString('utf8',20,end));
+ const image=data.images.find(x=>x.mimeType==='image/jpeg'&&x.bufferView!=null);
+ const view=data.bufferViews[image.bufferView],offset=end+8+(view.byteOffset??0);
+ const bytes=glb.subarray(offset,offset+view.byteLength);
+ const {upload,cache,scene,activation}=setup();
+ let previous;
+ for(let i=0;i<30;i++){
+  const a=upload('data:actor#image0',bytes,{mime:image.mimeType});
+  const b=upload('data:summon#image1',bytes,{mime:image.mimeType});
+  assert.equal(cache.length,1);
+  assert.notEqual(a.internal,previous);
+  assert.equal(a.internal,b.internal);
+  assert.equal(a.internal.bytes.buffer.byteLength,bytes.length);
+  assert.ok(bytes.equals(a.internal.bytes));
+  previous=a.internal;
+  const [first,last]=i%2?[a,b]:[b,a];
+  first.dispose();
+  assert.equal(cache[0],last.internal);
+  assert.equal(last.internal.refs,1);
+  last.dispose();
+  assert.equal(cache.length,0);
+ }
+ scene.onDisposeObservable.emit();
+ assert.equal(activation.watchers.size,0);
+ t.diagnostic(JSON.stringify({rounds:30,glbBytes:glb.length,imageBytes:bytes.length,finalCache:cache.length}));
 });
 test('different encoded bytes, color space or sampler remain distinct',()=>{
  const {upload,cache}=setup();
