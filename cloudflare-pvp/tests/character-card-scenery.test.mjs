@@ -52,9 +52,19 @@ test('a themed imperial unit adds scenery to its existing managed art layout',()
     upgradePreviewArt(){},ensureRegions(){},syncRegion(key,markup){result.set(key,markup);},syncHand(markup){result.set('hand',markup);}
   });
   CardHandUI.prototype.render.call(ui);
-  assert.match(result.get('hand'),/imperial-capital\.webp/);
-  assert.match(result.get('preview'),/imperial-capital\.webp/);
-  assert.match(result.get('hand'),/class="fan-art"><img class="battle-card-art-image"/);
-  assert.match(result.get('preview'),/class="preview-art"><img class="battle-card-art-image"/);
-  assert.doesNotMatch(result.get('preview'),/hero-card__frame/);
+  for (const variant of ['hand','preview']) {
+    const markup=result.get(variant);
+    assert.match(markup,new RegExp(`hero-card--${variant}`));
+    const scene=markup.match(/<img class="hero-card__scene"[^>]*>/)?.[0];
+    assert.ok(scene?.includes('imperial-capital.webp'));
+    assert.match(scene,/fetchpriority="low"/);
+    assert.doesNotMatch(scene,/\bsrc=/);
+    assert.match(markup,/class="hero-card__figure" src="[^"]*imperial_mage\.png"/);
+    assert.equal((markup.match(/class="hero-card__figure"/g)||[]).length,1);
+    assert.equal((markup.match(/class="hero-card__frame"/g)||[]).length,1);
+    assert.ok(markup.indexOf('hero-card__background')<markup.indexOf('hero-card__scene'));
+    assert.ok(markup.indexOf('hero-card__scene')<markup.indexOf('hero-card__figure'));
+    assert.ok(markup.indexOf('hero-card__figure')<markup.indexOf('hero-card__frame'));
+    assert.doesNotMatch(markup,/class="(?:fan-art|preview-art)"/);
+  }
 });
