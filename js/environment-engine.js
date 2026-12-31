@@ -13,6 +13,7 @@ export const EnvironmentEngine=(()=>{
   // One environment turn is the only clock. Card weather can temporarily own
   // the climate, while natural seasons and the day/night clock continue to tick.
   const DAY_NIGHT_INTERVAL=4,NATURAL_WEATHER_INTERVAL=5;
+  const NATURAL_TYPHOON_WEIGHT=3;
   const NATURAL_WEATHER_WEIGHTS=Object.freeze([
     [WEATHER.CLEAR,29],[WEATHER.FOG,15],[WEATHER.RAIN,20],
     [WEATHER.HEAVY_RAIN,10],[WEATHER.THUNDERSTORM,8],
@@ -59,11 +60,23 @@ export const EnvironmentEngine=(()=>{
     h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);
     return((h^(h>>>16))>>>0)/4294967296;
   }
-  function naturalWeather(map,turn){
+  function naturalWeather(map,turn,profile=false){
     if(map?.volcano)return WEATHER.VOLCANIC;
     let roll=seededFraction(map?.seed,turn,3)*100;
+    // Split the original clear interval only; never shift another weather's seeded boundary.
+    if(profile&&roll<NATURAL_TYPHOON_WEIGHT)return WEATHER.TYPHOON;
     for(const [weather,weight] of NATURAL_WEATHER_WEIGHTS){roll-=weight;if(roll<0)return weather;}
     return WEATHER.CLEAR;
+  }
+  // Prevailing wind is independent of the transient weather floor; use distinct deterministic salts.
+  function naturalWind(seed,turn,weather){
+    const tier=seededFraction(seed,turn,11),r=seededFraction(seed,turn,12),dirs=["N","NE","E","SE","S","SW","W","NW"];
+    const direction=dirs[Math.floor(seededFraction(seed,turn,13)*dirs.length)];
+    let strength=tier<.05?0:tier<.40?.1+r*1.39:tier<.75?1.5+r*.99:tier<.95?2.5+r*.99:3.5+r*.99;
+    if(weather===WEATHER.FOG||weather===WEATHER.SNOW)strength=Math.min(strength,1.74);
+    else if(weather===WEATHER.HEAVY_RAIN)strength=Math.max(strength,1.5+r*.5);
+    else if(weather===WEATHER.THUNDERSTORM||weather===WEATHER.BLIZZARD||weather===WEATHER.TYPHOON)strength=Math.max(strength,2.1+r*1.4);
+    return normalizeWind({direction,strength:Math.round(strength*100)/100});
   }
   const volcanoAtmosphere=()=>({ash:VOLCANO.atmosphere.backgroundAsh,phase:"ACTIVE"});
   function climateFromWeather(weather="CLEAR",duration=null){
@@ -127,7 +140,7 @@ export const EnvironmentEngine=(()=>{
     return normalizeWind({x:baseline.x||1,y:baseline.y||0,strength:floor});
   }
   function windAt(state){const climate=ensureClimate(state);state.wind=effectiveWind(climate);return state.wind;}
-  function setWind(state,value){if(!state)return null;const climate=ensureClimate(state);climate.wind=normalizeWind(value);state.wind=effectiveWind(climate);syncLegacyWeather(state);return state.wind;}
+  function setWind(state,value,{natural=false}={}){if(!state)return null;if(!natural&&state.naturalWindSchedule)state.naturalWindSchedule.locked=true;const climate=ensureClimate(state);climate.wind=normalizeWind(value);state.wind=effectiveWind(climate);syncLegacyWeather(state);return state.wind;}
   function localWindAt(state,x,y){const ambient=windAt(state),tornado=effectAt(state,x,y).find(effect=>effect.type===EFFECT.FIRE_TORNADO||effect.type===EFFECT.TORNADO);if(!tornado)return{...ambient,source:"AMBIENT",rotating:false,tier:windTier(ambient)};const strength=Math.max(Number(ambient.strength||0),Number(tornado.windStrength||tornado.baseWindStrength||WIND_SCALE.TORNADO));return{...ambient,strength:Math.min(WIND_SCALE.MAX,strength),source:"TORNADO",rotating:true,tier:windTier(strength)};}
   function precipitationAt(state){return ensureClimate(state)?.precipitation||{type:PRECIPITATION.NONE,intensity:0,turnsRemaining:null};}
   function fogAt(state){return ensureClimate(state)?.fog||{intensity:0,turnsRemaining:null};}
@@ -302,10 +315,11 @@ export const EnvironmentEngine=(()=>{
     return {...phase,phaseIndex:moonIndex(phase.id),moonlight:moonlightForPhase(phase.id),
       exposure:moonExposure(state),cycleInterval:MOON_PHASE_INTERVAL};
   }
-  function create({timeOfDay="DAY",moonlight="PARTIAL",moonPhase=null,weather="CLEAR",weatherTurns=null,climate=null,wind=null,windX=null,windY=null,windStrength=null,temperature=null}={}){
+  function create({timeOfDay="DAY",moonlight="PARTIAL",moonPhase=null,weather="CLEAR",weatherTurns=null,climate=null,wind=null,windX=null,windY=null,windStrength=null,temperature=null,naturalWindSchedule=null}={}){
     const legacy=climateFromWeather(weather,weatherTurns),baseClimate=climate&&typeof climate==="object"?JSON.parse(JSON.stringify(climate)):legacy;
     const resolvedWind=normalizeWind(wind||baseClimate.wind||{x:windX,y:windY,strength:windStrength});
     const state={timeOfDay,moonPhase:MOON_PHASES[moonIndex(moonPhase||moonlight)].id,moonlight:moonlightForPhase(moonPhase||moonlight),weather:WEATHER.CLEAR,weatherTurnsRemaining:null,wind:resolvedWind,effects:new Map(),destroyedObjects:new Set(),tornadoSerial:0,climate:{turn:0,...baseClimate,wind:resolvedWind},naturalWeather:WEATHER.CLEAR,cardClimateOverride:null};
+    if(naturalWindSchedule)state.naturalWindSchedule={...naturalWindSchedule};
     if(temperature!=null&&Number.isFinite(Number(temperature)))state.climate.temperature=Number(temperature);
     ensureClimate(state);state.naturalWeather=legacyWeatherRaw(state);return state;
   }
@@ -324,7 +338,8 @@ export const EnvironmentEngine=(()=>{
       events.push({type:"DAY_NIGHT_CHANGED",timeOfDay:state.timeOfDay,environmentTurn:turn});
     }
     if(turn>0&&turn%NATURAL_WEATHER_INTERVAL===0){
-      state.naturalWeather=naturalWeather(map,turn);
+      state.naturalWeather=naturalWeather(map,turn,!!state.naturalWindSchedule);
+      if(state.naturalWindSchedule)state.naturalWindSchedule.scheduledTurn=turn;
       events.push({type:"NATURAL_WEATHER_SCHEDULED",weather:state.naturalWeather,environmentTurn:turn});
     }
     // The natural schedule continues behind a card; only the card's climate is
@@ -334,11 +349,19 @@ export const EnvironmentEngine=(()=>{
       state.cardClimateOverride=null;
       const resumed=state.naturalWeather||WEATHER.CLEAR;
       applyClimatePreset(state,resumed,{duration:null});
+      applyScheduledWind(map,state);
       events.push({type:"NATURAL_WEATHER_RESUMED",weather:resumed,environmentTurn:turn});
     }else if(turn>0&&turn%NATURAL_WEATHER_INTERVAL===0){
       applyClimatePreset(state,state.naturalWeather,{duration:null});
+      applyScheduledWind(map,state);
       events.push({type:"NATURAL_WEATHER_CHANGED",weather:state.naturalWeather,environmentTurn:turn});
     }
+  }
+  function applyScheduledWind(map,state){
+    const schedule=state.naturalWindSchedule;
+    if(!schedule||schedule.locked||map?.volcano||schedule.scheduledTurn===schedule.appliedTurn)return;
+    setWind(state,naturalWind(schedule.seed,schedule.scheduledTurn,state.naturalWeather),{natural:true});
+    schedule.appliedTurn=schedule.scheduledTurn;
   }
   const fillCapacity=tile=>HydrologyEngine.fillCapacity(tile);
   const addWater=(tile,amount,events=[])=>HydrologyEngine.addWater(tile,amount,events);
@@ -1422,6 +1445,6 @@ export const EnvironmentEngine=(()=>{
     return range;
   }
 
-  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
+  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,NATURAL_TYPHOON_WEIGHT,naturalWeather,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,naturalWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
 })();
 globalThis.EnvironmentEngine=EnvironmentEngine;

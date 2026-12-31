@@ -49,9 +49,18 @@ export const BattleSetupEngine=(()=>{
     const fogSeed=hashSeed(`${battleSeed}|${stage?.id||"stage"}|FOG`),fogRandom=createRandom(fogSeed);
     let climate=source.climate&&typeof source.climate==="object"?JSON.parse(JSON.stringify(source.climate)):null;
     let selectedPreset=null,selectedPrecipitation=null;
+    const naturalWindEnabled=source.naturalWindProfile===true&&stage?.mode==="VERSUS"&&!!climatePool&&!source.wind&&!climate?.wind&&source.windX==null&&source.windY==null&&source.windStrength==null;
 
     if(climatePool){
-      const precipitationEntries=Array.isArray(climatePool.precipitation)?climatePool.precipitation:[];
+      let precipitationEntries=Array.isArray(climatePool.precipitation)?climatePool.precipitation:[];
+      if(naturalWindEnabled){
+        // Transfer the natural typhoon weight from opening dry skies; use the same existing climate preset.
+        const weight=EnvironmentEngine.NATURAL_TYPHOON_WEIGHT,base=EnvironmentEngine.climateFromWeather("TYPHOON");
+        const dry=precipitationEntries.findIndex(entry=>entry.type==="NONE"&&Number(entry.weight)>=weight);
+        if(dry>=0)precipitationEntries=precipitationEntries.flatMap((entry,i)=>i===dry?[
+          {type:base.precipitation.type,weight,duration:base.precipitation.turnsRemaining,thunder:base.thunder.intensity,intensity:base.precipitation.intensity},
+          {...entry,weight:Number(entry.weight)-weight}]:[entry]);
+      }
       selectedPrecipitation=weightedChoice(precipitationEntries,climateRandom);
       climate=climate||{};
       if(selectedPrecipitation){
@@ -92,7 +101,8 @@ export const BattleSetupEngine=(()=>{
     ];
     const generatedDir=dirs[Math.floor(windRandom()*dirs.length)]||dirs[0],generatedStrength=Math.round((baseStrength*(.82+windRandom()*.36))*100)/100;
     const explicit=source.wind&&typeof source.wind==="object"?source.wind:null;
-    const wind=EnvironmentEngine.normalizeWind?.(explicit||climate.wind||{x:source.windX??generatedDir.x,y:source.windY??generatedDir.y,strength:Math.max(Number(source.windStrength??0),generatedStrength)})||{x:generatedDir.x,y:generatedDir.y,strength:generatedStrength};
+    const openingWeather=thunder?(Number(climate.thunder.intensity)>=1.2?"TYPHOON":"THUNDERSTORM"):precipType==="SNOW"?(selectedPrecipitation?.windMin>=2.1?"BLIZZARD":"SNOW"):precipType==="NONE"?(fog?"FOG":"CLEAR"):precipType;
+    const wind=naturalWindEnabled?EnvironmentEngine.naturalWind(windSeed,0,openingWeather):EnvironmentEngine.normalizeWind?.(explicit||climate.wind||{x:source.windX??generatedDir.x,y:source.windY??generatedDir.y,strength:Math.max(Number(source.windStrength??0),generatedStrength)})||{x:generatedDir.x,y:generatedDir.y,strength:generatedStrength};
     climate.wind={...wind};
 
     // One seeded world moon cycle; an explicit stage moonPhase/moonlight wins.
@@ -100,7 +110,7 @@ export const BattleSetupEngine=(()=>{
     const moonRoll=createRandom(moonSeed)();
     const phases=EnvironmentEngine.MOON_PHASES;
     const moonPhase=source.moonPhase||source.moonlight||phases[Math.floor(moonRoll*phases.length)].id;
-    const environment={...source,climate,wind,moonPhase};
+    const environment={...source,climate,wind,moonPhase,...(naturalWindEnabled?{naturalWindSchedule:{seed:windSeed,scheduledTurn:0,appliedTurn:0,locked:false}}:{})};
     delete environment.weather;delete environment.weatherTurns;delete environment.windX;delete environment.windY;delete environment.windStrength;
     const preview=EnvironmentEngine.create(environment),snapshot=EnvironmentEngine.climateSnapshot(preview),weather=snapshot.legacyWeather,weatherTurns=preview.weatherTurnsRemaining;
 

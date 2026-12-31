@@ -144,6 +144,7 @@ export const STAGES={
     battlefield:{type:"PROCEDURAL",generator:"VERSUS_CORE",defaultSize:"MEDIUM"},
     environment:{
       timeOfDay:"DAY",
+      naturalWindProfile:true,
       climatePool:{
         precipitation:[
           {type:"NONE",weight:50},
