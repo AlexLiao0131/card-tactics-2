@@ -171,3 +171,12 @@ test('ordinary environment clock advances a spell molten pool exactly once and u
  assert.equal(balances[0].injected,0);assert.equal(balances[0].residual,0);assert.equal(map.volcano,undefined);
  assert.ok(balances[0].solidified>0);assert.equal(events.filter(e=>e.type==='VOLCANIC_ERUPTION').length,0);
 });
+
+
+test('a spell pool on a volcanic map cannot circumvent objective protection by flowing into a nominal natural receiver',()=>{
+ const map=ordinaryMoltenFixture(),source=at(map,2),receiver=at(map,3);
+ map.volcano={vents:[]};source.elevation=1;receiver.elevation=-1;receiver.volcanic=true;receiver.basalt=true;
+ MassFlowEngine.addSpellMolten(map,[source],{depth:.35,protectedCells:new Set(['3,1'])});
+ const result=MassFlowEngine.advanceMolten(map,VOLCANO).find(e=>e.type==='VOLCANIC_LAVA_BALANCE');
+ assert.equal(result.residual,0);assert.equal(receiver.lavaDepth,undefined);assert.ok(!source.lavaOutflows?.some(e=>e.x===3&&e.y===1));
+});

@@ -337,8 +337,8 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
   // A magical input may reach ordinary soil/rock, but never a protected
   // objective, covered passage or permanent volcanic reservoir. The stored
   // protection list is immutable objective geometry, NOT a second lava state.
-  function spellMoltenAllowed(map,tile,protectedCells=null){
-    if(!flowPassable(tile)||tile.passageMouth||tile.captureZone||tile.core||tile.volcanicRidge===true||tile.volcanic===true)return false;
+  function spellMoltenAllowed(map,tile,protectedCells=null,{flow=false}={}){
+    if(!flowPassable(tile)||tile.passageMouth||tile.captureZone||tile.core||tile.volcanicRidge===true||!flow&&tile.volcanic===true)return false;
     const k=key(tile.x,tile.y);
     if(protectedCells?protectedCells.has(k):(map.spellLavaProtectedCells||[]).includes(k))return false;
     const bounds=map.volcano?.raidBounds;
@@ -425,7 +425,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
     const scorched=map.tiles.filter(t=>flowPassable(t)&&t.volcanicRidge!==true&&
       (volcano?.lake&&t.lavaScorched||t.spellMolten||!volcano&&units(t.lavaDepth)>0)&&units(t.lavaDepth)>0);
     const protectedCells=new Set(map.spellLavaProtectedCells||[]);
-    const canRunoff=(from,to)=>from.spellMolten||!volcano?spellMoltenAllowed(map,to,protectedCells):moltenRunoffAllowed(map,to);
+    const canRunoff=(from,to)=>from.spellMolten||!volcano?spellMoltenAllowed(map,to,protectedCells,{flow:true}):moltenRunoffAllowed(map,to);
     const dynamic=new Set(scorched),runoff=new Set();
     for(const t of scorched)for(const [dx,dy] of DIRS){
       const next=tileAt(map,t.x+dx,t.y+dy);
@@ -504,7 +504,7 @@ const tileAt=(map,x,y)=>globalThis.TacticalEngine?.tile?globalThis.TacticalEngin
       if(cycle&&!cycle.flow&&(reservoir||(!lake.length&&!mobile)))continue;
       const edges=moltenOutflows(t,stores,byKey,rules,reservoir?
         {accept:to=>to===reservoir.lip,capacity:Math.max(0,stores.get(t)-reservoir.rim)}:
-        {accept:to=>!reservoirs.has(to)&&(allowed(to)||mobile&&runoff.has(to)&&canRunoff(t,to))});
+        {accept:to=>!reservoirs.has(to)&&(!t.spellMolten||canRunoff(t,to))&&(allowed(to)||mobile&&runoff.has(to)&&canRunoff(t,to))});
       for(const edge of edges){
         const {to,amount}=edge;
         record(t,edge);
