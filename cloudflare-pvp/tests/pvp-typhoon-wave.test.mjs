@@ -8,8 +8,8 @@ import {TacticalEngine} from '../../js/tactical-engine.js';
 import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 const deck=Array(20).fill('sea_tide_mage_card');
 import {EnvironmentEngine} from '../../js/environment-engine.js';
-function setup(){
- const g=createOpeningGame({decks:[deck,deck],serverSeed:1234});
+function setup(seed=1234){
+ const g=createOpeningGame({decks:[deck,deck],serverSeed:seed});
  for(const seat of [0,1])openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat});
  beginCanonicalPlayerCardPhase(g);resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
  const map=g.battlefield.map;map.objects=[];g.units.length=0;
@@ -40,6 +40,11 @@ function frame(state,seat,revision){
 }
 test('Worker typhoon wave respects public water, dynamic LOS, reconnect and duplicate revisions',async()=>{
  const {g,map,make}=setup();
+ // This fixture tests the existing five-cell SE receipt and security boundary,
+ // not the opening wind lottery. Pre-natural-schedule seed 1234 resolved S/.89;
+ // its existing typhoon floor normalized that prevailing vector to SE.
+ EnvironmentEngine.setWind(g.environmentState,{direction:'S',strength:.89});
+ assert.equal(g.environmentState.naturalWindSchedule.locked,true);
  for(const t of map.tiles)if(t.x>=2&&t.x<=map.width-3&&t.y>=2&&t.y<=map.height-3)Object.assign(t,{terrain:'WATER',waterDepth:1,waterSurfaceZ:1,elevation:0});else t.elevation=2;
  make('one','P',1,4);make('two','E',map.width-2,4);
  let revision=5;
@@ -105,4 +110,90 @@ test('Worker typhoon wave respects public water, dynamic LOS, reconnect and dupl
  const partial=project(0);
  assert.deepEqual(partial,[{...safe,cells:wave.cells.filter(p=>p.x!==5)}]);
  assert.equal(partial[0].cells.length,4);
+});
+
+test('unlocked seeded opening and natural scheduled typhoon deliver authentic seat-scoped wave footprints',async()=>{
+ async function exercise(seed,natural){
+  const {g,map,make}=setup(seed);
+  for(const t of map.tiles)if(t.x>=2&&t.x<=map.width-3&&t.y>=2&&t.y<=map.height-3)Object.assign(t,{terrain:'WATER',waterDepth:1,waterSurfaceZ:1,elevation:0});else t.elevation=2;
+  make('one','P',1,natural?4:11);make('two','E',map.width-2,4);
+  assert.equal(g.environmentState.naturalWindSchedule.locked,false);
+  let revision=10;
+  function act(type,extra={}){core.reduce(g,{type,...extra},{seat:g.activeSeat,revision:revision++})}
+  if(!natural){
+   assert.deepEqual(g.environmentState.climate.wind,{x:1,y:-1,strength:1.83,direction:'NE',calm:false});
+   act('END_TACTICAL_PHASE');g.cards[1].zones.hand.push('typhoon_card');g.cards[1].crystals=10;
+   act('PLAY_INSTANT_CARD',{cardId:'typhoon_card'});
+   if(g.phase==='ENEMY_CARD_PHASE')act('END_CARD_PHASE');act('END_TACTICAL_PHASE');
+  }else{
+   assert.equal(EnvironmentEngine.naturalWeather(map,5,true),'TYPHOON');
+   let guard=0;
+   while(g.environmentState.climate.turn<5){
+    assert.ok(++guard<=24,'canonical turn cycle must reach natural turn 5');
+    if(g.phase.endsWith('_CARD_PHASE'))act('END_CARD_PHASE');
+    else if(g.phase.endsWith('_TACTICAL_PHASE'))act('END_TACTICAL_PHASE');
+    else throw Error('unexpected canonical phase '+g.phase);
+   }
+   assert.equal(g.environmentState.climate.turn,5);
+   assert.equal(g.environmentState.naturalWeather,'TYPHOON');
+   assert.equal(g.environmentState.naturalWindSchedule.appliedTurn,5);
+   assert.equal(g.environmentState.cardClimateOverride,null);
+  }
+  const waves=g.lastPresentation.events.filter(e=>e.type==='ROGUE_WAVE');
+  console.log('real seeded wave',seed,natural,JSON.stringify(waves.map(e=>({cells:e.cells,dx:e.dx,dy:e.dy,sequence:e.sequence,waveHeight:e.waveHeight,durationMs:e.durationMs}))));
+  assert.equal(waves.length,1,'actual environment must generate exactly one rogue wave');
+  const rawCells=natural?[[6,0],[6,1],[5,1],[4,1],[5,2],[4,2],[3,2],[4,3],[3,3]]:
+    [[4,10],[5,11],[6,12],[3,10],[4,11],[5,12],[6,13],[3,11],[4,12]];
+  assert.deepEqual(waves[0].cells,rawCells.map(([x,y])=>({x,y})));
+  assert.equal(waves[0].dx,1);assert.equal(waves[0].dy,natural?1:-1);
+  assert.equal(waves[0].waveHeight,.82);assert.equal(waves[0].durationMs,2600);
+  const stage=StageDatabase.get(g.stageId);
+  const fullReceipt=wave=>({type:'ROGUE_WAVE',sequence:wave.sequence,source:'TYPHOON',fullMap:false,dx:wave.dx,dy:wave.dy,cells:wave.cells,waveHeight:wave.waveHeight,durationMs:wave.durationMs});
+  assert.equal(TacticalEngine.battlefieldIntelMode({map,stage}),'FULL_VISIBILITY');
+  const delivered=(packet)=>packet.snapshot.presentation.battleEvents.filter(e=>e.type==='ROGUE_WAVE');
+  const visible=(ss,seat,p)=>ss.map.tiles.some(t=>t.x===p.x&&t.y===p.y&&t.atmosphericVisible===true&&t.fogged===false)&&TacticalEngine.teamCanSee(map,g.units,seat===0?'P':'E',p,g.environmentState);
+  const clipped=(ss,seat)=>waves.map(w=>{const {waveHeight,durationMs,...receipt}=fullReceipt(w);return {...receipt,cells:w.cells.filter(p=>visible(ss,seat,p))}}).filter(w=>w.cells.length);
+  // FULL_VISIBILITY is not global visibility at night. The actual natural turn
+  // crosses the day/night boundary and must not expose aggregate basin metrics.
+  if(natural){assert.equal(g.environmentState.timeOfDay,'NIGHT');assert.ok(TacticalEngine.environmentSightLimited(g.environmentState));}
+  const fullCounts=[];
+  for(const seat of [0,1]){
+   const packet=frame(g,seat,revision),ss=packet.snapshot;
+   fullCounts.push(delivered(packet).reduce((n,w)=>n+w.cells.length,0));
+   if(natural){
+    assert.ok(ss.map.tiles.some(t=>!t.atmosphericVisible));
+    assert.deepEqual(delivered(packet),clipped(ss,seat));
+   }else{
+    assert.ok(ss.map.tiles.every(t=>t.atmosphericVisible===true&&t.fogged===false));
+    assert.deepEqual(delivered(packet),waves.map(fullReceipt));
+   }
+  }
+  assert.deepEqual(fullCounts,natural?[3,0]:[9,9]);
+  map.dungeon={...map.dungeon,intelMode:'DYNAMIC_INTEL'};
+  assert.equal(TacticalEngine.battlefieldIntelMode({map,stage}),'DYNAMIC_INTEL');
+  const counts=[];
+  for(const seat of [0,1]){
+   const packet=frame(g,seat,revision),ss=packet.snapshot;
+   const expected=clipped(ss,seat);
+   assert.deepEqual(delivered(packet),expected);
+   counts.push(expected.reduce((n,w)=>n+w.cells.length,0));
+   for(const receipt of expected){assert.ok(!('waveHeight'in receipt)&&!('durationMs'in receipt));assert.ok(receipt.cells.every(p=>visible(ss,seat,p)));}
+   const calls=[];
+   const bridge=new PvpBattleRenderBridge({canvas:{parentElement:{classList:{contains:()=>true}}},seat,createRenderer:()=>({sync:(_,events)=>calls.push(events.filter(e=>e.type==='ROGUE_WAVE'))})});
+   const ui=Object.assign(Object.create(PvpTacticalUI.prototype),{seat,bridge,renderToken:0,match:{revision},ensureBabylon:async()=>{},refreshNativePresentation(){},publishSelection(){}});
+   ss.presentation.battleEvents.push(...expected);
+   assert.equal(await ui.receiveRender(packet),true);assert.deepEqual(calls,[expected]);
+   assert.equal(await ui.receiveRender(packet),false);
+   const next=frame(g,seat,revision+1);
+   assert.deepEqual(delivered(next),[]);
+   assert.equal(await ui.receiveRender(next),true);assert.deepEqual(calls,[expected,[]]);
+   const reconnect=[];
+   const fresh=new PvpBattleRenderBridge({canvas:bridge.canvas,seat,createRenderer:()=>({sync:(_,events)=>reconnect.push(events)})});
+   assert.equal(fresh.accept({...next,presentationEvents:next.snapshot.presentation.battleEvents}),true);assert.deepEqual(reconnect,[[]]);
+  }
+  console.log('seeded seat cells',seed,counts);
+  assert.deepEqual(counts,natural?[3,0]:[8,0]);
+ }
+ await exercise(1234,false);
+ await exercise(101,true);
 });
