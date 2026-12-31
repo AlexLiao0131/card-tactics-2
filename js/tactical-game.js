@@ -1440,7 +1440,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         .map(t=>({x:t.x,y:t.y,renderZ:Number(t.elevation||0)}));
       const pending={incoming,center:{x:center.x,y:center.y},options,impact,resolve,selectedCardId:null};
       pendingCardReaction=pending;
-      pending.timer=setTimeout(()=>{if(pendingCardReaction===pending)finishCardReaction(null);},45000);
+      pending.timer=setTimeout(()=>{if(pendingCardReaction===pending){finishCardReaction(null);pushLog("反應逾時，已放棄反應。","SYSTEM",{viewerTeam:TEAM.PLAYER});render();}},45000);
       render();
       // Focus once on the public declared area, never a private caster.
       if(impact.length)window.CardTacticsRenderer?.camera?.focusEngagement?.(impact,
@@ -1452,6 +1452,12 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(!pending)return false;
     pendingCardReaction=null;clearTimeout(pending.timer);
     pending.resolve(decision);return true;
+  }
+  function leaveCardReaction(){
+    if(!pendingCardReaction)return false;
+    enemyController?.reset?.();
+    finishCardReaction(null);
+    renderPanel();return true;
   }
   function renderPanel(){
     // PvP owns this SAME #skillBar while a server-authoritative match is
@@ -1472,6 +1478,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       skillBar.classList.add("enemy-reaction-panel");
       const pending=pendingCardReaction;
       commandMenuUI.heading("反應牌 | "+pending.incoming.name);
+      commandMenuUI.heading("45 秒內選擇，逾時放棄反應");
       if(!pending.selectedCardId){
         for(const option of pending.options)addActionButton(CardDatabase.get(option.cardId).name+" | "+option.cost+" 水晶",()=>{pending.selectedCardId=option.cardId;render();});
       }else commandMenuUI.heading("點選防護罩中心");
@@ -1782,7 +1789,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     return pending?{casterId:pending.attacker.id,focusedRecipientId:focusedEnchantRecipientId,
       candidates:enchantRecipientGroups(pending).map(({target,weapons})=>({unitId:target.id,...enchantIdentity(target),
         weaponSlots:weapons.map(weapon=>weapon.slot),waited:!!target.waited}))}:null;
-  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getCampaignEscort:()=>{const e=stageState?.escort;return e?{count:e.rescued.size,required:e.required,deadline:e.deadline}:null;},getCampaignGuide:tutorialGuide,tutorialNextLine,tutorialSkipDeployment,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&(candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y||candidate.boss&&TacticalEngine.occupiesCell(candidate,inspectedTile.x,inspectedTile.y))):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:(cardId,graveyardCardId)=>cardPhaseController.select(cardId,graveyardCardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
+  },getEnemyCardState:()=>enemyCardState,getEnemyPresentation:()=>({...enemyView}),getBattleMap:()=>presentationWorld().map,getBattleSnapshot:()=>presentationController.battleSnapshot(),clickBattleTile,aimBattleTile,getStage:()=>presentationWorld().stage,getCores:()=>presentationWorld().cores.map(core=>({...core})),getPhase:()=>phase,getCampaignEscort:()=>{const e=stageState?.escort;return e?{count:e.rescued.size,required:e.required,deadline:e.deadline}:null;},getCampaignGuide:tutorialGuide,tutorialNextLine,tutorialSkipDeployment,getPendingCard:()=>pendingCard,getBattleLog:(type=null)=>({active:logState.active,entries:BattleLog.list(logState,type||logState.active).map(entry=>({...entry}))}),getEngagementPresentation:engagementPresentation,handleEngagementUIAction,setBattleLogTab:type=>{BattleLog.setActive(logState,type);window.dispatchEvent(new CustomEvent("cardtactics:log"));},getActionMenuAnchor:()=>phase===PHASE.PLAYER&&selected&&!commandPanelCollapsed&&mode!=="support-select"?{x:selected.x,y:selected.y}:null,getInspectedUnitPresentation:()=>{const s=presentationWorld(),unit=inspectedTile?s.units.find(candidate=>candidate.alive&&(candidate.x===inspectedTile.x&&candidate.y===inspectedTile.y||candidate.boss&&TacticalEngine.occupiesCell(candidate,inspectedTile.x,inspectedTile.y))):selected;return presentationController.unitPresentation(unit||selected);},getInspectedTilePresentation:()=>{const w=presentationWorld(),tile=inspectedTile?TacticalEngine.tile(w.map,inspectedTile.x,inspectedTile.y):null;return tile?TileInspectionPresentation.create({map:w.map,environmentState:w.environmentState,tile}):null;},playCard:(cardId,graveyardCardId)=>cardPhaseController.select(cardId,graveyardCardId),canPlayCard:cardId=>cardPhaseController.canResolve(CardDatabase.get(cardId)),hasPlayableCard:()=>cardPhaseController.hasPlayableCard(),maybeAutoEndCardPhase:()=>cardPhaseController.maybeAutoEnd(),endCardPhase:()=>cardPhaseController.end(),cancelCard:()=>cardPhaseController.cancel(),endPlayerTurn,selectNextAvailableUnit,refresh:render,resetBattle,leaveCardReaction,prepareGeminiMatch:geminiPreparationScreen,clearGeminiMatch:()=>{geminiSession=null;
     if(window.CardTacticsBattleSetup)delete window.CardTacticsBattleSetup.enemyDeck;},isHallucinated:()=>!!perceptionState.session?.active,debug:Object.freeze({state:debugState,setWeather:debugSetWeather,setTimeOfDay:debugSetTimeOfDay,setMoonlight:debugSetMoonlight,advanceEnvironmentTurns:debugAdvanceEnvironmentTurns,setWind:debugSetWind,applyEnvironmentForce:debugApplyEnvironmentForce,clearTileEffects:debugClearTileEffects,giveCard:debugGiveCard,spawnCharacterCard:debugSpawnCharacterCard,moveUnit:debugMoveUnit,hallucination:()=>perceptionState.session?{active:true,team:perceptionState.session.team,pending:Object.keys(perceptionState.pending)}:{active:false,pending:Object.keys(perceptionState.pending)}})};
   resetBattle();
 })();

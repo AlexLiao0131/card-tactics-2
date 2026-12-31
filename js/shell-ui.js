@@ -10,7 +10,7 @@ export class ShellUI{
     this.shopMode="PACK";this.geminiWanted=false;this.startingBattle=false;this.pvp=null;this.coopAvailability="unknown";this.prepSelectedKey=null;this.cardInspector=null;this.cardInspectorOrigin=null;
   }
   attachPvp(controller){this.pvp=controller;}
-  show(id){this.pvp?.closeChat?.({restoreFocus:false});this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
+  show(id){this.pvp?.closeChat?.({restoreFocus:false});this.closeBattleSettings();if(this.battleOptions)this.battleOptions.open=false;if(id!=="deckScreen"&&id!=="shopScreen")this.closeCardPreview({restoreFocus:false});if(id!=="battleScreen"&&$("battleScreen")?.classList.contains("active")&&document.body.dataset.battleMode!=="PVP")this.runtime?.leaveCardReaction?.();this.screens.forEach(s=>s.classList.toggle("active",s.id===id));if(id==="battleScreen")requestAnimationFrame(()=>{
       if(!$("battleScreen")?.classList.contains("active"))return;
       // Scene startup is lazy; the registered event creates it on first entry.
       if(this.renderer){this.renderer.resize();this.renderer.resetView();}

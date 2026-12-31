@@ -218,7 +218,10 @@ test('dragon breath authoritative PVP cast uses 13 cells, damages both grounded 
 });
 
 
-test('browser dragon breath uses the same delayed authoritative ground footprint and molten batch as Worker',async()=>{
+test('browser dragon breath uses the same delayed authoritative ground footprint and molten batch as Worker',async t=>{
+ const previous=globalThis.UnitAnimationEngine,visuals=[];
+ t.after(()=>{if(previous===undefined)delete globalThis.UnitAnimationEngine;else globalThis.UnitAnimationEngine=previous;});
+ globalThis.UnitAnimationEngine={...previous,emitPresentation:(type,payload)=>visuals.push({type,...payload})};
  const {g,center,dragon,soldier,map}=footprintImpact(),card=CardDatabase.get('dragon_breath_card');
  g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
  const roof=TacticalEngine.tile(map,center.x+1,center.y+1);roof.coveredPassage={id:'qa-roof',axis:'X'};roof.terrain='PLAIN';
@@ -238,6 +241,9 @@ test('browser dragon breath uses the same delayed authoritative ground footprint
  });
  assert.equal(ctrl.resolveAt(card,center),true);
  assert.deepEqual(primary,[]);assert.equal(g.cards[0].crystals,0);
+ const impacts=visuals.filter(e=>e.type==='CARD_EFFECT'&&e.cardId===card.id);
+ assert.equal(impacts.length,1);
+ assert.deepEqual(impacts[0].cells,TacticalEngine.aoeTiles(map,center,2).filter(tile=>tile!==roof).map(({x,y})=>({x,y})));
  await done;
  assert.deepEqual(primary.filter(([id])=>id===dragon.id),[[dragon.id,100,'FIRE']]);
  assert.deepEqual(primary.filter(([id])=>id===soldier.id),[[soldier.id,100,'FIRE']]);
@@ -365,4 +371,51 @@ test('integrated Dragon Breath reaction blocks the same ground damage, fire, mol
  assert.ok(footprint.filter(t=>!protectedCells.has(t.x+','+t.y)).some(t=>t.lavaDepth>0));
  assert.equal(g.pendingCardReaction,null);
  assert.doesNotThrow(()=>structuredClone(g));
+});
+
+test('continuity barrier across six actual phase transitions',async()=>{
+ const {magicBarrierAt}=await import('../../js/battle-area-field-engine.js');
+ const {g,point}=fixture(),start=g.round;
+ supply(g,'magic_field_card');assert.ok(cast(g,'magic_field_card',point).accepted);
+ for(let i=0;i<6;i++){
+  assert.ok(magicBarrierAt(g.fieldState,g.round,point));
+  for(const type of ['END_CARD_PHASE','END_TACTICAL_PHASE'])resolveCanonicalPlayerCommand(g,{type},i%2);
+  assert.deepEqual(g.cards.map(c=>c.crystals),[[4,4],[5,4],[5,5],[6,5],[6,6],[7,6]][i]);
+ }
+ assert.equal(g.round,start+3);assert.equal(magicBarrierAt(g.fieldState,g.round,point),null);
+});
+
+test('continuity translated battle entry retains barrier hooks and skill translations',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const locale=readFileSync(new URL('../../js/ct2-locale-tactical-game.js',import.meta.url),'utf8');
+ for(const hook of ['magicBarrierProtectsUnit(areaFields.state','fieldState:areaFields.state','autoReactToCard:true','requestCardReaction','finishCardReaction(null)','CT2SkillPresentation'])assert.ok(locale.includes(hook),hook);
+});
+
+test('browser field success log is exactly once and confined to the actual caster team, including swapped AI seat',async()=>{
+ const {BattleLog}=await import('../../js/battle-log.js');
+ const card=CardDatabase.get('magic_field_card');
+ for(const team of ['P','E']){
+  const {g,unit,point}=fixture();
+  const opponent=team==='P'?'E':'P';
+  unit.team=team;
+  const cs=CardPhaseEngine.create({deck:[],startingCrystals:10});
+  cs.active=true;cs.crystals=10;cs.crystalCapacity=10;cs.mulliganDone=true;cs.mulliganAvailable=false;cs.zones.hand=[card.id];
+  const map=g.battlefield.map;
+  const world={stage:StageDatabase.get(g.stageId),map,units:g.units,cores:g.battlefield.cores,round:g.round,
+    phase:'CARD',cardState:cs,fieldState:g.fieldState,environmentState:g.environmentState};
+  const logs=[];let pending=card;
+  const ctrl=globalThis.CardPhaseController.create({
+    TEAM:{PLAYER:team,ENEMY:opponent},PHASE:{CARD:'CARD',PLAYER:'TAC'},state:()=>world,
+    getPendingCard:()=>pending,setPendingCard:v=>{pending=v;},pushLog:(message,type,scope)=>logs.push({message,type,scope}),
+    checkMatchEnd:()=>false,render:()=>{},emitState:()=>{},deferPhaseCompletion:true
+  });
+  assert.equal(ctrl.resolveAt(card,point),true);
+  assert.equal(cs.crystals,4);
+  const successes=logs.filter(x=>x.message.includes('施放卡牌魔法'));
+  assert.equal(successes.length,1);
+  assert.deepEqual(successes[0].scope,{viewerTeam:team});
+  assert.equal(BattleLog.mayPublish(world,team,successes[0].scope),true);
+  assert.equal(BattleLog.mayPublish(world,opponent,successes[0].scope),false);
+  assert.equal(successes[0].scope.public,undefined);
+ }
 });

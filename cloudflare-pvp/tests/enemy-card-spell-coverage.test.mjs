@@ -197,3 +197,13 @@ test('dragon breath AI does not use the expensive spell for an airborne-only foe
  assert.equal(VerticalMobilityEngine.isAirborne(p),true);
  await run(w,'dragon_breath_card',{expectCast:false});
 });
+
+test('continuity AI reserves barrier then protects two threatened allies',async()=>{
+ const {w}=fixture();
+ w.fieldState=(await import('../../js/battle-area-field-engine.js')).createBattleAreaFieldState();
+ await run(w,'magic_field_card',{expectCast:false});
+ attach(w,'second','imperial_swordsman',5,4,'E');
+ await run(w,'magic_field_card');
+ assert.equal(w.fieldState.magicBarriers.length,1);
+ assert.equal(w.fieldState.magicBarriers[0].team,'E');
+});

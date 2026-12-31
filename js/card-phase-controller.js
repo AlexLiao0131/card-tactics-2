@@ -483,7 +483,7 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
     if(effect.type==="FIELD_SPELL"){
       if(!applyFieldSpell({world:s,ctx,card,team:TEAM.PLAYER,tile:centerTile,buffId}))return false;
       emitCardEffect(card,TEAM.PLAYER,centerTile);
-      ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM");
+      ctx.pushLog(`施放卡牌魔法「${card.name}」｜消耗 ${card.cost} 水晶。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});
       finishResolvedCard();return true;
     }
     if(effect.type==="TRAP"){

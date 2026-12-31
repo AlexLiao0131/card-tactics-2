@@ -155,3 +155,15 @@ test('real shared wave handling removes only contacted barricades once, no weath
  assert.equal(target.destroyed,true);assert.ok(g.environmentState.destroyedObjects.has(target.id));
  assert.ok(!untouched.destroyed);
 });
+
+test('continuity destroyed camp revokes projected and stale deployment without payment',()=>{
+ const {g,m,center,front}=fixture();supply(g,0,camp);cast(g,camp,center);
+ const soldier='imperial_swordsman_card';g.cards[0].zones.hand.push(soldier);
+ const allowed=()=>projectCardDeployment(g,0,[soldier]).byCard[soldier]?.some(t=>t.x===front.x&&t.y===front.y);
+ assert.ok(allowed());
+ E().apply({map:m,state:g.environmentState,x:center.x,y:center.y,forces:['EXPLOSION']});
+ assert.ok(!obj(m,'FIELD_CAMP'));assert.ok(!allowed());
+ const before=structuredClone(g.cards[0]);
+ assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'DEPLOY_CARD',cardId:soldier,x:front.x,y:front.y},0),{code:'ILLEGAL_DEPLOY_TILE'});
+ assert.deepEqual(g.cards[0],before);
+});
