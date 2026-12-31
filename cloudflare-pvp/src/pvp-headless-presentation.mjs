@@ -148,6 +148,36 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
           }
           continue;
         }
+        if(event.type==='ROGUE_WAVE'&&event.weather==='TYPHOON'&&event.derivedFromWind===true&&
+           event.source==null&&(event.fullMap===undefined||event.fullMap===false)&&Array.isArray(event.cells)){
+          const {dx,dy,sequence}=event;
+          if(!Number.isSafeInteger(sequence)||sequence<1||![-1,0,1].includes(dx)||![-1,0,1].includes(dy)||(!dx&&!dy))continue;
+          // FULL_VISIBILITY may still be obscured by weather or local effects.
+          const tiles=new Map(snapshot.map.tiles.map(t=>[t.x+','+t.y,t]));
+          const publicWater=TacticalEngine.battlefieldIntelMode({map,stage})==='FULL_VISIBILITY'&&
+            tiles.size===map.width*map.height&&map.tiles.every(t=>{
+              const v=tiles.get(t.x+','+t.y);
+              return v?.atmosphericVisible===true&&v.fogged===false&&
+                Number.isFinite(v.waterDepth)&&Number.isFinite(v.flowSpeed);
+            });
+          const cells=[],seen=new Set();
+          for(const p of event.cells){
+            if(!Number.isSafeInteger(p?.x)||!Number.isSafeInteger(p?.y))continue;
+            const key=p.x+','+p.y,tile=tiles.get(key);
+            if(seen.has(key)||tile?.atmosphericVisible!==true||tile.fogged!==false)continue;
+            if(!publicWater&&!TacticalEngine.teamCanSee(map,game.units,viewer,{x:p.x,y:p.y},game.environmentState))continue;
+            seen.add(key);cells.push({x:p.x,y:p.y});
+          }
+          if(!cells.length)continue;
+          const receipt={type:event.type,sequence,source:'TYPHOON',fullMap:false,dx,dy,cells};
+          const {waveHeight,durationMs}=event;
+          if(publicWater&&cells.length===event.cells.length&&Number.isFinite(waveHeight)&&
+             waveHeight>=.38&&waveHeight<=.82&&Number.isInteger(durationMs)&&durationMs>=1200&&durationMs<=2600){
+            receipt.waveHeight=waveHeight;receipt.durationMs=durationMs;
+          }
+          safe.push(receipt);
+          continue;
+        }
         if(event.type==='VOLCANIC_ERUPTION'){
           // Public terrain event, never include identities or impact outcomes.
           const vents=(event.vents||[]).filter(p=>Number.isSafeInteger(p?.x)&&Number.isSafeInteger(p?.y)&&

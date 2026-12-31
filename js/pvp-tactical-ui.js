@@ -1190,6 +1190,7 @@ export class PvpTacticalUI {
         .filter(event=>event.type==='CARD_EFFECT'||event.type==='MASS_FLOW'||event.type==='MASS_FLOW_WARNING'||
           event.type==='VOLCANIC_FALLOUT'||event.type==='VOLCANIC_ERUPTION'||
           (event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
+          (event.type==='ROGUE_WAVE'&&event.fullMap===false&&event.source==='TYPHOON')||
           (previousIds.has(String(event.unitId))&&
           (currentIds.has(String(event.unitId))||event.afterDeath||event.state==='DEATH'||
            event.kind==='TRANSPORT_PASSENGER'&&transportDeaths.has(String(event.unitId))&&

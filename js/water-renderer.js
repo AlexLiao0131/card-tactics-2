@@ -321,6 +321,9 @@ export class WaterRenderer{
       m.AddAttribute("waterSource");
       m.AddUniform("waterTime","float",0);
       m.AddUniform("waterSpecialActive","float",0);
+      m.AddUniform("waterRogueFootprintA","vec4",new BABYLON.Vector4(0,0,0,0));
+      m.AddUniform("waterRogueFootprintB","vec4",new BABYLON.Vector4(0,0,0,0));
+      m.AddUniform("waterRogueDirections","vec4",new BABYLON.Vector4(0,0,0,0));
       m.AddUniform("waterWind","vec4",new BABYLON.Vector4(0,0,0,0));
       m.AddUniform("waterTileSize","float",TILE_SIZE);
       m.AddUniform("waterElevationHeight","float",ELEVATION_HEIGHT);
@@ -329,6 +332,17 @@ export class WaterRenderer{
         attribute vec2 waterBaseXZ;
         attribute vec2 waterSource;
         vec3 waterWaveValue;
+        varying float waterRogueFoam;
+        // Natural events have compact cell sets. Two 24-bit exact float masks
+        // represent the canonical 6x6 cell footprint without an added buffer.
+        // If a future event exceeds this visual capacity, its foam is omitted.
+        float waterRogueCell(vec2 cell,vec4 packed){
+          vec2 local=cell-packed.xy;
+          if(local.x<0.0||local.y<0.0||local.x>=6.0||local.y>=6.0)return 0.0;
+          float index=local.y*6.0+local.x;
+          float bits=index<24.0?packed.z:packed.w;
+          return mod(floor(bits/exp2(mod(index,24.0))),2.0);
+        }
         float waterSmooth01(float value){
           float t=clamp(value,0.0,1.0);
           return t*t*(3.0-2.0*t);
@@ -393,7 +407,24 @@ export class WaterRenderer{
         float sourcePulse=waterSource.x*(0.58+0.42*sin(waterTime*4.4-waterSource.y*6.2831853));
         positionUpdated.y+=waterWaveValue.x*waterAnim.w+waterElevationHeight*.034*sourcePulse;
       `);
+      m.Fragment_Definitions(`varying float waterRogueFoam;`);
+      m.Fragment_Custom_Diffuse(`
+        if(waterSpecialActive>1.5){
+          // Only real natural event cells with a deformed leading face receive a
+          // broken white lip. No texture, mesh, or general water-phase whitening.
+          float stripe=fract((vPositionW.x+vPositionW.z)*.71/waterTileSize+waterTime*.22);
+          float ragged=1.0-smoothstep(.16,.46,abs(stripe-.5));
+          baseColor.rgb=mix(baseColor.rgb,vec3(.94,.97,1.0),waterRogueFoam*(.66+.32*ragged));
+        }
+      `);
       m.Vertex_Before_NormalUpdated(`
+        waterRogueFoam=0.0;
+        if(waterSpecialActive>1.5){
+          vec2 cell=floor(waterBaseXZ/waterTileSize+vec2(.5));
+          float a=waterRogueCell(cell,waterRogueFootprintA),b=waterRogueCell(cell,waterRogueFootprintB);
+          float forward=max(a*max(0.0,dot(normalUpdated.xz,waterRogueDirections.xy)),b*max(0.0,dot(normalUpdated.xz,waterRogueDirections.zw)));
+          waterRogueFoam=smoothstep(.035,.32,forward)*waterAnim.w;
+        }
         if(waterSpecialActive>.5){
           normalUpdated=normalize(vec3(
             normalUpdated.x-waterWaveValue.y*waterAnim.w,
@@ -408,7 +439,14 @@ export class WaterRenderer{
         const effect=m.getEffect?.();if(!effect)return;
         const raw=clamp(this.wind?.strength||0,0,8),visual=globalThis.EnvironmentEngine?.windVisualStrength?.(raw)??raw;
         effect.setFloat("waterTime",this.waveTime);
-        effect.setFloat("waterSpecialActive",mesh?.metadata?.waterSpecialActive?1:0);
+        const a=mesh?.metadata?.waterNaturalRogueA,b=mesh?.metadata?.waterNaturalRogueB;
+        effect.setFloat("waterSpecialActive",mesh?.metadata?.waterSpecialActive?(a||b?2:1):0);
+        if(a||b){
+          const x=a?.foamFootprint,y=b?.foamFootprint;
+          effect.setFloat4("waterRogueFootprintA",x?.[0]||0,x?.[1]||0,x?.[2]||0,x?.[3]||0);
+          effect.setFloat4("waterRogueFootprintB",y?.[0]||0,y?.[1]||0,y?.[2]||0,y?.[3]||0);
+          effect.setFloat4("waterRogueDirections",a?.dx||0,a?.dz||0,b?.dx||0,b?.dz||0);
+        }
         effect.setFloat4("waterWind",Number(this.wind?.x||0),Number(this.wind?.z||0),raw,visual);
         effect.setFloat("waterTileSize",TILE_SIZE);
         effect.setFloat("waterElevationHeight",ELEVATION_HEIGHT);
@@ -661,8 +699,12 @@ export class WaterRenderer{
         const q=1-r/radius,mask=smooth01(q),strength=Math.max(.5,Number(whirl.strength||2.4)),dip=ELEVATION_HEIGHT*Math.min(.34,.045+.028*strength),ring=ELEVATION_HEIGHT*Math.min(.08,.012+.006*strength)*Math.sin(r*(5.2/TILE_SIZE)-time*(2.3+strength*.65));
         wave+=(-dip*mask*mask+ring*mask);const radial=(r>.001?1/r:0),slope=(2*dip*mask/radius-ring*(5.2/TILE_SIZE)*Math.cos(r*(5.2/TILE_SIZE)-time*(2.3+strength*.65)))*mask;dydx+=slope*rx*radial;dydz+=slope*rz*radial;
       }
-      let rogueShiftX=0,rogueShiftZ=0;
+      let rogueShiftX=0,rogueShiftZ=0,localShiftLimit=Infinity;
       for(const rogue of rogueWaves){
+        const local=!rogue.tsunami&&!rogue.fullMap;
+        const distance=local?Number(rogue.localFootprints?.get(entry.id)?.distances[i]||0):Infinity;
+        if(local&&distance<=EPSILON)continue;
+        const footprint=local?smooth01(distance/(TILE_SIZE*.30)):1;
         const age=time-rogue.startedAt;if(age<0||age>rogue.duration)continue;
         const t=clamp(age/rogue.duration,0,1),progress=smooth01(t),crestBase=rogue.startAlong+(rogue.endAlong-rogue.startAlong)*progress,along=x*rogue.dx+z*rogue.dz,perp=-x*rogue.dz+z*rogue.dx,edgeDistance=Math.min(perp-(rogue.minPerp-TILE_SIZE*.65),(rogue.maxPerp+TILE_SIZE*.65)-perp);
         if(edgeDistance<=0)continue;
@@ -673,12 +715,15 @@ export class WaterRenderer{
         const crossVariation=clamp(.90+.10*Math.sin(perp*(1.8/TILE_SIZE)+phase*.71)+.05*Math.sin(perp*(4.6/TILE_SIZE)+phase*1.41),.76,1.12);
         const pushGain=1.02*pushPhase*lateFade,curlGain=.30*curlPhase,retreatGain=.58*retreatPhase;
         const height=rogue.amplitude*(pushGain*crestShape-retreatGain*retreatShape+curlGain*curlShape)*edgeFade*crossVariation;
-        wave+=height;
+        wave+=height*footprint;
         const dAlong=rogue.amplitude*((-delta/(width*width))*pushGain*crestShape+retreatGain*(retreatDelta/(troughWidth*troughWidth))*retreatShape-curlGain*(curlDelta/(curlWidth*curlWidth))*curlShape)*edgeFade*crossVariation;
-        dydx+=dAlong*rogue.dx;dydz+=dAlong*rogue.dz;
+        dydx+=dAlong*rogue.dx*footprint;dydz+=dAlong*rogue.dz*footprint;
         const surge=TILE_SIZE*(-.10*retreatPhase*retreatShape+.17*pushPhase*crestShape+.09*curlPhase*curlShape)*edgeFade*crossVariation;
-        rogueShiftX+=rogue.dx*surge;rogueShiftZ+=rogue.dz*surge;
+        const localSurge=local?clamp(surge*footprint,-distance*.45,distance*.45):surge;
+        if(local)localShiftLimit=Math.min(localShiftLimit,distance*.85);
+        rogueShiftX+=rogue.dx*localSurge;rogueShiftZ+=rogue.dz*localSurge;
       }
+      const shiftLen=Math.hypot(rogueShiftX,rogueShiftZ);if(shiftLen>localShiftLimit){rogueShiftX*=localShiftLimit/shiftLen;rogueShiftZ*=localShiftLimit/shiftLen;}
       wave*=w;dydx*=w;dydz*=w;rogueShiftX*=w;rogueShiftZ*=w;
       const sourceWeight=Number(sourceWeights[i]||0),sourcePhase=Number(sourcePhases[i]||0);
       if(sourceWeight>EPSILON)wave+=ELEVATION_HEIGHT*.034*sourceWeight*(.58+.42*Math.sin(time*4.4-sourcePhase*Math.PI*2));
@@ -693,7 +738,7 @@ export class WaterRenderer{
     entry.normals.set(entry.baseNormals);
     mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,entry.positions,false,false);
     mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,entry.normals,false,false);
-    entry.specialActive=false;if(mesh.metadata)mesh.metadata.waterSpecialActive=false;
+    entry.specialActive=false;if(mesh.metadata){mesh.metadata.waterSpecialActive=false;mesh.metadata.waterNaturalRogueA=null;mesh.metadata.waterNaturalRogueB=null;}
   }
 
   animateSpecialSurface(entry,time){
@@ -711,7 +756,7 @@ export class WaterRenderer{
     if(!whirls.length&&!rogues.length){if(entry.specialActive)this.resetSpecialSurface(entry);return;}
     const vertexCount=base.length/3;
     for(let i=0;i<vertexCount;i++){
-      const o=i*3,x=base[o],z=base[o+2],w=Number(weights[i]||0);let wave=0,dydx=0,dydz=0,shiftX=0,shiftZ=0;
+      const o=i*3,x=base[o],z=base[o+2],w=Number(weights[i]||0);let wave=0,dydx=0,dydz=0,shiftX=0,shiftZ=0,localShiftLimit=Infinity;
       if(w>EPSILON){
         for(const whirl of whirls){
           const rx=x-whirl.cx,rz=z-whirl.cz,r=Math.hypot(rx,rz);if(r>=whirl.radius)continue;
@@ -721,6 +766,10 @@ export class WaterRenderer{
           dydx+=slope*rx*radial;dydz+=slope*rz*radial;
         }
         for(const rogue of rogues){
+          const local=!rogue.tsunami&&!rogue.fullMap;
+          const distance=local?Number(rogue.localFootprints?.get(entry.id)?.distances[i]||0):Infinity;
+          if(local&&distance<=EPSILON)continue;
+          const footprint=local?smooth01(distance/(TILE_SIZE*.30)):1;
           const along=x*rogue.dx+z*rogue.dz,perp=-x*rogue.dz+z*rogue.dx,edgeDistance=Math.min(perp-(rogue.minPerp-TILE_SIZE*.65),(rogue.maxPerp+TILE_SIZE*.65)-perp);if(edgeDistance<=0)continue;
           const phase=Number(rogue.phase||0),frontWarp=TILE_SIZE*(.10*Math.sin(perp*(1.35/TILE_SIZE)+phase)+.045*Math.sin(perp*(3.8/TILE_SIZE)+phase*1.73)),delta=along-(rogue.crestBase+frontWarp);
           // Outside this band every Gaussian contribution is visually negligible.
@@ -729,19 +778,29 @@ export class WaterRenderer{
           const edgeFade=smooth01(edgeDistance/(TILE_SIZE*.65)),width=TILE_SIZE*.46,troughWidth=width*1.18,curlWidth=width*.62;
           const crestShape=Math.exp(-(delta*delta)/(2*width*width)),retreatDelta=delta-TILE_SIZE*.62,retreatShape=Math.exp(-(retreatDelta*retreatDelta)/(2*troughWidth*troughWidth)),curlDelta=delta+TILE_SIZE*.30,curlShape=Math.exp(-(curlDelta*curlDelta)/(2*curlWidth*curlWidth));
           const crossVariation=clamp(.90+.10*Math.sin(perp*(1.8/TILE_SIZE)+phase*.71)+.05*Math.sin(perp*(4.6/TILE_SIZE)+phase*1.41),.76,1.12),pushGain=1.02*rogue.pushPhase*rogue.lateFade,curlGain=.30*rogue.curlPhase,retreatGain=.58*rogue.retreatPhase;
-          wave+=rogue.amplitude*(pushGain*crestShape-retreatGain*retreatShape+curlGain*curlShape)*edgeFade*crossVariation;
+          wave+=rogue.amplitude*(pushGain*crestShape-retreatGain*retreatShape+curlGain*curlShape)*edgeFade*crossVariation*footprint;
           const dAlong=rogue.amplitude*((-delta/(width*width))*pushGain*crestShape+retreatGain*(retreatDelta/(troughWidth*troughWidth))*retreatShape-curlGain*(curlDelta/(curlWidth*curlWidth))*curlShape)*edgeFade*crossVariation;
-          dydx+=dAlong*rogue.dx;dydz+=dAlong*rogue.dz;
+          dydx+=dAlong*rogue.dx*footprint;dydz+=dAlong*rogue.dz*footprint;
           const surge=TILE_SIZE*(-.10*rogue.retreatPhase*retreatShape+.17*rogue.pushPhase*crestShape+.09*rogue.curlPhase*curlShape)*edgeFade*crossVariation;
-          shiftX+=rogue.dx*surge;shiftZ+=rogue.dz*surge;
+          const localSurge=local?clamp(surge*footprint,-distance*.45,distance*.45):surge;
+          if(local)localShiftLimit=Math.min(localShiftLimit,distance*.85);
+          shiftX+=rogue.dx*localSurge;shiftZ+=rogue.dz*localSurge;
         }
       }
+      const shiftLen=Math.hypot(shiftX,shiftZ);if(shiftLen>localShiftLimit){shiftX*=localShiftLimit/shiftLen;shiftZ*=localShiftLimit/shiftLen;}
       positions[o]=x+shiftX*w;positions[o+1]=base[o+1]+wave*w;positions[o+2]=z+shiftZ*w;
       const inv=1/Math.hypot(dydx*w,1,dydz*w);normals[o]=-dydx*w*inv;normals[o+1]=inv;normals[o+2]=-dydz*w*inv;
     }
     mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions,false,false);
     mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind,normals,false,false);
-    entry.specialActive=true;if(mesh.metadata)mesh.metadata.waterSpecialActive=true;
+    entry.specialActive=true;if(mesh.metadata){
+      mesh.metadata.waterSpecialActive=true;
+      // Two simultaneous natural waves can be independently masked and oriented.
+      // Other special kinds retain their original presentation, even if overlapping.
+      const natural=whirls.length===0&&rogues.length<=2&&rogues.every(wave=>!wave.tsunami&&!wave.fullMap);
+      mesh.metadata.waterNaturalRogueA=natural&&rogues[0]?.foamFootprint?rogues[0]:null;
+      mesh.metadata.waterNaturalRogueB=natural&&rogues[1]?.foamFootprint?rogues[1]:null;
+    }
   }
 
   createTsunamiWallVisual(wave,parent){
@@ -812,6 +871,7 @@ export class WaterRenderer{
     const frontIndex=Math.round(crestBase/TILE_SIZE);
     const candidates=wave.frontRows?[...(wave.frontRows.get(frontIndex-1)||[]),...(wave.frontRows.get(frontIndex)||[]),...(wave.frontRows.get(frontIndex+1)||[])]:wave.cells||[];
     let front=candidates.filter(cell=>{
+      if(!wave.tsunami&&!wave.fullMap&&!wave.liquidCellKeys?.has(cell.key))return false;
       const warp=TILE_SIZE*(.10*Math.sin(Number(cell.perp)*(1.35/TILE_SIZE)+phase)+.045*Math.sin(Number(cell.perp)*(3.8/TILE_SIZE)+phase*1.73));
       return Math.abs(Number(cell.along)-(crestBase+warp))<=frontHalf;
     }).sort((a,b)=>Number(a.perp)-Number(b.perp));
@@ -836,6 +896,89 @@ export class WaterRenderer{
     }
   }
 
+  // The canonical event cells are not just a bounding rectangle. The final
+  // published tileIndexRanges identify the wet triangles owned by those cells.
+  // Shared vertices owned by ANY outside triangle are pinned; the event-cell
+  // union's real exposed edges (including holes) provide a smooth finite fade.
+  rogueBoundarySegments(keys){
+    const edges=[],half=TILE_SIZE*.5;
+    for(const key of keys){
+      const [x,y]=key.split(',').map(Number),cx=x*TILE_SIZE,cz=y*TILE_SIZE;
+      if(!keys.has(keyOf(x-1,y)))edges.push([cx-half,cz-half,cx-half,cz+half]);
+      if(!keys.has(keyOf(x+1,y)))edges.push([cx+half,cz-half,cx+half,cz+half]);
+      if(!keys.has(keyOf(x,y-1)))edges.push([cx-half,cz-half,cx+half,cz-half]);
+      if(!keys.has(keyOf(x,y+1)))edges.push([cx-half,cz+half,cx+half,cz+half]);
+    }
+    return edges;
+  }
+
+  packRogueFoamFootprint(keys){
+    if(!keys.size)return null;
+    const cells=[...keys].map(key=>key.split(',').map(Number)),minX=Math.min(...cells.map(c=>c[0])),minY=Math.min(...cells.map(c=>c[1]));
+    let lo=0,hi=0;
+    for(const [x,y] of cells){
+      const dx=x-minX,dy=y-minY;if(!Number.isInteger(dx)||!Number.isInteger(dy)||dx<0||dy<0||dx>=6||dy>=6)return null;
+      const bit=dy*6+dx;if(bit<24)lo+=2**bit;else hi+=2**(bit-24);
+    }
+    return Float32Array.of(minX,minY,lo,hi);
+  }
+
+  buildRogueFootprint(entry,keys,edges){
+    const count=entry.basePositions.length/3,distances=new Float32Array(count);
+    const ranges=entry.mesh?.metadata?.tileIndexRanges,indices=entry.mesh?.getIndices?.();
+    if(!(ranges instanceof Map)||!indices?.length||!edges.length)return{entry,distances,active:0};
+    const ownership=new Uint8Array(count);
+    // Require complete exact owner coverage. A partially published layout is
+    // not permission to expand a wave. Fail closed; existing local spray remains.
+    let covered=0;
+    for(const [key,range] of [...ranges].sort((a,b)=>Number(a[1].startIndex)-Number(b[1].startIndex))){
+      const start=Number(range?.startIndex),length=Number(range?.indexCount),end=start+length;
+      if(!Number.isInteger(start)||!Number.isInteger(length)||start!==covered||length<0||end>indices.length||start%3||length%3)return{entry,distances,active:0};
+      const owner=keys.has(key)?1:2;covered+=length;
+      for(let j=start;j<end;j++){const i=indices[j];if(i<0||i>=count)return{entry,distances,active:0};ownership[i]|=owner;}
+    }
+    if(covered!==indices.length)return{entry,distances,active:0};
+    let active=0;
+    for(let i=0;i<count;i++){
+      if(ownership[i]!==1)continue;
+      const x=entry.basePositions[i*3],z=entry.basePositions[i*3+2];
+      // Canonical cell footprints are centred at x/y*TILE_SIZE; boundary
+      // points are pinned regardless of floating seam aliases.
+      if(!keys.has(keyOf(Math.round(x/TILE_SIZE),Math.round(z/TILE_SIZE))))continue;
+      let nearest=Infinity;
+      for(const [ax,az,bx,bz] of edges){
+        const qx=clamp(x,Math.min(ax,bx),Math.max(ax,bx)),qz=clamp(z,Math.min(az,bz),Math.max(az,bz));
+        nearest=Math.min(nearest,(x-qx)*(x-qx)+(z-qz)*(z-qz));
+      }
+      const distance=Math.sqrt(nearest);
+      if(distance>EPSILON){distances[i]=distance;active++;}
+    }
+    return{entry,distances,active};
+  }
+
+  refreshLocalRogueFootprints(state){
+    if(!this.rogueWaves.some(wave=>!wave.tsunami&&!wave.fullMap))return;
+    const tiles=new Map(tilesOf(state).map(tile=>[keyOf(tile.x,tile.y),tile]));
+    const wet=new Set();for(const entry of this.surfaceAnimations.values())for(const key of entry.tileKeys)wet.add(key);
+    for(const wave of this.rogueWaves){
+      if(wave.tsunami||wave.fullMap)continue;
+      // Do not animate frozen or retired water. State publication, not a frame
+      // scan, also rebinds a live event to freshly rebuilt/split surface owners.
+      const liquid=new Set([...wave.cellKeys].filter(key=>wet.has(key)&&tiles.has(key)&&!(Number(tiles.get(key)?.iceThickness||0)>0)));
+      const signature=[...liquid].sort().join('|');
+      if(wave.liquidSignature!==signature){wave.liquidSignature=signature;wave.liquidCellKeys=liquid;wave.boundarySegments=this.rogueBoundarySegments(liquid);wave.foamFootprint=this.packRogueFoamFootprint(liquid);wave.localFootprints.clear();}
+      const ids=new Set(),owners=new Set();
+      for(const [id,entry] of this.surfaceAnimations){
+        if(![...entry.tileKeys].some(key=>liquid.has(key)))continue;owners.add(id);
+        const prior=wave.localFootprints.get(id);
+        if(prior?.entry!==entry)wave.localFootprints.set(id,this.buildRogueFootprint(entry,liquid,wave.boundarySegments));
+        if(wave.localFootprints.get(id).active>0)ids.add(id);
+      }
+      wave.surfaceIds=ids;
+      for(const id of wave.localFootprints.keys())if(!owners.has(id))wave.localFootprints.delete(id);
+    }
+  }
+
   syncRogueWaveEvents(events=[],state=null){
     for(const event of events||[]){
       if(String(event?.type||"").toUpperCase()!=="ROGUE_WAVE")continue;
@@ -854,6 +997,7 @@ export class WaterRenderer{
       });
       const along=world.map(point=>point.along),perp=world.map(point=>point.perp),surfaces=world.map(point=>point.surfaceY).filter(Number.isFinite),surfaceY=surfaces.length?average(surfaces):0;
       const wave={token,surfaceIds,cells:world,fullMap:event.fullMap===true,tsunami:String(event.source||"")==="TSUNAMI",dx:ux,dz:uz,startAlong:Math.min(...along)-TILE_SIZE*.75,endAlong:Math.max(...along)+TILE_SIZE*.75,minPerp:Math.min(...perp),maxPerp:Math.max(...perp),amplitude:ELEVATION_HEIGHT*clamp(event.waveHeight??.45,.25,event.fullMap===true?2.4:.90),duration:Math.max(.9,Number(event.durationMs||1600)/1000),startedAt:this.waveTime,surfaceY,phase:hash01(token)*Math.PI*2};
+      if(!wave.tsunami&&!wave.fullMap)Object.assign(wave,{cellKeys,localFootprints:new Map(),liquidCellKeys:new Set()});
       if(wave.fullMap){
         wave.frontRows=new Map();
         for(const cell of world){
@@ -864,6 +1008,7 @@ export class WaterRenderer{
       }
       wave.visual=this.createRogueWaveVisual(wave);this.rogueWaves.push(wave);
     }
+    if(this.rogueWaves.some(wave=>!wave.tsunami&&!wave.fullMap))this.refreshLocalRogueFootprints(state);
   }
 
   whirlpoolState(state){
