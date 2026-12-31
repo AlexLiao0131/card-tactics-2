@@ -167,3 +167,46 @@ for(const seat of [0,1])test(`Worker scene emits only anonymous steam silhouette
  assert.equal(projectCanonicalRendererSnapshot(game,seat).presentation.opticalSilhouettes,undefined);
  assert.equal(TacticalEngine.teamCanSee(map,game.units,team,enemy,env),false);
 },seat));
+
+// Each call must rebuild derived sight after changes, for either viewer.
+// The scalar contact rule is independent of the team field's broad phase.
+for(const seat of [0,1])test(`snapshot field matches scalar sight after mutations, seat ${seat}`,()=>fixture(({world,map,actor,enemy,scout,team,presentation})=>{
+ const check=()=>{
+  const expected=map.tiles.filter(t=>TacticalEngine.teamCanSee(map,world.units,team,t,world.environmentState,world)).map(t=>t.x+','+t.y);
+  assert.deepEqual([...TacticalEngine.teamVisibleCells(world,team)],expected);
+  const snap=presentation.battleSnapshot();
+  assert.deepEqual(snap.map.tiles.filter(t=>t.atmosphericVisible).map(t=>t.x+','+t.y),expected);
+  assert.equal(snap.revision,world.renderRevision++);
+  return snap;
+ };
+ world.selected=null;world.mode='idle';scout.alive=false;
+ actor.character={...actor.character,passives:[],visionRange:2};
+ const cell=TacticalEngine.tile(map,8,5);
+ assert.ok(cell);
+ const seen=()=>TacticalEngine.teamVisibleCells(world,team).has('8,5');
+ assert.equal(seen(),false);
+ actor.character.passives=['FOREST_LANGUAGE'];
+ map.objects=[{id:'grove',type:'TREE',x:8,y:5,hp:1}];
+ assert.equal(seen(),true);check();
+ map.objects[0].destroyed=true;map.plantObservationRevision=1;
+ assert.equal(seen(),false);check();
+ actor.character.passives=[];
+ world.environmentState=EnvironmentEngine.create({weather:'FOG',timeOfDay:'NIGHT'});
+ actor.character.verticalMobility={visionRangePerAltitude:2};
+ actor.verticalState={mode:'FLYING',altitude:3};
+ world.environmentState.effects.set('8,5',[{type:'BURNING',x:8,y:5,lightRadius:3}]);
+ check();
+ world.environmentState.effects.set('8,5',[{type:'SKILL_SMOKE',intensity:1,x:8,y:5}]);
+ enemy.footprint={width:2,height:2};enemy.x=8;enemy.y=5;
+ check();
+ world.environmentState.effects.clear();
+ actor.verticalState={mode:'GROUND'};actor.x=10;actor.y=5;
+ assert.equal(TacticalEngine.teamVisibleCells(world,team,world.environmentState,[enemy]).has('8,5'),TacticalEngine.teamCanSee(map,world.units,team,enemy,world.environmentState,world));
+ scout.alive=true;scout.x=7;scout.y=5;
+ cell.hydrologyEdgeDischarge={N:{flux:3}};cell.waterDepth=NaN;
+ const snap=check(),projected=snap.map.tiles.find(t=>t.x===8&&t.y===5);
+ assert.equal(projected.waterDepth,0);cell.hydrologyEdgeDischarge.N.flux=9;
+ assert.equal(projected.hydrologyEdgeDischarge.N.flux,3);
+ const next=check().map.tiles.find(t=>t.x===8&&t.y===5);
+ assert.equal(next.hydrologyEdgeDischarge.N.flux,9);
+},seat));

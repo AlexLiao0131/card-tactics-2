@@ -16,8 +16,8 @@ function create(ctx){
   function teamPresentation(team){if(team===ctx.TEAM?.PLAYER||team==="P"||team==="PLAYER")return"PLAYER";if(team===ctx.TEAM?.ENEMY||team==="E"||team==="ENEMY")return"ENEMY";if(team===ctx.TEAM?.NEUTRAL||team==="N"||team==="NEUTRAL")return"NEUTRAL";return String(team||"NEUTRAL");}
   function tileHydrology(tile){
     const depth=Number(globalThis.HydrologyEngine?.waterDepth?.(tile)??tile?.waterDepth??0),surface=globalThis.HydrologyEngine?.waterSurfaceZ?.(tile);
-    const edgeOutflows=Object.fromEntries(Object.entries(tile?.hydrologyEdgeOutflows||{}).map(([dir,flow])=>[dir,{...flow}]));
-    const edgeDischarge=Object.fromEntries(Object.entries(tile?.hydrologyEdgeDischarge||{}).map(([dir,flow])=>[dir,{...flow}]));
+    const edgeOutflows=tile?.hydrologyEdgeOutflows?Object.fromEntries(Object.entries(tile.hydrologyEdgeOutflows).map(([dir,flow])=>[dir,{...flow}])):{};
+    const edgeDischarge=tile?.hydrologyEdgeDischarge?Object.fromEntries(Object.entries(tile.hydrologyEdgeDischarge).map(([dir,flow])=>[dir,{...flow}])):{};
     return{
       waterDepth:Math.max(0,Number.isFinite(depth)?depth:0),waterSurfaceZ:surface==null?null:Number(surface),waterTurbidity:Math.max(0,Math.min(1,Number(tile?.waterTurbidity)||0)),soilMoisture:Number(globalThis.HydrologyEngine?.soilMoisture?.(tile)??tile?.soilMoisture??0),debrisMass:Number(tile?.debrisMass||0),material:TerrainMaterial.of(tile),
       ...(TerrainMaterial.bedComposition(tile)?{hydrologyBedMaterial:tile.hydrologyBedMaterial||TerrainMaterial.bedLabel(tile),hydrologyBedComposition:{...TerrainMaterial.bedComposition(tile)},soilCapacity:Number(globalThis.HydrologyEngine?.soilCapacity?.(tile)??0)}:{}),snowDepth:Number(tile?.snowDepth||0),iceThickness:Number(tile?.iceThickness||0),flowX:Number(tile?.flowX||0),flowY:Number(tile?.flowY||0),flowSpeed:Number(tile?.flowSpeed||0),river:!!tile?.river,ford:!!tile?.ford,
@@ -57,9 +57,10 @@ function create(ctx){
     return {localSightLimited,aimHidden,unitVisibility:new Map(),world:s};
   }
   function visibilityModel(legalTargets=null){
-    const s=ctx.state(),contacts=unitVisibilityContext(s,legalTargets),allVisible=new Set((s.map?.tiles||[]).map(tile=>`${tile.x},${tile.y}`));
+    const s=ctx.state(),contacts=unitVisibilityContext(s,legalTargets);
     const intelMode=TacticalEngine.battlefieldIntelMode(s);
     const intelActive=intelMode==="DYNAMIC_INTEL";
+    const allVisible=intelActive?null:new Set((s.map?.tiles||[]).map(tile=>`${tile.x},${tile.y}`));
     const atmosphericSightLimited=TacticalEngine.environmentSightLimited(s.environmentState);
     if(!intelActive&&!atmosphericSightLimited&&!contacts.localSightLimited)
       return{...contacts,active:false,visible:allVisible,weatherSight:allVisible,observerless:false};
@@ -261,8 +262,18 @@ function create(ctx){
         fields.set(k,[...(fields.get(k)||[]),{kind:"boss-warning",name:"熔岩可能漫過道路",remaining:1}]);
       }
     }
+    // The renderer still prefers ctx.unitAt, including carried or overlapping
+    // anchors. Index only the footprint fallback, in the same first-match order.
+    const footprintAt=new Map();
+    for(const unit of world.units){
+      if(!unit?.alive||unit.occupiesTile===false)continue;
+      for(const cell of TacticalEngine.occupiedCells(unit)){
+        const key=`${cell.x},${cell.y}`;
+        if(!footprintAt.has(key))footprintAt.set(key,unit);
+      }
+    }
     const aimKeys=new Set((world.aimPreview||[]).map(t=>`${t.x},${t.y}`));
-    const s=world,visibility=fieldVisibility,plantSight=plantObservationCells(s),reachable=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&!s.selected.moved&&(s.mode==="command"||s.mode==="move")?TacticalEngine.reachable(s.map,s.units,s.selected):new Map(),targetRange=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill&&ctx.targetType(s.selectedSkill)==="SINGLE"?ctx.targetRangeTiles(s.selected,s.selectedSkill):[],mapTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&(s.mode==="map-target"||(s.mode==="attack"&&s.selectedSkill?.terrainTargeting===true))&&s.selectedSkill?(s.aimLegalTiles??ctx.mapTargetTiles(s.selected,s.selectedSkill)):[],environmentTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill?.environmentTarget==="BURNING"?ctx.environmentTargetTiles(s.selected,s.selectedSkill):[],points=DeploymentEngine.points(s.stage),deployableCells=new Set(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isCharacter(s.pendingCard)?DeploymentEngine.legalTiles({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",card:s.pendingCard,cores:s.cores||s.stage?.cores||[],environmentState:s.environmentState}).map(t=>t.x+","+t.y):[]),stride=TacticalEngine.strideLandings(s.map,s.units,s.selected,reachable),tiles=s.map.tiles.map(tile=>{const unit=ctx.unitAt(tile.x,tile.y)||s.units.find(u=>globalThis.TacticalEngine?.occupiesCell?.(u,tile.x,tile.y)),core=ctx.coreAt(tile.x,tile.y),capturePoint=points.find(point=>(point.captureTiles||[]).some(t=>t.x===tile.x&&t.y===tile.y))||null,cellFields=fields.get(`${tile.x},${tile.y}`)||[],{effects,visionBlocked}=tileEnvironmentPresentation(s,tile,cellFields),deployable=deployableCells.has(tile.x+","+tile.y),spellTargetable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isSpell(s.pendingCard)&&globalThis.CardPhaseController.canTargetTile(s,s.pendingCard,tile,viewerTeam)),attackable=!!(spellTargetable||(unit&&unitVisibleToPlayer(unit,visibility)&&targets.includes(unit))||(core&&targets.some(target=>target.kind==="CORE"&&target.core===core))||mapTargets.includes(tile)||environmentTargets.includes(tile));return{x:tile.x,y:tile.y,terrain:tile.terrain,elevation:Number(tile.elevation||0),...tileHydrology(tile),
+    const s=world,visibility=fieldVisibility,plantSight=plantObservationCells(s),reachable=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&!s.selected.moved&&(s.mode==="command"||s.mode==="move")?TacticalEngine.reachable(s.map,s.units,s.selected):new Map(),targetRange=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill&&ctx.targetType(s.selectedSkill)==="SINGLE"?ctx.targetRangeTiles(s.selected,s.selectedSkill):[],mapTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&(s.mode==="map-target"||(s.mode==="attack"&&s.selectedSkill?.terrainTargeting===true))&&s.selectedSkill?(s.aimLegalTiles??ctx.mapTargetTiles(s.selected,s.selectedSkill)):[],environmentTargets=s.selected&&s.phase===ctx.PHASE.PLAYER&&!s.selected.acted&&s.mode==="attack"&&s.selectedSkill?.environmentTarget==="BURNING"?ctx.environmentTargetTiles(s.selected,s.selectedSkill):[],points=DeploymentEngine.points(s.stage),deployableCells=new Set(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isCharacter(s.pendingCard)?DeploymentEngine.legalTiles({stage:s.stage,map:s.map,units:s.units,owner:"PLAYER",card:s.pendingCard,cores:s.cores||s.stage?.cores||[],environmentState:s.environmentState}).map(t=>t.x+","+t.y):[]),stride=TacticalEngine.strideLandings(s.map,s.units,s.selected,reachable),tiles=s.map.tiles.map(tile=>{const unit=ctx.unitAt(tile.x,tile.y)||footprintAt.get(`${tile.x},${tile.y}`),core=ctx.coreAt(tile.x,tile.y),capturePoint=points.find(point=>(point.captureTiles||[]).some(t=>t.x===tile.x&&t.y===tile.y))||null,cellFields=fields.get(`${tile.x},${tile.y}`)||[],{effects,visionBlocked}=tileEnvironmentPresentation(s,tile,cellFields),deployable=deployableCells.has(tile.x+","+tile.y),spellTargetable=!!(s.pendingCard&&s.phase===ctx.PHASE.CARD&&CardDatabase.isSpell(s.pendingCard)&&globalThis.CardPhaseController.canTargetTile(s,s.pendingCard,tile,viewerTeam)),attackable=!!(spellTargetable||(unit&&unitVisibleToPlayer(unit,visibility)&&targets.includes(unit))||(core&&targets.some(target=>target.kind==="CORE"&&target.core===core))||mapTargets.includes(tile)||environmentTargets.includes(tile));return{x:tile.x,y:tile.y,terrain:tile.terrain,elevation:Number(tile.elevation||0),...tileHydrology(tile),
       ...(tile.coveredPassage?{coveredPassage:{...tile.coveredPassage}}:{}),
       ...(tile.passageMouth?{passageMouth:tile.passageMouth}:{}),
       ...(tile.surfaceDisruption?{surfaceDisruption:{...tile.surfaceDisruption}}:{}),
