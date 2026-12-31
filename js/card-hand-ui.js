@@ -143,14 +143,16 @@ function installCardScenes(scheduleRetry){
       else visible.delete(target);
     }
   });
-  const visit=(node,fn)=>{
+  const visit=(node,fn,query=selector)=>{
     if(node.nodeType!==1)return;
-    if(node.matches(selector))fn(node);
-    node.querySelectorAll(selector).forEach(fn);
+    if(node.matches(query))fn(node);
+    node.querySelectorAll(query).forEach(fn);
   };
   const changes=new MutationObserver(records=>{
     for(const {addedNodes,removedNodes} of records){
-      for(const node of removedNodes)visit(node,scene=>{if(!scene.isConnected){observer.unobserve(scene);visible.delete(scene);}});
+      // Preview cleanup may remove data-card-scene before this microtask runs.
+      // Unobserve every detached image; unobserving a non-target is a no-op.
+      for(const node of removedNodes)visit(node,scene=>{if(!scene.isConnected){observer.unobserve(scene);visible.delete(scene);}},"img");
       for(const node of addedNodes)visit(node,scene=>{if(scene.isConnected)observer.observe(scene);});
     }
   });

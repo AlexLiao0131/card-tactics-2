@@ -44,3 +44,25 @@ test('ready portrait scene resumes once after temporary failure; pending images 
 test('author image display cannot override failed image hidden',()=>{
   assert.match(css,/\.hero-card__figure\[hidden\]\s*\{\s*display:none\s*\}/);
 });
+
+test('detached card scenery is unobserved even after preview cleanup removes its data marker',()=>{
+  for(const name of ['card-hand-ui','ct2-locale-card-hand-ui']){
+    const source=readFileSync(new URL(`../../js/${name}.js`,import.meta.url),'utf8');
+    const fragment=source.slice(source.indexOf('function installCardScenes('),source.indexOf('\nexport function ensureHeroCardStyles'));
+    const registered=new Set();let io,mut;
+    const scene={nodeType:1,isConnected:true,dataset:{cardScene:'scene.webp'},
+      matches(sel){return sel==='img'||(sel==='img[data-card-scene]'&&!!this.dataset.cardScene);},querySelectorAll:()=>[],
+      getClientRects:()=>[1],closest:()=>({querySelector:()=>({complete:false,naturalWidth:0})})};
+    const shell={nodeType:1,matches:()=>false,querySelectorAll:sel=>scene.matches(sel)?[scene]:[]};
+    const d={documentElement:{dataset:{}},body:shell,querySelectorAll:()=>[],addEventListener(){}};
+    function IntersectionObserver(callback){io=callback;this.observe=x=>registered.add(x);this.unobserve=x=>registered.delete(x);}
+    function MutationObserver(callback){mut=callback;this.observe=()=>{};}
+    vm.runInNewContext(fragment+'\ninstallCardScenes(()=>{})',{document:d,IntersectionObserver,MutationObserver});
+    assert.ok(registered.has(scene),name);io([{target:scene,isIntersecting:true,intersectionRatio:1}]);
+    assert.ok(registered.has(scene),'portrait not ready');
+    // CardHandUI.syncRegion detaches, then removes the attr, before the MutationObserver microtask.
+    scene.isConnected=false;delete scene.dataset.cardScene;
+    mut([{addedNodes:[],removedNodes:[shell]}]);
+    assert.equal(registered.size,0,`${name} must release observed removed images`);
+  }
+});
