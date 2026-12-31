@@ -47,7 +47,12 @@ test('Adding Arena to collection does not create a fake shop product or change e
 test('General magic collection absorbs legacy Other without changing ownership or encounter-only availability',()=>{
   const moved=['rain_card','resurrection_card'];
   const magic=PackDatabase.cards('MAGIC');
-  assert.equal(magic.length,15);
+  assert.equal(magic.length,17);
+  for(const [id,cost] of [['dragon_breath_card',10],['magic_field_card',6]]){
+    const spell=magic.find(c=>c.id===id);
+    assert.ok(spell&&CardDatabase.canPersist(spell)&&CardDatabase.isSpell(spell));
+    assert.equal(spell.cost,cost);
+  }
   for(const [id,cost] of [['field_camp_card',4],['cheval_de_frise_card',3]]){
     const facility=magic.find(c=>c.id===id);assert.ok(facility&&CardDatabase.canPersist(facility)&&CardDatabase.isSpell(facility));
     assert.equal(facility.cost,cost);assert.equal(facility.effect.operation,'PLACE_OBJECT');

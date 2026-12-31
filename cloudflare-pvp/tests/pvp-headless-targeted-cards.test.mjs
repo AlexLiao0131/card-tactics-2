@@ -272,6 +272,8 @@ test('magic barrier reacts before incoming starfall, preserves phase, pays retai
  const defender=tacticalDebugProjection(g,1).cardReaction,attacker=tacticalDebugProjection(g,0).cardReaction;
  assert.ok(defender.options.some(o=>o.cardId==='magic_field_card'));
  assert.equal(attacker.options,undefined,'the attacker cannot read the defender hand/coordinates');
+ assert.ok(defender.impact.some(t=>t.x===center.x&&t.y===center.y),'defender receives authoritative visible impact warning');
+ assert.equal(attacker.impact,undefined,'no defender-specific warning footprint crosses the seat boundary');
  assert.equal(experimentalTacticalCore.canActOutOfTurn(g,{type:'REACT_CARD'},{seat:1}),true);
  assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0),{code:'CARD_REACTION_REQUIRED'});
  assert.throws(()=>resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:-1,y:-1},1),{code:'ILLEGAL_CARD_REACTION'});

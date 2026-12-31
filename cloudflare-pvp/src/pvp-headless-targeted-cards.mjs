@@ -91,8 +91,11 @@ export function pendingCardReactionView(game,seat){
   if(!p)return null;
   const info={cardId:p.cardId,x:p.x,y:p.y,attackingSeat:p.attackingSeat,defendingSeat:p.defendingSeat,deadlineAt:p.deadlineAt??null};
   if(seat!==p.defendingSeat)return info;
-  return {...info,options:globalThis.CardPhaseController.reactionOptions(reactionWorld(game),CardDatabase.get(p.cardId),
-    {x:p.x,y:p.y},game.cards[seat],seat===0?'P':'E')};
+  const world=reactionWorld(game),card=CardDatabase.get(p.cardId),center={x:p.x,y:p.y},team=seat===0?'P':'E';
+  const impact=globalThis.CardPhaseController.reactionImpactTiles(world,card,center)
+    .filter(t=>TacticalEngine.teamCanSee(world.map,world.units,team,t,world.environmentState))
+    .map(({x,y})=>({x,y}));
+  return {...info,impact,options:globalThis.CardPhaseController.reactionOptions(world,card,center,game.cards[seat],team)};
 }
 export function resolveCanonicalCardReaction(game,action,seat,engine,hooks,checkMatchEnd){
   const p=game.pendingCardReaction;

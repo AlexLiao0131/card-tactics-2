@@ -346,7 +346,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       }};
     }return areaAimCache;
   }
-  function presentationState(){const w=presentationWorld();return{...w,round,phase,mode,selected:w===perceptionState.session?.real?null:selected,selectedSkill:w===perceptionState.session?.real?null:selectedSkill,inspectedTile,pendingCard,enemyCardState,smokeFields,fieldState:areaFields.state,cardReactionTiles:pendingCardReaction?.options.find(o=>o.cardId===pendingCardReaction.selectedCardId)?.tiles||[],areaAimActive:phase===PHASE.PLAYER&&mode==="map-target"&&!!selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill),aimCenter:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill)&&pendingAreaAim?{x:pendingAreaAim.x,y:pendingAreaAim.y}:null,aimLegalTiles:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill)?areaAimData().legalTiles:null,aimPreview:phase===PHASE.PLAYER&&selected&&mode==="self-area-confirm"?actionController.previewSkillArea(selected,selectedSkill)?.tiles||[]:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&pendingAreaAim&&TacticalEngine.isAreaAimSkill(selectedSkill)?areaAimData().footprint(pendingAreaAim):[],renderRevision};}
+  function presentationState(){const w=presentationWorld();return{...w,round,phase,mode,selected:w===perceptionState.session?.real?null:selected,selectedSkill:w===perceptionState.session?.real?null:selectedSkill,inspectedTile,pendingCard,enemyCardState,smokeFields,fieldState:areaFields.state,cardReactionTiles:pendingCardReaction?.options.find(o=>o.cardId===pendingCardReaction.selectedCardId)?.tiles||[],cardReactionImpact:pendingCardReaction?.impact||[],areaAimActive:phase===PHASE.PLAYER&&mode==="map-target"&&!!selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill),aimCenter:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill)&&pendingAreaAim?{x:pendingAreaAim.x,y:pendingAreaAim.y}:null,aimLegalTiles:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&!selected.acted&&TacticalEngine.isAreaAimSkill(selectedSkill)?areaAimData().legalTiles:null,aimPreview:phase===PHASE.PLAYER&&selected&&mode==="self-area-confirm"?actionController.previewSkillArea(selected,selectedSkill)?.tiles||[]:phase===PHASE.PLAYER&&mode==="map-target"&&selected&&pendingAreaAim&&TacticalEngine.isAreaAimSkill(selectedSkill)?areaAimData().footprint(pendingAreaAim):[],renderRevision};}
   function presentationUnitAt(x,y){return presentationWorld().units.find(u=>u.alive&&u.x===x&&u.y===y)||null;}
   function presentationCoreAt(x,y){return presentationWorld().cores.find(core=>core.x===x&&core.y===y)||null;}
   function checkMatchEnd(options){return perceptionState.session?.active?false:objectiveController.checkMatchEnd(options);}
@@ -1434,10 +1434,17 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function requestCardReaction(incoming,center,options){
     if(pendingCardReaction||!options?.length)return Promise.resolve(null);
     return new Promise(resolve=>{
-      const pending={incoming,center:{x:center.x,y:center.y},options,resolve,selectedCardId:null};
+      const world={map,units,environmentState,fieldState:areaFields.state,round};
+      const impact=CardPhaseController.reactionImpactTiles(world,incoming,center)
+        .filter(t=>TacticalEngine.teamCanSee(map,units,TEAM.PLAYER,t,environmentState))
+        .map(t=>({x:t.x,y:t.y,renderZ:Number(t.elevation||0)}));
+      const pending={incoming,center:{x:center.x,y:center.y},options,impact,resolve,selectedCardId:null};
       pendingCardReaction=pending;
       pending.timer=setTimeout(()=>{if(pendingCardReaction===pending)finishCardReaction(null);},45000);
       render();
+      // Focus once on the public declared area, never a private caster.
+      if(impact.length)window.CardTacticsRenderer?.camera?.focusEngagement?.(impact,
+        "card-reaction:"+(++engagementFocusSerial),{minZoom:1.0,maxZoom:1.5,screenLift:.13});
     });
   }
   function finishCardReaction(decision){

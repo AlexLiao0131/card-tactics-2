@@ -220,11 +220,20 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
   // A reaction is offered only for actual unprotected defending-team bodies in
   // the declared impact footprint. The candidate selection never exposes enemies.
   const reactionTrigger=card=>card?.effect?.type==="AREA_DAMAGE"&&Number(card.effect.damage)>0&&Number(card.effect.radius)>0?"AREA_DAMAGE":null;
+  // One authoritative incoming footprint for threatened bodies and the
+  // defender-only preview; current shielded cells never advertise as danger.
+  function reactionImpactTiles(world,incoming,center){
+    if(!reactionTrigger(incoming)||!world?.fieldState||!center)return [];
+    const effect=incoming.effect,inner=AreaSpellMechanics.damageFootprint(world.map,center,effect);
+    const r=Number(effect.radius),outer=Number(effect.shockwave?.outerRadius||0);
+    const cells=outer>0?[...inner,...TacticalEngine.aoeTiles(world.map,center,r+outer)
+      .filter(t=>Math.abs(t.x-center.x)+Math.abs(t.y-center.y)>r&&TacticalEngine.passageContact?.(world.map,center,t)!==false)]:inner;
+    return cells.filter(t=>!magicBarrierBlocks(world.fieldState,world.round,t));
+  }
   function reactionOptions(world,incoming,center,defenderCards,team){
     const trigger=reactionTrigger(incoming);
     if(!trigger||!world?.fieldState||!center)return [];
-    const impact=TacticalEngine.aoeTiles(world.map,center,Number(incoming.effect.radius)+Number(incoming.effect.shockwave?.outerRadius||0))
-      .filter(t=>TacticalEngine.passageContact?.(world.map,center,t)!==false&&!magicBarrierBlocks(world.fieldState,world.round,t));
+    const impact=reactionImpactTiles(world,incoming,center);
     const threatened=impact.filter(t=>world.units.some(u=>u.alive&&u.team===team&&TacticalEngine.occupiesCell(u,t.x,t.y)&&
       (!incoming.effect.groundOnly||!globalThis.VerticalMobilityEngine?.isAirborne?.(u))));
     if(!threatened.length)return [];
@@ -586,5 +595,5 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
   function cancel(){if(resolvingPresentation||!ctx.getPendingCard())return false;ctx.setPendingCard(null);if(!maybeAutoEnd()){ctx.render();ctx.emitState();}return true;}
   return{begin,end,select,resolveAt,deployAt,cancel,canResolve,hasPlayableCard,maybeAutoEnd};
 }
-globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyRaceNightBuff,raceNightBuffTargets,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd,reactionOptions,resolveCardReaction,reactionTrigger});
+globalThis.CardPhaseController=Object.freeze({create,matchesRoster,applyFieldSpell,fieldSpellTiles,fieldSpellChoices,applyTeamBuff,applyRaceNightBuff,raceNightBuffTargets,applyTrapCard,trapCandidateTiles,commandKind,canResolveInWorld,canTargetTile,shouldAutoEnd,reactionOptions,resolveCardReaction,reactionTrigger,reactionImpactTiles});
 })();

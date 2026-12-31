@@ -261,6 +261,16 @@ export class PvpTacticalUI {
     this.engagementFocusKey=null;
   }
   syncEngagementFocus(renderer,source){
+    const cardReaction=this.match?.view?.cardReaction;
+    if(cardReaction?.defendingSeat===this.seat&&Array.isArray(cardReaction.impact)){
+      if(source.revision!==this.match.revision)return false;
+      const key="pvp:card-reaction:"+this.reactionCardKey;
+      if(this.engagementFocusKey===key)return true;
+      const tiles=new Map((source.map?.tiles||[]).map(t=>[t.x+','+t.y,t]));
+      const points=cardReaction.impact.map(p=>tiles.get(p.x+','+p.y)).filter(Boolean).map(t=>({...t,renderZ:t.elevation}));
+      if(!points.length||renderer?.camera?.focusEngagement?.(points,key,{minZoom:1.0,maxZoom:1.5,screenLift:.13})!==true)return false;
+      this.engagementFocusKey=key;return true;
+    }
     const pending=this.match?.view?.phase==='PVP_REACTION_PENDING'?this.match.view.pendingAttack:null;
     const preview=this.mode==='DECLARE_ATTACK'?this.attackPreview:null;
     const engagement=pending||preview;
@@ -294,7 +304,8 @@ export class PvpTacticalUI {
     const areaAimActive=!!(unit&&this.mode==='CAST_MAP_SKILL'&&(!!aim?.areaFootprints||TacticalEngine.isAreaAimSkill(skill)));
     if(areaAimActive)this.ensureAreaAim(unit,aim);
     const preview=aim?.fixedArea||(areaAimActive&&this.areaAim?aim?.areaFootprints?.[`${this.areaAim.x},${this.areaAim.y}`]:null);
-    const previewKeys=new Set((preview||[]).map(t=>`${t.x},${t.y}`));
+    const reactionPreview=this.match?.view?.cardReaction?.defendingSeat===this.seat?this.match.view.cardReaction.impact||[]:[];
+    const previewKeys=new Set([...(preview||[]),...reactionPreview].map(t=>`${t.x},${t.y}`));
     const environmentAim=this.mode==='DECLARE_ATTACK'&&unit?.aimOptions?.find(entry=>
       entry.type==='CAST_ENVIRONMENT_CONTACT'&&entry.skillId===this.target?.skillId);
     const range=new Set([...(aim?.tiles||[]),...(environmentAim?.tiles||[])].map(t=>`${t.x},${t.y}`));

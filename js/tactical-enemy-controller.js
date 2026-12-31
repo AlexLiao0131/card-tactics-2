@@ -928,7 +928,7 @@
         };
         // CardPhaseController is the canonical browser/Worker effect reducer.
         // Swap the card state and caster team, not the board, units or RNG.
-        const castCanonical=async(action)=>{
+        const castCanonical=(action)=>{
           const card=action.card,kind=cardCtrl.commandKind(card);
           let pending=null;
           const scope="AI_CARD_ACTIVE";
@@ -944,13 +944,15 @@
           if(!scoped.select(card.id))return false;
           if(kind==="TARGETED"){
             const w=ctx.state();
-            const options=cardCtrl.reactionOptions(w,card,action.tile,w.cardState,ctx.TEAM.PLAYER);
-            if(options.length&&ctx.requestCardReaction){
-              // No time or phase is advanced while the defending player decides.
-              const decision=await ctx.requestCardReaction(card,action.tile,options);
-              if(marker!==generation||ctx.state().matchResult)return false;
-              if(decision?.cardId&&!cardCtrl.resolveCardReaction({world:ctx.state(),incoming:card,center:action.tile,
-                  defenderCards:ctx.state().cardState,team:ctx.TEAM.PLAYER,...decision}))return false;
+            const options=ctx.requestCardReaction&&cardCtrl.reactionTrigger?.(card)?cardCtrl.reactionOptions(w,card,action.tile,w.cardState,ctx.TEAM.PLAYER):[];
+            if(options.length){
+              // Only an actual reaction suspends resolution; other cards remain synchronous.
+              return Promise.resolve(ctx.requestCardReaction(card,action.tile,options)).then(decision=>{
+                if(marker!==generation||ctx.state().matchResult)return false;
+                if(decision?.cardId&&!cardCtrl.resolveCardReaction({world:ctx.state(),incoming:card,center:action.tile,
+                    defenderCards:ctx.state().cardState,team:ctx.TEAM.PLAYER,...decision}))return false;
+                return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
+              });
             }
             return scoped.resolveAt(card,action.tile,{buffId:action.buffId??null});
           }
@@ -1053,7 +1055,8 @@
           if(action.kind!=="DEPLOY"){
             const w=ctx.state(),{roster,known}=knownRoster(w);
             const meaningful=action.kind!=="AREA_SPELL"||boundedAreaTiles(w,card,roster,known).some(a=>a.tile.x===action.tile.x&&a.tile.y===action.tile.y);
-            const casted=meaningful&&await castCanonical(action);
+            let casted=meaningful&&castCanonical(action);
+            if(casted?.then)casted=await casted;
             if(marker!==generation)return;
             if(!casted)rejected.add(card.id);
             else showStep("SPELL",card.name,{cardId:card.id});
