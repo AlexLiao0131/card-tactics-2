@@ -336,11 +336,11 @@ export class WaterRenderer{
         // Natural events have compact cell sets. Two 24-bit exact float masks
         // represent the canonical 6x6 cell footprint without an added buffer.
         // If a future event exceeds this visual capacity, its foam is omitted.
-        float waterRogueCell(vec2 cell,vec4 packed){
-          vec2 local=cell-packed.xy;
+        float waterRogueCell(vec2 cell,vec4 footprintBits){
+          vec2 local=cell-footprintBits.xy;
           if(local.x<0.0||local.y<0.0||local.x>=6.0||local.y>=6.0)return 0.0;
           float index=local.y*6.0+local.x;
-          float bits=index<24.0?packed.z:packed.w;
+          float bits=index<24.0?footprintBits.z:footprintBits.w;
           return mod(floor(bits/exp2(mod(index,24.0))),2.0);
         }
         float waterSmooth01(float value){
