@@ -897,7 +897,20 @@ export const TacticalEngine=(()=>{
   function teamVisibleCells(world,team,environmentState=world?.environmentState,candidates=null){
     const map=world?.map,visible=new Set();if(!map)return visible;
     const observers=teamObservers(world.units,team,world),query=createSightQuery(map,environmentState);
-    for(const target of candidates??map.tiles??[])if(observersCanSee(map,observers,target,environmentState,query))visible.add(K(target.x,target.y));
+    // Personal range caps even an illuminated tile. Network observers can
+    // see beyond it. Keep the full contact path for them and custom targets.
+    const sources=observers.map(observer=>{
+      const {personal,sense,rules}=query.profile(observer);
+      return {observer,reach:rules.length||!Number.isFinite(personal)?Infinity:Math.max(personal,sense,LOCAL_AWARENESS_RANGE)};
+    });
+    for(const target of candidates??map.tiles??[]){
+      if(!target)continue;
+      const {width,height}=footprintOf(target);
+      const seen=width===1&&height===1&&!target.character
+        ?sources.some(({observer,reach})=>!(D(observer,target)>reach)&&canSeeContact(map,observer,target,environmentState,null,query))
+        :observersCanSee(map,observers,target,environmentState,query);
+      if(seen)visible.add(K(target.x,target.y));
+    }
     return visible;
   }
   function battlefieldIntelMode(world){
