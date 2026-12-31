@@ -60,8 +60,8 @@ function transformedSkill(unit,skill){
   if(!owned(unit)||!skill)return skill;
   const p=config(unit),entry=rules(unit).spellForms?.[skill.id];
   if(!entry)return skill;
-  const v=polarity(unit),variant=v===p.blueFull?entry.blue:v===p.purpleFull?entry.purple:null;
-  return variant?{...skill,...variant}:skill;
+  const v=polarity(unit),form=v===p.blueFull?'blue':v===p.purpleFull?'purple':null,variant=form?entry[form]:null;
+  return variant?{...skill,...variant,_runtimeIconForm:form}:skill;
 }
 function resetBlueAfterUltimate(unit){
   if(!initialize(unit))return false;

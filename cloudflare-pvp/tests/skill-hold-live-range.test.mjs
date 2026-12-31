@@ -5,6 +5,8 @@ import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
 const dir=resolve(dirname(fileURLToPath(import.meta.url)),'../../');
 const main=readFileSync(resolve(dir,'js/tactical-game.js'),'utf8');
+const localizedMain=readFileSync(resolve(dir,'js/ct2-locale-tactical-game.js'),'utf8');
+const sharedMenu=readFileSync(resolve(dir,'js/battle-command-menu-ui.js'),'utf8');
 const action=readFileSync(resolve(dir,'js/tactical-action-controller.js'),'utf8');
 const babylon=readFileSync(resolve(dir,'js/babylon-renderer.js'),'utf8');
 await import('../../js/tactical-action-controller.js');
@@ -120,7 +122,16 @@ test('長按友軍範圍顯示綠色，線上互動重繪仍保持預覽且清�
 
 test('現有共享 skillBar 長按與 PvP 正式投影接入，不會呼叫施放命令',()=>{
  assert.match(main,/const inspectableSkillButtons=BattleCommandMenuUI\.skillRegistry/);
- assert.match(main,/showSkillInspection\(button,skill,record\)/);
+ // Input lifecycle is now delegated by both existing language entry points to
+ // the same command registry, existing tooltip renderer, and clear callback.
+ for(const source of [main,localizedMain]){
+   assert.match(source,/bindSkillInspectionInput\(skillBar,\{\s*registry:inspectableSkillButtons,show:showSkillInspection,hide:clearSkillInspectionView/);
+   assert.match(source,/function showSkillInspection\(button,skill,point\)/);
+ }
+ const sharedInput=sharedMenu.slice(sharedMenu.indexOf('export function bindSkillInspectionInput('),sharedMenu.indexOf('export class BattleCommandMenuUI'));
+ assert.match(sharedInput,/show\(button,registry\.get\(button\),point\)/);
+ assert.match(sharedInput,/HOLD_MS=420,HOVER_MS=300/);
+ assert.doesNotMatch(sharedInput,/sendCommand|\.request\(|\.executeSkill\(/);
  assert.match(main,/previewOfflineSkillRange\(skill\)/);
  assert.match(main,/previewOnlineSkillRange\(skill\)/);
  assert.match(main,/CardTacticsRenderer\?\.clearSkillHoldPreview\?\.\(\)/);

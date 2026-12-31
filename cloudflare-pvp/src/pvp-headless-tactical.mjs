@@ -102,6 +102,7 @@ function officialSkillView(unit,skill,engine){
   const range=TacticalEngine.range(skill);
   return {id:skill.id,name:skill.name,range:{min:range.min,max:range.max},
     ...(skill.variantId?{variantId:skill.variantId}:{}),
+    ...(skill._runtimeIconForm?{semanticIconId:SkillDatabase.semanticIconId(skill)}:{}),
     resourceLabel:engine.unitRuntime.resourceLabel(unit,skill)};
 }
 function snapshotUnit(u){return {

@@ -2,6 +2,8 @@ import {scheduleOfflineOpeningWarm} from "./offline-opening-native-warm.js";
 import {VOLCANO} from "./map-database.js";
 import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20261205-crystal-pendant";
 const $=id=>document.getElementById(id);
+import {observeSkillIcons,releaseSkillIcons} from "./battle-command-menu-ui.js";
+
 export class ShellUI{
   constructor(runtime,renderer){
     this.runtime=runtime;this.renderer=renderer;this.screens=[...document.querySelectorAll(".game-screen")];
@@ -46,7 +48,7 @@ export class ShellUI{
     this.bindHealthBarSetting();
     this.bindBattleOptions();
     document.querySelectorAll("[data-shop-mode]").forEach(b=>b.onclick=()=>{this.shopMode=b.dataset.shopMode;this.renderShop()});
-    document.addEventListener("keydown",event=>{if(event.key!=="Escape"||!this.cardInspector)return;const info=this.cardInspector.querySelector(".hero-info-overlay");if(info)info.remove();else this.closeCardPreview();});
+    document.addEventListener("keydown",event=>{if(event.key!=="Escape"||!this.cardInspector)return;const info=this.cardInspector.querySelector(".hero-info-overlay");if(info){releaseSkillIcons(info);info.remove();}else this.closeCardPreview();});
     if(new URLSearchParams(globalThis.location?.search||"").get("mode")==="cooptest")$("versusMode").value="PVE";
     this.updateVersusMeta();this.show("titleScreen");
   }
@@ -148,10 +150,10 @@ export class ShellUI{
     root.addEventListener("click",event=>{
       if(event.target===root||event.target.closest("[data-inspector-close]")){this.closeCardPreview();return;}
       const closeInfo=event.target.closest("[data-close-hero-info]");
-      if(closeInfo){if(closeInfo.dataset.closeHeroInfo!=="backdrop"||event.target===closeInfo)root.querySelector(".hero-info-overlay")?.remove();return;}
+      if(closeInfo){if(closeInfo.dataset.closeHeroInfo!=="backdrop"||event.target===closeInfo){const info=root.querySelector(".hero-info-overlay");releaseSkillIcons(info);info?.remove();}return;}
       if(event.target.closest("[data-inspector-details]")){
         const info=globalThis.CardTacticsHeroCard?.detail?.(card);
-        if(info&&!root.querySelector(".hero-info-overlay")){root.insertAdjacentHTML("beforeend",info);root.querySelector(".hero-info-header button")?.focus();}
+        if(info&&!root.querySelector(".hero-info-overlay")){root.insertAdjacentHTML("beforeend",info);observeSkillIcons(root.querySelector(".hero-info-overlay"));root.querySelector(".hero-info-header button")?.focus();}
         return;
       }
       if(event.target.closest("[data-inspector-add]")&&allowAdd){
@@ -166,7 +168,7 @@ export class ShellUI{
     document.body.appendChild(root);this.cardInspector=root;root.querySelector("[data-inspector-close]")?.focus();
   }
   closeCardPreview({restoreFocus=true}={}){
-    if(!this.cardInspector)return;this.cardInspector.remove();this.cardInspector=null;
+    if(!this.cardInspector)return;releaseSkillIcons(this.cardInspector);this.cardInspector.remove();this.cardInspector=null;
     const origin=this.cardInspectorOrigin;this.cardInspectorOrigin=null;
     if(restoreFocus&&origin?.isConnected)origin.focus();
   }

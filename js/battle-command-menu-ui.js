@@ -229,13 +229,63 @@ export function bindSkillInspectionInput(root,{registry,show,hide,tooltipId,win=
   return {dismiss:clear};
 }
 
+// Shared native DOM skill art, used by battle commands and existing card/status details.
+// This observer owns only still-unseen icon spans; a loaded atlas URL is shared by browser cache.
+const ICON_SELECTOR='[data-skill-icon]';
+let skillIconObserver=null;
+function iconKey(skill){
+  const key=typeof skill==='string'?skill:globalThis.SkillDatabase?.semanticIconId?.(skill);
+  return globalThis.VisualDatabase?.skillIcon?.(key)?key:null;
+}
+export function skillIconMarkup(skill){
+  const key=iconKey(skill);
+  return key&&/^[A-Za-z0-9_:-]+$/.test(key)?`<span class="skill-icon" data-skill-icon="${key}" aria-hidden="true"></span>`:'';
+}
+function revealSkillIcon(node){
+  if(!node?.isConnected||!node.getClientRects?.().length)return;
+  const data=globalThis.VisualDatabase?.skillIcon?.(node.dataset.skillIcon);
+  if(!data)return;
+  node.style.backgroundImage=`url("${new URL(data.url,document.baseURI).href}")`;
+  node.style.backgroundPosition=`${data.column*100/3}% ${data.row*50}%`;
+  node.dataset.skillIconReady='1';skillIconObserver?.unobserve(node);
+}
+function visitSkillIcons(root,fn){
+  if(root?.matches?.(ICON_SELECTOR))fn(root);
+  for(const node of root?.querySelectorAll?.(ICON_SELECTOR)||[])fn(node);
+}
+export function observeSkillIcons(root){
+  if(typeof document==='undefined')return;
+  if(!skillIconObserver&&typeof IntersectionObserver==='function'){
+    skillIconObserver=new IntersectionObserver(entries=>{
+      for(const {target,isIntersecting,intersectionRatio} of entries)
+        if(isIntersecting&&intersectionRatio>0)revealSkillIcon(target);
+    });
+  }
+  visitSkillIcons(root,node=>{
+    if(node.dataset.skillIconReady)return;
+    if(skillIconObserver)skillIconObserver.observe(node);
+    // Obsolete engines without IntersectionObserver retain text and a neutral icon placeholder.
+    // Never load all hidden detail rows as a fallback.
+  });
+}
+export function releaseSkillIcons(root){
+  if(skillIconObserver)visitSkillIcons(root,node=>skillIconObserver.unobserve(node));
+}
+function attachSkillIcon(host,skill){
+  const key=iconKey(skill);if(!key||!host?.prepend||typeof document==='undefined')return;
+  if(host.querySelector?.(':scope > .skill-icon'))return;
+  const node=document.createElement('span');node.className='skill-icon';
+  node.dataset.skillIcon=key;node.setAttribute('aria-hidden','true');
+  host.classList?.add('has-skill-icon');host.prepend(node);observeSkillIcons(node);
+}
+
 export class BattleCommandMenuUI {
   // The original TacticalGame long-press inspector watches this one registry.
   // Both its local buttons and PvP buttons register official SkillDatabase
   // descriptions here. There is no parallel online tooltip implementation.
   static skillRegistry=new WeakMap();
   registerSkill(button,skill){
-    if(button&&skill)BattleCommandMenuUI.skillRegistry.set(button,skill);
+    if(button&&skill){BattleCommandMenuUI.skillRegistry.set(button,skill);attachSkillIcon(button,skill);}
     return button;
   }
   constructor(root) {
@@ -244,7 +294,7 @@ export class BattleCommandMenuUI {
     this.root=root;
   }
   clear({reaction=false}={}){
-    this.root.replaceChildren();
+    releaseSkillIcons(this.root);this.root.replaceChildren();
     this.root.classList.remove('enemy-reaction-panel','command-panel-collapsed','engagement-overlay');
     if(reaction)this.root.classList.add('enemy-reaction-panel');
   }
@@ -280,21 +330,24 @@ export class BattleCommandMenuUI {
     actor.textContent=`${model?.attackerName||'未知'} → ${model?.defenderName||'未知'}`;
     const skill=document.createElement('span');
     skill.textContent=`使用技能：${model?.skillName||'未知技能'}${model?.attackType?`｜${model.attackType}`:''}`;
-    incoming.appendChild(actor);incoming.appendChild(skill);this.root.appendChild(incoming);
+    incoming.appendChild(actor);incoming.appendChild(skill);this.root.appendChild(incoming);attachSkillIcon(skill,model?.semanticIconId);
     if(forecast)this.root.appendChild(forecast);
     const actionButton=action=>{
       const button=document.createElement('button');
       button.type='button';button.textContent=action.label;button.disabled=!!action.disabled;
       button.onclick=()=>{if(!button.disabled)onAction(action.id,action.payload||{});};
+      // Action payloads remain untouched; icon identity is presentation metadata only.
+      attachSkillIcon(button,action.semanticIconId);
       return button;
     };
     for(const group of model?.groups||[]){
       const wrap=document.createElement('div');wrap.className='support-choice';
       const label=document.createElement('div');label.textContent=group.title;wrap.appendChild(label);
       for(const action of group.actions||[])wrap.appendChild(actionButton(action));
-      this.root.appendChild(wrap);
+      this.root.appendChild(wrap);observeSkillIcons(wrap);
     }
     for(const action of model?.actions||[])this.root.appendChild(actionButton(action));
+    observeSkillIcons(this.root);
   }
   close(onClick){
     const button=document.createElement('button');

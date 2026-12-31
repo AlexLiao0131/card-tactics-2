@@ -1,6 +1,7 @@
 const ct2InspectionView = detail => globalThis.CT2SkillPresentation?.inspectView(detail) ?? detail;
 const ct2SkillName = name => globalThis.CT2SkillPresentation?.name(name) ?? name;
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
+import {skillIconMarkup,observeSkillIcons,releaseSkillIcons} from "./battle-command-menu-ui.js";
 import {isMobileGraphicsDevice} from "./graphics-profile.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function disabledCardReason(card,{phase,opening,pending,remote,state}){
@@ -59,7 +60,7 @@ function skillExplanation(skill,{resourceRules={}}={}){
   const db=globalThis.SkillDatabase,context={resourceRules},detail=ct2InspectionView(db.inspect(skill,context));
   if(!detail)return `<p>${document.documentElement.lang==='en'?'No skill description available.':'スキルの説明はありません。'}</p>`;
   const content=d=>`<p class="hero-info-help">${esc(d.mechanics.join(' ｜ '))}</p><p style="white-space:pre-wrap">${esc(d.description)}</p>`;
-  const children=db.inspectVariants(skill,context).map(ct2InspectionView).map(v=>`<li><strong>${esc(v.title)}</strong>${content(v)}</li>`).join('');
+  const children=db.inspectVariants(skill,context).map(ct2InspectionView).map(v=>`<li><strong class="hero-skill-variant-label">${skillIconMarkup(v.semanticIconId)}${esc(v.title)}</strong>${content(v)}</li>`).join('');
   return `${content(detail)}${children?`<strong class="hero-skill-variants-title">${document.documentElement.lang==='en'?'Skill variants':'スキル変化'}</strong><ul class="hero-skill-variants">${children}</ul>`:''}`;
 }
 
@@ -70,10 +71,10 @@ function heroDetailedInformation(card,{unit=null,inline=false}={}){
   const attributeKeys=[["str","STR"],["agi","AGI"],["int","INT"],["wil","WIL"],["vit","VIT"],["luk","LUK"]];
   const values=(entries,obj)=>entries.map(([key,label])=>`<div class="hero-info-value"><span>${label}</span><strong>${esc(obj[key]??"—")}</strong></div>`).join("");
   const forms=unit?[]:(c.forms?.available||[]).map(id=>c.forms[id]).filter(Boolean);
-  const passives=[...new Set([...(c.passives||[]),...forms.flatMap(f=>f.passives||[])])].map(id=>{let p=null;try{p=globalThis.SkillDatabase?.getPassive?.(id)}catch(_error){}return`<li><strong>${esc(ct2SkillName(p?.name||id))}</strong><small>${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(p,{resourceRules:c.resourceRules||{}}))?.description||"此被動尚無文字說明。")}</small></li>`}).join("");
+  const passives=[...new Set([...(c.passives||[]),...forms.flatMap(f=>f.passives||[])])].map(id=>{let p=null;try{p=globalThis.SkillDatabase?.getPassive?.(id)}catch(_error){}return`<li><strong class="hero-skill-passive-label">${skillIconMarkup(p||id)}${esc(ct2SkillName(p?.name||id))}</strong><small>${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(p,{resourceRules:c.resourceRules||{}}))?.description||"此被動尚無文字說明。")}</small></li>`}).join("");
   const ids=unit?(globalThis.EffectEngine?.skillIds?.(unit)||c.skills||[]):([...new Set([...(c.skills||[]),...forms.flatMap(f=>f.skillIds||[])])]);
   const skills=ids.map(id=>{try{return globalThis.SkillDatabase?.get?.(id)||{id,name:id}}catch(_error){return{id,name:id}}});
-  const skillList=skills.map(s=>`<li class="hero-info-skill"><details><summary>${esc(ct2SkillName(s.name||s.id))}<span>${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(s))?.category||"技能")}</span></summary>${skillExplanation(s,{resourceRules:c.resourceRules||{}})}</details></li>`).join("");
+  const skillList=skills.map(s=>`<li class="hero-info-skill"><details><summary><span class="hero-skill-label">${skillIconMarkup(s)}${esc(ct2SkillName(s.name||s.id))}</span><span class="hero-skill-category">${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(s))?.category||"技能")}</span></summary>${skillExplanation(s,{resourceRules:c.resourceRules||{}})}</details></li>`).join("");
   const resourceRules=heroExtraResources(c);
   const resourceBasics=resourceRules.map(rule=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(rule.id)}" style="--resource-card-color:${resourceAppearance(rule.id).cardColor}"><span>${esc(rule.label)}</span><strong>${esc(rule.initial)}/${esc(rule.max)}</strong></div>`).join("");
   const resourceGuides=resourceRules.map(rule=>`<li><strong>${esc(rule.label)}</strong><small>${esc(rule.description)}</small></li>`).join("");
@@ -384,7 +385,9 @@ export class CardHandUI{
       if(this.mountedPreviewId)this.tracePreview("CARD_PREVIEW_CLOSE",this.mountedPreviewId);
       this.mountedPreviewId=markup?this.previewId:null;
     }
+    if(name==="details")releaseSkillIcons(region);
     region.innerHTML=markup;
+    if(name==="details")observeSkillIcons(region);
     this.regionMarkup.set(name,markup);
     if(name==="preview"){
       // Detach before clearing source so the hand's own image nodes are untouched.

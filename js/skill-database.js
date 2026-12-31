@@ -419,6 +419,26 @@ export const SkillDatabase=(()=>{
     return {...base,...variant,id:base.id,name:variant.name||base.name,
       baseSkillId:base.id,variantId:variant.id,variants:undefined};
   }
+  // Presentation identity only: authoritative explicit variants and resource forms.
+  // Never infer a visual from translated names or attack/weapon category.
+  function semanticIconId(skill){
+    const id=typeof skill==='string'?skill:skill?.baseSkillId||skill?.id;
+    if(typeof id!=='string'||!(Object.hasOwn(SKILLS,id)||Object.hasOwn(PASSIVES,id)))return null;
+    if(typeof skill==='string')return id;
+    const variants=SKILLS[id]?.variants||[],forms=RESOURCE_PROFILES.duality.spellForms[id]||{};
+    if(skill.variantId!=null)return variants.some(v=>v.id===skill.variantId)?`${id}:${skill.variantId}`:null;
+    if(!skill._bloodMemory){
+      const form=skill._runtimeIconForm;
+      if(form!=null)return Object.hasOwn(forms,form)?`${id}:${form}`:null;
+      const projected=skill._inspection?.semanticIconId||skill.semanticIconId;
+      if(typeof projected==='string'&&projected!==id){
+        const prefix=id+':';
+        if(projected.startsWith(prefix)&&Object.hasOwn(forms,projected.slice(prefix.length)))return projected;
+        return null;
+      }
+    }
+    return id;
+  }
   function getPassive(id){return PASSIVES[id]||null}
   function passiveList(ids){return [...new Set(ids||[])].map(getPassive).filter(Boolean)}
   function passiveDefenseProfiles(ids){const profiles=[];for(const passive of passiveList(ids))for(const profile of passive.defenseProfiles||[])profiles.push({...profile,sourceId:passive.id,sourceName:passive.name,sourceType:"PASSIVE"});return profiles}
@@ -531,7 +551,7 @@ export const SkillDatabase=(()=>{
     if(p.bloodRestoration){const r=profiles.blood;body=`直接生命傷害的 ${pct(r.damageCreditMultiplier)}、自身流血傷害的 ${pct(r.damageCreditMultiplier/2)} 轉為血能，每次技能最多 ${r.skillGainCap}。滿血能覺醒 5V；每次攻擊最多投入 15 血能，每點提高 1% 傷害。血盾每點血能吸收 1 點外部傷害，不抵擋持續傷害、溺水或窒息。血能歸零且行動結束後解除覺醒。血液記憶保留至戰鬥結束。`;}
     if(p.sanityMisfire){const scale=resourceRules.sanity?.magicScaling?.maxBonus??globalThis.CHARACTERS?.velsa?.resourceRules?.sanity?.magicScaling?.maxBonus;body=`理智越低，魔法傷害越高，誤傷友軍的機率也越高。理智歸零時誤傷機率達 ${pct(p.sanityMisfire.maxChance)}${scale!=null?`，魔法傷害最多提高 ${pct(scale)}`:''}。單體魔法可能偏向友軍，維度坍縮可能波及友軍。`;}
     if(p.friendlyFireManaReturn)body=`認知失控造成友軍生命損失時，回復相當於傷害 ${pct(p.friendlyFireManaReturn.hpLossRatio)} 的魔力，不超過本次技能消耗；每次施放限一次。`;
-    return{title:p.name,category:'被動',description:[body,...extra].join(''),mechanics:[]};
+    return{title:p.name,category:'被動',description:[body,...extra].join(''),mechanics:[],semanticIconId:semanticIconId(p)};
   }
   function inspect(skill,context={}){
     if(!skill)return null;
@@ -645,7 +665,7 @@ export const SkillDatabase=(()=>{
     if(s.alchemyKnockback)add(`擊退 ${s.alchemyKnockback} 格`);
     if(s.alchemyCast?.mode==='BASIC'&&s.environmentForces?.includes('FIRE'))add('點燃地形');
     if(!body&&!details.length)body='此技能目前沒有額外效果說明。';
-    return {title:s.name||base.name||'技能',category,description:[body,...details].filter(Boolean).join(''),mechanics};
+    return {title:s.name||base.name||'技能',category,description:[body,...details].filter(Boolean).join(''),mechanics,semanticIconId:semanticIconId(s)};
   }
   function inspectVariants(skill,context={}){
     if(typeof skill==='string')skill=SKILLS[skill];
@@ -653,7 +673,7 @@ export const SkillDatabase=(()=>{
     const variants=(skill.variants||[]).map(v=>inspect(resolveVariant(skill,v.id),context));
     if(context.resourceRules?.duality&&!skill._bloodMemory){
       for(const [form,override] of Object.entries(RESOURCE_PROFILES.duality.spellForms[skill.id]||{})){
-        variants.push({...inspect({...skill,...override},context),title:`${form==='blue'?'藍色滿值':'紫色滿值'}・${override.name||skill.name}`});
+        variants.push({...inspect({...skill,...override,_runtimeIconForm:form},context),title:`${form==='blue'?'藍色滿值':'紫色滿值'}・${override.name||skill.name}`});
       }
     }
     return variants;
@@ -669,7 +689,7 @@ export const SkillDatabase=(()=>{
     if(rule.allowOverdraft)notes.push('不足時仍可依技能規則施放');
     return {id,label:rule.shortLabel||rule.label||label(id),initial,max,naturalRecovery,description:notes.join('；')+'。'};
   }
-  return{get,list,resolveVariant,getPassive,passiveList,rosterSourceAuras,passiveDefenseProfiles,inspect,inspectVariants,inspectResource}
+  return{get,list,resolveVariant,semanticIconId,getPassive,passiveList,rosterSourceAuras,passiveDefenseProfiles,inspect,inspectVariants,inspectResource}
 })();
 globalThis.SKILLS=SKILLS;
 globalThis.PASSIVES=PASSIVES;

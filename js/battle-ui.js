@@ -2,7 +2,7 @@ const matchesInspectionCell=(unit,x,y)=>unit?.alive!==false&&(
   unit.x===x&&unit.y===y||unit.boss&&globalThis.TacticalEngine?.occupiedCells?.(unit)?.some(c=>c.x===x&&c.y===y)
 );
 import { VOLCANIC_CONTEST } from './stage-database.js';
-import { BattleCommandMenuUI } from './battle-command-menu-ui.js';
+import { BattleCommandMenuUI,observeSkillIcons,releaseSkillIcons } from './battle-command-menu-ui.js';
 function q(id){return document.getElementById(id)}
 function esc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const fieldLabels=tile=>(tile?.activeFields||[]).map(f=>`${f.name}｜${f.kind==="boss-warning"?(f.remaining>0?"下輪結算":"本輪結算"):f.clock==='PULSES'?`剩 ${f.remaining} 次脈衝${f.ward?'（庇護仍有效）':''}`:`剩 ${f.remaining} 回合`}`);
@@ -201,10 +201,10 @@ export class BattleUI{
     const detailSelector=".hero-info-skill details";
     const expanded=key===this.inlineStatusKey?[...host.querySelectorAll(detailSelector)]
       .map((node,index)=>node.open?index:-1).filter(index=>index>=0):[];
-    host.innerHTML=markup;
+    releaseSkillIcons(host);host.innerHTML=markup;
     this.inlineStatusKey=key;this.inlineStatusMarkup=markup;
     host.querySelectorAll(detailSelector).forEach((node,index)=>{node.open=expanded.includes(index);});
-    host.hidden=!markup;
+    host.hidden=!markup;observeSkillIcons(host);
   }
 
   togglePanel(panel,cls){

@@ -35,7 +35,7 @@ const chosenSkill=(choice,unit)=>{
   if(choice?.variantId)return SkillDatabase.resolveVariant(base,choice.variantId)||base;
   const live=unit?.skillCatalog?.find(entry=>entry.id===choice?.skillId);
   // Display the current form without deriving aim or damage locally.
-  if(base&&live?.inspection)return {...base,name:live.inspection.title||live.name||base.name,_inspection:live.inspection};
+  if(base&&live?.inspection)return {...base,name:live.inspection.title||live.name||base.name,_inspection:live.inspection,...(live.semanticIconId?{semanticIconId:live.semanticIconId}:{})};
   return base;
 };
 const selectedVariant=choice=>choice?.variantId?{variantId:choice.variantId}:{};
@@ -526,6 +526,7 @@ export class PvpTacticalUI {
         official=skill.variantId?SkillDatabase.resolveVariant(base,skill.variantId)||base:base;
         const live=this.selectedUnit()?.skillCatalog?.find(entry=>entry.id===skill.id);
         if(!skill.variantId&&live?.inspection)official={...official,_inspection:live.inspection};
+        if(!skill.variantId&&(skill.semanticIconId||live?.semanticIconId))official={...official,semanticIconId:skill.semanticIconId||live.semanticIconId};
       }catch{} // Inert unknown test/display ID
       this.menuUI.registerSkill(button,official);
     }
@@ -587,7 +588,7 @@ export class PvpTacticalUI {
       this.attackPreview=null;return false;
     }
     const model={mode:'support-select',attackerName:nameOf(actor),defenderName:nameOf(defender),
-      skillName:knownSkill(preview.skillId)?.name||'交戰',forecast,actions:[
+      skillName:knownSkill(preview.skillId)?.name||'交戰',semanticIconId:SkillDatabase.semanticIconId(chosenSkill({skillId:preview.skillId,variantId:preview.variantId},actor)),forecast,actions:[
         {id:'CONFIRM_ENGAGEMENT',label:'開始交戰'},
         {id:'BACK_SUPPORT',label:'返回'}
       ]};
@@ -615,11 +616,11 @@ export class PvpTacticalUI {
     const guard=guardians.find(entry=>entry.guardianId===this.reactionGuard);
     const model={mode:'enemy-reaction',attackerName:actor?nameOf(actor):'未知敵方',
       defenderName:defender?nameOf(defender):'我方角色',
-      skillName:knownSkill(options.skillId||pending.skillId)?.name||'交戰',
+      skillName:knownSkill(options.skillId||pending.skillId)?.name||'交戰',semanticIconId:options.semanticIconId||null,
       forecast:options.forecast||null,actions:[]};
-    const add=(id,label,disabled=false,payload=null)=>model.actions.push({id,label,disabled,payload});
+    const add=(id,label,disabled=false,payload=null,semanticIconId=null)=>model.actions.push({id,label,disabled,payload,...(semanticIconId?{semanticIconId}:{})});
     if(this.reactionStage==='counter'){
-      for(const skill of counters)add('COUNTER_SKILL',`${skill.name}`,false,{skillId:skill.id});
+      for(const skill of counters)add('COUNTER_SKILL',`${skill.name}`,false,{skillId:skill.id},skill.semanticIconId||skill.id);
       add('BACK_REACTION','返回');
     }else if(this.reactionStage==='defense'){
       for(const method of defenses)add('DEFENSE_METHOD',`${method.name}`,false,{methodId:method.id});
@@ -636,7 +637,7 @@ export class PvpTacticalUI {
       add('BACK_GUARD','返回');
     }else if(this.reactionStage==='guard-result'&&guard&&this.reactionMethod){
       add('GUARD_ACCEPT','援護承受｜原目標不反擊');
-      for(const skill of counters)add('GUARD_COUNTER',`原目標反擊｜${skill.name}`,false,{skillId:skill.id});
+      for(const skill of counters)add('GUARD_COUNTER',`原目標反擊｜${skill.name}`,false,{skillId:skill.id},skill.semanticIconId||skill.id);
       add('BACK_GUARD_METHOD','返回防禦方式');
     }else{
       add('REACTION_COUNTER','反擊',!choices.includes('COUNTER')||counters.length===0);

@@ -338,12 +338,12 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
         const power=source._counterPowerApplied?Number(source.power||0):
           Number(source.power||0)*Number(purified.powerMultiplier||1);
         return {...source,name:skill.name,description:skill.description,power,
-          purifiedSlash:true,_counterPowerApplied:true,_reactionCounter:true,
+          purifiedSlash:true,_counterPowerApplied:true,_reactionCounter:true,_runtimeIconForm:skill._runtimeIconForm,
           target:"ENEMY",targetType:"SINGLE",shape:undefined,range:source.range};
       }
       return {...source,name:skill?.name||source.name,description:skill?.description||source.description,
         hitCount:Math.max(1,Number(skill?.hitCount||source.hitCount||1)),
-        _reactionCounter:true,target:"ENEMY",targetType:"SINGLE",shape:undefined,range:source.range};
+        _runtimeIconForm:skill?._runtimeIconForm,_reactionCounter:true,target:"ENEMY",targetType:"SINGLE",shape:undefined,range:source.range};
     }
     if(skill?.id==="ophi_forest_wrath"&&forestSoulFull(unit)){
       const area={...skill,target:"TILE",targetType:"AOE",radius:2,attackClass:"RANGED",

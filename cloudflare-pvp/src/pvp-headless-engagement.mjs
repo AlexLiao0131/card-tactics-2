@@ -213,9 +213,10 @@ export function pendingReactionOptions(game,seat,engine){
   const forecast=canIdentify?officialEngagementForecast({map:game.battlefield.map,attacker,defender,
     skill:attackSkill,unitRuntime:engine.unitRuntime,resolution,environmentState:game.environmentState,units:TacticalEngine.formationRule(attacker)||TacticalEngine.formationRule(defender)?game.units.filter(u=>u.team===TEAM[seat]||TacticalEngine.teamCanIdentifyUnit({map:game.battlefield.map,stage:game.battlefield.stage,units:game.units,environmentState:game.environmentState},TEAM[seat],u,game.environmentState)):[]}):null;
   return {attackerId:attacker.id,targetId:defender.id,skillId:p.skillId,forecast,
+    ...(canIdentify?{semanticIconId:SkillDatabase.semanticIconId(attackSkill)}:{}),
     choices:['ACCEPT',...(prep.choices.includes('EVADE')?['EVADE']:[]),'DEFENSE','COUNTER','GUARD'],
     defenses:prep.defenseMethods.map(m=>({id:m.id,name:m.name})),
-    counters:counterSkills.map(s=>({id:s.id,name:s.name})),
+    counters:counterSkills.map(s=>({id:s.id,name:s.name,...(s._runtimeIconForm||s.variantId?{semanticIconId:SkillDatabase.semanticIconId(s)}:{})})),
     guardians:guardians.map(x=>({guardianId:x.guardian.id,
       methods:x.profiles.map(m=>({id:m.id,name:m.name}))}))};
 }

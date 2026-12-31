@@ -365,7 +365,9 @@
 .hero-info-skills { padding: 0; }
 .hero-info-skill details { border: 1px solid #564b3b; border-radius: 8px; background: #102033; overflow: hidden; }
 .hero-info-skill summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px; cursor: pointer; color: #ffe0a4; font-weight: 750; }
-.hero-info-skill summary span { color: #aebbd0; font-size: 11px; }
+.hero-info-skill summary .hero-skill-category { color: #aebbd0; font-size: 11px; }
+.hero-skill-label,.hero-skill-passive-label,.hero-skill-variant-label{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.hero-skill-label .skill-icon,.hero-skill-passive-label .skill-icon,.hero-skill-variant-label .skill-icon{width:32px;height:32px}
 .hero-skill-points { margin: 0; padding: 6px 12px 10px 27px; font-size: 12px; line-height: 1.55; color: #e3d8c7; }
 .hero-skill-points li { margin-bottom: 5px; overflow-wrap: anywhere; }
 .hero-skill-variants { padding: 0 10px 10px 25px; margin: 0; }
