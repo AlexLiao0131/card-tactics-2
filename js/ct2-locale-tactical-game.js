@@ -11,7 +11,7 @@ import {beginPlayerRoundSequence,tickRoundStatusEffects} from './battle-round-se
 import {createBattleEngagementPlayback} from './battle-engagement-playback.js';
 import {AngelWingBarrierEngine} from './angel-wing-barrier-engine.js';
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import { BattleCommandMenuUI, battleCommandEntries, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from "./battle-command-menu-ui.js";
+import { bindSkillInspectionInput, BattleCommandMenuUI, battleCommandEntries, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from "./battle-command-menu-ui.js";
 import { magicBarrierProtectsUnit,createBattleAreaFieldEngine,createBattleAreaFieldState } from "./battle-area-field-engine.js";
 import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle-perception-engine.js";
 (()=>{
@@ -1122,15 +1122,15 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(matchResult){turnStatus.textContent=`戰鬥結束｜${matchResult}｜Round ${round}`;return;}const phaseName=phase===PHASE.CARD?"卡牌階段":phase===PHASE.PLAYER?"我方戰棋階段":"敵方回合";const actors=turnActors(TEAM.PLAYER),ready=actors.filter(u=>!u.acted).length;turnStatus.textContent=`Round ${round}｜${phaseName}｜我方可行動 ${ready}/${actors.length}`;}
   // The skill selector owns one reusable read-only inspector, rather than a tooltip per button.
   // Use the same hold threshold as BattleInputController's battlefield inspector.
-  const SKILL_HOLD_MS=420,SKILL_HOLD_SLOP=12;
   const inspectableSkillButtons=BattleCommandMenuUI.skillRegistry;
   const skillInspector=document.createElement("aside");
   skillInspector.className="battle-skill-inspector";
   skillInspector.setAttribute("role","tooltip");
+  skillInspector.id="battle-skill-inspection-tooltip";
   skillInspector.hidden=true;
   skillInspector.style.cssText="position:fixed;z-index:230;pointer-events:none;box-sizing:border-box;width:min(340px,calc(100vw - 24px));max-height:min(62vh,460px);overflow:hidden;padding:12px 14px;border:1px solid #b89b66;border-radius:12px;background:#0a1420f5;color:#edf1f4;box-shadow:0 12px 32px #000c;white-space:normal;line-height:1.55;";
   document.body.appendChild(skillInspector);
-  let skillHold=null,skillHoldConsumedClick=null;
+
   function previewOnlineSkillRange(skill){
     // PvP's last interaction state is the server-published battlefield view.
     // Only project public geometry (never invent legal PVP target tiles).
@@ -1175,11 +1175,11 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     // Effective skill form/resource is recomputed when the hold begins.
     return actionController.previewSkillArea(selected,effectiveSkill(selected,usable));
   }
-  function dismissSkillInspection(){
-    if(skillHold?.timer!==null&&skillHold?.timer!==undefined)clearTimeout(skillHold.timer);
-    skillHold=null;skillInspector.hidden=true;skillInspector.replaceChildren();
+  function clearSkillInspectionView(){
+    skillInspector.hidden=true;skillInspector.replaceChildren();
     globalThis.CardTacticsRenderer?.clearSkillHoldPreview?.();
   }
+  function dismissSkillInspection(){skillInspectionInput.dismiss();}
   function showSkillInspection(button,skill,point){
     const canonicalInspection=skill._inspection||SkillDatabase.inspect(skill,{resourceRules:selected?.character?.resourceRules||{}});
     const detail=globalThis.CT2SkillPresentation?.inspectView(canonicalInspection)??canonicalInspection;if(!detail)return;
@@ -1201,12 +1201,12 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     }
     if(preview){
       globalThis.CardTacticsRenderer?.showSkillHoldPreview?.(preview);
-      const foot=preview.radius==null?`${preview.tiles?.length||0} 格`:`半徑 ${preview.radius} 格`;
-      stats.textContent+=` ｜ 當下地圖預覽：${foot}`;
-      if(preview.approximate)stats.textContent+=' ｜ PVP 射程示意（合法目標以伺服器為準）';
-      else stats.textContent+=preview.kind==='ALLY'?' ｜ 綠色：友軍影響範圍':
-        preview.kind==='ALLY_TARGET'?' ｜ 藍色：可及範圍／綠色：合法友軍':
-        ' ｜ 藍色：可及範圍／紅色：合法目標';
+      const lang=document.documentElement.lang;
+      const labels=lang==='en'?{preview:'Current map preview',count:n=>`${n} tiles`,radius:n=>`radius ${n} tiles`,online:'PvP range preview (server determines legal targets)',ally:'Green: affected allies',allyTarget:'Blue: reach / Green: legal allies',enemy:'Blue: reach / Red: legal targets'}:
+        {preview:'現在のマップ範囲',count:n=>`${n}マス`,radius:n=>`半径${n}マス`,online:'PvP射程表示（有効な対象はサーバーが判定）',ally:'緑：効果範囲内の味方',allyTarget:'青：到達範囲／緑：有効な味方',enemy:'青：到達範囲／赤：有効な対象'};
+      const foot=preview.radius==null?labels.count(preview.tiles?.length||0):labels.radius(preview.radius);
+      stats.textContent+=` ｜ ${labels.preview}：${foot}`;
+      stats.textContent+=` ｜ ${preview.approximate?labels.online:preview.kind==='ALLY'?labels.ally:preview.kind==='ALLY_TARGET'?labels.allyTarget:labels.enemy}`;
     }
     skillInspector.replaceChildren(title,stats,body);skillInspector.hidden=false;
     const rect=button.getBoundingClientRect();
@@ -1219,41 +1219,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     skillInspector.style.left=`${Math.min(Math.max(8,x-width/2),Math.max(8,window.innerWidth-width-8))}px`;
     skillInspector.style.top=`${Math.max(4,y-height-14)}px`;
   }
-  skillBar.addEventListener("pointerdown",event=>{
-    if(event.button!==0&&event.pointerType!=="touch")return;
-    const button=event.target.closest?.("button");
-    const skill=button&&skillBar.contains(button)?inspectableSkillButtons.get(button):null;
-    dismissSkillInspection();skillHoldConsumedClick=null;
-    if(!skill)return;
-    const record={button,skill,pointerId:event.pointerId,x:event.clientX,y:event.clientY,timer:null};
-    skillHold=record;
-    record.timer=setTimeout(()=>{
-      if(skillHold!==record||!button.isConnected)return;
-      record.timer=null;skillHoldConsumedClick=button;showSkillInspection(button,skill,record);
-    },SKILL_HOLD_MS);
-  });
-  window.addEventListener("pointermove",event=>{
-    const h=skillHold;if(!h||h.pointerId!==event.pointerId)return;
-    if(Math.hypot(event.clientX-h.x,event.clientY-h.y)>SKILL_HOLD_SLOP)dismissSkillInspection();
-  });
-  function finishSkillHold(event){if(skillHold&&skillHold.pointerId===event.pointerId)dismissSkillInspection();}
-  window.addEventListener("pointerup",finishSkillHold);
-  window.addEventListener("pointercancel",finishSkillHold);
-  window.addEventListener("blur",dismissSkillInspection);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)dismissSkillInspection();});
-  skillBar.addEventListener("click",event=>{
-    const button=event.target.closest?.("button");
-    if(button&&button===skillHoldConsumedClick){
-      event.preventDefault();event.stopImmediatePropagation();skillHoldConsumedClick=null;
-    }
-  },true);
-  skillBar.addEventListener("contextmenu",event=>{
-    const button=event.target.closest?.("button");
-    if(button&&inspectableSkillButtons.has(button))event.preventDefault();
-  });
-  skillBar.addEventListener("selectstart",event=>{
-    const button=event.target.closest?.("button");
-    if(button&&inspectableSkillButtons.has(button))event.preventDefault();
+  const skillInspectionInput=bindSkillInspectionInput(skillBar,{
+    registry:inspectableSkillButtons,show:showSkillInspection,hide:clearSkillInspectionView,tooltipId:skillInspector.id
   });
   // The enchantment menu uses the authoritative roster for selection, and
   // the existing Babylon draw clock only for projecting small HTML markers.

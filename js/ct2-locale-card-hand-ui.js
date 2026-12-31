@@ -57,10 +57,10 @@ function heroExtraResources(character){
 // Both card details and battle hold use the same official inspection contract.
 function skillExplanation(skill,{resourceRules={}}={}){
   const db=globalThis.SkillDatabase,context={resourceRules},detail=ct2InspectionView(db.inspect(skill,context));
-  if(!detail)return '<p>尚無技能說明。</p>';
+  if(!detail)return `<p>${document.documentElement.lang==='en'?'No skill description available.':'スキルの説明はありません。'}</p>`;
   const content=d=>`<p class="hero-info-help">${esc(d.mechanics.join(' ｜ '))}</p><p style="white-space:pre-wrap">${esc(d.description)}</p>`;
   const children=db.inspectVariants(skill,context).map(ct2InspectionView).map(v=>`<li><strong>${esc(v.title)}</strong>${content(v)}</li>`).join('');
-  return `${content(detail)}${children?`<strong class="hero-skill-variants-title">技能變化</strong><ul class="hero-skill-variants">${children}</ul>`:''}`;
+  return `${content(detail)}${children?`<strong class="hero-skill-variants-title">${document.documentElement.lang==='en'?'Skill variants':'スキル変化'}</strong><ul class="hero-skill-variants">${children}</ul>`:''}`;
 }
 
 function heroDetailedInformation(card,{unit=null,inline=false}={}){

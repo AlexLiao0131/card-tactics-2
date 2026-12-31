@@ -166,6 +166,69 @@ export function createEnchantmentRecipientMarker({self=false,identity=null,onSel
   return marker;
 }
 
+/** One input lifecycle for the existing read-only skill inspector; no new tooltip or game command. */
+export function bindSkillInspectionInput(root,{registry,show,hide,tooltipId,win=window,doc=document}){
+  const HOLD_MS=420,HOVER_MS=300,SLOP=12;
+  const screen=root.closest?.('.game-screen');
+  const screenActive=()=>!screen||screen.classList.contains('active');
+  let active=null,consumed=null,pointerModality=false;
+  const buttonFor=target=>{const b=target?.closest?.('button');return b&&root.contains(b)&&registry.has(b)?b:null;};
+  const usable=b=>screenActive()&&b?.isConnected&&root.contains(b)&&registry.has(b);
+  const clear=()=>{
+    if(active?.timer!=null)win.clearTimeout(active.timer);
+    if(active?.shown){const b=active.button,parts=(b.getAttribute('aria-describedby')||'').split(/\s+/).filter(x=>x&&x!==tooltipId);if(parts.length)b.setAttribute('aria-describedby',parts.join(' '));else b.removeAttribute('aria-describedby');}
+    active=null;hide();
+  };
+  const schedule=(button,kind,point,pointerId=null)=>{
+    clear();if(!usable(button))return;
+    const record={button,kind,pointerId,x:point?.x,y:point?.y,timer:null,shown:false};active=record;
+    record.timer=win.setTimeout(()=>{
+      if(active!==record||!usable(button)){if(active===record)clear();return;}
+      record.timer=null;record.shown=true;
+      if(kind==='hold')consumed=button;
+      button.setAttribute('aria-describedby',[...new Set((button.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean).concat(tooltipId))].join(' '));
+      show(button,registry.get(button),point);
+    },kind==='hold'?HOLD_MS:kind==='focus'?0:HOVER_MS);
+  };
+  const canHover=e=>e.pointerType==='mouse'&&win.matchMedia?.('(any-hover: hover) and (any-pointer: fine)').matches===true;
+  root.addEventListener('pointerover',e=>{
+    if(!canHover(e)||e.buttons!==0)return;
+    const b=buttonFor(e.target);if(!b||b===buttonFor(e.relatedTarget)||active?.button===b)return;
+    schedule(b,'hover',{x:e.clientX,y:e.clientY},e.pointerId);
+  });
+  root.addEventListener('pointerout',e=>{
+    if(active?.kind==='hover'&&e.pointerType==='mouse'&&buttonFor(e.target)===active.button&&buttonFor(e.relatedTarget)!==active.button)clear();
+  });
+  root.addEventListener('pointerdown',e=>{
+    pointerModality=true;consumed=null;clear();const b=buttonFor(e.target);
+    // Mouse uses hover; touch/pen retain the existing press-and-hold contract.
+    if(!b||e.pointerType==='mouse'||(e.button!==0&&e.pointerType!=='touch'))return;
+    schedule(b,'hold',{x:e.clientX,y:e.clientY},e.pointerId);
+  });
+  win.addEventListener('pointermove',e=>{
+    const h=active;if(h?.kind==='hold'&&h.pointerId===e.pointerId&&Math.hypot(e.clientX-h.x,e.clientY-h.y)>SLOP)clear();
+  });
+  const finish=e=>{if(active?.kind==='hold'&&active.pointerId===e.pointerId)clear();};
+  win.addEventListener('pointerup',finish);win.addEventListener('pointercancel',finish);
+  root.addEventListener('focusin',e=>{const b=buttonFor(e.target);if(!pointerModality&&b?.matches?.(':focus-visible')&&active?.kind!=='hold')schedule(b,'focus',null);});
+  root.addEventListener('focusout',e=>{if(active?.kind==='focus'&&buttonFor(e.target)===active.button&&buttonFor(e.relatedTarget)!==active.button)clear();});
+  doc.addEventListener('keydown',e=>{pointerModality=false;if(!active||active.kind!=='hold')consumed=null;if(e.key==='Escape'&&active)clear();});
+  win.addEventListener('blur',clear);doc.addEventListener('visibilitychange',()=>{if(doc.hidden)clear();});
+  root.addEventListener('click',e=>{
+    const b=buttonFor(e.target);if(b&&b===consumed){e.preventDefault();e.stopImmediatePropagation();consumed=null;return;}
+    if(active)clear();
+  },true);
+  for(const kind of ['contextmenu','selectstart'])root.addEventListener(kind,e=>{if(buttonFor(e.target))e.preventDefault();});
+  // PvP may replace the same root without calling TacticalGame.renderPanel.
+  // Watch only command DOM removals; no animation loop or global subtree scan.
+  const observer=win.MutationObserver?new win.MutationObserver(()=>{if(active&&!usable(active.button))clear();if(consumed&&!usable(consumed))consumed=null;}):null;
+  observer?.observe(root,{childList:true,subtree:true});
+  // ShellUI.show toggles the battle screen class without replacing its buttons.
+  // The tooltip is body-owned, so hiding that screen must also clear it.
+  if(screen)observer?.observe(screen,{attributes:true,attributeFilter:['class']});
+  return {dismiss:clear};
+}
+
 export class BattleCommandMenuUI {
   // The original TacticalGame long-press inspector watches this one registry.
   // Both its local buttons and PvP buttons register official SkillDatabase
