@@ -338,3 +338,29 @@ test('dome blocks external caster magic only and exposes only seen cells to an o
  const visible=remote.get(remoteCell).find(f=>f.visual==='MAGIC_BARRIER');
  assert.equal(visible.complete,false);assert.equal(visible.center,undefined);assert.equal(visible.radius,undefined);
 });
+
+
+test('integrated Dragon Breath reaction blocks the same ground damage, fire, molten batch, and projected receipt footprint',()=>{
+ const {g,enemy,center}=cardReactionFixture(),map=g.battlefield.map;
+ for(const t of map.tiles)Object.assign(t,{terrain:'FOREST',dryTerrain:'FOREST',elevation:0,waterDepth:0,waterSurfaceZ:null,snowDepth:0,iceThickness:0});
+ g.battlefield.deploymentPoints=[];g.battlefield.cores=[];
+ // Allied caster remains a real visible source, defenders can react.
+ supply(g,'dragon_breath_card');
+ const hp=enemy.hp, before=g.cards[1].crystals;
+ assert.equal(cast(g,'dragon_breath_card',center).cardReactionPending,true);
+ assert.equal(enemy.hp,hp);assert.equal(map.tiles.some(t=>t.spellMolten),false);
+ const options=tacticalDebugProjection(g,1).cardReaction.options;
+ const opt=options.find(x=>x.cardId==='magic_field_card');
+ assert.ok(opt);
+ const target=opt.tiles.find(t=>t.x!==center.x||t.y!==center.y)||opt.tiles[0];
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'REACT_CARD',cardId:'magic_field_card',x:target.x,y:target.y},1).accepted,true);
+ const field=g.fieldState.magicBarriers[0],protectedCells=new Set(field.cells),footprint=TacticalEngine.aoeTiles(map,center,2);
+ assert.equal(g.cards[1].crystals,before-6);assert.equal(g.cards[0].crystals,0);assert.equal(enemy.hp,hp);
+ for(const t of footprint.filter(t=>protectedCells.has(t.x+','+t.y))){
+   assert.equal(Number(t.lavaDepth||0),0,'barrier must block molten volume, not merely HP');
+   assert.equal(EnvironmentEngine.isBurning(g.environmentState,t.x,t.y),false,'barrier must block this cast ignition');
+ }
+ assert.ok(footprint.filter(t=>!protectedCells.has(t.x+','+t.y)).some(t=>t.lavaDepth>0));
+ assert.equal(g.pendingCardReaction,null);
+ assert.doesNotThrow(()=>structuredClone(g));
+});
