@@ -79,7 +79,14 @@ function advanceTileState(map,tile,turn,events){
   globalThis.HydrologyEngine?.settleSediment?.(tile,CFG.TURBIDITY_SETTLE_PER_TURN,events);
   tile._environmentStateTurn=turn;
 }
+// These passes never relocate, create, or destroy map objects. Terrain state
+// and lazy object hydration stay authoritative. The index ends before applying a flow.
+const withObjectReads=(map,run)=>globalThis.EnvironmentObjectEngine?.withReadOnlyObjectLookup
+  ?globalThis.EnvironmentObjectEngine.withReadOnlyObjectLookup(map,run):run();
 function ensureTileState(map,state,events=[]){
+  return withObjectReads(map,()=>updateTileState(map,state,events));
+}
+function updateTileState(map,state,events=[]){
   const turn=turnOf(state);
   for(const tile of map?.tiles||[]){
     tile.temperature=temperature(state,tile);
@@ -176,11 +183,13 @@ function resolve(map,state,{source="ENVIRONMENT_TICK"}={}){
   // Snapshot all unstable candidates before mutating terrain. This prevents material
   // deposited by one failure from recursively triggering a second failure in the same tick.
   const candidates=[];
-  for(const tile of [...(map.tiles||[])].sort((a,b)=>elevation(b)-elevation(a))){
-    const snow=snowCandidate(map,state,tile,events,source);if(snow)candidates.push(snow);
-    const soil=soilCandidate(map,state,tile,events,source);if(soil)candidates.push(soil);
-    const rock=rockCandidate(map,state,tile,events,source);if(rock)candidates.push(rock);
-  }
+  withObjectReads(map,()=>{
+    for(const tile of [...(map.tiles||[])].sort((a,b)=>elevation(b)-elevation(a))){
+      const snow=snowCandidate(map,state,tile,events,source);if(snow)candidates.push(snow);
+      const soil=soilCandidate(map,state,tile,events,source);if(soil)candidates.push(soil);
+      const rock=rockCandidate(map,state,tile,events,source);if(rock)candidates.push(rock);
+    }
+  });
   const alreadyResolvedNatural=source==="ENVIRONMENT_TICK"&&Number(state._naturalMassFlowResolvedTurn)===turnOf(state);
   const selected=alreadyResolvedNatural?[]:selectCandidates(candidates,source);
   for(const candidate of selected)applyCandidate(map,state,candidate,events);

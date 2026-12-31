@@ -118,8 +118,31 @@ export const EnvironmentObjectEngine=(()=>{
     });
   }
 
+  // Only EnvironmentResolver's synchronous object-read passes use this local lookup.
+  // No persistent cache, no serialized index, no cross-action reuse. Structural changes
+  // are outside those passes. The guard also falls back if a canonical mutation occurs.
+  const readLookupScopes=new WeakMap();
+  function withReadOnlyObjectLookup(map,run){
+    if(!map||!Array.isArray(map.objects))return run();
+    const objects=map.objects,byX=new Map();
+    for(const object of objects){
+      if(!object)return run();
+      let byY=byX.get(object.x);if(!byY){byY=new Map();byX.set(object.x,byY);}
+      let bucket=byY.get(object.y);if(!bucket){bucket=[];byY.set(object.y,bucket);}
+      bucket.push(object);
+    }
+    const previous=readLookupScopes.get(map);
+    readLookupScopes.set(map,{objects,length:objects.length,revision:map.plantObservationRevision,byX});
+    try{return run();}finally{
+      if(previous)readLookupScopes.set(map,previous);else readLookupScopes.delete(map);
+    }
+  }
   function activeObjectsAt(map,x,y){
-    return (map?.objects||[]).filter(o=>!o?.destroyed&&!o?.carriedBy&&o.x===x&&o.y===y).map(hydrate);
+    const scope=map&&readLookupScopes.get(map);
+    const objects=scope&&map.objects===scope.objects&&map.objects.length===scope.length&&map.plantObservationRevision===scope.revision
+      ?(scope.byX.get(x)?.get(y)||[]):(map?.objects||[]);
+    // Same exact predicate, hydration order, object references and fresh array as before.
+    return objects.filter(o=>!o?.destroyed&&!o?.carriedBy&&o.x===x&&o.y===y).map(hydrate);
   }
 
   function deterministic01(value){
@@ -438,7 +461,7 @@ export const EnvironmentObjectEngine=(()=>{
 
   return Object.freeze({
     TYPE,PROFILES,normalizeType,profile,isEnvironmentObject,hydrate,initializeMap,seedTerrainObjects,
-    activeObjectsAt,spawn,transform,destroy,fellTree,uprootTree,moveObject,carriedObjects,carryObject,adjacentCarryCandidate,pickupAdjacentObject,releaseObject,applyDamage,burnAt,applyForces,tickBurning,
+    activeObjectsAt,withReadOnlyObjectLookup,spawn,transform,destroy,fellTree,uprootTree,moveObject,carriedObjects,carryObject,adjacentCarryCandidate,pickupAdjacentObject,releaseObject,applyDamage,burnAt,applyForces,tickBurning,
     rootStrengthAt,erosionResistanceAt,flowResistanceAt,flammableAt,windResistance,resolveWindAt,resolveWind,resolveMassFlow,facilityTerrain,facilityDeploymentTerrain,activeFacilities,activeCamps,supplyOnWait,resolveFacilityWater,sortObjects
   });
 })();
