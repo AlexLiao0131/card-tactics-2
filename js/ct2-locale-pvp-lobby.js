@@ -1,5 +1,5 @@
-const pvpTerms=Object.freeze({"我方卡牌階段": ["Your Card Phase", "味方カードフェーズ"], "敵方卡牌階段": ["Enemy Card Phase", "敵カードフェーズ"], "我方戰棋階段": ["Your Tactics Phase", "味方戦術フェーズ"], "敵方戰棋階段": ["Enemy Tactics Phase", "敵戦術フェーズ"], "你的戰棋階段": ["Your Tactics Phase", "あなたの戦術フェーズ"], "隊友的戰棋階段": ["Ally Tactics Phase", "味方の戦術フェーズ"], "AI 隊友的戰棋階段": ["AI Ally Tactics Phase", "AIの戦術フェーズ"], "你的受擊應對": ["Your Reaction", "あなたの迎撃対応"], "等待隊友應對": ["Waiting for Ally Reaction", "味方の迎撃対応を待機中"], "交戰應對": ["Combat Reaction", "交戦対応"], "準備進入戰場": ["Preparing Battlefield", "戦場準備中"], "對戰中": ["Battle in Progress", "対戦中"], "戰鬥結束": ["Battle Over", "戦闘終了"], "勝利": ["Victory", "勝利"], "戰敗": ["Defeat", "敗北"], "平手": ["Draw", "引き分け"], "投降": ["Surrender", "降参"], "遠古紅龍已被擊殺": ["Ancient Red Dragon Defeated", "古代赤竜を討伐"], "隊伍全滅": ["Party Defeated", "部隊全滅"], "可作戰兵力與增援耗盡": ["No combatants or reinforcements remain", "戦力と増援が尽きた"], "核心被摧毀": ["Core Destroyed", "コア破壊"], "龍晶": ["Dragon Crystals", "竜晶"], "已複製邀請連結。": ["Invite link copied.", "招待リンクをコピーしました。"], "邀請連結：": ["Invite link: ", "招待リンク："], "確定要投降？對手將獲勝，這場對戰會立即結束。": ["Surrender? The opponent wins and the match ends immediately.", "降参しますか？相手の勝利となり、対戦はすぐに終了します。"]});
-const pvpDisplayText=(source)=>{ const lang=document.documentElement.lang; const pair=Object.hasOwn(pvpTerms,source)?pvpTerms[source]:null; return (lang==='en'?pair?.[0]:lang==='ja'?pair?.[1]:null)??source; };
+const pvpTerms=Object.freeze({"我方卡牌階段":["Your Card Phase","味方カードフェーズ"],"敵方卡牌階段":["Enemy Card Phase","敵カードフェーズ"],"我方戰棋階段":["Your Tactics Phase","味方戦術フェーズ"],"敵方戰棋階段":["Enemy Tactics Phase","敵戦術フェーズ"],"你的戰棋階段":["Your Tactics Phase","あなたの戦術フェーズ"],"隊友的戰棋階段":["Ally Tactics Phase","味方の戦術フェーズ"],"AI 隊友的戰棋階段":["AI Ally Tactics Phase","AIの戦術フェーズ"],"你的受擊應對":["Your Reaction","あなたの迎撃対応"],"等待隊友應對":["Waiting for Ally Reaction","味方の迎撃対応を待機中"],"交戰應對":["Combat Reaction","交戦対応"],"準備進入戰場":["Preparing Battlefield","戦場準備中"],"對戰中":["Battle in Progress","対戦中"],"戰鬥結束":["Battle Over","戦闘終了"],"勝利":["Victory","勝利"],"戰敗":["Defeat","敗北"],"平手":["Draw","引き分け"],"投降":["Surrender","降参"],"遠古紅龍已被擊殺":["Ancient Red Dragon Defeated","古代赤竜を討伐"],"隊伍全滅":["Party Defeated","部隊全滅"],"可作戰兵力與增援耗盡":["No combatants or reinforcements remain","戦力と増援が尽きた"],"核心被摧毀":["Core Destroyed","コア破壊"],"龍晶":["Dragon Crystals","竜晶"],"已複製邀請連結。":["Invite link copied.","招待リンクをコピーしました。"],"邀請連結：":["Invite link: ","招待リンク："],"確定要投降？對手將獲勝，這場對戰會立即結束。":["Surrender? The opponent wins and the match ends immediately.","降参しますか？相手の勝利となり、対戦はすぐに終了します。"],"請先建立或加入房間。":["Create or join a room first.","先にルームを作成するか参加してください。"],"對戰已建立，不能再更換牌組。":["The match has started. The deck cannot be changed.","対戦開始後はデッキを変更できません。"],"正在提交正式 20 張出擊牌組…":["Submitting the official 20-card deck…","正式な20枚デッキを送信中…"],"出擊牌組已驗證；等待兩位玩家準備。":["Deck verified. Waiting for both players to ready up.","デッキ確認済み。両プレイヤーの準備を待機中。"],"已離開房間畫面。":["Left the room screen.","ルーム画面から退出しました。"],"請輸入玩家暱稱。":["Enter a player name.","プレイヤー名を入力してください。"],"建立房間中…":["Creating room…","ルームを作成中…"],"請輸入玩家暱稱與合法房間碼。":["Enter a player name and a valid room code.","プレイヤー名と有効なルームコードを入力してください。"],"加入房間中…":["Joining room…","ルームに参加中…"],"Cloudflare Worker 未開啟戰棋權威連線，請核對已部署的 Worker 版本。":["The deployed Cloudflare Worker does not support authoritative battle. Check the Worker version.","Cloudflare Worker は権威サーバー対戦に未対応です。デプロイ済みバージョンを確認してください。"],"正在取得一次性連線票證…":["Requesting a one-time connection ticket…","一時接続チケットを取得中…"],"已連上房間。":["Connected to the room.","ルームに接続しました。"],"WebSocket 連線異常。":["WebSocket connection error.","WebSocket 接続エラー。"],"房間已過期，請重新建立。":["The room has expired. Create a new room.","ルームの有効期限が切れました。作成し直してください。"],"同席位已由其他裝置連線。":["This seat is connected on another device.","同じ席が別の端末で接続されています。"],"自動重連失敗，請使用「重新連線」。":["Automatic reconnection failed. Choose Reconnect.","自動再接続に失敗しました。「再接続」を選択してください。"],"建立房間失敗：{0}":["Room creation failed: {0}","ルーム作成失敗：{0}"],"加入房間失敗：{0}":["Could not join room: {0}","ルーム参加失敗：{0}"],"無法選擇角色：{0}":["Could not select character: {0}","キャラクター選択失敗：{0}"],"提交操作失敗：{0}":["Command submission failed: {0}","操作の送信に失敗しました：{0}"],"PVP 3D 畫面未完成（版本 {0}）：{1}":["PVP 3D scene incomplete (revision {0}): {1}","PVP 3D 画面未完了（リビジョン {0}）：{1}"],"權威 3D 畫面產生失敗：{0}":["Authoritative 3D scene generation failed: {0}","権威サーバーの3D画面生成に失敗しました：{0}"],"伺服器拒絕操作：{0}":["Server rejected command: {0}","サーバーが操作を拒否しました：{0}"],"連線中斷，重試中（{0}/5）…":["Connection interrupted. Retrying ({0}/5)…","接続が切断されました。再試行中（{0}/5）…"],"連線失敗：{0}":["Connection failed: {0}","接続に失敗しました：{0}"],"卡牌資料庫版本不一致，請重新整理網頁並確認 PVP Worker 已成功部署。":["Card catalog version mismatch. Reload and check that the PvP Worker has been deployed successfully.","カードカタログのバージョンが一致しません。再読み込みし、PvP Worker のデプロイを確認してください。"],"PVP｜起手牌確認":["PVP｜Confirm Opening Hand","PVP｜初期手札の確認"]});
+const pvpDisplayText=(source,...values)=>{ const lang=document.documentElement.lang; const pair=Object.hasOwn(pvpTerms,source)?pvpTerms[source]:null; const text=(lang==='en'?pair?.[0]:lang==='ja'?pair?.[1]:null)??source; return values.length?text.replace(/\{(\d+)\}/g,(_,i)=>pvpDisplayText(String(values[Number(i)]??''))):text; };
 /**
  * Online session coordinator for the EXISTING Card Tactics 2.0 game shell.
  *
@@ -101,6 +101,7 @@ export class PvpLobbyController {
   isBattleActive(){return !!(this.session&&this.battleVisible);}
   isConnected(){return this.socket?.readyState===WebSocket.OPEN;}
   status(message,bad=false){
+    message=pvpDisplayText(message);
     $('lobbyStatus').textContent=message;
     $('lobbyStatus').dataset.error=String(bad);
     if(this.battleVisible&&bad){const display=$('turnStatus');
@@ -564,7 +565,7 @@ export class PvpLobbyController {
         throw Error('伺服器未接受指定的地圖或隊伍編制，未加入該房。');
       this.setSession({code:response.code,token:response.token,seat:response.seat});
       await this.connect();
-    }catch(error){this.status(`建立房間失敗：${error.message}`,true);}
+    }catch(error){this.status(pvpDisplayText("建立房間失敗：{0}",error.message),true);}
     finally{$('createRoom').disabled=false;}
   }
   async joinRoom(){
@@ -576,7 +577,7 @@ export class PvpLobbyController {
       const response=await this.api(`/v1/rooms/${code}/join`,{name});
       this.setSession({code:response.code,token:response.token,seat:response.seat});
       await this.connect();
-    }catch(error){this.status(`加入房間失敗：${error.message}`,true);}
+    }catch(error){this.status(pvpDisplayText("加入房間失敗：{0}",error.message),true);}
     finally{$('joinRoom').disabled=false;}
   }
   async selectCoopCharacter(){
@@ -587,7 +588,7 @@ export class PvpLobbyController {
       const result=await this.api(`/v1/rooms/${session.code}/character`,{token:session.token,cardId});
       if(this.session===session)this.ownCoopCharacter=result.ownCharacterCardId;
     }catch(error){
-      if(this.session===session)this.status(`無法選擇角色：${error.message}`,true);
+      if(this.session===session)this.status(pvpDisplayText("無法選擇角色：{0}",error.message),true);
     }finally{
       this.coopSelectionPending=false;this.refreshRoom();
     }
@@ -693,7 +694,7 @@ export class PvpLobbyController {
       onEndCard:()=>this.sendCommand({type:'END_CARD_PHASE'}),
       onCancel:()=>this.tacticalUI?.cancelCardTarget()
     });
-    if(opening)$('turnStatus').textContent='PVP｜起手牌確認';
+    if(opening)$('turnStatus').textContent=pvpDisplayText('PVP｜起手牌確認');
   }
   clearCoopPartyRoster(){
     this.coopPartyRoster?.remove();
@@ -880,7 +881,7 @@ export class PvpLobbyController {
       this.syncCoopPartyRoster();
       this.syncSurrenderControl();
       if(view.phase==='MATCH_ENDED'&&this.battleVisible&&$('turnStatus'))
-        $('turnStatus').textContent=this.matchOutcomeLabel()||'戰鬥結束';
+        $('turnStatus').textContent=this.matchOutcomeLabel()||pvpDisplayText('戰鬥結束');
       if(view.phase==='BATTLEFIELD_READY'&&this.session.seat===0)
         this.sendCommand({type:'BEGIN_BATTLE'});
       if(!this.battleVisible&&!this.suspendedBattle)this.enterBattle();
@@ -973,7 +974,7 @@ export class PvpLobbyController {
       protocol:this.match.protocol,baseRevision:this.match.revision,commandId,action
     }};
     try{this.socket.send(JSON.stringify(this.lastCommand));return true;}
-    catch(error){this.commandInFlight=false;this.syncNativeCards();this.status(`提交操作失敗：${error.message}`,true);return false;}
+    catch(error){this.commandInFlight=false;this.syncNativeCards();this.status(pvpDisplayText("提交操作失敗：{0}",error.message),true);return false;}
   }
   // Rendering failure is not a successful network delta commit. A frame can
   // be decoded but rejected by Babylon's existing subsystem commit audit.
@@ -987,7 +988,7 @@ export class PvpLobbyController {
     const reason=String(error?.message||error||'RENDER_FAILED');
     const count=this.renderFailureRevisions.get(revision)||0;
     if(count>=2){
-      this.status(`PVP 3D 畫面未完成（版本 ${revision}）：${reason}`,true);
+      this.status(pvpDisplayText("PVP 3D 畫面未完成（版本 {0}）：{1}",revision,reason),true);
       return false;
     }
     this.renderFailureRevisions.set(revision,count+1);
@@ -1064,7 +1065,7 @@ export class PvpLobbyController {
         }
         if(packet.type==='PVP_RENDER_ERROR'){
           this.renderError=packet.error;
-          this.status(`權威 3D 畫面產生失敗：${packet.error}`,true);
+          this.status(pvpDisplayText("權威 3D 畫面產生失敗：{0}",packet.error),true);
         }
         if(packet.type==='MATCH_ACK'){
           const pending=this.lastCommand?.envelope;
@@ -1091,7 +1092,7 @@ export class PvpLobbyController {
             this.lastCommand=null;
             this.syncNativeCards();
           }
-          this.status(`伺服器拒絕操作：${roomCommandErrorCode(packet.error)}`,true);
+          this.status(pvpDisplayText("伺服器拒絕操作：{0}",roomCommandErrorCode(packet.error)),true);
           this.tacticalUI?.update();
         }
       };
@@ -1106,9 +1107,9 @@ export class PvpLobbyController {
         if(event.code===4001){this.status('同席位已由其他裝置連線。',true);return;}
         if(this.reconnects>=5){this.status('自動重連失敗，請使用「重新連線」。',true);return;}
         this.reconnects++;
-        this.status(`連線中斷，重試中（${this.reconnects}/5）…`,true);
+        this.status(pvpDisplayText("連線中斷，重試中（{0}/5）…",this.reconnects),true);
         this.reconnectTimer=setTimeout(()=>void this.connect(),Math.min(15000,1000*2**this.reconnects));
       };
-    }catch(error){this.status(`連線失敗：${error.message}`,true);}
+    }catch(error){this.status(pvpDisplayText("連線失敗：{0}",error.message),true);}
   }
 }
