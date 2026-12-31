@@ -194,7 +194,7 @@ test('magic field dome uses authorized footprint, reuses geometry and expires; p
  assert.equal(r.magicFieldDomes.size,1);
  const mesh=r.magicFieldDomes.get('field-1').mesh;
  assert.equal(mesh.metadata.fullDome,true);assert.equal(mesh.metadata.cellCount,13);
- assert.ok(mesh.metadata.triangles<=200);
+ assert.ok(mesh.metadata.triangles<=240);
  assert.equal(mesh.isPickable,false);
  r.syncMagicFieldDomes(groups);assert.equal(r.magicFieldDomes.get('field-1').mesh,mesh);
  assert.deepEqual(tiles,before);

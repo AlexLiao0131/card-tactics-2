@@ -979,7 +979,7 @@ export class EnvironmentRenderer{
     const cells=(state?.map?.tiles||[]).filter(t=>t.atmosphericVisible===true&&
       Math.abs(t.x-event.x)+Math.abs(t.y-event.y)<=r&&(!authorized||authorized.has(`${t.x},${t.y}`)));
     if(!cells.length)return;
-    const positions=[],indices=[],colors=[],waves=[];
+    const positions=[],indices=[],colors=[],uvs=[],waves=[];
     for(const t of cells){
       const x=t.x*TILE_SIZE,y=this.meteorTargetY(state,t.x,t.y),z=t.y*TILE_SIZE;
       const phase=(t.x-event.x+r)/(Math.max(1,r*2))*.48;
@@ -991,15 +991,22 @@ export class EnvironmentRenderer{
           x+TILE_SIZE*.45,y+.06,z+off-w*.65,x+TILE_SIZE*.45,y+.06,z+off+w*.65,
           x-TILE_SIZE*.02,y+h*.78,z+off+w);
         indices.push(start,start+1,start+4,start+1,start+2,start+3,start+1,start+3,start+4);
-        const a=[.12,.75,.42,.42,.75];
+        uvs.push(.5,1,0,.72,.04,0,.96,0,1,.72);
+        const a=[.32,1,.64,.64,1];
         for(let i=0;i<5;i++){colors.push(1,i===1||i===4?.60:.27,i===1||i===4?.10:.015,0);waves.push({phase,alpha:a[i]});}
       }
     }
     const mesh=new BABYLON.Mesh("card-flame-sweep-"+event.sequence,this.scene),data=new BABYLON.VertexData();
     const normals=[];BABYLON.VertexData.ComputeNormals(positions,indices,normals);
-    Object.assign(data,{positions,indices,normals,colors});data.applyToMesh(mesh,true);
+    Object.assign(data,{positions,indices,normals,colors,uvs});data.applyToMesh(mesh,true);
     if(!this.dragonSweepMaterial){
       this.dragonSweepMaterial=this.mat("card-flame-sweep-shared",new BABYLON.Color3(1,1,1),.98,new BABYLON.Color3(1,.48,.12));
+      // Reuse the existing 96px soft fire radiance texture; no new GPU texture.
+      if(this.fireFieldMaterial?.diffuseTexture){
+        this.dragonSweepMaterial.diffuseTexture=this.fireFieldMaterial.diffuseTexture;
+        this.dragonSweepMaterial.useAlphaFromDiffuseTexture=true;
+        this.dragonSweepMaterial.alphaMode=BABYLON.Engine.ALPHA_ADD;
+      }
       this.dragonSweepMaterial.disableLighting=true;this.dragonSweepMaterial.backFaceCulling=false;
       this.dragonSweepMaterial.disableDepthWrite=true;
       if(BABYLON.Material?.MATERIAL_ALPHABLEND!=null)this.dragonSweepMaterial.transparencyMode=BABYLON.Material.MATERIAL_ALPHABLEND;
@@ -1007,7 +1014,7 @@ export class EnvironmentRenderer{
     mesh.material=this.dragonSweepMaterial;mesh.hasVertexAlpha=true;mesh.isPickable=false;
     mesh.metadata={castShadow:false,cardFlameSweep:true,cellCount:cells.length,triangles:indices.length/3};
     while(this.cardEffectPulses.length>=4)this.cardEffectPulses.shift().mesh.dispose();
-    this.cardEffectPulses.push({mesh,age:0,duration:1.30,colors,waves});
+    this.cardEffectPulses.push({mesh,age:0,duration:Math.max(.25,Number(e.presentation?.impactDuration||980)/1000),colors,waves});
   }
 
   // Only the already-filtered field projection is read by the renderer. A
@@ -1042,10 +1049,20 @@ export class EnvironmentRenderer{
           const h=full?y+(apex-y)*Math.sin(angle):y+t*.12*TILE_SIZE;
           for(const pt of [a,b]){
             positions.push(full?cx+(pt[0]-cx)*scale:pt[0],h,full?cz+(pt[1]-cz)*scale:pt[1]);
-            const alpha=full?(i===0?.62:i===1?.38:.20):.60;
+            const alpha=full?(i===0?.88:i===1?.50:.28):.75;
             colors.push(.20+t*.21,.72+t*.15,1,alpha);
           }
           if(i>0){const j=start+(i-1)*2;indices.push(j,j+1,j+2);if(i<n||!full)indices.push(j+1,j+3,j+2);}
+        }
+        // Thin bright contact rim, part of the same mesh and material.
+        if(full){
+          const j=positions.length/3;
+          for(const pt of [a,b]){
+            const vx=pt[0]-cx,vz=pt[1]-cz,len=Math.hypot(vx,vz)||1;
+            positions.push(pt[0],y+.025,pt[1],pt[0]-vx/len*.07*TILE_SIZE,y+.025,pt[1]-vz/len*.07*TILE_SIZE);
+            colors.push(.78,.96,1,1,.40,.82,1,.92);
+          }
+          indices.push(j,j+1,j+2,j+1,j+3,j+2);
         }
       }
     }
