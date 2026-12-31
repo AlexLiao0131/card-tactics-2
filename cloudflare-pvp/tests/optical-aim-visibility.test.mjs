@@ -210,3 +210,24 @@ for(const seat of [0,1])test(`snapshot field matches scalar sight after mutation
  const next=check().map.tiles.find(t=>t.x===8&&t.y===5);
  assert.equal(next.hydrologyEdgeDischarge.N.flux,9);
 },seat));
+
+for(const seat of [0,1])test(`indexed footprint fallback uses canonical occupancy and preserves anchor priority, seat ${seat}`,()=>fixture(({game,world,actor,enemy,scout,team,controller,engine})=>{
+ enemy.footprint={width:2,height:2};enemy.x=6;enemy.y=6;
+ scout.x=6;scout.y=7;
+ const anchor=(x,y)=>world.units.find(u=>u.alive&&u.occupiesTile!==false&&u.x===x&&u.y===y);
+ const p=globalThis.BattlePresentationController.create({
+  TEAM:{PLAYER:'P',ENEMY:'E'},viewerTeam:team,PHASE:{PLAYER:game.phase,CARD:'CARD'},state:()=>world,unitAt:anchor,coreAt:()=>null,
+  targetType:s=>engine.unitRuntime.targetType(s),targetableEntities:()=>[enemy],
+  targetRangeTiles:controller.targetRangeTiles,environmentTargetTiles:controller.environmentTargetTiles,mapTargetTiles:controller.mapTargetTiles
+ });
+ const cell=(x,y)=>p.battleSnapshot().map.tiles.find(t=>t.x===x&&t.y===y);
+ assert.equal(TacticalEngine.occupiesCell(enemy,7,7),true);
+ assert.equal(cell(7,7).attackable,true);
+ assert.equal(cell(6,7).attackable,false,'explicit anchor takes precedence');
+ enemy.occupiesTile=false;
+ assert.equal(TacticalEngine.occupiesCell(enemy,7,7),false);
+ assert.equal(cell(7,7).attackable,false);
+ enemy.occupiesTile=true;enemy.alive=false;
+ assert.equal(TacticalEngine.occupiesCell(enemy,7,7),false);
+ assert.equal(cell(7,7).attackable,false);
+},seat));

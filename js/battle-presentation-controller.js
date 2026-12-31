@@ -266,8 +266,9 @@ function create(ctx){
     // anchors. Index only the footprint fallback, in the same first-match order.
     const footprintAt=new Map();
     for(const unit of world.units){
-      if(!unit?.alive||unit.occupiesTile===false)continue;
+      if(!unit)continue;
       for(const cell of TacticalEngine.occupiedCells(unit)){
+        if(!globalThis.TacticalEngine?.occupiesCell?.(unit,cell.x,cell.y))continue;
         const key=`${cell.x},${cell.y}`;
         if(!footprintAt.has(key))footprintAt.set(key,unit);
       }
