@@ -1,6 +1,16 @@
 (()=>{
 "use strict";
 
+// Keep the existing QA console available only at the dedicated lab entry or
+// an explicit developer opt-in. No normal player UI or background listeners.
+// This is presentation gating, not authentication or server authorization.
+const qaLocation=globalThis.location;
+const qaEnabled=Boolean(qaLocation)&&(
+  /\/battletestindex\.html$/i.test(qaLocation.pathname||"")||
+  new URLSearchParams(qaLocation.search||"").get("battleTest")==="1"
+);
+if(!qaEnabled)return;
+
 const MOON_OPTIONS=[["NEW","新月"],["WAXING_CRESCENT","眉月"],["FIRST_QUARTER","上弦月"],["WAXING_GIBBOUS","盈凸月"],["FULL","滿月"],["WANING_GIBBOUS","虧凸月"],["LAST_QUARTER","下弦月"],["WANING_CRESCENT","殘月"]];
 const WEATHER_OPTIONS=[["SCORCHING_SUN","烈日"],["CLEAR","晴朗"],["FOG","迷霧"],["RAIN","雨"],["HEAVY_RAIN","豪大雨"],["THUNDERSTORM","雷雨"],["TYPHOON","颱風"],["SNOW","降雪"],["BLIZZARD","暴風雪"]];
 const WIND_OPTIONS=[["CALM","無風"],["N","北向"],["NE","東北向"],["E","東向"],["SE","東南向"],["S","南向"],["SW","西南向"],["W","西向"],["NW","西北向"]];
