@@ -195,7 +195,8 @@ export class SharedMagicParticlePool{
     try{
       const manager=new BABYLON.SpriteManager('source-spell-'+cfg.id,
         'assets/vfx/source/'+cfg.id+'-'+this.quality+'.webp',this.maxSystems,this.frameSize,this.scene);
-      manager.blendMode=BABYLON.Engine.ALPHA_ADD;
+      manager.blendMode=cfg.blend==='alpha'?BABYLON.Engine.ALPHA_COMBINE:BABYLON.Engine.ALPHA_ADD;
+        if(cfg.blend==='alpha'&&manager.texture)manager.texture.hasAlpha=true;
       manager.disableDepthWrite=true;manager.isPickable=false;
       this.atlas={id:cfg.id,manager};
     }catch(_error){this.atlas={id:cfg.id,manager:null};}
@@ -217,6 +218,7 @@ export class SharedMagicParticlePool{
         slot.sprite=sprite;slot.firstFrame=cfg.firstFrame??0;slot.frames=cfg.frames;slot.busy=true;return slot;
       }catch(_error){slot.sprite?.dispose();slot.sprite=null;}
     }
+    if(recipe.noFallback)return null; // do not show an inaccurate flash if the contact sheet is unavailable
     if(!slot.system){
       const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.indexOf(slot),this.capacity,this.scene);
       system.particleTexture=this.texture;system.emitRate=0;

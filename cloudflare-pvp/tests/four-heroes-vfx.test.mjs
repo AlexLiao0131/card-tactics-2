@@ -492,3 +492,38 @@ test('authored light and dark reuse one bounded atlas and preserve old fallback 
   manager.dispose();assert.ok(managers[1].disposed);assert.equal(JSON.stringify(world),before);
  }finally{Object.assign(BABYLON,saved);}
 });
+
+test('physical contact art follows exact official contact and perceived target, never miss or shield blood',()=>{
+ const saved={SpriteManager:BABYLON.SpriteManager,Sprite:BABYLON.Sprite,ParticleSystem:BABYLON.ParticleSystem,Color4:BABYLON.Color4,combine:BABYLON.Engine.ALPHA_COMBINE};
+ const managers=[],sprites=[];
+ BABYLON.Engine.ALPHA_COMBINE=2;
+ BABYLON.SpriteManager=class{constructor(name,url,capacity,cellSize){Object.assign(this,{name,url,capacity,cellSize,texture:{isReady:()=>true}});managers.push(this);}dispose(){this.disposed=true;}};
+ BABYLON.Sprite=class{constructor(name,manager){this.name=name;this.position=new Vec();sprites.push(this);}dispose(){this.disposed=true;}};
+ BABYLON.ParticleSystem=class{constructor(){throw Error('contact must not allocate fallback particle systems')}};
+ try{
+  const units={entries:new Map(),activeAnimations:new Map(),animationQueues:new Map()}, manager=new VfxManager(scene(),{units,particleTexture:{borrowed:true}});
+  const impact=manager.get('physical-impact'),world=snapshot();world.units[0].characterId='imperial_swordsman';world.units[1].characterId='imperial_archer';
+  let seq=500;
+  const attack=()=>event('slash',seq++,{state:'ATTACK',duration:1000});
+  const result=(a,kind='PHYSICAL_DAMAGE',extra={})=>({type:'UNIT_FLOAT_TEXT',sequence:seq++,unitId:'target',x:4,y:2,renderZ:0,kind,value:45,skillId:'slash',actionSequence:a.sequence,contactIndex:0,contactCount:1,...extra});
+  const hurt=(a)=>({type:'UNIT_ANIMATION',sequence:seq++,state:'HURT',unitId:'target',afterSequence:a.sequence,afterProgress:.6});
+  const go=(a)=>{units.animationQueues.set('caster',[a]);units.activeAnimations.set('caster',{event:a,startedAt:10000,duration:1000});};
+  const close=()=>{manager.updateFrame(11400);units.activeAnimations.clear();units.animationQueues.clear();};
+  const a=attack(),e=result(a),h=hurt(a),before=JSON.stringify(world);go(a);manager.sync(world,[a,e,h]);
+  assert.equal(manager.particlePool.diagnostics().activeBursts,0);assert.equal(managers[0].url,'assets/vfx/source/contact-performance.webp');assert.equal(managers[0].blendMode,2);
+  manager.updateFrame(10599);assert.equal(sprites.length,0);manager.updateFrame(10600);assert.equal(sprites.length,1);assert.equal(sprites[0].cellIndex,0);assert.equal(sprites[0].position.x,8);assert.equal(sprites[0].position.z,4);
+  manager.sync(world,[a,e,h]);manager.updateFrame(10760);assert.ok(sprites[0].cellIndex>0&&sprites[0].cellIndex<12);assert.equal(sprites.length,1);close();assert.ok(sprites[0].disposed);assert.equal(impact.diagnostics().contactBursts,0);assert.equal(JSON.stringify(world),before);
+  const b=attack();go(b);manager.sync(world,[b,result(b),result(b,'BLOCK')]);manager.updateFrame(10600);assert.equal(sprites.length,2);assert.equal(sprites[1].cellIndex,24);close();
+  world.units[1].characterId='vampire_gargoyle';const c=attack();go(c);manager.sync(world,[c,result(c)]);manager.updateFrame(10600);assert.equal(sprites.length,3);assert.equal(sprites[2].cellIndex,12);close();
+  const d=attack();go(d);manager.sync(world,[d,result(d,'MISS'),result(d,'MAGIC_DAMAGE'),result(d,'PHYSICAL_DAMAGE',{value:0}),result(d,'DOT')]);manager.updateFrame(10700);assert.equal(sprites.length,3);close();
+  const hidden={...world,units:[world.units[0]]};manager.sync(hidden,[]);const f=attack();go(f);manager.sync(hidden,[f,result(f)]);manager.updateFrame(10700);assert.equal(sprites.length,3);close();
+  // A new map clears prior visibility and delayed contacts; no fog leak.
+  const g=attack();go(g);manager.sync(world,[g,result(g)]);manager.sync({...world,map:{...world.map,id:'new'}},[]);manager.updateFrame(10700);assert.equal(sprites.length,3);assert.equal(impact.diagnostics().contactPending,0);
+  manager.dispose();assert.ok(managers[0].disposed);
+ }finally{BABYLON.SpriteManager=saved.SpriteManager;BABYLON.Sprite=saved.Sprite;BABYLON.ParticleSystem=saved.ParticleSystem;BABYLON.Color4=saved.Color4;BABYLON.Engine.ALPHA_COMBINE=saved.combine;}
+});
+
+test('Lion Flash sword trail update retains actual traversal and does not access block-scoped move',()=>{
+ const manager=new VfxManager(scene()),world=snapshot();manager.sync(world,[event('lion_flash',777,{state:'ATTACK',landingX:4,landingY:2})]);
+ const fx=manager.get('swordsmanship');assert.equal(fx.active.length,1);manager.updateFrame(fx.active[0].started+320);assert.equal(manager.errors.has('swordsmanship'),false);manager.dispose();
+});

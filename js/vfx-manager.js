@@ -310,7 +310,7 @@ const factories=Object.freeze({
   'livia-duality':(scene,ctx)=>new LiviaDualityVfx(scene,{units:ctx.units}),
   'shield-guard':scene=>new ShieldGuardVfx(scene),
   'swordsmanship':scene=>new SwordsmanshipVfx(scene),
-  'physical-impact':(scene,ctx)=>new PhysicalImpactVfx(scene,{units:ctx.units}),
+  'physical-impact':(scene,ctx)=>new PhysicalImpactVfx(scene,{units:ctx.units,particlePool:ctx.particlePool}),
   'holy-blade':(scene,ctx)=>new HolyBladeVfx(scene,{units:ctx.units}),
   'holy-volley':(scene,ctx)=>new HolyVolleyVfx(scene,{units:ctx.units}),
   'projectile':(scene,ctx)=>new ArrowProjectileVfx(scene,{units:ctx.units}),
@@ -402,11 +402,12 @@ export class VfxManager{
         routes:vfxRoutesForEvent(action),visualBuild:'20261118-avreshi-vfx-2'
       });
     }
+    const actions=new Map((Array.isArray(events)?events:[]).filter(e=>e?.type==='UNIT_ANIMATION'&&['ATTACK','CAST'].includes(e.state)&&Number.isSafeInteger(e.sequence)).map(e=>[e.sequence,e]));
     const failures=[];
     for(const [module,handler] of this.instances){
       const pending=groups.get(module);
       try{
-        handler.sync(snapshot,pending.map(item=>item.event));
+        handler.sync(snapshot,pending.map(item=>item.event),{actions,receipts:events});
         this.errors.delete(module);
         const keys=this.seen.get(module);
         for(const {key} of pending)if(key)keys.add(key);

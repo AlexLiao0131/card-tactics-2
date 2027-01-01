@@ -90,6 +90,7 @@ export class SwordsmanshipVfx extends HeroCombatVfxBase{
   updateEffect(fx,elapsed,t){
     const fade=1-vfxSmooth((t-.52)/.48);
     const strike=vfxSmooth(t/.32);
+    const move=vfxSmooth(t/(fx.kind==='FLASH'?.73:.47));
     if(fx.kind==='PARRY'||fx.kind==='DODGE'||fx.kind==='BREAK'){
       fx.trail.scaling.setAll(.35+strike*1.5);
       fx.trail.visibility=fade*.9;
@@ -97,7 +98,6 @@ export class SwordsmanshipVfx extends HeroCombatVfxBase{
       fx.edge.visibility=fade;
     }else{
       const isFlash=fx.kind==='FLASH';
-      const move=isFlash?vfxSmooth(t/.73):vfxSmooth(t/.47);
       if(isFlash){
         fx.root.position.copyFrom(BABYLON.Vector3.Lerp(fx.from,fx.to,move));
       }else{

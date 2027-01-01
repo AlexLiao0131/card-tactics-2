@@ -6,6 +6,8 @@
  */
 import {HeroCombatVfxBase,VFX_TILE,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js';
+import {CharacterDatabase} from './character-database.js';
+import {ELEVATION_HEIGHT} from './coordinate-system.js';
 
 const MODULE='physical-impact';
 const SKILLS=VfxDatabase.skillIds(MODULE);
@@ -21,10 +23,10 @@ const COLOR=Object.freeze({
 });
 
 export class PhysicalImpactVfx extends HeroCombatVfxBase{
-  constructor(scene,{units=null}={}){
+  constructor(scene,{units=null,particlePool=null}={}){
     super(scene,{name:'physical-impact',maxActive:6,colors:COLOR});
-    this.units=units;
-    this.pending=new Map();
+    this.units=units;this.particles=particlePool;
+    this.pending=new Map();this.contactQueue=new Map();this.contactBursts=[];this.visibleContactUnits=new Map();
     this.shakeUndo=null;this.shakeObserver=null;
   }
 
@@ -33,12 +35,13 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     return !!(entries?.has?.(id)||entries?.has?.(String(id)));
   }
 
-  sync(snapshot,events=[]){
+  sync(snapshot,events=[],{actions=new Map(),receipts=[]}={}){
     const previous=this.lastMapId,previousRound=this.lastRound;
     this.prepare(snapshot);
     if(previous!==null&&(previous!==this.lastMapId||this.lastRound<previousRound))
       this.pending.clear();
     const now=performance.now();
+    this.queueContacts(snapshot,events,actions,receipts,now);
     for(const event of events){
       if(event?.type==="UNIT_ANIMATION"&&event.state==="WALK"&&["BOSS_HEAVY_STEP","BOSS_LAND","BOSS_AERIAL_SWEEP"].includes(event.kind)){
         const end=event.path?.at(-1),key=`${this.lastMapId}:${event.sequence}:${event.unitId}:boss-step`;
@@ -58,6 +61,61 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
       this.pending.set(event.sequence,{event,role,snapshot,received:now,hadEntry:this.hasEntry(event.unitId)});
     }
     while(this.pending.size>24)this.pending.delete(this.pending.keys().next().value);
+  }
+
+  queueContacts(snapshot,events,actions,receipts,now){
+    const visible=new Map((snapshot?.units||[]).map(u=>[String(u.id),u]));
+    if(this.particles?.available){
+      const contactKey=e=>`${e.actionSequence}:${e.unitId}:${e.contactIndex??0}`;
+      const defended=new Set(events.filter(e=>e?.type==='UNIT_FLOAT_TEXT'&&['BLOCK','PARRY'].includes(e.kind)).map(contactKey));
+      for(const e of events){
+        if(e?.type!=='UNIT_FLOAT_TEXT'||!Number.isSafeInteger(e.sequence)||!Number.isSafeInteger(e.actionSequence)||!Number.isFinite(e.x)||!Number.isFinite(e.y))continue;
+        const isGuard=['BLOCK','PARRY'].includes(e.kind);
+        if(!isGuard&&(!['PHYSICAL_DAMAGE','PHYSICAL_CRITICAL'].includes(e.kind)||!(Number(e.value)>0)||defended.has(contactKey(e))))continue;
+        const action=actions.get(e.actionSequence);
+        // The exact canonical contact action and the perceived target are
+        // mandatory; do not predict hit visuals from a skill ID or fogged unit.
+        if(!action||!visible.has(String(action.unitId)))continue;
+        const target=visible.get(String(e.unitId))||(e.afterDeath?this.visibleContactUnits.get(String(e.unitId)):null);
+        if(!target||target.stealthed===true&&target.friendlyToViewer===false)continue;
+        const race=CharacterDatabase.get(target.characterId)?.race??null;
+        const recipe=VfxDatabase.contactRecipe(e.kind,race);if(!recipe)continue;
+        const key=`${this.lastMapId}:${e.sequence}:${e.unitId}:CONTACT`;
+        if(this.seen.has(key))continue;this.seen.add(key);
+        if(this.seen.size>192)this.seen.delete(this.seen.values().next().value);
+        const count=Math.max(1,Number(e.contactCount)||1),index=Math.max(0,Math.min(count-1,Number(e.contactIndex)||0));
+        const reaction=(receipts||[]).find(r=>r?.type==='UNIT_ANIMATION'&&r.afterSequence===action.sequence&&String(r.unitId)===String(e.unitId)&&Number.isFinite(r.afterProgress));
+        const beat=count>1?(index+.5)/count:reaction?.afterProgress??action.presentationContactProgress??.5;
+        const cx=(Number(target.footprint?.width||1)-1)/2,cy=(Number(target.footprint?.height||1)-1)/2;
+        const point=vfxVec((e.x+cx)*VFX_TILE,Number(e.renderZ??target.renderZ??target.z??0)*ELEVATION_HEIGHT+.88,(e.y+cy)*VFX_TILE);
+        this.contactQueue.set(key,{action,recipe,point,beat:vfxClamp(beat),received:now});
+        // Load at receipt time, not the hit frame. At most one live atlas.
+        this.particles.prepare(recipe);
+      }
+      while(this.contactQueue.size>24)this.contactQueue.delete(this.contactQueue.keys().next().value);
+    }
+    this.visibleContactUnits=visible;
+  }
+  updateContacts(now){
+    for(const [key,item] of this.contactQueue){
+      const id=String(item.action.unitId),track=this.units?.activeAnimations;
+      const active=track?.get?.(id)??track?.get?.(item.action.unitId);
+      if(active?.event?.sequence===item.action.sequence){
+        item.wasPlaying=true;
+        if(now<active.startedAt+active.duration*item.beat)continue;
+        const slot=this.particles.start(item.recipe,item.point);
+        if(slot)this.contactBursts.push({slot,started:now});
+        this.contactQueue.delete(key);continue;
+      }
+      const queued=this.units?.animationQueues?.get?.(id)??this.units?.animationQueues?.get?.(item.action.unitId)??[];
+      if(queued.some(e=>e.sequence===item.action.sequence))item.wasQueued=true;
+      else if(item.wasPlaying||item.wasQueued||now-item.received>12000)this.contactQueue.delete(key);
+    }
+    for(let i=this.contactBursts.length-1;i>=0;i--){
+      const item=this.contactBursts[i],progress=(now-item.started)/320;
+      if(progress>=1){this.particles.release(item.slot);this.contactBursts.splice(i,1);}
+      else this.particles.advance(item.slot,progress);
+    }
   }
 
   startEffect(pending,now){
@@ -183,6 +241,7 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
         this.pending.delete(sequence);
       if(mounted)pending.hadEntry=true;
     }
+    this.updateContacts(now);
     super.updateFrame(now);
     this.shakeView(now);
   }
@@ -320,7 +379,10 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
     this.shakeUndo?.();this.shakeUndo=null;
     if(this.shakeObserver)this.scene.onAfterRenderObservable?.remove?.(this.shakeObserver);
     this.shakeObserver=null;
+    for(const item of this.contactBursts||[])this.particles?.release(item.slot);
+    if(this.contactBursts)this.contactBursts.length=0;
+    this.contactQueue?.clear();this.visibleContactUnits?.clear();
     super.clear();this.pending?.clear();
   }
-  diagnostics(){return{...super.diagnostics(),pending:this.pending.size};}
+  diagnostics(){return{...super.diagnostics(),pending:this.pending.size,contactPending:this.contactQueue.size,contactBursts:this.contactBursts.length};}
 }

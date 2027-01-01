@@ -1,0 +1,35 @@
+{
+  "segments": {
+    "blood": [
+      0,
+      12
+    ],
+    "stone": [
+      12,
+      12
+    ],
+    "guard": [
+      24,
+      12
+    ]
+  },
+  "bloodAndChips": "original deterministic short procedural art",
+  "guard": "authored tktk01 Blow6 CC0 (converted to normal alpha); ['frame-000.png', 'frame-006.png', 'frame-012.png', 'frame-018.png', 'frame-024.png', 'frame-030.png', 'frame-033.png', 'frame-039.png', 'frame-045.png', 'frame-051.png', 'frame-057.png', 'frame-063.png']",
+  "source": "https://effekseer.github.io/en/contribute.html",
+  "outputs": [
+    {
+      "file": "contact-high.webp",
+      "bytes": 10822,
+      "sha256": "8658355ba40d8e7c2647098dc2f8bfb908ae1b32b2a9653e47fbae6934e023fc",
+      "rgbaBytes": 9437184
+    },
+    {
+      "file": "contact-performance.webp",
+      "bytes": 21326,
+      "sha256": "ffa940db2c4e529772f7a7fc76ff14b367a909200511468dbe99ad36c941b8e9",
+      "rgbaBytes": 2359296
+    }
+  ],
+  "blend": "ALPHA_COMBINE",
+  "status": "unintegrated candidate"
+}

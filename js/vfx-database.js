@@ -17,7 +17,12 @@ const defs={
     events:['UNIT_FLOAT_TEXT','LIVIA_GANFAN_PARRY','LIVIA_GANFAN_BREAK_STANCE'],legacy:'swordsmanshipVfx'},
   'physical-impact':{
     roles:{RAGE_SLASH:['magda_rage_slash'],QUAKE:['magda_leap_quake','red_dragon_wing','lava_giant_quake'],FLAME_STREAM:['red_dragon_breath','red_dragon_aerial_breath'],CLEAVE:['magda_breaking_cleave','felguard_cleave','felguard_armor_break'],EXECUTION:['magda_execution']},
-    movementKinds:['BOSS_HEAVY_STEP','BOSS_LAND','BOSS_AERIAL_SWEEP'],events:[],legacy:'physicalImpactVfx'},
+    movementKinds:['BOSS_HEAVY_STEP','BOSS_LAND','BOSS_AERIAL_SWEEP'],events:['UNIT_FLOAT_TEXT'],legacy:'physicalImpactVfx',
+    // Contact art is presentation-only. Explicit physiological race data or
+    // a neutral spark; unknown races do not receive invented blood.
+    contactParticles:{BLOOD:{noFallback:true,atlas:{id:'contact',blend:'alpha',firstFrame:0,frames:12,size:3.1}},
+      CHIPS:{noFallback:true,atlas:{id:'contact',blend:'alpha',firstFrame:12,frames:12,size:3.1}},
+      GUARD:{noFallback:true,atlas:{id:'contact',blend:'alpha',firstFrame:24,frames:12,size:4.0}}}},
   'holy-blade':{
     roles:{VERDICT:['templar_verdict']},events:['TEMPLAR_VERDICT_IMPACT'],
     legacy:'verdictVfx'},
@@ -115,6 +120,14 @@ for(const [module,definition] of Object.entries(defs)){
 export const VfxDatabase=Object.freeze({
   definitions:defs,
   modules:()=>Object.keys(defs),
+  contactRecipe:(kind,race)=>{
+    const map=defs['physical-impact'].contactParticles;
+    if(kind==='BLOCK'||kind==='PARRY')return map.GUARD;
+    if(kind!=='PHYSICAL_DAMAGE'&&kind!=='PHYSICAL_CRITICAL')return null;
+    if(['STONE_CONSTRUCT','PLANT_MONSTER','ELEMENTAL'].includes(race))return map.CHIPS;
+    if(['HUMAN','ANCIENT_HUMAN','ELF','DARK_ELF','ANIMAL','VAMPIRE','CENTAUR','FOXKIN','BOARKIN','CATKIN','DEERKIN','WOLFKIN','DRAGON','AQUATIC','AQUATIC_MONSTER'].includes(race))return map.BLOOD;
+    return map.GUARD;
+  },
   roleFor:(module,skillId)=>roleIndex.get(module)?.get(skillId)||null,
   isCompactSkill:(module,skillId)=>defs[module]?.compactSkills?.includes(skillId)===true,
   particleRecipe:(module,skillId)=>defs[module]?.compactSkills?.includes(skillId)===true?
