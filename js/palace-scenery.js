@@ -1,3 +1,4 @@
+import {getSceneGraphicsProfile} from "./graphics-profile.js";
 import {TILE_SIZE, ELEVATION_HEIGHT} from "./coordinate-system.js";
 
 /** Immutable, non-interactive architecture. Gameplay still uses the original grid. */
@@ -6,6 +7,7 @@ export class PalaceScenery {
   clear(){
     for(const mesh of this.batches) mesh.dispose();
     for(const material of this.materials) material.dispose();
+    this.vein?.dispose(); this.vein=null;
     this.batches=[]; this.materials=[];
   }
   sync(map){
@@ -138,6 +140,25 @@ export class PalaceScenery {
       mat.specularColor=new B.Color3(.065,.059,.052);
       const merged=B.Mesh.MergeMeshes(meshes,true,true);
       if(!merged){for(const mesh of meshes)mesh.dispose();mat.dispose();continue;}
+      if(key==='campaign_palace'&&['marble','cream','dark'].includes(kind)){
+        const size=getSceneGraphicsProfile(scene).detailTextureSize;
+        this.vein??=new B.Texture('./assets/palace/vein-'+size+'.jpg',scene);
+        mat.diffuseTexture=this.vein;
+        mat.diffuseColor=mat.diffuseColor.scale(1.18);
+        // Continuous stone grain across paving, retaining wrapped shaft UVs.
+        const pos=merged.getVerticesData('position'), normals=merged.getVerticesData('normal');
+        const uv=merged.getVerticesData('uv');
+        for(let i=0,j=0;i<pos.length;i+=3,j+=2){
+          if(Math.abs(normals[i+1])>.99){
+            uv[j]=pos[i]/5;
+            uv[j+1]=pos[i+2]/5;
+          }else if(Math.abs(normals[i])>.99999||Math.abs(normals[i+2])>.99999){
+            uv[j]=(Math.abs(normals[i])>.99?pos[i+2]:pos[i])/5;
+            uv[j+1]=pos[i+1]/5;
+          }
+        }
+        merged.setVerticesData('uv',uv);
+      }
       merged.name='palace-scenery-'+kind; merged.material=mat;
       merged.isPickable=false; merged.receiveShadows=false;
       merged.freezeWorldMatrix(); mat.freeze();
