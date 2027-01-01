@@ -23,6 +23,9 @@ test('compact Gemini profiles retain all legal card and actual skill IDs without
   assert.deepEqual(p.skills.map(s=>s.id),(char.skillIds||char.skills||[]).filter(id=>SkillDatabase.get(id)));
   assert.ok(p.skills.every(s=>!('description' in s)&&!('mechanic' in s)));
   const detailed=DeckEngine.opponentCardProfile(c,{detailed:true});
+  assert.equal(detailed.name,c.name);assert.ok(!("name" in p));
+  for(const key of ["id","role","stats","equipment","kind","faction","cost","companions"])assert.deepEqual(p[key],detailed[key],`${c.id}:${key}`);
+  assert.deepEqual(p.skills.map(s=>[s.category,s.target,s.range,s.tags||[]]),detailed.skills.map(s=>[s.category,s.target,s.range,s.tags||[]]));
   assert.deepEqual(p.passives||[],detailed.passives);
   assert.deepEqual(p.capabilities||[],detailed.capabilities);
   assert.deepEqual(p.skills.map(s=>s.mp||0),detailed.skills.map(s=>s.mp));
@@ -30,6 +33,7 @@ test('compact Gemini profiles retain all legal card and actual skill IDs without
   if(!detailed.passives.length)assert.ok(!('passives' in p));
   if(!detailed.capabilities.length)assert.ok(!('capabilities' in p));
  }
+ for(const c of pool.filter(CardDatabase.isSpell)){const p=profiles.find(x=>x.id===c.id);assert.equal(p.name,c.name);assert.deepEqual(p,DeckEngine.opponentCardProfile(c,{detailed:true}));}
  const bytes=Buffer.byteLength(JSON.stringify(profiles));console.log('POOL',pool.length,'PROFILE_BYTES',bytes);
  assert.ok(bytes<46*1024);
 });

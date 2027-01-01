@@ -101,7 +101,10 @@ export function createDeckEngine({cardDatabase=null,packDatabase=null,cards=null
     const tags=s=>[...new Set([...effects(s),s.utilityAction?.type,s.areaDamage||s.aoeDamage||s.persistentArea?"AREA":null,s.danceAura?"DANCE":null,s.channel?"CHANNEL":null,s.enchantment?"ENCHANT_WEAPON":null,s.approach?"APPROACH":null,s.waterMagic?"WATER_MAGIC":null,s.bloodBurst?"BLOOD_BURST":null,s.bloodShadow?"BLOOD_SHADOW":null,s.deathDance?"DEATH_DANCE":null,...(s.affixes||[])].filter(Boolean))];
     const variants=skills.flatMap(s=>[s,...(s.variants||[]).map(v=>globalThis.SkillDatabase.resolveVariant(s,v.id)).filter(Boolean)]);
     const capabilities=[...new Set(variants.flatMap(tags))].sort();
-    const entry={id:card.id,name:card.name,cost:Number(card.cost||0),kind:card.unitType==="HERO"?"HERO":db.isCharacter(card)?"UNIT":"SPELL",faction:card.faction||"NEUTRAL"};
+    // Character names are display-only; their stable card IDs, stats, equipment,
+    // role and every skill ID remain. Keep spell names: they distinguish intent
+    // within the generic FIELD_SPELL operation. Detailed profile keeps all names.
+    const entry={id:card.id,...(detailed||!character?{name:card.name}:{}),cost:Number(card.cost||0),kind:card.unitType==="HERO"?"HERO":db.isCharacter(card)?"UNIT":"SPELL",faction:card.faction||"NEUTRAL"};
     if(character){
       entry.role=character.archetype||"UNIT";
       entry.stats=Object.fromEntries(["hp","atk","matk","def","mdef","move"].filter(k=>Number.isFinite(Number(combat[k]))).map(k=>[k,Number(combat[k])]));
