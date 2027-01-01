@@ -366,8 +366,8 @@ test('Durable Object WebSocket self-enchantment survives serialized restart; pri
    'ending the optional attack keeps enchantment for its next attack');
 });
 
-test('Durable Object channel spell ticks at next round; cannot choose client-defined healing amount',async()=>{
- const pair=await createReadyRoom(true);await prepare(pair);
+async function channelRound(serverSeed){
+ const pair=await createReadyRoom(true,null,serverSeed);await prepare(pair);
  await send(pair.room,pair.ws[0],{type:'BEGIN_BATTLE'});
  await send(pair.room,pair.ws[0],{type:'END_CARD_PHASE'});
  const saved=await pair.room.ctx.storage.get('authoritative-battle-session');
@@ -403,9 +403,28 @@ test('Durable Object channel spell ticks at next round; cannot choose client-def
  const controlHp=noChannel.units.find(u=>u.id==='pvp_ophi').hp;
  const advanced=await send(pair.room,pair.ws[1],{type:'END_TACTICAL_PHASE'});
  assert.equal(advanced.state.state.round,2);
- assert.equal(advanced.state.state.units.find(u=>u.id==='pvp_ophi').hp,controlHp+10);
  assert.equal(baseline.state.units.find(u=>u.id==='pvp_ophi').hp,startHp);
+ assert.equal(baseline.state.units.find(u=>u.id==='pvp_ophi').effects.some(e=>e.type==='HEALING_CHANNEL'),true);
+ return {advanced,controlHp,baseline,noChannel};
+}
+
+test('Durable Object channel spell ticks at next round; cannot choose client-defined healing amount',async()=>{
+ const {advanced,controlHp}=await channelRound(1);
+ assert.equal(advanced.state.state.units.find(u=>u.id==='pvp_ophi').hp,controlHp+10);
  assert.equal(advanced.state.state.units.find(u=>u.id==='pvp_ophi').effects.some(e=>e.type==='HEALING_CHANNEL'),true);
+});
+
+test('Durable Object channel spell interrupted by neutral engagement before the round tick',async()=>{
+ const {advanced,controlHp,baseline,noChannel}=await channelRound(31);
+ const singer=g=>g.units.find(u=>u.id==='pvp_ophi');
+ const before=singer(baseline.state),after=singer(advanced.state.state);
+ assert.ok(baseline.state.units.some(u=>u.id==='n_ecology_ancient_treant_0'));
+ assert.deepEqual([before.x,before.y],[0,5]);
+ assert.deepEqual([after.x,after.y],[0,6]);
+ assert.deepEqual([singer(noChannel).x,singer(noChannel).y],[0,6]);
+ assert.equal(after.alive,true);
+ assert.equal(after.hp,controlHp);
+ assert.equal(after.effects.some(e=>e.type==='HEALING_CHANNEL'),false);
 });
 
 test('Durable Object blood-shadow attack and private memory selection survive retry and storage restart',async()=>{
