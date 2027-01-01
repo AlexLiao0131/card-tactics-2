@@ -36,8 +36,8 @@ Object.assign(globalThis.CT2SkillLocaleCatalog.ja.descriptions,{'以淨界斬反
     const mapped=exact('mechanics',value);if(mapped!==value||typeof value!=='string')return mapped;
     let m=value.match(/^射程 ([0-9]+(?:[.][0-9]+)?(?:–[0-9]+(?:[.][0-9]+)?)?) 格$/);
     if(m)return lang==='en'?`Range: ${m[1]} tiles`:`射程：${m[1].replace('–','～')}マス`;
-    m=value.match(/^(射擊|斬擊|穿刺|打擊|攻擊|無屬性魔法|火屬性魔法|水屬性魔法|冰屬性魔法|雷屬性魔法|風屬性魔法|地屬性魔法|神聖屬性魔法|暗屬性魔法)威力 ([0-9]+(?:[.][0-9]+)?)%(?: × ([0-9]+) 次)?$/);
-    if(m){const types=lang==='en'?['Shot','Slash','Piercing','Strike','Attack','Neutral magic','Fire magic','Water magic','Ice magic','Lightning magic','Wind magic','Earth magic','Holy magic','Dark magic']:['射撃','斬撃','刺突','打撃','攻撃','無属性魔法','火属性魔法','水属性魔法','氷属性魔法','雷属性魔法','風属性魔法','地属性魔法','聖属性魔法','闇属性魔法'];const keys=['射擊','斬擊','穿刺','打擊','攻擊','無屬性魔法','火屬性魔法','水屬性魔法','冰屬性魔法','雷屬性魔法','風屬性魔法','地屬性魔法','神聖屬性魔法','暗屬性魔法'];const type=types[keys.indexOf(m[1])];return lang==='en'?`${type} power: ${m[2]}%${m[3]?` × ${m[3]} hits`:''}`:`${type}威力：${m[2]}%${m[3]?` × ${m[3]}回`:''}`;}
+    m=value.match(/^(射擊|斬擊|穿刺|打擊|拳擊|爪擊|撕咬|攻擊|無屬性魔法|火屬性魔法|水屬性魔法|冰屬性魔法|雷屬性魔法|風屬性魔法|地屬性魔法|神聖屬性魔法|暗屬性魔法)威力 ([0-9]+(?:[.][0-9]+)?)%(?: × ([0-9]+) 次)?$/);
+    if(m){const types=lang==='en'?['Shot','Slash','Piercing','Strike','Fist','Claw','Bite','Attack','Neutral magic','Fire magic','Water magic','Ice magic','Lightning magic','Wind magic','Earth magic','Holy magic','Dark magic']:['射撃','斬撃','刺突','打撃','拳撃','爪撃','噛みつき','攻撃','無属性魔法','火属性魔法','水属性魔法','氷属性魔法','雷属性魔法','風属性魔法','地属性魔法','聖属性魔法','闇属性魔法'];const keys=['射擊','斬擊','穿刺','打擊','拳擊','爪擊','撕咬','攻擊','無屬性魔法','火屬性魔法','水屬性魔法','冰屬性魔法','雷屬性魔法','風屬性魔法','地屬性魔法','神聖屬性魔法','暗屬性魔法'];const type=types[keys.indexOf(m[1])];return lang==='en'?`${type} power: ${m[2]}%${m[3]?` × ${m[3]} hits`:''}`:`${type}威力：${m[2]}%${m[3]?` × ${m[3]}回`:''}`;}
     m=value.match(/^消耗 ([0-9]+(?:[.][0-9]+)?) (MP|HP|血能)$/);if(m)return lang==='en'?`Cost: ${m[1]} ${m[2]==='血能'?'Blood Energy':m[2]}`:`消費：${m[1]} ${m[2]}`;
     return mapped;
   };

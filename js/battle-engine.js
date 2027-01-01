@@ -1,8 +1,8 @@
-import {attackWeaponFor} from './equipment-database.js';
-export const BATTLE_RULES={mult:{[-2]:.70,[-1]:.85,0:1,1:1.15,2:1.30},physical:{SLASH:{NONE:1,LIGHT:1,MEDIUM:0,HEAVY:-1,SHIELD:-1},PIERCE:{NONE:1,LIGHT:0,MEDIUM:1,HEAVY:1,SHIELD:-1},STRIKE:{NONE:0,LIGHT:0,MEDIUM:1,HEAVY:1,SHIELD:1},SHOT:{NONE:1,LIGHT:1,MEDIUM:0,HEAVY:-1,SHIELD:-2},MAGIC:{NONE:0,LIGHT:0,MEDIUM:0,HEAVY:0,SHIELD:0}},elemental:{FIRE:{NATURE:1,WATER:-1},NATURE:{THUNDER:1,FIRE:-1},THUNDER:{WATER:1,NATURE:-1},WATER:{FIRE:1,THUNDER:-1},LIGHT:{DARK:1},HOLY:{DARK:1},DARK:{LIGHT:1,HOLY:-1},NONE:{}},combatParams:{baseHit:85,agiHitStep:2,minHit:15,maxHit:99,baseCrit:5,lukCritStep:.5,agiSpeedStep:4}};
+import {attackWeaponFor,naturalAttackProfile} from './equipment-database.js';
+export const BATTLE_RULES={mult:{[-2]:.70,[-1]:.85,0:1,1:1.15,2:1.30},physical:{SLASH:{NONE:1,LIGHT:1,MEDIUM:0,HEAVY:-1,SHIELD:-1},PIERCE:{NONE:1,LIGHT:0,MEDIUM:1,HEAVY:1,SHIELD:-1},STRIKE:{NONE:0,LIGHT:0,MEDIUM:1,HEAVY:1,SHIELD:1},SHOT:{NONE:1,LIGHT:1,MEDIUM:0,HEAVY:-1,SHIELD:-2},FIST:{NONE:0,LIGHT:0,MEDIUM:1,HEAVY:1,SHIELD:0},CLAW:{NONE:2,LIGHT:1,MEDIUM:-1,HEAVY:-2,SHIELD:-1},FANGS:{NONE:1,LIGHT:1,MEDIUM:0,HEAVY:-1,SHIELD:-2},MAGIC:{NONE:0,LIGHT:0,MEDIUM:0,HEAVY:0,SHIELD:0}},elemental:{FIRE:{NATURE:1,WATER:-1},NATURE:{THUNDER:1,FIRE:-1},THUNDER:{WATER:1,NATURE:-1},WATER:{FIRE:1,THUNDER:-1},LIGHT:{DARK:1},HOLY:{DARK:1},DARK:{LIGHT:1,HOLY:-1},NONE:{}},combatParams:{baseHit:85,agiHitStep:2,minHit:15,maxHit:99,baseCrit:5,lukCritStep:.5,agiSpeedStep:4}};
 export const BattleEngine=(()=>{
   const R=BATTLE_RULES,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),match=(t,a,b)=>t[a]?.[b]??0,aff=(o,a)=>o?.affixes?.includes(a)??false;
-  const MELEE_WEAPON_KINDS=new Set(["SWORD","RAPIER","POLEARM","TRIDENT","HAMMER","KNIFE","CLAW","GREATSWORD","AXE","MACE"]);
+  const MELEE_WEAPON_KINDS=new Set(["SWORD","RAPIER","POLEARM","TRIDENT","HAMMER","KNIFE","CLAW","FIST","FANGS","GREATSWORD","AXE","MACE"]);
   /**
    * One canonical base-stat formula (not a reconstruction of historical
    * approved coefficients): ordinary least squares calibrated on the 37
@@ -50,7 +50,12 @@ export const BattleEngine=(()=>{
   }
   function getSkill(c,id){if(!c.skills.includes(id))return null;return SkillDatabase.get(id)}
   function armorTypes(d){return Array.isArray(d?.armor?.types)&&d.armor.types.length?d.armor.types:[d?.armor?.type??"NONE"]}
-  function physicalMatch(type,d){return armorTypes(d).map(x=>match(R.physical,type,x)).reduce((a,b)=>a+b,0)}
+  // Physical defense still receives STRIKE/SLASH. Only a canonical, opted-in
+  // weapon matching its original delivery selects the new armor row.
+  function physicalMatch(type,d,weapon=null){
+    const profile=naturalAttackProfile(weapon,type),row=profile||type;
+    return armorTypes(d).map(x=>match(R.physical,row,x)).reduce((a,b)=>a+b,0);
+  }
   function hasDefenderAffix(d,n){if(aff(d?.guard,n)||aff(d?.armor,n))return true;return Array.isArray(d?.equipment)&&d.equipment.some(x=>aff(x,n))}
   function sumMod(c,k){let n=Number(c?.modifiers?.[k]??0);if(Array.isArray(c?.equipment))for(const e of c.equipment)n+=Number(e?.modifiers?.[k]??0);return n}
   function skillMod(s,k){return Number(s?.modifiers?.[k]??0)}
@@ -123,7 +128,7 @@ export const BattleEngine=(()=>{
     return Math.round(raw*R.mult[tier]*taken*(critical?1.5:1));
   }
   function calculate(a,d,s,opt={}){
-    const w=attackWeaponFor(a,s),type=s.attackType==="INHERIT"?w?.attackType:s.attackType,el=s.element==="INHERIT"?w?.element:s.element,basePt=physicalMatch(type,d),rawEt=match(R.elemental,el,d.armor.element),ignoreElementResistance=rawEt<0&&passives(a).some(p=>p.ignoreElementResistance===true),et=ignoreElementResistance?0:rawEt,aid=aff(w,"PHYSICAL_DEFENSE_IGNORE"),aia=aff(w,"IGNORE_ARMOR_DISADVANTAGE"),parry=hasDefenderAffix(d,"ARTIFACT_PARRY")&&(aid||aia);let ignore=aid&&!parry,armorDisadvIgnored=aia&&!parry,pt=basePt;if(armorDisadvIgnored&&pt<0)pt=0;const tierRaw=pt+et,tier=s?.pureHoly?0:clamp(tierRaw,-2,2),m=R.mult[tier],magic=type==="MAGIC",offenseStat=String(s?.offenseStat||(magic?"MATK":"ATK")).toUpperCase(),defenseStat=String(s?.defenseStat||(magic?"MDEF":"DEF")).toUpperCase(),off=Number(a.combat[offenseStat.toLowerCase()]??(magic?a.combat.matk:a.combat.atk)),defBase=Number(d.combat[defenseStat.toLowerCase()]??(magic?d.combat.mdef:d.combat.def)),def=s?.pureHoly?0:(defenseStat==="DEF"&&ignore?0:defBase),raw=Math.max(1,off*s.power*Number(a?.modifiers?.powerMultiplier??1)-def*.5),hc=hitChance(a,d,s),cc=critChance(a,s),spd=actionSpeed(a,s,d),traitM=traitMultiplier(d,s),passiveTaken=passiveDamageTakenMultiplier(d,w,s,type,opt);
+    const w=attackWeaponFor(a,s),type=s.attackType==="INHERIT"?w?.attackType:s.attackType,el=s.element==="INHERIT"?w?.element:s.element,basePt=physicalMatch(type,d,w),rawEt=match(R.elemental,el,d.armor.element),ignoreElementResistance=rawEt<0&&passives(a).some(p=>p.ignoreElementResistance===true),et=ignoreElementResistance?0:rawEt,aid=aff(w,"PHYSICAL_DEFENSE_IGNORE"),aia=aff(w,"IGNORE_ARMOR_DISADVANTAGE"),parry=hasDefenderAffix(d,"ARTIFACT_PARRY")&&(aid||aia);let ignore=aid&&!parry,armorDisadvIgnored=aia&&!parry,pt=basePt;if(armorDisadvIgnored&&pt<0)pt=0;const tierRaw=pt+et,tier=s?.pureHoly?0:clamp(tierRaw,-2,2),m=R.mult[tier],magic=type==="MAGIC",offenseStat=String(s?.offenseStat||(magic?"MATK":"ATK")).toUpperCase(),defenseStat=String(s?.defenseStat||(magic?"MDEF":"DEF")).toUpperCase(),off=Number(a.combat[offenseStat.toLowerCase()]??(magic?a.combat.matk:a.combat.atk)),defBase=Number(d.combat[defenseStat.toLowerCase()]??(magic?d.combat.mdef:d.combat.def)),def=s?.pureHoly?0:(defenseStat==="DEF"&&ignore?0:defBase),raw=Math.max(1,off*s.power*Number(a?.modifiers?.powerMultiplier??1)-def*.5),hc=hitChance(a,d,s),cc=critChance(a,s),spd=actionSpeed(a,s,d),traitM=traitMultiplier(d,s),passiveTaken=passiveDamageTakenMultiplier(d,w,s,type,opt);
     const guaranteed=aff(w,"GUARANTEED_HIT")||aff(s,"GUARANTEED_HIT"),hitRoll=opt.forceMiss||opt.forceHit||guaranteed?null:(typeof opt.random==="function"?opt.random():Math.random())*100;
     let hit=opt.forceMiss?false:opt.forceHit?true:(guaranteed?true:hitRoll<hc);
     const critRoll=hit&&!opt.forceCrit&&!opt.disableCrit?(typeof opt.random==="function"?opt.random():Math.random())*100:null,crit=hit&&(opt.forceCrit?true:(!opt.disableCrit&&critRoll<cc)),damageTakenM=s?.pureHoly?1:Number(d?.modifiers?.damageTakenMultiplier??1)*passiveTaken.multiplier,damage=hit?Math.round(raw*m*traitM*damageTakenM*(crit?1.5:1)*Number(a?.modifiers?.damageDealtMultiplier??1)*

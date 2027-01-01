@@ -1,3 +1,4 @@
+import {attackWeaponFor,naturalAttackProfile} from '../../js/equipment-database.js';
 import {createBattleAreaFieldState} from "../../js/battle-area-field-engine.js";
 import {BattleLog} from "../../js/battle-log.js";
 import {ColinShieldMobilityEngine} from "../../js/colin-shield-mobility-engine.js";
@@ -99,8 +100,9 @@ function canonicalCoreAttackSkills(unit,engine,{usableOnly=true}={}){
     .filter(skill=>isCanonicalCoreAttackSkill(unit,skill)&&(!usableOnly||engine.unitRuntime.canUseSkill(unit,skill)));
 }
 function officialSkillView(unit,skill,engine){
-  const range=TacticalEngine.range(skill);
-  return {id:skill.id,name:skill.name,range:{min:range.min,max:range.max},
+  const range=TacticalEngine.range(skill),weapon=attackWeaponFor(unit,skill);
+  const profile=naturalAttackProfile(weapon,skill.attackType==="INHERIT"?weapon?.attackType:skill.attackType);
+  return {id:skill.id,name:skill.name,range:{min:range.min,max:range.max},...(profile?{naturalAttackProfile:profile}:{}),
     ...(skill.variantId?{variantId:skill.variantId}:{}),
     ...(skill._runtimeIconForm?{semanticIconId:SkillDatabase.semanticIconId(skill)}:{}),
     resourceLabel:engine.unitRuntime.resourceLabel(unit,skill)};
@@ -1083,7 +1085,7 @@ export function tacticalDebugProjection(game,seat,{canControl=()=>true,reactionV
              const changed=resolved.name!==skill.name||resolved.target!==skill.target||resolved.description!==skill.description||resolved._bloodMemory;
              return {...officialSkillView(unit,resolved,engine),category:resolved.category,
                usable:engine.unitRuntime.canUseSkill(unit,resolved)&&(!resolved.tsunamiWave?.fullMap||!!TacticalEngine.tsunamiFormationPlan(world.map,game.units,unit,resolved,game.environmentState,{canUseSkill:(u,s)=>engine.unitRuntime.canUseSkill(u,s)})),
-               ...(changed?{inspection:SkillDatabase.inspect(resolved,{resourceRules:unit.character.resourceRules})}:{})};
+               ...(changed?{inspection:SkillDatabase.inspect(resolved,{resourceRules:unit.character.resourceRules,actor:unit})}:{})};
            }),
           // The same DeploymentEngine legality drives the offline and online
           // command menu. A capture option is absent until a real point is legal.

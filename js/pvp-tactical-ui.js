@@ -36,7 +36,7 @@ const chosenSkill=(choice,unit)=>{
   const live=unit?.skillCatalog?.find(entry=>entry.id===choice?.skillId);
   // Display the current form without deriving aim or damage locally.
   if(base&&live?.inspection)return {...base,name:live.inspection.title||live.name||base.name,_inspection:live.inspection,...(live.semanticIconId?{semanticIconId:live.semanticIconId}:{})};
-  return base;
+  return base&&live?.naturalAttackProfile?{...base,_naturalAttackProfile:live.naturalAttackProfile}:base;
 };
 const selectedVariant=choice=>choice?.variantId?{variantId:choice.variantId}:{};
 const supportedSkillsForSection=(unit,section)=>skillChoices(unit)
@@ -526,6 +526,7 @@ export class PvpTacticalUI {
         official=skill.variantId?SkillDatabase.resolveVariant(base,skill.variantId)||base:base;
         const live=this.selectedUnit()?.skillCatalog?.find(entry=>entry.id===skill.id);
         if(!skill.variantId&&live?.inspection)official={...official,_inspection:live.inspection};
+        if(!skill.variantId&&live?.naturalAttackProfile)official={...official,_naturalAttackProfile:live.naturalAttackProfile};
         if(!skill.variantId&&(skill.semanticIconId||live?.semanticIconId))official={...official,semanticIconId:skill.semanticIconId||live.semanticIconId};
       }catch{} // Inert unknown test/display ID
       this.menuUI.registerSkill(button,official);

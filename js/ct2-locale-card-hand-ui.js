@@ -56,8 +56,8 @@ function heroExtraResources(character){
 }
 
 // Both card details and battle hold use the same official inspection contract.
-function skillExplanation(skill,{resourceRules={}}={}){
-  const db=globalThis.SkillDatabase,context={resourceRules},detail=ct2InspectionView(db.inspect(skill,context));
+function skillExplanation(skill,{resourceRules={},actor=null}={}){
+  const db=globalThis.SkillDatabase,context={resourceRules,actor},detail=ct2InspectionView(db.inspect(skill,context));
   if(!detail)return `<p>${document.documentElement.lang==='en'?'No skill description available.':'スキルの説明はありません。'}</p>`;
   const content=d=>`<p class="hero-info-help">${esc(d.mechanics.join(' ｜ '))}</p><p style="white-space:pre-wrap">${esc(d.description)}</p>`;
   const children=db.inspectVariants(skill,context).map(ct2InspectionView).map(v=>`<li><strong class="hero-skill-variant-label">${skillIconMarkup(v.semanticIconId)}${esc(v.title)}</strong>${content(v)}</li>`).join('');
@@ -74,7 +74,7 @@ function heroDetailedInformation(card,{unit=null,inline=false}={}){
   const passives=[...new Set([...(c.passives||[]),...forms.flatMap(f=>f.passives||[])])].map(id=>{let p=null;try{p=globalThis.SkillDatabase?.getPassive?.(id)}catch(_error){}return`<li><strong class="hero-skill-passive-label">${skillIconMarkup(p||id)}${esc(ct2SkillName(p?.name||id))}</strong><small>${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(p,{resourceRules:c.resourceRules||{}}))?.description||"此被動尚無文字說明。")}</small></li>`}).join("");
   const ids=unit?(globalThis.EffectEngine?.skillIds?.(unit)||c.skills||[]):([...new Set([...(c.skills||[]),...forms.flatMap(f=>f.skillIds||[])])]);
   const skills=ids.map(id=>{try{return globalThis.SkillDatabase?.get?.(id)||{id,name:id}}catch(_error){return{id,name:id}}});
-  const skillList=skills.map(s=>`<li class="hero-info-skill"><details><summary><span class="hero-skill-label">${skillIconMarkup(s)}${esc(ct2SkillName(s.name||s.id))}</span><span class="hero-skill-category">${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(s))?.category||"技能")}</span></summary>${skillExplanation(s,{resourceRules:c.resourceRules||{}})}</details></li>`).join("");
+  const skillList=skills.map(s=>`<li class="hero-info-skill"><details><summary><span class="hero-skill-label">${skillIconMarkup(s)}${esc(ct2SkillName(s.name||s.id))}</span><span class="hero-skill-category">${esc(ct2InspectionView(globalThis.SkillDatabase.inspect(s))?.category||"技能")}</span></summary>${skillExplanation(s,{resourceRules:c.resourceRules||{},actor:unit||c})}</details></li>`).join("");
   const resourceRules=heroExtraResources(c);
   const resourceBasics=resourceRules.map(rule=>`<div class="hero-info-value hero-info-resource" data-resource="${esc(rule.id)}" style="--resource-card-color:${resourceAppearance(rule.id).cardColor}"><span>${esc(rule.label)}</span><strong>${esc(rule.initial)}/${esc(rule.max)}</strong></div>`).join("");
   const resourceGuides=resourceRules.map(rule=>`<li><strong>${esc(rule.label)}</strong><small>${esc(rule.description)}</small></li>`).join("");

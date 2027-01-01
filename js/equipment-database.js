@@ -6,15 +6,15 @@ export const EQUIPMENT={
   ancient_branch:{id:"ancient_branch",name:"巨木手臂",kind:"WEAPON",weaponKind:"CLUB",attackType:"STRIKE",element:"NONE",affixes:[]},
   demon_ember_staff:{"id":"demon_ember_staff","name":"餘燼法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"FIRE","affixes":[]},
   demon_war_axe:{"id":"demon_war_axe","name":"魔族戰斧","kind":"WEAPON","weaponKind":"AXE","attackType":"SLASH","element":"NONE","affixes":[],"materialId":"COMMON_METAL"},
-  demon_hound_fangs:{"id":"demon_hound_fangs","name":"地獄犬獠牙","kind":"WEAPON","weaponKind":"FANGS","attackType":"PIERCE","element":"NONE","affixes":[]},
+  demon_hound_fangs:{"id":"demon_hound_fangs","name":"地獄犬獠牙","kind":"WEAPON","weaponKind":"FANGS","attackType":"PIERCE","armorMatchupProfile":"FANGS","element":"NONE","affixes":[]},
   demon_charm_staff:{"id":"demon_charm_staff","name":"魅惑法杖","kind":"WEAPON","weaponKind":"STAFF","attackType":"MAGIC","element":"DARK","affixes":[]},
   demon_warrior_armor:{"id":"demon_warrior_armor","name":"魔族戰甲","kind":"ARMOR","type":"MEDIUM","types":["MEDIUM"],"element":"NONE","affixes":[]},
   demon_hound_hide:{"id":"demon_hound_hide","name":"地獄犬外皮","kind":"ARMOR","type":"LIGHT","types":["LIGHT"],"element":"NONE","affixes":[]},
   viola_staff:{id:"viola_staff",name:"月蝕法杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[]},
   felguard_axe:{id:"felguard_axe",name:"惡魔巨斧",kind:"WEAPON",weaponKind:"AXE",attackType:"SLASH",element:"NONE",materialId:"COMMON_METAL",affixes:[]},
   avreshi_moon_spear:{id:"avreshi_moon_spear",name:"月林祭司長矛",kind:"WEAPON",weaponKind:"POLEARM",attackType:"PIERCE",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
-  avreshi_claws:{id:"avreshi_claws",name:"月林獵豹利爪",kind:"WEAPON",weaponKind:"CLAWS",attackType:"SLASH",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
-  avreshi_fangs:{id:"avreshi_fangs",name:"月林獵豹獠牙",kind:"WEAPON",weaponKind:"FANGS",attackType:"PIERCE",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
+  avreshi_claws:{id:"avreshi_claws",name:"月林獵豹利爪",kind:"WEAPON",weaponKind:"CLAW",attackType:"SLASH",armorMatchupProfile:"CLAW",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
+  avreshi_fangs:{id:"avreshi_fangs",name:"月林獵豹獠牙",kind:"WEAPON",weaponKind:"FANGS",attackType:"PIERCE",armorMatchupProfile:"FANGS",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
   avreshi_moon_hide:{id:"avreshi_moon_hide",name:"月林祭司獸皮祭衣",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
   magda_gladiator_greatsword:{id:'magda_gladiator_greatsword',name:'鬥士巨劍',kind:'WEAPON',weaponKind:'GREATSWORD',materialId:'COMMON_METAL',attackType:'SLASH',element:'NONE',affixes:[],
     weaponDefense:{id:'magda_greatsword_parry',name:'巨劍招架',baseline:'GREATSWORD'}},
@@ -71,12 +71,12 @@ export const EQUIPMENT={
   vampire_blood_robes:{id:"vampire_blood_robes",name:"血術袍",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
   vampire_longblade:{id:"vampire_longblade",name:"染血長劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{id:"sword_parry",name:"長劍招架",baseline:"SWORD"}},
   vampire_daggers:{id:"vampire_daggers",name:"夜影雙刃",kind:"WEAPON",weaponKind:"KNIFE",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[]},
-  gargoyle_claws:{id:"gargoyle_claws",name:"石像鬼利爪",kind:"WEAPON",weaponKind:"CLAW",attackType:"SLASH",element:"NONE",affixes:[]},
+  gargoyle_claws:{id:"gargoyle_claws",name:"石像鬼利爪",kind:"WEAPON",weaponKind:"CLAW",attackType:"SLASH",armorMatchupProfile:"CLAW",element:"NONE",affixes:[]},
   vampire_blood_staff:{id:"vampire_blood_staff",name:"血晶法杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[],weaponDefense:{id:"staff_barrier",name:"法杖屏障",baseline:"STAFF"}},
   seraphina_rapier:{id:"seraphina_rapier",name:"血族細劍",kind:"WEAPON",weaponKind:"RAPIER",attackType:"PIERCE",element:"DARK",affixes:[],weaponDefense:{"id":"seraphina_rapier_parry","name":"細劍招架","baseline":"RAPIER"}},
   velsa_dimension_staff:{id:"velsa_dimension_staff",name:"污染演算法法杖",description:"由遠古運算設備在高維污染後重構而成的法杖。",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"DARK",affixes:[],basicSkillId:"velsa_arcane_bolt",weaponDefense:{"id":"velsa_staff_barrier","name":"高維屏障","baseline":"STAFF","overrides":{"MAGIC":{"damageMultiplier":0.6}}}},
 
-  water_lurker_tentacles:{id:"water_lurker_tentacles",name:"觸手",kind:"WEAPON",attackType:"STRIKE",element:"NONE",affixes:[]},forest_claw:{id:"forest_claw",name:"利爪",kind:"WEAPON",attackType:"SLASH",element:"NONE",affixes:[]},training_club:{id:"training_club",name:"訓練木棒",kind:"WEAPON",attackType:"STRIKE",element:"NONE",affixes:[]},standard_sword:{id:"standard_sword",name:"制式長劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"standard_sword_parry","name":"長劍招架","baseline":"SWORD"}},blessed_sword:{id:"blessed_sword",name:"精靈祝福長劍",kind:"WEAPON",weaponKind:"SWORD",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"blessed_sword_parry","name":"祝福長劍招架","baseline":"SWORD","overrides":{"SLASH":{"chance":80},"PIERCE":{"chance":75},"SHOT":{"chance":30},"STRIKE":{"chance":10}}}},
+  water_lurker_tentacles:{id:"water_lurker_tentacles",name:"觸手",kind:"WEAPON",attackType:"STRIKE",element:"NONE",affixes:[]},forest_claw:{id:"forest_claw",name:"利爪",kind:"WEAPON",attackType:"SLASH",weaponKind:"CLAW",armorMatchupProfile:"CLAW",enchantable:false,element:"NONE",affixes:[]},training_club:{id:"training_club",name:"訓練木棒",kind:"WEAPON",attackType:"STRIKE",element:"NONE",affixes:[]},standard_sword:{id:"standard_sword",name:"制式長劍",kind:"WEAPON",weaponKind:"SWORD",materialId:"COMMON_METAL",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"standard_sword_parry","name":"長劍招架","baseline":"SWORD"}},blessed_sword:{id:"blessed_sword",name:"精靈祝福長劍",kind:"WEAPON",weaponKind:"SWORD",attackType:"SLASH",element:"NONE",affixes:[],weaponDefense:{"id":"blessed_sword_parry","name":"祝福長劍招架","baseline":"SWORD","overrides":{"SLASH":{"chance":80},"PIERCE":{"chance":75},"SHOT":{"chance":30},"STRIKE":{"chance":10}}}},
   reina_nature_sword:{id:"reina_nature_sword",name:"蕾娜的精靈祝福長劍",kind:"WEAPON",weaponKind:"SWORD",attackType:"SLASH",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
   reina_nature_bow:{id:"reina_nature_bow",name:"蕾娜的精靈祝福長弓",kind:"WEAPON",weaponKind:"BOW",attackType:"SHOT",element:"NONE",affixes:[],inherentMagic:{element:"NATURE",power:.45,scaleDefenseWithPower:true}},
   reina_nature_guard:{id:"reina_nature_guard",name:"精靈祝福之劍・神器招架",kind:"GUARD",affixes:["ARTIFACT_PARRY"],defenseProfiles:[{id:"reina_artifact_parry",method:"PARRY",name:"精靈祝福之劍招架",artifact:true,vs:{SLASH:{chance:90},PIERCE:{chance:85},SHOT:{chance:60},STRIKE:{chance:40},MAGIC:{chance:55}}}]},
@@ -93,7 +93,8 @@ export const EQUIPMENT={
   beast_cat_hide:{id:"beast_cat_hide",name:"斥候輕甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
   beast_cat_blade:{id:"beast_cat_blade",name:"斥候短刃",kind:"WEAPON",weaponKind:"KNIFE",attackType:"PIERCE",element:"NONE",affixes:[]},
   beast_wolf_hide:{id:"beast_wolf_hide",name:"獵兵皮甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
-  beast_wolf_claws:{id:"beast_wolf_claws",name:"狼人利爪",kind:"WEAPON",weaponKind:"CLAWS",attackType:"SLASH",element:"NONE",affixes:[]},
+  natural_fist:{id:"natural_fist",name:"拳",kind:"WEAPON",weaponKind:"FIST",attackType:"STRIKE",armorMatchupProfile:"FIST",element:"NONE",affixes:[]},
+  beast_wolf_claws:{id:"beast_wolf_claws",name:"狼人利爪",kind:"WEAPON",weaponKind:"CLAW",attackType:"SLASH",armorMatchupProfile:"CLAW",element:"NONE",affixes:[]},
   beast_moon_robe:{id:"beast_moon_robe",name:"月紋祭服",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
   beast_moon_staff:{id:"beast_moon_staff",name:"月輪法杖",kind:"WEAPON",weaponKind:"STAFF",attackType:"MAGIC",element:"NONE",affixes:[],weaponDefense:{id:"staff_barrier",name:"法杖屏障",baseline:"STAFF"}},
   beast_thief_leather:{id:"beast_thief_leather",name:"盜賊皮甲",kind:"ARMOR",type:"LIGHT",types:["LIGHT"],element:"NONE",affixes:[]},
@@ -240,10 +241,18 @@ export function attackWeaponFor(actor,skill){
     return skill._bloodMemoryWeapon;
   return character?.weapons?.[skill?.weapon]||null;
 }
+// The same natural delivery selector is used by combat and skill inspection.
+// A physical delivery mismatch (e.g. a bear's STRIKE with a claw) stays original.
+export function naturalAttackProfile(weapon,type){
+  const profile=weapon?.armorMatchupProfile,kind=String(weapon?.weaponKind||"").toUpperCase();
+  return weapon?.attackType===type&&((profile==="FIST"&&kind==="FIST"&&type==="STRIKE")||
+    (profile==="CLAW"&&kind==="CLAW"&&type==="SLASH")||
+    (profile==="FANGS"&&kind==="FANGS"&&type==="PIERCE"))?profile:null;
+}
 export const EquipmentDatabase=(()=>{
   // The equipped weapon and its physical delivery are authoritative: no hard-coded sword/bow list.
   function canEnchantWeapon(weapon,rules={}){
-    if(weapon?.kind!=="WEAPON"||!weapon.weaponKind)return false;
+    if(weapon?.kind!=="WEAPON"||!weapon.weaponKind||weapon.enchantable===false)return false;
     const allowed=new Set((rules.attackTypes||["SLASH","PIERCE","STRIKE","SHOT"]).map(type=>String(type).toUpperCase()));
     return allowed.has(String(weapon.attackType||"").toUpperCase());
   }

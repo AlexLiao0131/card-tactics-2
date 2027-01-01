@@ -545,6 +545,7 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
       const slot=form.weapon,weapon=source?.character?.weapons?.[slot];
       if(slot&&weapon)weaponMemory[slot]={sourceWeaponId:weapon.id||null,
         weaponKind:weapon.weaponKind||null,attackType:weapon.attackType||null,
+        ...(weapon.armorMatchupProfile?{armorMatchupProfile:weapon.armorMatchupProfile}:{}),
         ...(Number.isFinite(weapon.verticalReach)?{verticalReach:weapon.verticalReach}:{})};
     }
     const grant={skillId,sourceUnitId:source?.id||null,remaining:null,bloodMemory:true,weaponMemory};

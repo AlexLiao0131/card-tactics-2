@@ -371,6 +371,7 @@ export function createUnitRuntimeEngine({getWorld=null}={}){
     const projected=slot&&!real&&sourceWeapon?{
       slot,id:`blood-memory:${skill.id}:${slot}`,kind:"WEAPON",weaponKind:sourceWeapon.weaponKind||null,
       attackType:sourceWeapon.attackType||null,element:reference?.element,
+      ...(sourceWeapon.armorMatchupProfile?{armorMatchupProfile:sourceWeapon.armorMatchupProfile}:{}),
       affixes:[],...(Number.isFinite(sourceWeapon.verticalReach)?{verticalReach:sourceWeapon.verticalReach}:{})
     }:null;
     const unavailable=!!slot&&!real&&!projected&&(skill.attackType==="INHERIT"||skill.element==="INHERIT");

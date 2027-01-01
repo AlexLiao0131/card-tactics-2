@@ -1,3 +1,4 @@
+import {attackWeaponFor,naturalAttackProfile} from './equipment-database.js';
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
 export const SEVER_MARK=Object.freeze({type:"BUFF",id:"DARK_ELF_SEVER_MARK",name:"暗紋",
   classification:"NEGATIVE",visionBonus:-2,untilTeamEnd:true});
@@ -593,7 +594,10 @@ export const SkillDatabase=(()=>{
     const attacking=Number(s.power)>0&&(!!s.attackType||s.areaDamage||s.persistentArea||s.deathDance||s.bloodBurst)&&!s.enchantment&&!(s.variantId==='CHARGE_RESCUE');
     if(attacking&&!(variantParent&&s.id==='templar_charge')){
       const power=s.purifiedSlash?.powerMultiplier&&!s._counterPowerApplied?Number(s.power)*s.purifiedSlash.powerMultiplier:Number(s.power);
-      const type=s.attackType==='MAGIC'?`${s.element&&elements[s.element]?(s.element==='NONE'?'無屬性':elements[s.element]+'屬性'):''}魔法`:s.attackType==='SHOT'?'射擊':s.attackType==='SLASH'?'斬擊':s.attackType==='PIERCE'?'穿刺':s.attackType==='STRIKE'?'打擊':'攻擊';
+      const weapon=attackWeaponFor(context.actor,s),delivery=s.attackType==="INHERIT"?weapon?.attackType:s.attackType;
+      const profile=naturalAttackProfile(weapon,delivery)||s._naturalAttackProfile;
+      const naturalLabel={FIST:"拳擊",CLAW:"爪擊",FANGS:"撕咬"}[profile];
+      const type=naturalLabel||(s.attackType==='MAGIC'?`${s.element&&elements[s.element]?(s.element==='NONE'?'無屬性':elements[s.element]+'屬性'):''}魔法`:s.attackType==='SHOT'?'射擊':s.attackType==='SLASH'?'斬擊':s.attackType==='PIERCE'?'穿刺':s.attackType==='STRIKE'?'打擊':'攻擊');
       mechanics.push(`${type}威力 ${pct(power)}${Number(s.hitCount)>1?` × ${s.hitCount} 次`:''}`);
     }
     if(s.support===true)mechanics.push('可支援攻擊');

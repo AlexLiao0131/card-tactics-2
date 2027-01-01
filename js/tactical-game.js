@@ -1181,7 +1181,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   }
   function dismissSkillInspection(){skillInspectionInput.dismiss();}
   function showSkillInspection(button,skill,point){
-    const detail=skill._inspection||SkillDatabase.inspect(skill,{resourceRules:selected?.character?.resourceRules||{}});if(!detail)return;
+    const detail=skill._inspection||SkillDatabase.inspect(skill,{resourceRules:selected?.character?.resourceRules||{},actor:selected});if(!detail)return;
     const title=document.createElement("strong");title.textContent=detail.title;
     title.style.cssText="display:block;color:#f3dba5;font-size:15px;margin-bottom:7px;";
     const body=document.createElement("div");body.textContent=detail.description;
