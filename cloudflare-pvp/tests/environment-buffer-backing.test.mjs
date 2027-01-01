@@ -98,7 +98,7 @@ function accumulator(w,points,owners){
   points.forEach((p,i)=>{
     out.positions.push(...p);out.uvs.push(p[0],p[2]);out.colors.push(.1,.2,.3,.4);
     out.vertexContactTiles.push([owners[i]]);out.storedVertexAuthority.push(owners[i].waterDepth>0);
-    out.waveWeights.push(.6-i*.01);out.sourceWeights.push(.3);out.sourcePhases.push(.2);
+    out.waveWeights.push(.6-i*.01);out.waterDepths.push(owners[i].waterDepth);out.sourceWeights.push(.3);out.sourcePhases.push(.2);
     out.flowXSum.push(i);out.flowZSum.push(i+1);out.flowSpeedSum.push(.4);out.flowSampleCount.push(1);
   });return out;
 }
@@ -134,12 +134,17 @@ test('continuous D/D aliases retain authoritative hydrology height',()=>{
   assert.equal(out.positions[1],7.016);
 });
 test('motion attributes omit only arrays not consumed by refresh or CPU waves',()=>{
-  const w=water();const a={waterDepth:1};
-  const out=accumulator(w,[[0,0,0],[1,0,0],[0,0,1]],[a,a,a]);
-  const full=w.surfaceMotionAttributes(out),cpu=w.surfaceMotionAttributes(out,false);
+  const w=water();const owners=[{waterDepth:.25},{waterDepth:.75},{waterDepth:1.5}];
+  const out=accumulator(w,[[0,0,0],[1,0,0],[0,0,1]],owners),shore=[.125,.5,1];
+  const full=w.surfaceMotionAttributes(out,true,shore),cpu=w.surfaceMotionAttributes(out,false,shore);
   for(const key of ['vertexFlowX','vertexFlowZ','vertexFlowSpeeds'])assert.deepEqual(full[key],cpu[key]);
   assert.equal(full.waterAnim.length,12);assert.equal(full.waterSource.length,6);
-  for(const key of ['waterAnim','waterBaseXZ','waterSource'])assert.equal(cpu[key].length,0);
+  // The new shader consumes one vec4 (original x/z plus depth and shore
+  // distance), not a parallel copy of the retired vec2. Preserve all values.
+  assert.deepEqual(Array.from(full.waterBaseXZDepthShore),[0,0,.25,.125,1,0,.75,.5,0,1,1.5,1]);
+  assert.equal(full.minShore,.125);assert.equal(cpu.minShore,1);
+  assert.ok(!('waterBaseXZ' in full)&&!('waterBaseXZ' in cpu));
+  for(const key of ['waterAnim','waterBaseXZDepthShore','waterSource'])assert.equal(cpu[key].length,0);
 });
 test('precomputed component signature retains exact sample-cache identity',()=>{
   const w=water(),tile={x:1,y:2,waterDepth:1},polygons=[[{x:1,z:2,level:3}]];
