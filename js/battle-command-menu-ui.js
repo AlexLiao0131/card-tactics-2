@@ -11,7 +11,7 @@
  * official engine or server projection; never invent options on the client.
  */
 export function battleCommandEntries({capture=null,portal=null,canAttack=true,
-  hasItems=true,hasDialogue=true,hasSpecial=true,chests=[]}={}) {
+  hasItems=true,hasDialogue=false,hasSpecial=true,chests=[]}={}) {
   const entries=[];
   if(portal?.reachable)entries.push({id:'EXPEDITION_PORTAL',label:portal.ready?portal.label:'傳送門尚未開啟',disabled:!portal.ready});
   if(capture)entries.push({id:'CAPTURE',label:`佔領｜${capture.name}`});
@@ -19,7 +19,7 @@ export function battleCommandEntries({capture=null,portal=null,canAttack=true,
   entries.push({id:'STATUS',label:'狀態'});
   if(hasItems)entries.push({id:'ITEMS',label:'道具'});
   for(const chest of chests)entries.push({id:'OPEN_CHEST',chestId:chest.chestId,label:`開箱｜${chest.name}`});
-  if(hasDialogue)entries.push({id:'DIALOGUE',label:'對話'});
+  if(hasDialogue===true)entries.push({id:'DIALOGUE',label:'對話'});
   if(hasSpecial)entries.push({id:'SPECIAL',label:'魔法／特殊技能'});
   entries.push({id:'WAIT',label:'待機'});
   return entries;

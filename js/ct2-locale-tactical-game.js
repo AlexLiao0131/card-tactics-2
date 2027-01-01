@@ -1492,7 +1492,6 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         ATTACK:()=>{selectedSkill=null;mode="attack-menu";render();},
         STATUS:()=>window.TacticalUIController?.openStatus?.(selected.id),
         ITEMS:()=>{mode="item-menu";render();},
-        DIALOGUE:()=>{pushLog(`${selected.character.name}｜目前沒有可對話目標。`);render();},
         SPECIAL:()=>{selectedSkill=null;mode="special-menu";render();},
         WAIT:()=>{commitPendingMove(selected);finishUnit(selected,"待機，行動結束。",{waited:true});render();}
       };

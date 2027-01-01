@@ -855,7 +855,6 @@ export class PvpTacticalUI {
       STATUS:()=>this.onInspect(unit.id),
       ITEMS:()=>{this.menu='items';this.update();},
       OPEN_CHEST:entry=>this.request({type:'OPEN_EXPEDITION_CHEST',unitId:unit.id,chestId:entry.chestId}),
-      DIALOGUE:()=>{}, // Original game has no conversation target in this battle.
       SPECIAL:()=>{this.menu='special';this.update();},
       WAIT:()=>this.request({type:'WAIT_UNIT',unitId:unit.id})
     };
@@ -866,7 +865,7 @@ export class PvpTacticalUI {
         unit.effectSkills?.some(s=>battleSkillCategory(knownSkill(s.id))==='attack')||
         unit.transportOptions?.some(s=>battleSkillCategory(knownSkill(s.skillId))==='attack')||
         unit.skillCatalog?.some(s=>s.category==='ATTACK'))}))
-      this.add(entry.label,()=>commands[entry.id](entry),{disabled:entry.disabled===true||entry.id==='DIALOGUE'});
+      this.add(entry.label,()=>commands[entry.id](entry),{disabled:entry.disabled===true});
     for(const choice of unit.shieldBoardOptions||[])
       this.add(`搭載｜${choice.name}`,
         ()=>this.request({type:'BOARD_SHIELD_PASSENGER',unitId:unit.id,passengerId:choice.passengerId}));

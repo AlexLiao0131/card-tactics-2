@@ -67,8 +67,24 @@ const CORE_LOAD_ORDER=[
   "tactical-enemy-controller.js","card-phase-controller.js"
 ];
 
+// Only obsolete campaign shells need a cache-busting navigation. Preserve
+// locale, lab path, room parameters and hash. Never bind missing stage nodes.
+export function refreshLegacyCampaign(doc,location){
+  const old=doc.getElementById("campaignPrototype");
+  if(!old)return false;
+  old.remove();
+  if(["campaignPalaceEscape","campaignResume","campaignWorldScreen","campaignHint","campaignDialogue"]
+    .every(id=>doc.getElementById(id)))return false;
+  const url=new URL(location.href);
+  if(url.searchParams.has("ct2CampaignShell"))throw Error("CAMPAIGN_HTML_OUTDATED");
+  url.searchParams.set("ct2CampaignShell","1");
+  location.replace(url.href);
+  return true;
+}
+
 let loadingStep="啟動器";
 try{
+  if(!refreshLegacyCampaign(document,globalThis.location)){
   // Start the existing diagnostics recorder before battle initialization so
   // boot failures and the first card/environment events are not lost.
   loadingStep="diagnostics.js";
@@ -376,6 +392,7 @@ try{
   }
   // Before the first battle, there is no scene and nothing to publish.
   // Next updates are consumed by Babylon just before its scene render.
+  }
 }catch(error){
   const name=error?.name||"Error",message=error?.message||String(error);
   if(bootStatus){
