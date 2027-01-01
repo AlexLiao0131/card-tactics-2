@@ -173,3 +173,11 @@ test('stored rainwater clips the exact connected low shoulder of a higher dry ne
  const oldCliff=resolver.getRenderedCliffGeometry.bind(resolver);resolver.getRenderedCliffGeometry=(t,d)=>t===wet&&d.dx===1?{lip:[],foot:[]}:oldCliff(t,d);assert.equal(resolver.conservativeStoredComponents([wet,dry],all,network,head).size,0,'hard cliff is not a horizontal shore seam');resolver.getRenderedCliffGeometry=oldCliff;
  resolver.registerRenderedSurfaceGeometry(dry,{triangles:make([1,5/3,7/3,3],zs,(x,z)=>x===1?border(z):0)});const lowerPool=resolver.presentationWaterSurfaces([wet,dry],network,head).get('0,0');assert.ok(Math.abs(lowerPool.conservativeVolume-.30*ELEVATION_HEIGHT*TILE_SIZE*TILE_SIZE)<1e-5);const lowerLevel=rr.waterSurfaceLevelAtPoint({x:TILE_SIZE,z:0},lowerPool.polygons,null);assert.ok(lowerLevel===null||lowerLevel*ELEVATION_HEIGHT<=1e-6,'lower dry centre remains zero despite finite shore coverage');
 });
+// Shore optics must read a physical fragment even if it is owned by the
+// adjacent stored cell; querying only the logical dry cell loses the water.
+test('physical shoreline index includes an owned dry-bank polygon without a new water owner',()=>{
+ const r=water(),wet=tile(0,0),dry=tile(1,0,0,{waterDepth:0,waterSurfaceZ:null}),poly=[{x:1,z:-.5,level:.1},{x:1.8,z:-.5,level:.1},{x:1.8,z:.5,level:.1},{x:1,z:.5,level:.1}];
+ r.waterPolygonSpatialIndex=new WeakMap();r.surfacePresentation=new Map([['0,0',{tile:wet,polygons:[poly]}]]);
+ const index=r.physicalWaterPolygonIndex();assert.equal(index.get('1,0')[0].poly,poly);assert.equal(r.surfacePresentation.has('1,0'),false);assert.equal(r.physicalWaterPolygonIndex(),index);assert.equal(r.waterSurfaceLevelAtPoint({x:1.5,z:0},index.get('1,0').map(v=>v.poly),null),.1);
+ r.surfacePresentation=new Map();assert.equal(r.physicalWaterPolygonIndex().has('1,0'),false);assert.equal(dry.waterDepth,0);
+});

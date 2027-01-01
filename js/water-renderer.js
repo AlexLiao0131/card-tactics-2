@@ -545,6 +545,10 @@ export class WaterRenderer{
           float foam=lead*(.68+2.0*segments)+tail*.57+wash*(1.0-segments*.6)*smoothstep(.04,.28,bank);
           waterShoreLip=clamp(foam*breaking*storm*liquid*waterBankEnergy,0.0,.92);`:`waterShoreLip=clamp((crest*1.7+.38*(1.0-smoothstep(.03,.17,abs(fract(front+bank*1.95)-.12))))*breaking*storm*liquid*waterBankEnergy,0.0,.66);`}
           }
+          // A shallow rain film cannot borrow deep-water breaking energy
+          // from the far end of its connected region. Use the SAME .18 depth
+          // energy scale as waterBankEnergy, now at the actual local depth.
+          waterShoreLip*=smoothstep(0.0,.18,waterShorePattern.x);
           baseColor.rgb=mix(baseColor.rgb,vec3(.91,.96,.97),clamp(broad*liquid+.25*waterShoreLip,0.0,.70));
         }
         `:""}
