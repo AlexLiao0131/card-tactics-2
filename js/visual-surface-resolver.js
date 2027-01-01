@@ -607,6 +607,93 @@ export class VisualSurfaceResolver{
     return polygons;
   }
 
+  // A discrete D cell does not own the shape of its continuous shoreline.
+  // Where a neighbouring dry cell has a higher, genuinely connected bank,
+  // the same stored free-surface head can intersect its LOW shoulder before
+  // reaching its dry centre. Clip only that exact connected terrain patch;
+  // never create stored depth, new hydraulic Q, or an invented water plane.
+  storedShoreContinuations(dry,all,network,storedLevelAtWorld){
+    if(!dry||hasStoredWaterDepth(dry)||Number(dry.lavaDepth)>0||dry.fogged)return new Map();
+    const dryKey=this.keyOf(dry.x,dry.y),node=network?.get(dryKey);
+    if(node?.incoming?.length||node?.outgoing?.length)return new Map(); // Q already owns this surface
+    const geometry=this.getRenderedSurfaceGeometry(dry);
+    const center=this.publishedSurfacePoint(dry,dry.x*TILE_SIZE,dry.y*TILE_SIZE);
+    if(!geometry?.triangles?.length||!center)return new Map();
+    const sources=[];
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const wet=all.get(this.keyOf(dry.x-dx,dry.y-dz));
+      if(!wet||!hasStoredWaterDepth(wet)||Number(wet.lavaDepth)>0||wet.fogged!==dry.fogged||!this.canSlope(wet,dry))continue;
+      const seam=this.publishedSheetBoundary(wet,dry);
+      if(!seam.ok||!seam.samples.length||this.getRenderedCliffGeometry(wet,{dx,dy:dz})||this.getRenderedCliffGeometry(dry,{dx:-dx,dy:-dz}))continue;
+      const boundaryX=(wet.x+dx*.5)*TILE_SIZE,boundaryZ=(wet.y+dz*.5)*TILE_SIZE;
+      const head=p=>Number(storedLevelAtWorld(wet,dx?boundaryX:p.x,dz?boundaryZ:p.z))*ELEVATION_HEIGHT;
+      const heads=seam.samples.map(head);
+      if(heads.some(h=>!Number.isFinite(h)||h>=center.y-EPSILON))continue;
+      if(!seam.samples.some((v,i)=>heads[i]>v.y+EPSILON))continue;
+      const distance=p=>Math.abs(dx?p.x-boundaryX:p.z-boundaryZ);
+      sources.push({key:this.keyOf(wet.x,wet.y),head,distance,dx,dz,onSide:p=>distance(p)<1e-6});
+    }
+    if(!sources.length)return new Map();
+    // One bank field, not one independently overlaid spill per source. At
+    // each shared wet edge the canonical source head wins exactly; inside
+    // the bank interpolate those measured heads by distance to their edges.
+    // All participating heads are below the real dry centre; we cannot invent
+    // water there. The terrain intersection remains the only wet boundary.
+    const head=point=>{
+      const exact=sources.filter(v=>v.onSide(point));
+      if(exact.length)return average(exact.map(v=>v.head(point)));
+      let weighted=0,total=0;
+      for(const v of sources){const w=1/Math.max(EPSILON,v.distance(point))**2;weighted+=w*v.head(point);total+=w;}
+      return weighted/total;
+    };
+    const clipped=[];
+    for(let i=0;i<geometry.triangles.length;i++){
+      const polygon=this.clipPublishedWaterTriangle(geometry.triangles[i],head);
+      if(polygon.length<3)continue;polygon.triangleIndex=i;clipped.push(polygon);
+    }
+    const pointKey=p=>`${p.x.toFixed(6)},${p.z.toFixed(6)}`,byPoint=new Map();
+    for(let i=0;i<clipped.length;i++)for(const p of clipped[i]){
+      const k=pointKey(p),list=byPoint.get(k)||[];list.push({i,wet:p.depth>EPSILON});byPoint.set(k,list);
+    }
+    const remaining=new Set(clipped.map((_,i)=>i)),result=new Map();
+    const cx=dry.x*TILE_SIZE,cz=dry.y*TILE_SIZE,half=TILE_SIZE*.5;
+    while(remaining.size){
+      const first=remaining.values().next().value,queue=[first];remaining.delete(first);
+      for(let cursor=0;cursor<queue.length;cursor++){
+        const i=queue[cursor],shared=new Map();
+        for(const p of clipped[i])for(const other of byPoint.get(pointKey(p))||[]){
+          if(!remaining.has(other.i))continue;
+          const v=shared.get(other.i)||{points:new Set(),wet:false};v.points.add(pointKey(p));v.wet||=other.wet||p.depth>EPSILON;shared.set(other.i,v);
+        }
+        for(const [j,v] of shared)if(v.wet&&v.points.size>=2){remaining.delete(j);queue.push(j);}
+      }
+      const polys=queue.map(i=>clipped[i]);
+      const contacts=sources.filter(source=>polys.some(poly=>{const contact=poly.filter(source.onSide);return new Set(contact.map(pointKey)).size>=2&&contact.some(p=>p.depth>EPSILON);}));
+      if(!contacts.length)continue;
+      // A component may meet several actual stored-water edges. A hard cliff
+      // or board edge also bounds real geometry. Only an unsupported dry open
+      // edge would introduce another artificial grid cutoff, so do not claim
+      // that region until a larger connected basin can be resolved.
+      const unsupported=polys.some(poly=>poly.some(p=>{
+        if(p.depth<=EPSILON)return false;
+        for(const [ex,ez] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          if(Math.abs(ex?p.x-(cx+ex*half):p.z-(cz+ez*half))>=1e-6)continue;
+          if(sources.some(v=>v.dx===-ex&&v.dz===-ez))continue;
+          const neighbour=all.get(this.keyOf(dry.x+ex,dry.y+ez));
+          if(!neighbour||this.getRenderedCliffGeometry(dry,{dx:ex,dy:ez})||this.getRenderedCliffGeometry(neighbour,{dx:-ex,dy:-ez}))continue;
+          return true;
+        }return false;
+      }));
+      if(unsupported)continue;
+      // One existing D mesh owns the connected geometric bank (no second
+      // dry-cell water store). The owner ordering is stable across rebuilds.
+      const owner=contacts.map(v=>v.key).sort()[0],out=result.get(owner)||[];
+      for(const polygon of polys){for(const point of polygon){point.shoreTerrainKey=dryKey;point.mode="PUBLISHED_STORED_SHORE_INTERSECTION";}out.push(polygon);}
+      result.set(owner,out);
+    }
+    return result;
+  }
+
   // One presentation solve, one published terrain triangulation, one clipper.
   // Hydraulic rate cannot uniquely determine a free surface. For Q-only we
   // explicitly approximate a shallow moving film. Its spread depends on rate,
@@ -618,6 +705,7 @@ export class VisualSurfaceResolver{
     const result=new Map();
     const all=new Map((tiles||[]).map(tile=>[this.keyOf(tile.x,tile.y),tile]));
     const qPathCache=new Map(); // one published-geometry route per actual Q edge per solve
+    const shoreContactCache=new Map(); // bounded adjacent dry bank geometries per solve
     const widthFromRate=q=>TILE_SIZE*(.21+.19*clamp01(Math.log1p(q)/Math.log(32)));
     const filmHeight=(q,speed)=>ELEVATION_HEIGHT*(.033+.067*clamp01(Math.log1p(q)/Math.log(32)))
       /Math.sqrt(Math.max(.5,Math.min(2.5,Number(speed)||1)));
@@ -891,6 +979,21 @@ export class VisualSurfaceResolver{
           for(let j=1;j+1<polygon.length;j++){
             const a=polygon[0],b=polygon[j],c=polygon[j+1];
             wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
+          }
+        }
+      }
+      if(stored&&polygons.length&&!tile.fogged){
+        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const dry=all.get(this.keyOf(tile.x+dx,tile.y+dz));
+          if(!dry||hasStoredWaterDepth(dry))continue;
+          const dryKey=this.keyOf(dry.x,dry.y);
+          if(!shoreContactCache.has(dryKey))shoreContactCache.set(dryKey,this.storedShoreContinuations(dry,all,network,storedLevelAtWorld));
+          for(const polygon of shoreContactCache.get(dryKey).get(key)||[]){
+            polygons.push(polygon);clippedPoints+=polygon.filter(point=>point.clipped).length;
+            maxDepth=Math.max(maxDepth,...polygon.map(point=>point.depth));
+            for(let j=1;j+1<polygon.length;j++){
+              const a=polygon[0],b=polygon[j],c=polygon[j+1];wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
+            }
           }
         }
       }

@@ -155,3 +155,20 @@ test('whole published cliff triangles have positive curtain clearance and connec
   }
  }finally{BABYLON.TransformNode=oldNode;BABYLON.MeshBuilder=oldBuilder;}
 });
+
+
+test('stored rainwater clips the exact connected low shoulder of a higher dry neighbour without making gameplay water',()=>{
+ const resolver=new VisualSurfaceResolver(),wet=tile(0,0,0,{terrain:'PLAIN',waterDepth:.30,waterSurfaceZ:.30}),dry=tile(1,0,0,{terrain:'PLAIN',waterDepth:0,waterSurfaceZ:null}),all=lookup([wet,dry]);
+ const make=(xs,zs,y)=>{const tris=[];for(let i=0;i+1<xs.length;i++)for(let j=0;j+1<zs.length;j++){
+  const p=(x,z)=>({x,z,y:y(x,z)}),a=p(xs[i],zs[j]),b=p(xs[i+1],zs[j]),c=p(xs[i+1],zs[j+1]),d=p(xs[i],zs[j+1]);tris.push([a,b,c],[a,c,d]);}return tris;};
+ const zs=[-1,-1/3,1/3,1],border=z=>Math.abs(z)>.99?.5:0;
+ resolver.registerRenderedSurfaceGeometry(wet,{triangles:make([-1,-1/3,1/3,1],zs,(x,z)=>x===1?border(z):0)});
+ resolver.registerRenderedSurfaceGeometry(dry,{triangles:make([1,5/3,7/3,3],zs,(x,z)=>x===1?border(z):.8)});
+ const before=JSON.stringify([wet,dry]),network=new Map(),head=()=>.30;
+ const result=resolver.presentationWaterSurfaces([wet,dry],network,head),fringe=result.get('0,0').polygons.filter(poly=>poly.some(v=>v.shoreTerrainKey==='1,0'));
+ assert.ok(fringe.length>0,'the low bank is physically connected to the wet lip, not cut at the grid');assert.ok(!result.has('1,0'),'dry cell has no second water owner');assert.equal(JSON.stringify([wet,dry]),before);
+ assert.ok(fringe.some(poly=>poly.some(v=>v.x>1.01)));for(const poly of fringe)for(const p of poly){const ground=resolver.publishedSurfacePoint(dry,p.x,p.z)?.y;assert.ok(Number.isFinite(ground));assert.ok(p.waterY>=ground-1e-6);assert.ok(p.waterY<=.30*ELEVATION_HEIGHT+1e-6);assert.ok(p.x<2&&Math.abs(p.z)<1);}
+ assert.equal(resolver.storedShoreContinuations(dry,all,new Map([['1,0',{incoming:[{}]}]]),head).size,0,'existing Q owner must not be covered');
+ const oldCliff=resolver.getRenderedCliffGeometry.bind(resolver);resolver.getRenderedCliffGeometry=(t,d)=>t===wet&&d.dx===1?{lip:[],foot:[]}:oldCliff(t,d);assert.equal(resolver.storedShoreContinuations(dry,all,network,head).size,0,'hard cliff is not a horizontal shore seam');resolver.getRenderedCliffGeometry=oldCliff;
+ resolver.registerRenderedSurfaceGeometry(dry,{triangles:make([1,5/3,7/3,3],zs,(x,z)=>x===1?border(z):0)});assert.equal(resolver.storedShoreContinuations(dry,all,network,head).size,0,'a genuinely lower dry centre needs hydraulic resolution, not a fake render-only pool');
+});
