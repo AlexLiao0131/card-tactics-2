@@ -4,15 +4,15 @@
    The same canvas owns the PNG and all live labels in every UI state.
    Orb centers are measured from the source frame PNG, never viewport guesses. */
 .hero-card {
-  --hero-art-left: 15.6%;
-  --hero-art-right: 15.6%;
-  --hero-art-top: 16.9%;
-  --hero-art-bottom: 6.25%; /* Ends at y=1440: measured opening ends at y=1437, plus 3px bleed. */
+  --hero-art-left: 5%;
+  --hero-art-right: 5%;
+  --hero-art-top: 13.2%;
+  --hero-art-bottom: 3.8%;
   /* Transparent window begins at source PNG Y=239/1536;
      extend the existing rectangular background under the opaque gold rim. */
-  --hero-background-top: 15%;
-  --hero-cost-x: 12.85%; /* sampled from PNG blue-orb center */
-  --hero-cost-y: 11.16%;
+  --hero-background-top: 10.8%;
+  --hero-cost-x: 10.74%; /* center of engraved gem */
+  --hero-cost-y: 7.23%;
   position: relative;
   display: block;
   width: 100%;
@@ -61,10 +61,10 @@
 .hero-card__art {
   top: var(--hero-art-top);
   z-index: 1;
-  border-radius: 7% 7% 9% 9%;
+  border-radius: 1%;
   display: flex;
   /* Leave space for the silhouette shadow and center the figure in the opening. */
-  padding: 1cqw 1.5cqw 2.1cqw;
+  padding: .5cqw 1cqw 1.2cqw;
   align-items: center;
   justify-content: center;
 }
@@ -87,79 +87,60 @@
   background: rgba(4,12,22,.45); padding: 4% 0;
 }
 .hero-card--missing-art .hero-card__missing { opacity: 1; }
-/* The PNG is scaled to precisely the CSS card rectangle; no extra border or inset. */
+/* Thin bevel retains the original rounded, sculpted silhouette; frame, header
+   and crystal socket are one shared vector asset above the artwork. */
+@font-face{font-family:"CT2 Chinese Quill";src:url('../assets/fonts/card-title/CT2-Card-Handwriting.woff') format('woff');font-display:swap;font-weight:400;}
+@font-face{font-family:"CT2 Carved Letter";src:url('../assets/fonts/card-title/MedievalSharp.ttf') format('truetype');font-display:swap;font-weight:400;}
 .hero-card__frame {
-  position: absolute;
-  inset: 0;
-  width: 100%; height: 100%;
-  z-index: 3;
-  pointer-events: none;
-  /* The real frame silhouette casts inward across the parchment aperture. */
-  clip-path: inset(0);
-  filter: drop-shadow(.32cqw .52cqw .66cqw rgba(52,34,19,.52))
-          drop-shadow(.55cqw .78cqw 1.64cqw rgba(54,36,22,.31));
-  background: url('../assets/images/cards/heroes/hero-frame.png') 0 0 / 100% 100% no-repeat;
+  position:absolute;inset:0;width:100%;height:100%;z-index:3;
+  pointer-events:none;clip-path:inset(0);
+  background:url('../assets/images/cards/heroes/hero-frame-integrated-thin.svg') 0 0 / 100% 100% no-repeat;
 }
+.hero-card__frame::after{
+  content:"";display:var(--ct2-faction-badge,none);position:absolute;
+  right:4.8%;top:3.7%;width:11.2%;aspect-ratio:1;
+  background-image:url('../assets/images/cards/heroes/card-faction-emblems.svg');
+  background-size:1500% 100%;background-position:var(--ct2-faction-position,0%) 0;
+  background-repeat:no-repeat;pointer-events:none;
+}
+.hero-card[data-card-faction="IMPERIAL"]{--ct2-faction-badge:block;--ct2-faction-position:0.0000000%;}
+.hero-card[data-card-faction="BEAST"]{--ct2-faction-badge:block;--ct2-faction-position:7.1428571%;}
+.hero-card[data-card-faction="CHURCH"]{--ct2-faction-badge:block;--ct2-faction-position:14.2857143%;}
+.hero-card[data-card-faction="NEUTRAL"]{--ct2-faction-badge:block;--ct2-faction-position:21.4285714%;}
+.hero-card[data-card-faction="WANDERERS"]{--ct2-faction-badge:block;--ct2-faction-position:28.5714286%;}
+.hero-card[data-card-faction="DEMON"]{--ct2-faction-badge:block;--ct2-faction-position:35.7142857%;}
+.hero-card[data-card-faction="ELVEN"]{--ct2-faction-badge:block;--ct2-faction-position:42.8571429%;}
+.hero-card[data-card-faction="ELF_EMPIRE"]{--ct2-faction-badge:block;--ct2-faction-position:50.0000000%;}
+.hero-card[data-card-faction="DARK_ELF"]{--ct2-faction-badge:block;--ct2-faction-position:57.1428571%;}
+.hero-card[data-card-faction="HUNTER"]{--ct2-faction-badge:block;--ct2-faction-position:64.2857143%;}
+.hero-card[data-card-faction="ARENA"]{--ct2-faction-badge:block;--ct2-faction-position:71.4285714%;}
+.hero-card[data-card-faction="ANGEL"]{--ct2-faction-badge:block;--ct2-faction-position:78.5714286%;}
+.hero-card[data-card-faction="VAMPIRE"]{--ct2-faction-badge:block;--ct2-faction-position:85.7142857%;}
+.hero-card[data-card-faction="SEA_WORLD"]{--ct2-faction-badge:block;--ct2-faction-position:92.8571429%;}
+.hero-card[data-card-faction="MONSTER"]{--ct2-faction-badge:block;--ct2-faction-position:100.0000000%;}
+
 .hero-card__cost {
-  position: absolute;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 16%;
-  aspect-ratio: 1;
-  height: auto;
-  transform: translate(-50%, -50%);
-  padding: 0;
-  margin: 0;
-  line-height: 1;
-  white-space: nowrap;
-  font-size: clamp(10px, 9.2cqw, 29px);
-  font-weight: 900;
-  color: #fff;
-  text-shadow: 0 1px 2px #0c1826, 0 2px 5px #02102a, 0 0 6px #122a66;
-}
-/* Fit the orb inside the existing brass opening, without moving the cost label. */
-.hero-card__cost {
-  left: var(--hero-cost-x);
-  top: var(--hero-cost-y);
-  isolation: isolate;
-}
-.hero-card__cost::before {
-  content: "";
-  position: absolute;
-  inset: 13%;
-  z-index: -1;
-  border-radius: 50%;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 30% 23%, rgba(206,244,255,.8), rgba(148,224,255,.25) 20%, transparent 47%),
-    radial-gradient(ellipse at 73% 82%, rgba(63,166,239,.52), transparent 33%),
-    radial-gradient(circle at 38% 32%, #3e8bba 0%, #14507e 43%, #0b2a49 70%, #081a2d 94%);
-  box-shadow:
-    inset 0 0 .5cqw rgba(166,225,255,.58),
-    inset -.22cqw -.32cqw .6cqw rgba(0,10,25,.68),
-    .18cqw .27cqw .48cqw rgba(12,8,5,.66);
+  position:absolute;z-index:4;display:grid;place-items:center;
+  left:var(--hero-cost-x);top:var(--hero-cost-y);width:11%;aspect-ratio:1;
+  transform:translate(-50%,-50%);padding:0;margin:0;
+  font-family:Arial,"Noto Sans",sans-serif;font-style:normal;font-weight:700;
+  font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;
+  font-size:clamp(6px,7.25cqw,26px);line-height:1;letter-spacing:0;text-align:center;
+  color:#fff6df;text-shadow:0 1px 2px #091627;white-space:nowrap;
 }
 .hero-card__name {
-  position: absolute; z-index: 4;
-  left: 25%; right: 24%; top: 7.9%; height: 5.7%;
-  display: flex; align-items: center; justify-content: center; text-align: center;
-  color: #4a2f1d; font-size: clamp(7px, 6.8cqw, 24px); font-weight: 900;
-  white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+  position:absolute;z-index:4;left:19.5%;right:19.5%;top:4.5%;height:5.5%;
+  display:grid;place-items:center;align-content:center;justify-content:stretch;
+  text-align:center;margin:0;padding:0 .9cqw;
+  color:#ffedc3;font-weight:400;font-size:var(--ct2-title-size,6.15cqw);
+  line-height:1.02;text-shadow:0 .25cqw .35cqw #130a03;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;
 }
-/* Collection/deck-inspection only: fit two lines in the original
-   top header without moving the crystal orb or centered art aperture. */
-:is(.hero-card--collection,.collection-inspector .hero-card--preview) .hero-card__name {
-  left: 23%; right: 10%; top: 4.8%; height: 10%;
-  display: grid; align-content: center; justify-content: stretch;
-  padding: .15cqw .7cqw;
-  border: .4cqw solid #c5a56a; border-radius: 1.4cqw;
-  background: #ded0a8 url('../assets/images/cards/heroes/hero-background.png') center / cover no-repeat;
-  box-shadow: inset 0 0 .6cqw rgba(105,73,36,.45);
-  font-size: clamp(10px, 5.5cqw, 22px); line-height: 1;
-  white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
-  overflow: visible; text-overflow: clip;
-}
+:lang(zh) .hero-card__name {font-family:"CT2 Chinese Quill","Noto Serif TC",serif;-webkit-text-stroke:.055cqw #efd4a1;}
+:lang(en) .hero-card__name {font-family:"CT2 Carved Letter","Palatino Linotype",serif;}
+:lang(ja) .hero-card__name {font-family:"Yu Mincho","Hiragino Mincho ProN","MS Mincho",serif;}
+.hero-card__name[data-title-lines="2"]{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1;}
+
 .collection-inspector__header strong { min-width: 0; overflow-wrap: anywhere; }
 .collection-inspector__header button { flex: none; }
 .deck-row--preview button[data-deck-preview] { min-width: 0; white-space: normal; overflow-wrap: anywhere; }

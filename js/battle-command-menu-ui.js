@@ -363,3 +363,36 @@ export class BattleCommandMenuUI {
     button.onclick=onClick;this.root.appendChild(button);return button;
   }
 }
+
+// Fit localized names to the same normalized 59.2% width everywhere. Cache by language/text;
+// no resize polling or forced geometry reads. The frame is proportional at every zoom.
+const cardTitleMetricCache=new Map();
+let cardTitleMetricContext;
+const cardTitleFamily=lang=>lang==="en"?'"CT2 Carved Letter","Palatino Linotype",serif':
+  lang==="ja"?'"Yu Mincho","Hiragino Mincho ProN","MS Mincho",serif':
+  '"CT2 Chinese Quill","Noto Serif TC",serif';
+export function fitCardTitle(node){
+  if(!node?.classList?.contains("hero-card__name")||!node.style)return;
+  const lang=(document.documentElement.lang||"zh").split("-")[0],name=node.textContent||"";
+  const key=lang+"\0"+name;
+  let result=cardTitleMetricCache.get(key);
+  if(!result){
+    if(!cardTitleMetricContext)cardTitleMetricContext=document.createElement("canvas").getContext("2d");
+    const ctx=cardTitleMetricContext;
+    if(!ctx)return;
+    ctx.font="400 100px "+cardTitleFamily(lang);
+    const unit=Math.max(1,ctx.measureText(name).width/100);
+    const ideal=Math.min(6.15,58.0/unit);
+    result=ideal>=4.5?{size:ideal,lines:1}:{size:Math.min(4.0,112.0/unit),lines:2};
+    if(cardTitleMetricCache.size>=768)cardTitleMetricCache.clear();
+    cardTitleMetricCache.set(key,result);
+  }
+  const size=result.size.toFixed(3)+"cqw",lines=String(result.lines);
+  if(node.style.getPropertyValue("--ct2-title-size")!==size)node.style.setProperty("--ct2-title-size",size);
+  if(node.dataset.titleLines!==lines)node.dataset.titleLines=lines;
+}
+export function refreshCardTitles(){
+  cardTitleMetricCache.clear();
+  document.querySelectorAll(".hero-card__name").forEach(fitCardTitle);
+}
+

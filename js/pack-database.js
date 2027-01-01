@@ -1,6 +1,7 @@
 export const CARD_GROUPS={
-  DANCER_SUPPLEMENT:{id:"DANCER_SUPPLEMENT",name:"劍舞姬補充包",cards:["safiya_card"]},
-  ALCHEMY_SUPPLEMENT:{id:'ALCHEMY_SUPPLEMENT',name:'煉金術士補充包',cards:['alchemist_card']},
+  WANDERERS_SUPPLEMENT:{id:"WANDERERS_SUPPLEMENT",name:"行商浪人",cards:["cat_thief_hero_card","alchemist_card","safiya_card","steal_hand_card"]},
+  DANCER_SUPPLEMENT:{id:"DANCER_SUPPLEMENT",collectionHidden:true,name:"劍舞姬補充包",cards:["safiya_card"]},
+  ALCHEMY_SUPPLEMENT:{id:'ALCHEMY_SUPPLEMENT',collectionHidden:true,name:'煉金術士補充包',cards:['alchemist_card']},
   LIVIA_SUPPLEMENT:{id:"LIVIA_SUPPLEMENT",name:"莉維亞補充包",cards:["livia_card","kahn_card","cassandra_card","bear_trap_card","avalanche_card","cassandra_blessing_card"]},
   IMPERIAL:{id:"IMPERIAL",name:"帝國",cards:["leon_card","imperial_swordsman_card","imperial_spearman_card","imperial_archer_card","imperial_heavy_guard_card","imperial_hammer_card","imperial_mage_card","imperial_cavalry_card","spell_imperial_hold_line","spell_imperial_flank_order"]},
   ARENA:{id:"ARENA",name:"鬥技場",cards:["magda_card"]},
@@ -11,9 +12,9 @@ export const CARD_GROUPS={
   CHURCH:{id:"CHURCH",name:"教會",cards:["church_templar_hero_card","church_apprentice_card","church_heavy_knight_card","church_templar_card","church_bishop_card","church_redemption_card","church_dispel_card","church_judgement_card","church_entrenchment_card"]},
   SAINT_SUPPLEMENT:{id:"SAINT_SUPPLEMENT",name:"聖女補充包",cards:["church_saint_card"]},
   VAMPIRE_SUPPLEMENT:{id:"VAMPIRE_SUPPLEMENT",name:"血族",cards:["seraphina_card","vampire_swordsman_card","vampire_assassin_card","vampire_gargoyle_card","vampire_blood_mage_card","spell_vampire_blood_trace","spell_vampire_pact_ward"]},
-  SERAPHINA_SUPPLEMENT:{id:"SERAPHINA_SUPPLEMENT",name:"Seraphina 補充包",cards:["seraphina_card"]},
+  SERAPHINA_SUPPLEMENT:{id:"SERAPHINA_SUPPLEMENT",collectionHidden:true,name:"Seraphina 補充包",cards:["seraphina_card"]},
   SEA_WORLD_SUPPLEMENT:{id:"SEA_WORLD_SUPPLEMENT",name:"海世界補充包",cards:["nereia_card","sea_merfolk_spearman_card","sea_crab_guard_card","sea_siren_card","sea_tide_mage_card","spell_sea_floodbank","spell_sea_redirect"]},
-  BEAST_SUPPLEMENT:{id:"BEAST_SUPPLEMENT",name:"獸族補充包",cards:["cat_thief_hero_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card","steal_hand_card"]},
+  BEAST_SUPPLEMENT:{id:"BEAST_SUPPLEMENT",name:"獸族補充包",cards:["beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card"]},
   ANGEL_SUPPLEMENT:{id:"ANGEL_SUPPLEMENT",name:"天使族補充包",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]},
   DEMON_SUPPLEMENT:{id:"DEMON_SUPPLEMENT",name:"魔族補充包",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
   WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",collectionHidden:true,cards:["viola_card"]},
@@ -37,7 +38,7 @@ export const PACK_PRODUCTS={
   VAMPIRE_FIXED:{id:"VAMPIRE_FIXED",name:"血族部隊補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容｜血族劍士、夜影刺客、石像鬼、血術師、血痕延續、血契庇護。",cards:["vampire_swordsman_card","vampire_assassin_card","vampire_gargoyle_card","vampire_blood_mage_card","spell_vampire_blood_trace","spell_vampire_pact_ward"]},
   SERAPHINA_FIXED:{id:"SERAPHINA_FIXED",name:"Seraphina 補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容開發版｜目前先收錄 Seraphina HERO，其餘固定內容待後續設計。",cards:["seraphina_card"]},
   SEA_WORLD_FIXED:{id:"SEA_WORLD_FIXED",name:"海世界補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容｜深海女王・涅瑞雅 HERO＋魚人槍兵、深海蟹衛、海妖、潮汐術士、潮水漫堤、水脈改道。",cards:["nereia_card","sea_merfolk_spearman_card","sea_crab_guard_card","sea_siren_card","sea_tide_mage_card","spell_sea_floodbank","spell_sea_redirect"]},
-  BEAST_FIXED:{id:"BEAST_FIXED",name:"獸族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容開發版｜收錄米菈、狼人獵兵、月之祭司、野豬人破陣兵、貓人斥候、狐人投槍兵、人馬弓騎兵、人馬戰斧兵與偷竊戰術卡。",cards:["cat_thief_hero_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card","steal_hand_card"]},
+  BEAST_FIXED:{id:"BEAST_FIXED",name:"獸族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容開發版｜收錄米菈、狼人獵兵、月之祭司、野豬人破陣兵、貓人斥候、狐人投槍兵、人馬弓手、人馬斧手與偷竊戰術卡。",cards:["cat_thief_hero_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card","steal_hand_card"]},
   ANGEL_FIXED:{id:"ANGEL_FIXED",name:"天使族補充包",kind:"SUPPLEMENT",season:"PERMANENT",description:"固定內容｜艾蕾希雅、折翼贖罪者、天槍裁決者、巡天弓衛、引魂使者、最後慈悲、天界禁令。",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]}
 };
 export const PackDatabase=(()=>({get:id=>CARD_GROUPS[id]||null,list:()=>Object.values(CARD_GROUPS).filter(group=>!group.collectionHidden),cards:id=>(CARD_GROUPS[id]?.cards||[]).map(cardId=>CardDatabase.get(cardId)).filter(Boolean),product:id=>PACK_PRODUCTS[id]||null,products:({season}={})=>Object.values(PACK_PRODUCTS).filter(p=>!season||p.season===season||p.season==="PERMANENT")}))();

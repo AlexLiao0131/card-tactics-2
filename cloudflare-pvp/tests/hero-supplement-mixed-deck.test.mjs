@@ -5,17 +5,16 @@ import {PackDatabase} from '../../js/pack-database.js';
 import {DeckEngine} from '../../js/deck-engine.js';
 import {ShellUI} from '../../js/shell-ui.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
-test('Beast supplement now has a real Wolfkin troop; auto-build stays in faction with two theft spells',()=>{
- const group=PackDatabase.cards('BEAST_SUPPLEMENT');
- assert.deepEqual(group.map(c=>c.id),['cat_thief_hero_card','beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','beast_centaur_archer_card','beast_centaur_axe_card','steal_hand_card']);
- const deck=DeckEngine.autoBuild('BEAST_SUPPLEMENT');
- assert.equal(deck.length,20);assert.equal(deck.filter(x=>x==='cat_thief_hero_card').length,1);
- assert.equal(deck.filter(x=>x==='steal_hand_card').length,2);
- assert.equal(deck.filter(x=>CardDatabase.isCharacter(CardDatabase.get(x))).length,18);
- assert.ok(deck.every(x=>CardDatabase.canPersist(CardDatabase.get(x))));
- assert.ok(DeckEngine.validate(deck).valid);assert.ok(validateOfficialDeck(deck).valid);
- assert.deepEqual([...new Set(deck.filter(x=>CardDatabase.isCharacter(CardDatabase.get(x))).map(x=>CardDatabase.get(x).faction))],['BEAST']);
- assert.ok(!deck.includes('ophi_eagle_card'));
+test('Beast and Free Company are distinct, preserving legal deck and owned card IDs',()=>{
+ const beast=PackDatabase.cards('BEAST_SUPPLEMENT');
+ assert.deepEqual(beast.map(c=>c.id),['beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','beast_centaur_archer_card','beast_centaur_axe_card']);
+ assert.ok(beast.every(c=>c.faction==='BEAST'));
+ const wanderers=PackDatabase.cards('WANDERERS_SUPPLEMENT');
+ assert.deepEqual(wanderers.map(c=>c.id),['cat_thief_hero_card','alchemist_card','safiya_card','steal_hand_card']);
+ assert.ok(wanderers.every(c=>c.faction==='WANDERERS'));
+ assert.ok(!PackDatabase.list().some(g=>['DANCER_SUPPLEMENT','ALCHEMY_SUPPLEMENT'].includes(g.id)));
+ assert.ok(validateOfficialDeck(DeckEngine.autoBuild('BEAST_SUPPLEMENT')).valid);
+ assert.ok(validateOfficialDeck(DeckEngine.autoBuild('WANDERERS_SUPPLEMENT')).valid);
 });
 test('all hero-led supplements receive real troops; authored ordinary factions remain in-group',()=>{
  for(const group of PackDatabase.list()){
@@ -75,3 +74,5 @@ test('magic-only browse categories recommend a playable mixed deck without chang
  assert.ok(DeckEngine.validate(manual).valid);
  assert.ok(validateOfficialDeck(manual).valid);
 });
+
+test("Seraphina has only one visible collection group, Vampire, with legacy group identity preserved",()=>{assert.deepEqual(PackDatabase.list().filter(g=>g.cards.includes("seraphina_card")).map(g=>g.id),["VAMPIRE_SUPPLEMENT"]);assert.ok(PackDatabase.get("SERAPHINA_SUPPLEMENT").cards.includes("seraphina_card"));assert.ok(PackDatabase.product("SERAPHINA_FIXED").cards.includes("seraphina_card"));});

@@ -1,7 +1,7 @@
 const ct2InspectionView = detail => globalThis.CT2SkillPresentation?.inspectView(detail) ?? detail;
 const ct2SkillName = name => globalThis.CT2SkillPresentation?.name(name) ?? name;
 import {resourceAppearance,resourceDisplayLabel} from "./resource-profile-database.js";
-import {skillIconMarkup,observeSkillIcons,releaseSkillIcons} from "./battle-command-menu-ui.js";
+import {skillIconMarkup,observeSkillIcons,releaseSkillIcons,fitCardTitle,refreshCardTitles} from "./battle-command-menu-ui.js";
 import {isMobileGraphicsDevice} from "./graphics-profile.js";
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function disabledCardReason(card,{phase,opening,pending,remote,state}){
@@ -156,7 +156,7 @@ function installCardScenes(scheduleRetry){
       // Preview cleanup may remove data-card-scene before this microtask runs.
       // Unobserve every detached image; unobserving a non-target is a no-op.
       for(const node of removedNodes)visit(node,scene=>{if(!scene.isConnected){observer.unobserve(scene);visible.delete(scene);}},"img");
-      for(const node of addedNodes)visit(node,scene=>{if(scene.isConnected)observer.observe(scene);});
+      for(const node of addedNodes){visit(node,scene=>{if(scene.isConnected)observer.observe(scene);});visit(node,fitCardTitle,".hero-card__name");}
     }
   });
   changes.observe(document.body,{childList:true}); // The shell appends the inspector here.
@@ -164,6 +164,8 @@ function installCardScenes(scheduleRetry){
     changes.observe(root,{childList:true,subtree:true});
   }
   visit(document.body,scene=>observer.observe(scene));
+  visit(document.body,fitCardTitle,".hero-card__name");
+  document.fonts?.addEventListener?.("loadingdone",refreshCardTitles);
   document.addEventListener("load",event=>{
     if(!event.target?.matches?.(portraitSelector))return;
     const scene=event.target.closest(faceSelector)?.querySelector(selector);
@@ -254,7 +256,7 @@ function illustratedCardFace(card,variant,artwork,{spell=false,readyArt=null,sce
   // The existing retro frame owns every illustrated card. Preserve the old
   // troop type or opening-hand label inside the art window, never over gold.
   const troopLabel=!spell&&!isHeroCard(card)&&variant!=="collection"?(handStatus||card.unitType||"UNIT"):null;
-  return `<span class="hero-card hero-card--${esc(variant)}${spell?" hero-card--spell":""}${src?"":" hero-card--missing-art"}" data-${spell?"spell":"hero"}-card="${esc(card.id)}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
+  return `<span class="hero-card hero-card--${esc(variant)}${spell?" hero-card--spell":""}${src?"":" hero-card--missing-art"}" data-${spell?"spell":"hero"}-card="${esc(card.id)}" data-card-faction="${esc(card.faction||"")}" aria-label="${name}，消耗 ${esc(card.cost)} 水晶">
     <span class="hero-card__background" aria-hidden="true">${sceneImage(scene)}</span>
     <span class="hero-card__art"><span class="hero-card__missing">${spell?"插圖暫未載入":"立繪待上傳"}</span>${src?`<img class="hero-card__figure" src="${src}" alt="" draggable="false" decoding="async" loading="${loading}"${upgrade}>`:""}</span>
     <span class="hero-card__frame" aria-hidden="true"></span>
@@ -290,7 +292,7 @@ export function spellCardFace(card,{variant="collection",readyArt=null,compactPr
 
 globalThis.CardTacticsHeroCard=Object.freeze({
   face:(card,options)=>heroCardFace(card,options)||spellCardFace(card,options),
-  isHero:isHeroCard,ensureStyles:ensureHeroCardStyles,
+  isHero:isHeroCard,ensureStyles:ensureHeroCardStyles,fitName:fitCardTitle,
   introduction:card=>publicCharacterIntroduction(resolveCardCharacter(card))||"角色簡介尚未設定。",
   detail:heroDetailedInformation,describe
 });

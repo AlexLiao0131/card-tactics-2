@@ -170,7 +170,9 @@ test('zero direct damage creates no node; old receipts remain untouched',()=>{
 });
 function handFixture(mobile=true){
   const d=dom(),card={id:'a',name:'A',type:'SPELL',description:'Test',cost:2};
+  const helpers=load('js/battle-command-menu-ui.js','fitCardTitle',{document:d.document}).context;
   const {Class,context}=load('js/card-hand-ui.js','CardHandUI',{
+    fitCardTitle:helpers.fitCardTitle,refreshCardTitles:helpers.refreshCardTitles,
     document:d.document,isMobileGraphicsDevice:()=>mobile,CardDatabase:{get:id=>id==='a'?card:null},
     performance:{now:()=>1000}
   });

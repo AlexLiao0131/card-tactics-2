@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {fitCardTitle,refreshCardTitles} from '../../js/battle-command-menu-ui.js';
 const src=readFileSync(new URL('../../js/card-hand-ui.js',import.meta.url),'utf8');
 const css=readFileSync(new URL('../../css/hero-card.css',import.meta.url),'utf8');
 const start=src.indexOf('function installCardScenes('),stop=src.indexOf('\nfunction illustratedCardFace');
@@ -24,7 +25,7 @@ test('ready portrait scene resumes once after temporary failure; pending images 
     constructor(){this.src=urls.portrait;this.hidden=false;this.isConnected=true;this.naturalWidth=0;this.dataset={};this.classList={contains:k=>k==='hero-card__figure'};}
     closest(){return {classList:{add(){},remove(){}},querySelector:()=>attrs};}
   }
-  vm.runInNewContext(code+'\nensureHeroCardStyles()', {document:doc,HTMLImageElement:Image,IntersectionObserver,MutationObserver,URL,queueMicrotask,Date:{now:()=>clock},setTimeout:(fn,ms)=>timers.push([fn,clock+ms]),VisualDatabase:{originalArtworkFor:url=>url.startsWith(urls.portrait)?'assets/portrait.png':null}});
+  vm.runInNewContext(code+'\nensureHeroCardStyles()', {document:doc,fitCardTitle,refreshCardTitles,HTMLImageElement:Image,IntersectionObserver,MutationObserver,URL,queueMicrotask,Date:{now:()=>clock},setTimeout:(fn,ms)=>timers.push([fn,clock+ms]),VisualDatabase:{originalArtworkFor:url=>url.startsWith(urls.portrait)?'assets/portrait.png':null}});
   observe([{target:scene,isIntersecting:true,intersectionRatio:1}]);
   assert.equal(scene.src,urls.scene);
   doc.hidden=true;
@@ -57,7 +58,7 @@ test('detached card scenery is unobserved even after preview cleanup removes its
     const d={documentElement:{dataset:{}},body:shell,querySelectorAll:()=>[],addEventListener(){}};
     function IntersectionObserver(callback){io=callback;this.observe=x=>registered.add(x);this.unobserve=x=>registered.delete(x);}
     function MutationObserver(callback){mut=callback;this.observe=()=>{};}
-    vm.runInNewContext(fragment+'\ninstallCardScenes(()=>{})',{document:d,IntersectionObserver,MutationObserver});
+    vm.runInNewContext(fragment+'\ninstallCardScenes(()=>{})',{document:d,fitCardTitle,refreshCardTitles,IntersectionObserver,MutationObserver});
     assert.ok(registered.has(scene),name);io([{target:scene,isIntersecting:true,intersectionRatio:1}]);
     assert.ok(registered.has(scene),'portrait not ready');
     // CardHandUI.syncRegion detaches, then removes the attr, before the MutationObserver microtask.
