@@ -153,7 +153,7 @@ try{
   const campaignUI=bindCampaignTutorial(runtime);
   const cardUI=new CardHandUI();cardUI.bind(runtime);
   const shell=new ShellUI(runtime,null);
-  const overworld=bindCampaignOverworld({shell,screen:document.getElementById("campaignWorldScreen")});
+  const overworld=bindCampaignOverworld({shell,screen:document.getElementById("campaignWorldScreen"),campaignUI});
   const unitControlUI=new UnitControlUI();
 
   loadingStep="battle-test-console.js";

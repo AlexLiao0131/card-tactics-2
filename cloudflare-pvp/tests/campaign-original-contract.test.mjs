@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {StageDatabase} from '../../js/stage-database.js';
 import {StageEngine,STAGE_SCRIPTS} from '../../js/stage-engine.js';
+import {bindCampaignOverworld} from '../../js/campaign-overworld.js';
 import {createEscortState,boardEscortUnit} from '../../js/campaign-escort.js';
 import '../../js/objective-engine.js';
 
@@ -52,4 +53,41 @@ test('chapter two timer starts when the escort is formed; incomplete, defeated a
  assert.equal(ObjectiveEngine.evaluateMatch(stage,world(stage,persons,escort,15)).ended,false);
  assert.equal(boardEscortUnit(escort,persons[2],gate,16),false);assert.deepEqual(ObjectiveEngine.evaluateMatch(stage,world(stage,persons,escort,16)),{ended:true,result:'DEFEAT'});
  persons[1].alive=false;assert.deepEqual(ObjectiveEngine.evaluateMatch(stage,world(stage,persons,escort,11)),{ended:true,result:'DEFEAT'});
+});
+test('owner-selected chapter three is six authored story beats, never a tactical battle, with all three languages',()=>{
+ assert.equal(StageDatabase.get('campaign_strangers'),null,'no empty combat map masquerading as a story');
+ const beats=['03-A','03-B','03-C','03-I','03-F','03-G'];
+ assert.deepEqual(STAGE_SCRIPTS.campaign_strangers.events.map(e=>e.id),beats);
+ assert.ok(STAGE_SCRIPTS.campaign_strangers.events.every(e=>e.trigger.type==='STORY_BEAT'&&e.once&&e.actions.every(a=>a.type==='DIALOGUE')));
+ const zh=StageEngine.storyScene('campaign_strangers','zh-Hant');assert.equal(zh.chapter,3);assert.equal(zh.lines.length,65);
+ assert.deepEqual([...new Set(zh.lines.map(x=>x.beat))],beats);assert.ok(zh.lines.some(x=>x.text.includes('\u4e2d\u592e\u5716\u66f8\u9928')));assert.ok(zh.lines.some(x=>x.text.includes('\u4e7e\u9eb5\u5305')));
+ for(const locale of ['en','ja']){const scene=StageEngine.storyScene('campaign_strangers',locale);assert.equal(scene.lines.length,zh.lines.length);assert.notEqual(scene.title,zh.title);assert.deepEqual(scene.lines.map(x=>x.beat),zh.lines.map(x=>x.beat));assert.ok(scene.lines.every((x,i)=>x.text&&x.displaySpeaker&&x.text!==zh.lines[i].text));}
+ assert.equal(StageEngine.storyScene('campaign_palace_escape','en'),null);assert.equal(StageEngine.storyScene('campaign_west_canal','ja'),null);assert.equal(StageEngine.storyScene('missing','zh'),null);
+});
+
+function storyScreen(storage,lang='en'){
+ const nodes=new Map();const node=()=>({textContent:'',hidden:false,disabled:false,dataset:{},classList:{toggle(){}},setAttribute(){},removeAttribute(){},focus(){}});
+ for(const k of ['#campaignWorldTitle','#campaignMapToken','#campaignMapTraveler','#campaignMapMove','[data-world-status]','[data-world-chapter]','[data-world-story]','[data-world-travel]','[data-world-back]'])nodes.set(k,node());
+ const travel=nodes.get('[data-world-travel]');let storyButton;
+ travel.parentElement={insertBefore(n){storyButton=n;}};
+ const screen={id:'campaignWorldScreen',querySelector:k=>nodes.get(k),ownerDocument:{documentElement:{lang},createElement:()=>node()}};
+ const calls=[],shell={show:id=>calls.push(['screen',id]),startCampaignStage:id=>calls.push(['battle',id])};let current=null;const campaignUI={showStoryLine:(line,meta)=>{current={line,meta}},closeStory(){current=null;}};
+ const ui=bindCampaignOverworld({shell,screen,campaignUI,storage,events:new EventTarget(),reducedMotion:()=>true});
+ return {ui,calls,travel,button:storyButton,get current(){return current}};
+}
+
+test('Chapter 3 starts only after Chapter 2, saves next line, resumes and completes without creating a battle',()=>{
+ const data=new Map([['ct2.campaign.palace.route.v1','safe']]);const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+ let f=storyScreen(storage);assert.equal(f.ui.restore(),true);assert.equal(f.button.hidden,false);assert.equal(f.button.textContent,'Start Chapter 3');f.button.onclick();
+ const all=StageEngine.storyScene('campaign_strangers','en').lines;assert.equal(f.current.line.text,all[0].text);
+ for(let i=0;i<5;i++)f.current.meta.onNext();assert.equal(f.current.line.text,all[5].text);f.current.meta.onExit();
+ assert.equal(f.current,null);assert.equal(f.button.textContent,'Continue Chapter 3');assert.equal(JSON.parse(data.get('ct2.campaign.strangers.progress.v1')).line,5);
+ f=storyScreen(storage,'ja');assert.equal(f.ui.restore(),true);f.button.onclick();assert.equal(f.current.line.text,StageEngine.storyScene('campaign_strangers','ja').lines[5].text);
+ for(let i=5;i<65;i++)f.current.meta.onNext();assert.equal(f.current,null);assert.equal(data.get('ct2.campaign.palace.route.v1'),'strangers');assert.equal(JSON.parse(data.get('ct2.campaign.strangers.progress.v1')).completed,true);assert.equal(f.calls.some(x=>x[0]==='battle'),false);
+ assert.equal(f.button.hidden,false);assert.equal(f.button.textContent,'第3章をもう一度');f.button.onclick();assert.equal(f.current.line.text,StageEngine.storyScene('campaign_strangers','ja').lines[0].text);f.current.meta.onExit();assert.equal(JSON.parse(data.get('ct2.campaign.strangers.progress.v1')).completed,true);
+ f.travel.onclick();assert.deepEqual(f.calls.at(-1),['battle','campaign_west_canal']);
+});
+
+test('a first-chapter or kiln save does not expose the approved Chapter 3 before Chapter 2 is cleared',()=>{
+ for(const place of ['palace','kiln']){const data=new Map([['ct2.campaign.palace.route.v1',place]]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const f=storyScreen(storage);assert.equal(f.ui.restore(),true);assert.equal(f.button.hidden,true);assert.equal(f.button.onclick(),false);assert.equal(f.current,null);}
 });

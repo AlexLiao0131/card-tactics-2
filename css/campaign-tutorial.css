@@ -22,3 +22,6 @@
 #campaignHint[hidden],#campaignHint button[hidden]{display:none!important}
 #battleScreen.campaign-deployment-guide #endCardPhase{display:none}
 #battleScreen:has(#campaignHint:not([hidden])) #turnStatus{top:133px}
+
+#campaignDialogue button[data-campaign-story-exit]{float:left;margin-left:0;border-color:#756249;font-weight:400}
+#campaignDialogue button[data-campaign-story-exit][hidden]{display:none!important}

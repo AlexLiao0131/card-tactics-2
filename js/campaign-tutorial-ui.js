@@ -9,6 +9,14 @@ export function bindCampaignTutorial(runtime){
   const skip=hint.querySelector("[data-campaign-skip]");
   const look=hint.querySelector("[data-campaign-look]");
   let rightSpeaker="德蘭",nodeKey=null,lastFocused=null,renderer=null,guide=null;
+  let standalone=null,originalParent=null,originalNext=null;
+  const exitStory=document.createElement("button");
+  exitStory.type="button";exitStory.dataset.campaignStoryExit="";exitStory.hidden=true;dialogue.appendChild(exitStory);
+  const storyUI={
+    zh:{chapter:n=>`第 ${n} 章`,next:"繼續",finish:"完成本章",exit:"儲存並返回"},
+    en:{chapter:n=>`Chapter ${n}`,next:"Continue",finish:"Finish chapter",exit:"Save and return"},
+    ja:{chapter:n=>`第 ${n} 章`,next:"続ける",finish:"章を完了",exit:"保存して戻る"}
+  };
   function portrait(img,speaker){
     const entry=globalThis.VisualDatabase?.campaignSpeakerArt(speaker);
     if(!entry){img.removeAttribute("src");img.alt="";img.parentElement.hidden=true;return;}
@@ -30,14 +38,49 @@ export function bindCampaignTutorial(runtime){
       lastFocused=guide.key;
     }
   }
-  next.onclick=()=>runtime.tutorialNextLine();
-  dialogue.addEventListener("cancel",event=>event.preventDefault());
+  function paintLine(line,{nodeTitle,nextLabel,story=false,nodeId=null}={}){
+    if(story){
+      if(line.narration){portrait(left,"");portrait(right,"");}
+      else{
+        portrait(left,"瑟坦");portrait(right,line.speaker==="瑟坦"?rightSpeaker:line.speaker);
+        if(line.speaker!=="瑟坦"&&globalThis.VisualDatabase?.campaignSpeakerArt(line.speaker))rightSpeaker=line.speaker;
+      }
+    }else{
+      if(nodeKey!==nodeId){rightSpeaker=nodeId==="palace_finale"?"禁衛長":["canal_approach","canal_rescue"].includes(nodeId)?"莉維亞":nodeId==="court"?"帝國劍兵":nodeId==="gate"?"帝國弓手":"槍兵隊長";nodeKey=nodeId;}
+      if(line.speaker!=="瑟坦"&&globalThis.VisualDatabase?.campaignSpeakerArt(line.speaker))rightSpeaker=line.speaker;
+      portrait(left,"瑟坦");portrait(right,rightSpeaker);
+    }
+    left.parentElement.classList.toggle("speaking",!line.narration&&line.speaker==="瑟坦");
+    right.parentElement.classList.toggle("speaking",!line.narration&&line.speaker!=="瑟坦");
+    dialogue.querySelector("[data-campaign-node]").textContent=nodeTitle;
+    dialogue.querySelector("strong").textContent=line.displaySpeaker??line.speaker;
+    dialogue.querySelector("p").textContent=line.text;
+    next.textContent=nextLabel;
+    if(!dialogue.open)dialogue.showModal();
+  }
+  function showStoryLine(line,{chapter,title,lastLine,locale="zh",onNext,onExit}){
+    if(!standalone){originalParent=dialogue.parentNode;originalNext=dialogue.nextSibling;document.body.appendChild(dialogue);rightSpeaker="莉維亞";}
+    const lang=String(locale).startsWith("en")?"en":String(locale).startsWith("ja")?"ja":"zh",ui=storyUI[lang];
+    standalone={onNext,onExit};
+    exitStory.hidden=false;exitStory.textContent=ui.exit;exitStory.onclick=()=>standalone?.onExit();
+    paintLine(line,{nodeTitle:`${ui.chapter(chapter)}・${title}・${line.beatTitle}`,nextLabel:lastLine?ui.finish:ui.next,story:true});
+  }
+  function closeStory(){
+    if(!standalone)return;
+    standalone=null;if(dialogue.open)dialogue.close();
+    exitStory.hidden=true;exitStory.onclick=null;
+    if(originalParent){if(originalNext?.parentNode===originalParent)originalParent.insertBefore(dialogue,originalNext);else originalParent.appendChild(dialogue);}
+    originalParent=originalNext=null;nodeKey=null;
+  }
+  next.onclick=()=>standalone?standalone.onNext():runtime.tutorialNextLine();
+  dialogue.addEventListener("cancel",event=>{event.preventDefault();if(standalone)standalone.onExit();});
   skip.onclick=()=>runtime.tutorialSkipDeployment();
   look.onclick=()=>focus({force:true});
-  new MutationObserver(()=>{if(!battle.classList.contains("active")){
+  new MutationObserver(()=>{if(!standalone&&!battle.classList.contains("active")){
     if(dialogue.open)dialogue.close();hint.hidden=true;
   }}).observe(battle,{attributes:true,attributeFilter:["class"]});
-  return {sync(activeRenderer){
+  return {showStoryLine,closeStory,sync(activeRenderer){
+    if(standalone)return;
     renderer=activeRenderer;guide=runtime.getCampaignGuide?.();
     if(!battle.classList.contains("active")||!guide){if(dialogue.open)dialogue.close();hint.hidden=true;battle.classList.remove("campaign-deployment-guide");return;}
     const {dialogue:line}=guide;
@@ -48,16 +91,7 @@ export function bindCampaignTutorial(runtime){
     skip.hidden=guide.step!=="deploy"||!guide.showSkip;
     look.textContent=guide.lookLabel||(guide.step==="support"?"看弓手與目標":guide.step==="travel"?"看目的地":"看部署區");
     if(line){
-      if(nodeKey!==guide.id){rightSpeaker=guide.id==="palace_finale"?"禁衛長":["canal_approach","canal_rescue"].includes(guide.id)?"莉維亞":guide.id==="court"?"帝國劍兵":guide.id==="gate"?"帝國弓手":"槍兵隊長";nodeKey=guide.id;}
-      if(line.speaker!=="瑟坦"&&globalThis.VisualDatabase?.campaignSpeakerArt(line.speaker))rightSpeaker=line.speaker;
-      portrait(left,"瑟坦");portrait(right,rightSpeaker);
-      left.parentElement.classList.toggle("speaking",line.speaker==="瑟坦");
-      right.parentElement.classList.toggle("speaking",line.speaker!=="瑟坦");
-      dialogue.querySelector("[data-campaign-node]").textContent=`第 ${guide.number} 節　${guide.title}`;
-      dialogue.querySelector("strong").textContent=line.speaker;
-      dialogue.querySelector("p").textContent=line.text;
-      next.textContent=guide.lastLine?(guide.confirmLabel||"部署手牌"):"繼續";
-      if(!dialogue.open)dialogue.showModal();
+      paintLine(line,{nodeId:guide.id,nodeTitle:`第 ${guide.number} 節　${guide.title}`,nextLabel:guide.lastLine?(guide.confirmLabel||"部署手牌"):"繼續"});
     }else if(dialogue.open)dialogue.close();
     if(guide.step==="travel"){
       if(guide.key!==lastFocused){

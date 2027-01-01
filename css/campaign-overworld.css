@@ -13,3 +13,6 @@
 .world-buttons [data-world-travel]{background:#c49b64;color:#22160e;border-color:#e5c187;font-weight:700}
 .world-buttons button:disabled{opacity:.62}
 .world-buttons button[hidden]{display:none}
+
+.world-buttons [data-world-story-next]{background:#c49b64;color:#22160e;border-color:#e5c187;font-weight:700}
+.world-buttons [data-world-travel].world-replay{background:#222e34;color:#f3e7ce;border-color:#9d8360;font-weight:400}
