@@ -235,7 +235,11 @@ dictionary.set("\u56de\u5fa9 180 HP\u3002","HP\u3092180\u56de\u5fa9\u3059\u308b\
 dictionary.set("\u56de\u5fa9 30 MP\u3002","MP\u309230\u56de\u5fa9\u3059\u308b\u3002");
 dictionary.set("\u56de\u5fa9 60 MP\u3002","MP\u309260\u56de\u5fa9\u3059\u308b\u3002");
 dictionary.set("\u56de\u5fa9 100 MP\u3002","MP\u3092100\u56de\u5fa9\u3059\u308b\u3002");
+dictionary.set("護送平民繞過路障，三名同行者必須生還。","民間人を護衛して検問を迂回する。同行する3人全員の生存が必要。");
 const transforms = [
+    // presentBattleOverview writes each map panel as one multiline text node.
+    [/^地圖：(\d+) × (\d+)\n固定關卡地圖$/,(_,w,h)=>`マップ：${w} × ${h}\n固定マップ`],
+    [/^模式：戰役／關卡\n關卡：([^\n]+)\n([^\n]+)$/,(_,title,briefing)=>`モード：キャンペーン\nステージ：${translate(title)}\n${translate(briefing)}`],
     [/^查看 (.+) 的卡牌介紹$/,(_,card)=>`${translate(card)}のカード詳細を見る`],
     [/^(.+) 卡牌預覽$/,(_,card)=>`${translate(card)} カードプレビュー`],
     [/^目前牌組 (\d+) 張$/,(_,n)=>`デッキ内：${n}枚`],

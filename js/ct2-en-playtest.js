@@ -235,7 +235,11 @@ dictionary.set("\u56de\u5fa9 180 HP\u3002","Restore 180 HP.");
 dictionary.set("\u56de\u5fa9 30 MP\u3002","Restore 30 MP.");
 dictionary.set("\u56de\u5fa9 60 MP\u3002","Restore 60 MP.");
 dictionary.set("\u56de\u5fa9 100 MP\u3002","Restore 100 MP.");
+dictionary.set("護送平民繞過路障，三名同行者必須生還。","Escort the civilians around the roadblock. All three companions must survive.");
 const transforms = [
+    // presentBattleOverview writes each map panel as one multiline text node.
+    [/^地圖：(\d+) × (\d+)\n固定關卡地圖$/,(_,w,h)=>`Map: ${w} × ${h}\nFixed stage map`],
+    [/^模式：戰役／關卡\n關卡：([^\n]+)\n([^\n]+)$/,(_,title,briefing)=>`Mode: Campaign\nStage: ${translate(title)}\n${translate(briefing)}`],
     [/^查看 (.+) 的卡牌介紹$/,(_,card)=>`View ${translate(card)} card details`],
     [/^(.+) 卡牌預覽$/,(_,card)=>`${translate(card)} Card Preview`],
     [/^目前牌組 (\d+) 張$/,(_,n)=>`In Deck: ${n}`],
