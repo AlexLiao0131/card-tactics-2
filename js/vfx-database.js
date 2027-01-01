@@ -62,7 +62,7 @@ const defs={
       PURIFY:['saint_hero_dispel','church_bishop_dispel'],BLESS:['saint_hero_blessing'],
       SANCTUARY:['saint_sanctuary'],SLASH:['templar_holy_slash'],
       CHARGE:['templar_charge'],SHIELD:['templar_holy_shield']},events:[],
-    compactSkills:['angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel','saint_hero_blessing'],
+    compactSkills:['templar_healing','angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel','saint_hero_blessing'],
     // Reuse the existing 48x48 snow-star texture as a holy sparkle. Ordinary
     // spell recipes use a single short burst, never a continuous emitter.
     particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}},

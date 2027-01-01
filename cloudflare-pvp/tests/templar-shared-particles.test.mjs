@@ -1,0 +1,54 @@
+import test from 'node:test';
+import {HolyRitualVfx} from '../../js/holy-ritual-vfx.js';
+import {VfxDatabase} from '../../js/vfx-database.js';
+import assert from 'node:assert/strict';
+import {createOpeningGame,openingGameCore} from '../src/pvp-match-core.mjs';
+import {resolveCanonicalPlayerCommand,beginCanonicalPlayerCardPhase,experimentalTacticalCore} from '../src/pvp-headless-tactical.mjs';
+import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
+import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
+
+for(const [characterId,skillId] of [['church_templar_hero','templar_healing']]){
+ test(skillId+' canonical cast starts one shared target burst',()=>{
+ let g=createOpeningGame({decks:[Array(20).fill('imperial_archer_card'),Array(20).fill('imperial_swordsman_card')],serverSeed:777});
+ g=openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat:0}).state;
+ g=openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat:1}).state;
+ beginCanonicalPlayerCardPhase(g);resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
+ const p=g.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area;
+ const spawn=(id,char,index)=>withCanonicalEngines(g,e=>{
+  const u=e.unitRuntime.create({id,team:'P',characterId:char,x:p[index].x,y:p[index].y,map:g.battlefield.map,cores:g.battlefield.cores});
+  const {_runtimeMap,...stored}=u;
+  stored.acted=stored.moved=stored.waited=false;g.units.push(stored);return stored;
+ });
+ const a=spawn('caster',characterId,0),b=spawn('target','church_apprentice',1);
+ b.hp-=40; const before={hp:b.hp,mp:a.mana},beforeSnapshot=projectCanonicalRendererSnapshot(g,0,1);
+ const out=experimentalTacticalCore.reduce(g,{type:'CAST_EFFECT_SKILL',unitId:a.id,targetId:skillId.endsWith("shield")?a.id:b.id,skillId},{seat:0,revision:1});
+ assert.equal(out.accepted,true);
+ const afterSnapshot=projectCanonicalRendererSnapshot(g,0,2),after={hp:b.hp,mp:a.mana};
+ assert.ok(after.mp<before.mp);
+ if(skillId.endsWith('shield'))assert.ok(a.effects.some(e=>e.id==='HOLY_SHIELD'));
+ else assert.equal(after.hp-before.hp,40);
+ const receipt=afterSnapshot.presentation.battleEvents.find(e=>e.skillId===skillId&&e.type==='UNIT_ANIMATION');
+ assert.equal(receipt.state,'CAST');
+ const shield=skillId.endsWith('shield');
+ assert.equal(receipt.targetId,shield?a.id:b.id);
+ assert.equal(before.mp-after.mp,shield?20:22);
+ const role=VfxDatabase.roleFor('holy-ritual',skillId);
+ const point={},starts=[],shape=()=>({rotation:{},scaling:{setAll(){}}});
+ const renderer=Object.assign(Object.create(HolyRitualVfx.prototype),{
+  particles:{available:true,prepare:r=>assert.equal(r.atlas.id,shield?'bless':'holy'),
+   start:(recipe,target)=>{starts.push({recipe,target});return {};},advance(){}},
+  createEffect:()=>({root:{position:{copyFrom(){}}},to:point}),ring:shape,orb:shape
+ });
+ const original=structuredClone(receipt);
+ const fx=renderer.addCast(role,receipt,afterSnapshot,0);
+ renderer.updateEffect(fx,0,0);assert.equal(starts.length,0);
+ renderer.updateEffect(fx,200,.25);renderer.updateEffect(fx,500,.6);
+ assert.equal(starts.length,1);assert.equal(starts[0].target,point);
+ assert.deepEqual(receipt,original);
+ });
+}
+
+test('Templar shield stays on existing visual route until its cold atlas passes',()=>{
+ assert.equal(VfxDatabase.particleRecipe('holy-ritual','templar_holy_shield'),null);
+ assert.equal(VfxDatabase.isCompactSkill('holy-ritual','templar_holy_shield'),false);
+});
