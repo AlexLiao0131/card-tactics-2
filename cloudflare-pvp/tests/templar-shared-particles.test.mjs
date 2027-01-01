@@ -53,3 +53,51 @@ test('Templar healing and shield share one atlas with disjoint exact frame range
  assert.equal(a.atlas.id,b.atlas.id);
  assert.deepEqual([a.atlas.firstFrame,a.atlas.frames,b.atlas.firstFrame,b.atlas.frames],[0,22,38,26]);
 });
+
+test('one bounded decoded source survives switching, releases only after manager disposal and closes on scene exit',async()=>{
+ const old={BABYLON:globalThis.BABYLON,fetch:globalThis.fetch,createImageBitmap:globalThis.createImageBitmap};
+ const {SharedMagicParticlePool}=await import('../../js/hero-combat-vfx-common.js');
+ let resident=0,peak=0,requests=0,uploads=0,closed=0;
+ const bitmap={width:2048,height:2048,close(){closed++;}};
+ globalThis.fetch=async()=>{requests++;return {ok:true,blob:async()=>({})}};
+ globalThis.createImageBitmap=async()=>bitmap;
+ globalThis.BABYLON={Engine:{ALPHA_ADD:1},ParticleSystem:class{},Sprite:class{},
+  SpriteManager:class{constructor(name,url){resident++;peak=Math.max(peak,resident);this.url=url;this.texture={isReady:()=>true};}
+    dispose(){assert.equal(closed,0,'decoded source stays alive until GPU manager disposes');resident--;}},
+  Texture:class{static TRILINEAR_SAMPLINGMODE=3;constructor(url,scene,noMip,invert,sampling,onLoad,onError,buffer){assert.equal(noMip,true);assert.equal(invert,false);assert.equal(buffer,bitmap);uploads++;}}
+ };
+ try{
+  const pool=new SharedMagicParticlePool({},{}),holy=VfxDatabase.particleRecipe('holy-ritual','templar_healing'),fire=VfxDatabase.explosionRecipe();
+  pool.syncDecodedSource(holy);pool.prepare(holy);pool.syncDecodedSource(holy);
+  await new Promise(r=>setImmediate(r));
+  assert.equal(requests,1);assert.equal(pool.diagnostics().decodedBytes,16*1024*1024);
+  pool.prepare(fire);pool.prepare(holy);
+  assert.equal(uploads,1);assert.equal(peak,1);assert.equal(resident,1);
+  pool.syncDecodedSource(null);assert.equal(closed,0,'resident upload still owns restore buffer');
+  pool.prepare(fire);assert.equal(closed,1);assert.equal(pool.diagnostics().decodedBytes,0);
+  // The remaining fire manager does not own the bitmap.
+  pool.atlas.manager.dispose=()=>resident--;
+  pool.dispose();assert.equal(resident,0);
+ }finally{Object.assign(globalThis,old);}
+});
+
+test('decoded preload failure is not retried every snapshot and stale async results close after disposal',async()=>{
+ const old={BABYLON:globalThis.BABYLON,fetch:globalThis.fetch,createImageBitmap:globalThis.createImageBitmap};
+ const {SharedMagicParticlePool}=await import('../../js/hero-combat-vfx-common.js');
+ let requests=0,closed=0,resolve;
+ globalThis.BABYLON={ParticleSystem:class{}};
+ const holy=VfxDatabase.particleRecipe('holy-ritual','templar_healing');
+ try{
+  globalThis.fetch=async()=>{requests++;throw Error('offline')};
+  globalThis.createImageBitmap=()=>{throw Error('unexpected decode')};
+  const pool=new SharedMagicParticlePool({},{});
+  pool.syncDecodedSource(holy);await new Promise(r=>setImmediate(r));pool.syncDecodedSource(holy);
+  assert.equal(requests,1);assert.equal(pool.diagnostics().decodedBytes,0);
+  pool.syncDecodedSource(null);
+  globalThis.fetch=async()=>{requests++;return {ok:true,blob:async()=>({})}};
+  globalThis.createImageBitmap=()=>new Promise(r=>{resolve=r;});
+  pool.syncDecodedSource(holy);await new Promise(r=>setImmediate(r));assert.equal(requests,2);
+  pool.dispose();resolve({width:2048,height:2048,close(){closed++;}});
+  await new Promise(r=>setImmediate(r));assert.equal(closed,1);assert.equal(pool.diagnostics().decodedBytes,0);
+ }finally{Object.assign(globalThis,old);}
+});

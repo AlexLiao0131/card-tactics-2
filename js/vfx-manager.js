@@ -372,12 +372,17 @@ export class VfxManager{
     if(this.mapId!==null&&(this.mapId!==mapId||round<this.round))
       for(const seen of this.seen.values())seen.clear();
     this.mapId=mapId;this.round=round;
-    if(this.particlePool.available&&!this.particlePool.atlas){
+    if(this.particlePool.available){
+      let first=null,retain=null;
       for(const unit of snapshot?.units||[]){
         if(unit.alive===false)continue;
         const recipe=sourceRecipeForCaster.get(unit.characterId);
-        if(recipe){this.particlePool.prepare(recipe);break;}
+        if(!recipe)continue;
+        first??=recipe;if(recipe.atlas?.retainDecoded)retain??=recipe;
+        if(first&&retain)break;
       }
+      this.particlePool.syncDecodedSource(retain);
+      if(!this.particlePool.atlas&&first)this.particlePool.prepare(first);
     }
     const groups=new Map([...this.instances].map(([key])=>[key,[]]));
     const pendingKeys=new Map([...this.instances].map(([key])=>[key,new Set()]));

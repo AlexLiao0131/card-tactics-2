@@ -185,21 +185,60 @@ export class SharedMagicParticlePool{
   constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];this.atlas=null;
     const profile=getSceneGraphicsProfile(scene);this.maxSystems=profile.magicParticleSystems;this.capacity=profile.magicParticlesPerSystem;
     this.quality=profile.id;this.frameSize=profile.id==='high'?256:128;
+    this.decoded=null;this.decodeWanted=null;this.decodeFailedId=null;this.disposed=false;
   }
   get available(){return !!(this.texture&&BABYLON.ParticleSystem);}
+  // Keep at most one decoded sheet for an actually visible caster whose
+  // recipe opts in. No second GPU texture or unbounded atlas preload.
+  syncDecodedSource(recipe){
+    const cfg=recipe?.atlas;
+    const desired=cfg?.retainDecoded===true?cfg.id:null;
+    if(this.decodeWanted!==desired)this.decodeFailedId=null;
+    this.decodeWanted=desired;
+    const old=this.decoded;
+    if(old&&old.id!==desired&&this.atlas?.decoded!==old)this.releaseDecoded();
+    if(!desired||this.disposed||this.decoded||this.decodeFailedId===desired||typeof globalThis.createImageBitmap!=='function'||typeof globalThis.fetch!=='function'||typeof globalThis.AbortController!=='function')return;
+    const cache={id:desired,bitmap:null,controller:new AbortController()};
+    this.decoded=cache;
+    const url='assets/vfx/source/'+desired+'-'+this.quality+'.webp';
+    fetch(url,{cache:'force-cache',credentials:'same-origin',signal:cache.controller.signal})
+      .then(r=>{if(!r.ok)throw Error('SOURCE_ATLAS_FETCH');return r.blob()})
+      .then(blob=>createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'}))
+      .then(bitmap=>{
+        // Exact packed 8x8 is the approved single-sheet bounded cache.
+        if(this.disposed||this.decoded!==cache||bitmap.width!==8*this.frameSize||bitmap.height!==8*this.frameSize){
+          bitmap.close();if(this.decoded===cache){this.decodeFailedId=desired;this.releaseDecoded();}return;
+        }
+        cache.bitmap=bitmap;
+      }).catch(()=>{if(this.decoded===cache){this.decodeFailedId=desired;this.releaseDecoded();}});
+  }
+  releaseDecoded(){
+    const c=this.decoded;if(!c)return;
+    this.decoded=null;c.controller?.abort();c.bitmap?.close();
+  }
   prepare(recipe){
     const cfg=recipe?.atlas;if(!cfg||!BABYLON.SpriteManager||!BABYLON.Sprite)return;
     if(this.atlas?.id===cfg.id)return;
     if(this.slots.some(s=>s.sprite))return;
     this.atlas?.manager?.dispose();this.atlas=null;
+    if(this.decoded&&this.decoded.id!==this.decodeWanted)this.releaseDecoded();
+    const url='assets/vfx/source/'+cfg.id+'-'+this.quality+'.webp';
+    let manager=null,decoded=null;
     try{
-      const manager=new BABYLON.SpriteManager('source-spell-'+cfg.id,
-        'assets/vfx/source/'+cfg.id+'-'+this.quality+'.webp',this.maxSystems,this.frameSize,this.scene);
+      decoded=this.decoded?.id===cfg.id&&this.decoded.bitmap?this.decoded:null;
+      manager=new BABYLON.SpriteManager('source-spell-'+cfg.id,
+        decoded?'':url,this.maxSystems,this.frameSize,this.scene);
+      if(decoded){
+        // SpriteManager's normal texture uses no mipmaps, invertY=false,
+        // trilinear sampling. Supply the identical decoded source to its
+        // public Texture property so preparation need not wait for decoding.
+        manager.texture=new BABYLON.Texture(url,this.scene,true,false,BABYLON.Texture.TRILINEAR_SAMPLINGMODE,null,null,decoded.bitmap);
+      }
       manager.blendMode=cfg.blend==='alpha'?BABYLON.Engine.ALPHA_COMBINE:BABYLON.Engine.ALPHA_ADD;
         if(cfg.blend==='alpha'&&manager.texture)manager.texture.hasAlpha=true;
       manager.disableDepthWrite=true;manager.isPickable=false;
-      this.atlas={id:cfg.id,manager};
-    }catch(_error){this.atlas={id:cfg.id,manager:null};}
+      this.atlas={id:cfg.id,manager,decoded};
+    }catch(_error){manager?.dispose?.();this.atlas={id:cfg.id,manager:null};}
   }
   // A visible cast may give an already requested source atlas a short visual grace period.
   // Never wait on another active atlas, a failed manager, or an unavailable burst slot.
@@ -278,10 +317,11 @@ export class SharedMagicParticlePool{
       this.release(slot);
       slot.system?.dispose(false); // weather owns the borrowed texture
     }
-    this.atlas?.manager?.dispose();this.atlas=null;this.slots=[];
+    this.atlas?.manager?.dispose();this.atlas=null;this.slots=[];this.disposed=true;this.decodeWanted=null;this.releaseDecoded();
   }
   diagnostics(){const systems=this.slots.filter(s=>s.system).length;
     return{particleSystems:systems,activeParticleSystems:this.slots.filter(s=>s.busy&&!s.sprite).length,
       particleCapacity:systems*this.capacity,activeBursts:this.slots.filter(s=>s.busy).length,
-      activeAtlasSprites:this.slots.filter(s=>s.sprite).length,sourceAtlas:this.atlas?.manager?this.atlas.id:null}}
+      activeAtlasSprites:this.slots.filter(s=>s.sprite).length,sourceAtlas:this.atlas?.manager?this.atlas.id:null,
+      decodedSource:this.decoded?.bitmap?this.decoded.id:null,decodedBytes:this.decoded?.bitmap?this.decoded.bitmap.width*this.decoded.bitmap.height*4:0}}
 }
