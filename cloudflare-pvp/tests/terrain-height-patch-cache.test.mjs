@@ -124,3 +124,30 @@ test('height cache stores no tile or map references in values',()=>{
   for(const entry of p.ring)assert.deepEqual(Object.keys(entry).sort(),['height','ox','oz']);
   assert.ok(p.levels.every(v=>v===null||typeof v==='number'));
 });
+
+test('each changed neighbor preserves the old patch and invalid grids never replace it',()=>{
+  const r=new Resolver(),{tiles,byKey}=fixture(3,3),center=tiles[4];
+  for(const n of tiles){
+    if(n===center)continue;
+    const key=n.x+','+n.y,old=r.heightPatchFor(center,byKey),before=[...old.levels];
+    byKey.set(key,{...n,elevation:Number(n.elevation||0)+1});
+    const next=r.heightPatchFor(center,byKey);
+    assert.notEqual(old,next);
+    assert.deepEqual([...old.levels],before);
+    assert.equal(next,r.heightPatchFor(center,byKey));
+    for(const bad of [{...n,x:999},{...n,elevation:Infinity},{...n,elevation:'bad'}]){
+      byKey.set(key,bad);
+      assert.notEqual(r.heightPatchFor(center,byKey),r.heightPatchFor(center,byKey));
+      assert.equal(r.renderedHeightPatchCache.get(center),next);
+    }
+    byKey.delete(key);
+    const missing=r.heightPatchFor(center,byKey);
+    assert.notEqual(next,missing);
+    byKey.set(key,n);
+    assert.notEqual(r.heightPatchFor(center,byKey),missing);
+  }
+  const prior=r.renderedHeightPatchCache;
+  r.beginPublishedSurfaceSampling();
+  assert.notEqual(prior,r.renderedHeightPatchCache);
+  assert.equal(r.renderedHeightPatchCache.has(center),false);
+});

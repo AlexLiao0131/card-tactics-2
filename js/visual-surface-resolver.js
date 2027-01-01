@@ -110,6 +110,10 @@ function influenceSnapshot(tile,weight,direction){
   };
 }
 
+function freshHeightPatch(resolver,tile,byKey,center){
+  return {center,ring:resolver.ringSamples(tile,byKey,true),heights:new Array(16)};
+}
+
 export class VisualSurfaceResolver{
   constructor({maxVisualSlopeDelta=MAX_VISUAL_SLOPE_DELTA}={}){
     this.maxVisualSlopeDelta=Math.max(0,Number(maxVisualSlopeDelta||0));
@@ -1514,24 +1518,26 @@ export class VisualSurfaceResolver{
   // The WeakMap is also replaced at the existing surface-sampling boundary.
   heightPatchFor(tile,byKey){
     const center=elevationOf(tile),x=tile.x,y=tile.y;
-    const fresh=()=>({center,ring:this.ringSamples(tile,byKey,true),heights:new Array(16)});
-    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(center))return fresh();
+    if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(center))return freshHeightPatch(this,tile,byKey,center);
     const previous=this.renderedHeightPatchCache.get(tile);
-    let same=previous?.x===x&&previous?.y===y&&
+    const same=previous?.x===x&&previous?.y===y&&
       Object.is(previous.slope,this.maxVisualSlopeDelta)&&Object.is(previous.center,center);
-    const levels=[];
+    // A hit only reads the cached levels. On the first mismatch, copy
+    // the verified prefix without rereading the grid or mutating the old patch.
+    let levels=same?null:[],index=0;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
       if(!dx&&!dy)continue;
       const n=this.tileAt(byKey,x+dx,y+dy);
       // A noncanonical grid is not eligible for height-only reuse. The
       // original ring remains authoritative for such callers.
-      if(n&&(n.x!==x+dx||n.y!==y+dy||!Number.isFinite(elevationOf(n))))return fresh();
+      if(n&&(n.x!==x+dx||n.y!==y+dy||!Number.isFinite(elevationOf(n))))return freshHeightPatch(this,tile,byKey,center);
       const level=n?elevationOf(n):null;
-      if(same&&!Object.is(previous.levels[levels.length],level))same=false;
-      levels.push(level);
+      if(!levels&&!Object.is(previous.levels[index],level))levels=previous.levels.slice(0,index);
+      if(levels)levels.push(level);
+      index++;
     }
-    if(same)return previous;
-    const patch={...fresh(),x,y,slope:this.maxVisualSlopeDelta,levels};
+    if(!levels)return previous;
+    const patch={...freshHeightPatch(this,tile,byKey,center),x,y,slope:this.maxVisualSlopeDelta,levels};
     this.renderedHeightPatchCache.set(tile,patch);
     return patch;
   }
