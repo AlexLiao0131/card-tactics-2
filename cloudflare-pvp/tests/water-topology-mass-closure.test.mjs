@@ -130,3 +130,28 @@ test('water face neighborhood reuse matches a fresh solve when a T-junction move
  assert.deepEqual([...moved.result.tileIndexRanges],[...fresh.result.tileIndexRanges]);
  assert.deepEqual([...moved.result.faceCache.keys()],[...fresh.result.faceCache.keys()]);
 });
+
+
+test('whole published cliff triangles have positive curtain clearance and connected lip/foot seams in all directions',()=>{
+ const oldNode=BABYLON.TransformNode,oldBuilder=BABYLON.MeshBuilder;
+ BABYLON.TransformNode=class{constructor(name){this.name=name;}};
+ BABYLON.MeshBuilder={CreateTorus:()=>({position:{set(){}}})};
+ try{
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(const wet of [false,true]){
+   const r=water(),upper=tile(0,0,0,{elevation:3,waterDepth:.2,waterSurfaceZ:3.2}),lower=tile(dx,dy,0,{elevation:0,waterDepth:wet?.4:0,waterSurfaceZ:wet?.4:0});
+   const point=(u,v)=>({x:dx*TILE_SIZE*.5-dy*(u-.5)*TILE_SIZE,y:(1-v)*3*ELEVATION_HEIGHT,z:dy*TILE_SIZE*.5+dx*(u-.5)*TILE_SIZE,u,v});
+   const a=point(0,0),b=point(1,0),c=point(1,1),d=point(0,1);
+   const wall={lip:[a,b],foot:[d,c],outward:{x:dx,z:dy},segments:[{faces:[{vertices:[d,c,b]},{vertices:[d,b,a]}]}]};
+   r.surfaceResolver.getRenderedCliffGeometry=()=>wall;r.waterPolygonSpatialIndex=new WeakMap();r.surfacePresentation=new Map([[key(upper),{polygons:[]}],[key(lower),{polygons:[]}]]);
+   r.cascadeSpillIntervals=()=>[{start:0,end:TILE_SIZE}];
+   const effect=r.buildCascade({id:`${dx},${dy}`,tile:upper,receiver:lower,dx,dy,drop:3,hydraulicPower:1,receiverWet:wet},{map:{tiles:[upper,lower]}});
+   const mesh=effect.mesh,ps=mesh.getVerticesData('positions');let curtains=0,connectors=0;
+   for(let i=0;i<mesh.indices.length;i+=3){const pts=mesh.indices.slice(i,i+3).map(index=>Array.from(ps.slice(index*3,index*3+3)));const [a,b,c]=pts;const ab=b.map((v,k)=>v-a[k]),ac=c.map((v,k)=>v-a[k]);const area=.5*Math.hypot(ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]);
+    const signed=pts.map(p=>dx*p[0]+dy*p[2]-TILE_SIZE*.5);
+    if(area>.15){curtains++;assert.ok(signed.every(v=>v>.01),`coplanar curtain ${dx},${dy}: ${signed}`);}
+    else if(signed.some(v=>Math.abs(v)<1e-6)&&signed.some(v=>v>.01))connectors++;
+   }
+   assert.ok(curtains>=2);assert.ok(connectors>=2);assert.ok(mesh.metadata.seamConnectors>=2);
+  }
+ }finally{BABYLON.TransformNode=oldNode;BABYLON.MeshBuilder=oldBuilder;}
+});

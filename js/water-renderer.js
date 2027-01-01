@@ -3473,20 +3473,19 @@ export class WaterRenderer{
       }
       return result;
     };
-    const putFace=(polygon,span)=>{
+    // Translate every triangle by the SAME outward displacement, including
+    // its original v=0/v=1 vertices. Vertex-only tapering produced zero
+    // separation for complete vertical rock triangles, so depth testing
+    // hid arbitrary sections. The two seam strips below join the original
+    // published lip and receiver floor to this true parallel curtain.
+    const displaced=point=>({...point,x:Number(point.x)+Number(outward.x)*SURFACE_OFFSET,
+      z:Number(point.z)+Number(outward.z)*SURFACE_OFFSET});
+    let seamConnectors=0;
+    const emitFace=(polygon,span)=>{
       if(polygon.length<3)return;
       const first=positions.length/3;
       for(const point of polygon){
-        // The whole water face and rock face use the same triangle topology.
-        // A common outward displacement (rather than averaged corner normals)
-        // keeps the sheet in front of every facet and leaves no cracks at bends.
-        // Keep the lip/foot on the published seam for runoff/waterline joins.
-        const v=clamp(point.v,0,1),clearance=SURFACE_OFFSET*4*v*(1-v);
-        const welded=this.canonicalWaterPoint({
-          x:Number(point.x)+Number(outward.x)*clearance,
-          y:Number(point.y)+SURFACE_OFFSET*.42,
-          z:Number(point.z)+Number(outward.z)*clearance
-        });
+        const welded=this.canonicalWaterPoint(point);
         positions.push(welded.x,welded.y,welded.z);
         uvs.push((Number(point.s)-Number(span.start))/Math.max(EPSILON,Number(span.end)-Number(span.start)),Number(point.v)*2.25);
         normals.push(0,0,0);
@@ -3496,6 +3495,20 @@ export class WaterRenderer{
         const ab={x:b.x-a.x,y:b.y-a.y,z:b.z-a.z},ac={x:c.x-a.x,y:c.y-a.y,z:c.z-a.z};
         const area=Math.hypot(ab.y*ac.z-ab.z*ac.y,ab.z*ac.x-ab.x*ac.z,ab.x*ac.y-ab.y*ac.x);
         if(area>1e-12)indices.push(first,first+i,first+i+1);
+      }
+    };
+    const putFace=(polygon,span)=>{
+      if(polygon.length<3)return;
+      emitFace(polygon.map(displaced),span);
+      // The receiver boundary is the SAME clipped stop plane. A narrow
+      // connector prevents a gap to the retained pool/terrain film, while
+      // the vertical triangle remains clear of the cliff over its full face.
+      for(let i=0;i<polygon.length;i++){
+        const a=polygon[i],b=polygon[(i+1)%polygon.length];
+        if(Math.abs(a.y-a.stopY)>1e-7||Math.abs(b.y-b.stopY)>1e-7)continue;
+        if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)<=EPSILON)continue;
+        emitFace([{...a,y:a.y+SURFACE_OFFSET*.42},{...b,y:b.y+SURFACE_OFFSET*.42},displaced(b),displaced(a)],span);
+        seamConnectors++;
       }
     };
     for(let spanIndex=0;spanIndex<spans.length;spanIndex++){
@@ -3508,7 +3521,7 @@ export class WaterRenderer{
         const sample=this.wallSampleAtDistance(metrics,distance);
         const storedTop=this.waterSurfaceLevelAtPoint(sample.lip,upstreamPolygons,null);
         const topY=storedTop==null?sample.lip.y+SURFACE_OFFSET*.42:Number(storedTop)*ELEVATION_HEIGHT+SURFACE_OFFSET;
-        topEdge.push({lip:sample.lip,topY});
+        topEdge.push({lip:sample.lip,topY,s:distance});
         const downstream=this.waterSurfaceLevelAtPoint(sample.foot,downstreamPolygons,null);
         const landY=Math.max(sample.foot.y+SURFACE_OFFSET*.42,
           receiverWaterY+SURFACE_OFFSET,
@@ -3517,19 +3530,11 @@ export class WaterRenderer{
       }
       for(let i=0;i<topEdge.length-1;i++){
         const a=topEdge[i],b=topEdge[i+1];
-        if(a.topY<=a.lip.y+SURFACE_OFFSET*.42+EPSILON&&b.topY<=b.lip.y+SURFACE_OFFSET*.42+EPSILON)continue;
-        const base=positions.length/3;
-        for(const p of [
-          {x:a.lip.x,y:a.topY,z:a.lip.z,v:0},
-          {x:b.lip.x,y:b.topY,z:b.lip.z,v:0},
-          {x:b.lip.x,y:b.lip.y+SURFACE_OFFSET*.42,z:b.lip.z,v:1},
-          {x:a.lip.x,y:a.lip.y+SURFACE_OFFSET*.42,z:a.lip.z,v:1}
-        ]){
-          const shared=this.canonicalWaterPoint(p);
-          positions.push(shared.x,shared.y,shared.z);normals.push(0,0,0);
-          uvs.push(i/Math.max(1,topEdge.length-1),p.v*2.25);
-        }
-        indices.push(base,base+1,base+2,base,base+2,base+3);
+        // Join the true waterline to the displaced lip even if the free
+        // surface is only a rain film at the rock edge.
+        const pa={...a.lip,s:a.s,v:0},pb={...b.lip,s:b.s,v:0};
+        emitFace([{...pa,y:a.topY},{...pb,y:b.topY},displaced(pb),displaced(pa)],span);
+        seamConnectors++;
       }
       // Clip each genuine face triangle to the exact waterfall spill interval.
       // For a submerged receiver, also clip at the existing lower free surface;
@@ -3568,7 +3573,7 @@ export class WaterRenderer{
     const mesh=new BABYLON.Mesh(`cascade-${edge.id}`,this.scene),data=new BABYLON.VertexData();
     data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.applyToMesh(mesh,false);
     mesh.material=this.cascadeMaterial;mesh.alphaIndex=SURFACE_RENDER_ORDER.CASCADE;mesh.isPickable=false;mesh.visibility=edge.tile.fogged?.16:1;
-    mesh.metadata={kind:"water-cascade",drop:edge.drop,flowSpeed:edge.speed,flowVolume:edge.flowVolume,transportVolume:edge.transportVolume,edgeDischarge:edge.edgeDischarge,hydraulicPower:edge.hydraulicPower,renderedCliffGeometry:true,exactCliffFace:true,exactWaterPolygonCliffIntersection:true,spillIntervals:spans.map(span=>({start:span.start,end:span.end})),wetSpans:spans.length,weldedBoundarySeams:true,sharedWaterGeometryRegistry:true,actualRenderedRockFaces:true,matchingRockFaceTriangulation:true,receiverWet:edge.receiverWet,hydrologyEdgeReason:edge.hydrologyEdgeReason,storedWaterOvertopping:edge.storedWaterOvertopping===true};
+    mesh.metadata={kind:"water-cascade",drop:edge.drop,flowSpeed:edge.speed,flowVolume:edge.flowVolume,transportVolume:edge.transportVolume,edgeDischarge:edge.edgeDischarge,hydraulicPower:edge.hydraulicPower,renderedCliffGeometry:true,exactCliffFace:true,exactWaterPolygonCliffIntersection:true,spillIntervals:spans.map(span=>({start:span.start,end:span.end})),wetSpans:spans.length,weldedBoundarySeams:true,sharedWaterGeometryRegistry:true,actualRenderedRockFaces:true,matchingRockFaceTriangulation:true,parallelFaceClearance:SURFACE_OFFSET,seamConnectors,receiverWet:edge.receiverWet,hydrologyEdgeReason:edge.hydrologyEdgeReason,storedWaterOvertopping:edge.storedWaterOvertopping===true};
 
     const root=new BABYLON.TransformNode(`cascade-root-${edge.id}`,this.scene);mesh.parent=root;
     const impact=Math.max(0,Number(edge.hydraulicPower||0)),impactScale=clamp(Math.sqrt(impact+.01),.32,1.45),impacts=[];
