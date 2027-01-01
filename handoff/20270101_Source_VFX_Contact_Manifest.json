@@ -19,14 +19,14 @@
   "outputs": [
     {
       "file": "contact-high.webp",
-      "bytes": 10822,
-      "sha256": "8658355ba40d8e7c2647098dc2f8bfb908ae1b32b2a9653e47fbae6934e023fc",
+      "bytes": 10070,
+      "sha256": "25bfdff1e6ed8467e43576501976d40b3960ee3bcb0c3972a0a0d990df912448",
       "rgbaBytes": 9437184
     },
     {
       "file": "contact-performance.webp",
-      "bytes": 21326,
-      "sha256": "ffa940db2c4e529772f7a7fc76ff14b367a909200511468dbe99ad36c941b8e9",
+      "bytes": 16422,
+      "sha256": "4b4867dbf46b5c221df3ca09a343cc4b49678fdf259abfb49f4b0bdfc363b6e9",
       "rgbaBytes": 2359296
     }
   ],

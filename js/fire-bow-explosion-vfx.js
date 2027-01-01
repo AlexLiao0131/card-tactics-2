@@ -63,10 +63,10 @@ export class FireBowExplosionVfx{
       {diameter:1,segments:12},this.scene),this.materials.flame);
     const ring=this.child(root,BABYLON.MeshBuilder.CreateTorus('fire-blast-ring',
       {diameter:1,thickness:.055,tessellation:24},this.scene),this.materials.shock);
-    ring.rotation.x=Math.PI/2;
+    ring.rotation.x=0; // Babylon torus is already horizontal (normal Y).
     const radial=(Number(e.radius)+.45)*TILE_SIZE;
     const baseRecipe=this.particles?.available?VfxDatabase.explosionRecipe():null;
-    const recipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(3.5,radial*2.65))}}:null;
+    const recipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(3.5,radial*2.65))*(144/256)}}:null;
     this.particles?.prepare(recipe);
     root.setEnabled(false);
     const fx={root,flash,flame,ring,embers:[],started,radial,sourceId,waitForRelease,
@@ -125,9 +125,9 @@ export class FireBowExplosionVfx{
       const spread=.28+fx.radial*(.23+.67*expand);
       fx.flame.scaling.set(spread,spread*.60,spread);
       fx.flame.position.y=spread*.28;
-      fx.flame.visibility=.74*falloff;
+      fx.flame.visibility=(fx.sourceSlot?.18:.74)*falloff;
       const ringScale=.18+fx.radial*2*expand;
-      fx.ring.scaling.set(ringScale,ringScale,ringScale);
+      fx.ring.scaling.set(ringScale,.22,ringScale);
       fx.ring.position.y=.13;
       fx.ring.visibility=.90*(1-smooth(p/.68));
       // A fixed six-ember burst avoids per-frame object creation and random

@@ -1,0 +1,27 @@
+{
+  "source": "original CC0 Fire1 frames",
+  "crop": [
+    56,
+    56,
+    200,
+    200
+  ],
+  "quadScale": 0.5625,
+  "quadAreaRatio": 0.31640625,
+  "outputs": [
+    {
+      "tier": "high",
+      "file": "fire-high.webp",
+      "bytes": 442794,
+      "sha256": "dc021ef1a8cc3d423f1fe22ceb63613df9377e7fc5ca567cbcf98afd59e0fc98",
+      "rgba8Bytes": 9437184
+    },
+    {
+      "tier": "performance",
+      "file": "fire-performance.webp",
+      "bytes": 160360,
+      "sha256": "36094ffc00bbaf329d93d7aa88758b736cbedbc1c830f4ca5481347335808667",
+      "rgba8Bytes": 2359296
+    }
+  ]
+}

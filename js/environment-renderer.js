@@ -577,7 +577,7 @@ export class EnvironmentRenderer{
       moonImpactRing=this.addMesh(impactRoot,BABYLON.MeshBuilder.CreateTorus(
         `avreshi-starfall-celestial-impact-${event.sequence||0}`,{diameter:1.7,
           thickness:.095,tessellation:32},this.scene),this.materials.lunarMeteorBlast);
-      moonImpactRing.rotation.x=Math.PI/2;moonImpactRing.position.y=.088;
+      moonImpactRing.rotation.x=0;moonImpactRing.position.y=.088;
       moonImpactRing.visibility=0;
     }
     const dust=[];
@@ -595,7 +595,7 @@ export class EnvironmentRenderer{
     // Compile transparent blast/dust shaders during descent, not on impact.
     for(const mesh of [blast,ring,dust[0],debris[0]])mesh?.material?.forceCompilationAsync?.(mesh).catch(error=>console.warn("Impact material warmup",error));
     const baseRecipe=(!lunarImpact&&this.particlePool?.available)?VfxDatabase.explosionRecipe():null;
-    const sourceRecipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(4,(innerRadius+.65)*TILE_SIZE*2.8))}}:null;
+    const sourceRecipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(4,(innerRadius+.65)*TILE_SIZE*2.8))*(144/256)}}:null;
     this.particlePool?.prepare(sourceRecipe);
     this.meteorBursts.push({event,root,body,tails,moonHalo,impactRoot,blast,ring,moonImpactRing,dust,debris,flash,start,target,trailDirection,age,startedAt:Number.isFinite(startedAt)?startedAt:now,fallDuration,impactDuration,innerRadius,shockwaveRadius,impacted:false,sourceRecipe});
   }
@@ -628,11 +628,11 @@ export class EnvironmentRenderer{
       const t=clamp((now-entry.impactStartedAt)/(entry.impactDuration*1000),0,1),ease=1-Math.pow(1-t,3);
       const blastScale=.35+Math.max(1,entry.innerRadius+.65)*TILE_SIZE*1.15*ease;entry.blast.scaling.setAll(blastScale);entry.blast.visibility=entry.sourceSlot?0:(1-t)*.88;
       if(entry.sourceSlot)this.particlePool.advance(entry.sourceSlot,t);
-      const waveDiameter=Math.max(TILE_SIZE*1.4,(entry.shockwaveRadius*2+1)*TILE_SIZE);entry.ring.scaling.setAll(.35+waveDiameter*ease);entry.ring.visibility=(1-t)*.82;
-      if(entry.moonImpactRing){entry.moonImpactRing.scaling.setAll(.45+waveDiameter*.70*ease);
+      const waveDiameter=Math.max(TILE_SIZE*1.4,(entry.shockwaveRadius*2+1)*TILE_SIZE);entry.ring.scaling.set(.35+waveDiameter*ease,.24,.35+waveDiameter*ease);entry.ring.visibility=(1-t)*.82;
+      if(entry.moonImpactRing){entry.moonImpactRing.scaling.set(.45+waveDiameter*.70*ease,.24,.45+waveDiameter*.70*ease);
         entry.moonImpactRing.visibility=(1-t)*.90;entry.moonImpactRing.rotation.y+=dt*2.6;}
       const seconds=t*entry.impactDuration;
-      for(const puff of entry.dust){const a=puff.metadata.angle,r=puff.metadata.reach*TILE_SIZE*(.25+ease*1.65);puff.position.set(Math.cos(a)*r,.10+ease*.72,Math.sin(a)*r);puff.scaling.setAll(.55+ease*1.05);puff.visibility=(1-t)*.66;}
+      for(const puff of entry.dust){const a=puff.metadata.angle,r=puff.metadata.reach*TILE_SIZE*(.25+ease*1.65);puff.position.set(Math.cos(a)*r,.10+ease*.72,Math.sin(a)*r);puff.scaling.setAll(.55+ease*1.05);puff.visibility=(1-t)*(entry.sourceSlot?.40:.66);}
       for(const chip of entry.debris){const a=chip.metadata.angle,speed=chip.metadata.speed,lift=chip.metadata.lift,r=speed*seconds;chip.position.set(Math.cos(a)*r,.14+lift*seconds-2.4*seconds*seconds,Math.sin(a)*r);chip.rotation.x+=dt*8;chip.rotation.y+=dt*11;chip.visibility=1-t;}
       entry.flash.intensity=Math.max(0,4.2*(1-t*3.4));
       if(t>=1)this.disposeMeteor(entry);else keep.push(entry);
