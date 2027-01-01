@@ -353,7 +353,7 @@ export class BattleCommandMenuUI {
     const src=side?.characterId&&globalThis.VisualDatabase?.characterHudPortrait?.(side.characterId);
     if(src){
       const image=document.createElement('img');
-      image.alt='';image.decoding='async';image.hidden=true;
+      image.alt='';image.decoding='async';image.width=30;image.height=30;image.hidden=true;
       image.onload=()=>{image.hidden=false;fallback.hidden=true;};
       image.onerror=()=>{image.hidden=true;fallback.hidden=false;};
       ring.appendChild(image);image.src=src;

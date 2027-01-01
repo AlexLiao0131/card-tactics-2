@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {BattleUI} from '../../js/battle-ui.js';
 import {PvpTacticalUI} from '../../js/pvp-tactical-ui.js';
 import {BattleCommandMenuUI} from '../../js/battle-command-menu-ui.js';
@@ -89,4 +90,20 @@ test('seat-private projection can carry only a visible characterId',()=>{
     assert.deepEqual(ids,['imperial_hammer']);
     assert.ok(header().names.endsWith(' → Imperial Hammer'));
   }finally{globalThis.CharacterDatabase=original;}
+});
+
+test('compact portrait stylesheet invalidates old browser cache in every battle entry',()=>{
+  for(const entry of ['index.html','index.zh.playtest.html','index.en.playtest.html','index.ja.playtest.html','battletestindex.html']){
+    const html=readFileSync(new URL('../../'+entry,import.meta.url),'utf8');
+    assert.match(html,/unit-hud\.css\?v=20270102-compact-engagement/);
+    assert.doesNotMatch(html,/unit-hud\.css\?v=20261205-crystal-pendant/);
+  }
+  const css=readFileSync(new URL('../../css/unit-hud.css',import.meta.url),'utf8');
+  assert.match(css,/\.engagement-portrait\{width:36px;height:36px;[^}]*overflow:hidden/);
+  const h=offline([unit('a','PLAYER'),unit('b','ENEMY')]);
+  for(const ring of [h.left,h.right]){
+    const img=ring.children[1];
+    assert.equal(img.width,30);
+    assert.equal(img.height,30);
+  }
 });

@@ -17,7 +17,7 @@ export async function checkEngagement(page,{left,right,path,fallback=[],forbidde
     const rings=[...el.querySelectorAll('.engagement-portrait')].map(r=>{
       const css=getComputedStyle(r),box=r.getBoundingClientRect(),image=r.querySelector('img');
       return {color:css.borderTopColor,width:parseFloat(css.borderTopWidth),
-        size:box.width,round:Math.abs(box.width-box.height)<1&&css.borderRadius==='50%',
+        size:box.width,square:Math.abs(box.width-box.height)<1&&css.borderRadius==='5px',
         left:box.left,right:box.right,inView:box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight,
         url:image?.getAttribute('src'),loaded:!!(image?.naturalWidth&&!image.hidden),
         fallback:!r.querySelector('span').hidden};
@@ -35,7 +35,7 @@ export async function checkEngagement(page,{left,right,path,fallback=[],forbidde
   for(const [i,side] of [left,right].entries()){
     const r=result.rings[i],missing=side==='unknown'||fallback.includes(i);
     assert.equal(r.color,colors[side]);
-    assert.ok(r.inView&&r.round&&r.width>=3&&r.size>=32);
+    assert.ok(r.inView&&r.square&&r.width>=3&&r.size===36);
     assert.equal(r.loaded,!missing);assert.equal(r.fallback,missing);
     if(side==='unknown')assert.equal(r.url,undefined);
   }

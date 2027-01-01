@@ -178,14 +178,14 @@
 .unit-float-parry{color:#ffd66b;font-size:19px}
 .unit-float-graze{color:#ffc99b;font-size:17px}
 .unit-float-dot{color:#ff777e;font-size:17px}
-.engagement-portrait{width:clamp(32px,5vw,44px);height:clamp(32px,5vw,44px);box-sizing:border-box;
-  border-radius:50%;overflow:hidden;border:3px solid #a1adc1;display:grid;place-items:center;
+.engagement-portrait{width:36px;height:36px;min-width:36px;max-width:36px;min-height:36px;max-height:36px;box-sizing:border-box;
+  border-radius:5px;overflow:hidden;border:3px solid #a1adc1;display:grid;place-items:center;
   background:#101b2c;box-shadow:0 0 0 1px #08101e;pointer-events:none;font-weight:bold}
 .engagement-portrait.friend{border-color:#419bff}
 .engagement-portrait.enemy{border-color:#ff505a}
 .engagement-portrait.neutral{border-color:#ecb752}
 .engagement-portrait img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;
-  object-position:center top;transform:scale(1.9);transform-origin:50% 10%}
+  object-position:center top;transform:scale(2.4);transform-origin:50% 0%}
 .engagement-portrait [hidden]{display:none}
 .engagement-copy{min-width:0;overflow-wrap:anywhere;text-align:center}
 .engagement-copy>span,.engagement-copy>strong{display:block}
