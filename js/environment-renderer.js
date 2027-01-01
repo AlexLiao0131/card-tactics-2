@@ -632,7 +632,13 @@ export class EnvironmentRenderer{
       if(entry.moonImpactRing){entry.moonImpactRing.scaling.set(.45+waveDiameter*.70*ease,.24,.45+waveDiameter*.70*ease);
         entry.moonImpactRing.visibility=(1-t)*.90;entry.moonImpactRing.rotation.y+=dt*2.6;}
       const seconds=t*entry.impactDuration;
-      for(const puff of entry.dust){const a=puff.metadata.angle,r=puff.metadata.reach*TILE_SIZE*(.25+ease*1.65);puff.position.set(Math.cos(a)*r,.10+ease*.72,Math.sin(a)*r);puff.scaling.setAll(.55+ease*1.05);puff.visibility=(1-t)*(entry.sourceSlot?.40:.66);}
+      // The authored additive explosion already has a natural luminous plume.
+      // Do not render the eight flat-looking translucent spheres on top of it;
+      // keep the existing dust fallback for lunar, missing or busy source atlases.
+      for(const puff of entry.dust){
+        if(entry.sourceSlot?.sprite){puff.visibility=0;continue;}
+        const a=puff.metadata.angle,r=puff.metadata.reach*TILE_SIZE*(.25+ease*1.65);puff.position.set(Math.cos(a)*r,.10+ease*.72,Math.sin(a)*r);puff.scaling.setAll(.55+ease*1.05);puff.visibility=(1-t)*(entry.sourceSlot?.40:.66);
+      }
       for(const chip of entry.debris){const a=chip.metadata.angle,speed=chip.metadata.speed,lift=chip.metadata.lift,r=speed*seconds;chip.position.set(Math.cos(a)*r,.14+lift*seconds-2.4*seconds*seconds,Math.sin(a)*r);chip.rotation.x+=dt*8;chip.rotation.y+=dt*11;chip.visibility=1-t;}
       entry.flash.intensity=Math.max(0,4.2*(1-t*3.4));
       if(t>=1)this.disposeMeteor(entry);else keep.push(entry);
