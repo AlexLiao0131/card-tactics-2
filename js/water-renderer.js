@@ -1,4 +1,5 @@
 import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
+import {getSceneGraphicsProfile,isMobileGraphicsDevice} from "./graphics-profile.js";
 import { VisualSurfaceResolver, hasStoredWaterDepth, CONNECTED_STORED_WATER_MAX_DROP } from "./visual-surface-resolver.js";
 
 const tilesOf=state=>state?.map?.tiles||state?.grid?.tiles||[];
@@ -317,7 +318,7 @@ export class WaterRenderer{
     if(this.gpuSurfaceWaves){
       // x/y = normalized local current direction, z = current speed, w = shoreline wave weight.
       m.AddAttribute("waterAnim");
-      m.AddAttribute("waterBaseXZ");
+      m.AddAttribute("waterBaseXZDepthShore");
       m.AddAttribute("waterSource");
       m.AddUniform("waterTime","float",0);
       m.AddUniform("waterSpecialActive","float",0);
@@ -327,14 +328,21 @@ export class WaterRenderer{
       m.AddUniform("waterWind","vec4",new BABYLON.Vector4(0,0,0,0));
       m.AddUniform("waterTileSize","float",TILE_SIZE);
       m.AddUniform("waterElevationHeight","float",ELEVATION_HEIGHT);
+      const shoreWebGL2=this.scene?.getEngine?.()?.webGLVersion>=2;
+      // Both render tiers share water topology, event receipts and actual wind.
+      // Compile a cheaper shader for mobile or Performance mode, not a second engine.
+      const richShore=shoreWebGL2&&getSceneGraphicsProfile(this.scene).id==="high"&&!isMobileGraphicsDevice();
+      if(shoreWebGL2)m.AddUniform("waterBankEnergy","float",0);
       m.Vertex_Definitions(`
         attribute vec4 waterAnim;
-        attribute vec2 waterBaseXZ;
+        attribute vec4 waterBaseXZDepthShore;
         attribute vec2 waterSource;
         vec3 waterWaveValue;
         varying float waterRogueFoam;
         varying float waterAmbientTone;
         varying vec3 waterCurrentPhase;
+        ${shoreWebGL2?`varying vec4 waterShorePattern; // canonical depth, liquid weight, wind crest phase, oblique phase
+        varying vec3 waterShoreCurrent;`:""}
         // Natural events have compact cell sets. Two 24-bit exact float masks
         // represent the canonical 6x6 cell footprint without an added buffer.
         // If a future event exceeds this visual capacity, its foam is omitted.
@@ -361,6 +369,8 @@ export class WaterRenderer{
           float calmAmp=waterElevationHeight*.009;
           waterAmbientTone=0.0;
           waterCurrentPhase=vec3(0.0);
+          ${shoreWebGL2?`waterShorePattern=vec4(waterBaseXZDepthShore.z,animData.w,0.0,0.0);
+          waterShoreCurrent=vec3(animData.xy*min(fs/1.3,1.0),waterBaseXZDepthShore.w);`:""}
           if(fs>.001&&flowLength>.001){
             flow/=flowLength;
             vec2 flowPerp=vec2(-flow.y,flow.x);
@@ -406,17 +416,36 @@ export class WaterRenderer{
             float cross=dot(p.xz,windPerp);
             float p1=along*windK-waterTime*windRate*2.35;
             float p2=cross*(windK*1.42)+waterTime*windRate*.72;
+            // Wind-aligned rolling crests and staggered secondary crests; preserve
+            // old weak weather and natural/tsunami exceptional displacement.
+            float shoreMode=${shoreWebGL2?"(1.0-step(.5,waterSpecialActive))*waterSmooth01((windStrength-.8)/2.0)":"0.0"};
+            float shallow=0.0;
+            if(shoreMode>0.0){
+              float depth=waterBaseXZDepthShore.z;
+              float nearDryCoast=(1.0-waterSmooth01((waterBaseXZDepthShore.w-.07)/.50));
+              shallow=max(nearDryCoast*.82,1.0-waterSmooth01((depth-.10)/.55))*shoreMode;
+              ${richShore?"p2=mix(p2,(along*.58+cross*.97)*windK-waterTime*windRate*1.63,shoreMode);":""}
+            }
+            ${shoreWebGL2?"waterShorePattern.zw=vec2(p1,p2)*.15915494;":""}
+            // Attenuate long waves further only in actual shallow liquid.
+            // No added vertical peak at the terrain intersection.
+            windAmp*=1.0-.48*shallow;
             float s1=sin(p1),s2=sin(p2),c1=cos(p1),c2=cos(p2);
+            // Shorten the rising face without moving the mean or moving the wet edge.
+            float steep=.20*shoreMode*(1.0-.55*shallow);
+            c1*=1.0+steep*s1;
+            s1+=steep*(.5*s1*s1-.25);
             height+=windAmp*(s1+.36*s2);
             waterAmbientTone+=(.20+.40*waterSmooth01(windStrength/8.0))*(.72*s1+.28*s2)*windPresence;
-            dydx+=windAmp*(c1*windK*wind.x+.36*c2*windK*1.42*windPerp.x);
-            dydz+=windAmp*(c1*windK*wind.y+.36*c2*windK*1.42*windPerp.y);
+            vec2 k2=${richShore?"mix(windPerp*1.42,wind*.58+windPerp*.97,shoreMode)":"windPerp*1.42"}*windK;
+            dydx+=windAmp*(c1*windK*wind.x+.36*c2*k2.x);
+            dydz+=windAmp*(c1*windK*wind.y+.36*c2*k2.y);
           }
           return vec3(height,dydx,dydz);
         }
       `);
       m.Vertex_Before_PositionUpdated(`
-        waterWaveValue=waterAmbientWave(vec3(waterBaseXZ.x,positionUpdated.y,waterBaseXZ.y),waterAnim);
+        waterWaveValue=waterAmbientWave(vec3(waterBaseXZDepthShore.x,positionUpdated.y,waterBaseXZDepthShore.y),waterAnim);
         // Optical motion is not geometric displacement. Wet polygons and
         // existing alpha already clip/fade at the bank. Preserve current
         // highlights in narrow real-flow channels even when slope geometry
@@ -426,7 +455,22 @@ export class WaterRenderer{
         float sourcePulse=waterSource.x*(0.58+0.42*sin(waterTime*4.4-waterSource.y*6.2831853));
         positionUpdated.y+=waterWaveValue.x*waterAnim.w+waterElevationHeight*.034*sourcePulse;
       `);
-      m.Fragment_Definitions(`varying float waterRogueFoam; varying float waterAmbientTone; varying vec3 waterCurrentPhase;`);
+      m.Fragment_Definitions(`varying float waterRogueFoam; varying float waterAmbientTone; varying vec3 waterCurrentPhase;
+        float waterNaturalFroth;
+        float foamHash(vec2 p){
+          vec3 q=fract(vec3(p.x,p.y,p.x)*.1031);
+          q+=dot(q,q.yzx+33.33);
+          return fract((q.x+q.y)*q.z);
+        }
+        float foamCells(vec2 p){
+          vec2 i=floor(p),u=fract(p);
+          u=u*u*(3.0-2.0*u);
+          return mix(mix(foamHash(i),foamHash(i+vec2(1.,0.)),u.x),
+                     mix(foamHash(i+vec2(0.,1.)),foamHash(i+vec2(1.,1.)),u.x),u.y);
+        }
+        ${shoreWebGL2?`varying vec4 waterShorePattern;
+        varying vec3 waterShoreCurrent;
+        float waterShoreLip;`:""}`);
       m.Fragment_Custom_Diffuse(`
         // Relative luminance only: preserve liquid alpha, colour/turbidity,
         // directional geometry, and the separate natural rogue-wave foam.
@@ -436,21 +480,96 @@ export class WaterRenderer{
         float currentBreak=.35+.65*(1.0-abs(fract(waterCurrentPhase.y)-.5)*2.0);
         float currentTone=(currentCrest*currentBreak-.18)*waterCurrentPhase.z;
         baseColor.rgb*=clamp(1.0+.30*waterAmbientTone+.48*currentTone,.72,1.45);
+        waterNaturalFroth=0.0;
         if(waterSpecialActive>1.5){
-          // Only real natural event cells with a deformed leading face receive a
-          // broken white lip. No texture, mesh, or general water-phase whitening.
-          float stripe=fract((vPositionW.x+vPositionW.z)*.71/waterTileSize+waterTime*.22);
-          float ragged=1.0-smoothstep(.16,.46,abs(stripe-.5));
-          baseColor.rgb=mix(baseColor.rgb,vec3(.94,.97,1.0),waterRogueFoam*(.66+.32*ragged));
+          // Only a real localized breaking event evaluates this direction-aligned
+          // nonperiodic bubble patch; calm and ordinary moving water skip it.
+          vec2 route=waterRogueDirections.xy;
+          if(dot(route,route)<.1)route=waterRogueDirections.zw;
+          vec2 p=vPositionW.xz/waterTileSize;
+          vec2 aligned=vec2(dot(p,vec2(-route.y,route.x)),dot(p,route));
+          vec2 uv=aligned*vec2(5.4,8.2)+vec2(waterTime*.39,-waterTime*.75);
+          float cells=foamCells(uv);
+          waterNaturalFroth=smoothstep(.34,.94,waterRogueFoam)*(.22+.78*smoothstep(.32,.71,cells));
+          baseColor.rgb=mix(baseColor.rgb,vec3(.89,.95,.99),waterNaturalFroth*.72);
         }
+        // Derivatives reconstruct the actual depth gradient in world XZ, not
+        // the interpolated grid or camera direction. Evaluate outside branch
+        // (uniform derivatives even where neighbouring pixels are on a bank).
+        ${shoreWebGL2?`
+        waterShoreLip=0.0;
+        // Uniform condition preserves valid shader derivatives across pixels;
+        // clear/weak wind and exceptional natural/tsunami surfaces skip them.
+        if(waterSpecialActive<.5 && waterWind.w>.8){
+          float coastBand=0.0,coastIncidence=0.0;
+          if(waterBankEnergy>.001){
+          vec2 dx=dFdx(vPositionW.xz),dy=dFdy(vPositionW.xz);
+          float bdX=dFdx(waterShoreCurrent.z),bdY=dFdy(waterShoreCurrent.z);
+          // Derivatives have already been evaluated by all pixels above.
+          // Expensive vector reconstruction applies only at actual dry banks.
+          if(waterShoreCurrent.z>.006&&waterShoreCurrent.z<.58&&waterShorePattern.y>.001){
+            float det=dx.x*dy.y-dx.y*dy.x;
+            vec2 coastOut=-vec2(bdX*dy.y-bdY*dx.y,dx.x*bdY-dy.x*bdX)*sign(det)/max(abs(det),1e-6);
+            float coastSlope=length(coastOut);
+            coastOut/=max(coastSlope,.0001);
+            vec2 wind=waterWind.xy/max(length(waterWind.xy),.001);
+            coastBand=smoothstep(.006,.065,waterShoreCurrent.z)*(1.0-smoothstep(.18,.58,waterShoreCurrent.z))*smoothstep(.03,.24,coastSlope);
+            coastIncidence=clamp(max(0.0,dot(wind,coastOut))*.82+max(0.0,dot(waterShoreCurrent.xy,coastOut))*.18,0.0,1.0);
+          }
+          }
+          float storm=smoothstep(.8,4.8,waterWind.w);
+          // Wind fronts bend toward the local dry edge. A second packet drifts
+          // along the bank rather than pulsing in unison with the first.
+          float bank=waterShoreCurrent.z;
+          float front=waterShorePattern.z;
+          ${richShore?`front+=.057*sin(3.7*waterShorePattern.w+1.15*front);`:""}
+          float phase=fract(front+coastBand*.24*(.52-bank));
+          float crest=1.0-smoothstep(.035,.115,abs(phase-.25));
+          ${richShore?`float ragged=smoothstep(.13,.41,abs(fract(waterShorePattern.w*.91+waterShorePattern.z*.17)-.5));
+          float trail=1.0-smoothstep(.045,.16,abs(phase-.08));
+          float swell=1.0-smoothstep(.015,.085,abs(fract(front*.63+waterShorePattern.w*.23)-.33));
+          float broad=(crest*(.24+.76*ragged)+.21*trail+.42*swell*(1.0-ragged))*(1.0-coastBand)*storm*.26;`:`float broad=crest*(1.0-coastBand)*storm*.14;`}
+          float breaking=coastBand*coastIncidence;
+          // A crest reaches the dry bank only on its incoming side. Build a
+          // sharp, interrupted wet froth lip followed by a short dissipating
+          // wake. Spatially varying phase along the bank breaks the straight
+          // strip into discrete splashes; no new particles or geometry.
+          float liquid=smoothstep(.001,.11,waterShorePattern.y);
+          if(breaking>0.0&&liquid>0.0){
+          ${richShore?`float lead=1.0-smoothstep(.035,.18,abs(phase-.29));
+          float tail=1.0-smoothstep(.025,.13,abs(phase-.10));
+          float segments=smoothstep(.08,.34,abs(fract(waterShorePattern.w*.78+waterShorePattern.z*.19)-.5));
+          // Reflected phase runs seaward as the incident crest passes the bank.
+          float wash=1.0-smoothstep(.025,.145,abs(fract(front+bank*1.95+.07*segments)-.12));
+          float foam=lead*(.68+2.0*segments)+tail*.57+wash*(1.0-segments*.6)*smoothstep(.04,.28,bank);
+          waterShoreLip=clamp(foam*breaking*storm*liquid*waterBankEnergy,0.0,.92);`:`waterShoreLip=clamp((crest*1.7+.38*(1.0-smoothstep(.03,.17,abs(fract(front+bank*1.95)-.12))))*breaking*storm*liquid*waterBankEnergy,0.0,.66);`}
+          }
+          baseColor.rgb=mix(baseColor.rgb,vec3(.91,.96,.97),clamp(broad*liquid+.25*waterShoreLip,0.0,.70));
+        }
+        `:""}
       `);
+      if(shoreWebGL2&&typeof m.Fragment_Before_FragColor==="function")
+        m.Fragment_Before_FragColor(`
+          // Real foam is opaque compared with clear shallow water. Only the
+          // transient incoming crests lose translucency; retain the original
+          // material, blend mode, depth test, shadow/fog and all calm optics.
+          color.rgb=mix(color.rgb,vec3(.91,.95,.97),waterShoreLip*.82*visibility);
+          color.a=mix(color.a,max(color.a,visibility*.86),waterShoreLip*.90);
+          // White water at an actual localized breaking front must also become
+          // less transparent, or the surge looks like a translucent moving sheet.
+          // The existing footprint/normal contour is the only mask; no new meshes.
+          if(waterSpecialActive>1.5){
+            color.rgb=mix(color.rgb,vec3(.94,.97,1.0),waterNaturalFroth*.82*visibility);
+            color.a=mix(color.a,max(color.a,visibility*.86),waterNaturalFroth*.88);
+          }
+        `);
       m.Vertex_Before_NormalUpdated(`
         waterRogueFoam=0.0;
         if(waterSpecialActive>1.5){
-          vec2 cell=floor(waterBaseXZ/waterTileSize+vec2(.5));
+          vec2 cell=floor(waterBaseXZDepthShore.xy/waterTileSize+vec2(.5));
           float a=waterRogueCell(cell,waterRogueFootprintA),b=waterRogueCell(cell,waterRogueFootprintB);
           float forward=max(a*max(0.0,dot(normalUpdated.xz,waterRogueDirections.xy)),b*max(0.0,dot(normalUpdated.xz,waterRogueDirections.zw)));
-          waterRogueFoam=smoothstep(.035,.32,forward)*waterAnim.w;
+          waterRogueFoam=smoothstep(.018,.22,forward)*waterAnim.w;
         }
         if(waterSpecialActive>.5){
           normalUpdated=normalize(vec3(
@@ -466,6 +585,7 @@ export class WaterRenderer{
         const effect=m.getEffect?.();if(!effect)return;
         const raw=clamp(this.wind?.strength||0,0,8),visual=globalThis.EnvironmentEngine?.windVisualStrength?.(raw)??raw;
         effect.setFloat("waterTime",this.waveTime);
+        if(shoreWebGL2)effect.setFloat("waterBankEnergy",mesh?.metadata?.waterBankEnergy??0);
         const a=mesh?.metadata?.waterNaturalRogueA,b=mesh?.metadata?.waterNaturalRogueB;
         effect.setFloat("waterSpecialActive",mesh?.metadata?.waterSpecialActive?(a||b?2:1):0);
         if(a||b){
@@ -1549,6 +1669,7 @@ export class WaterRenderer{
         const onCliffLip=prepared?.onCliffLip??this.onRenderedCliffWaterSeam(tile,point,allMap,localCliffSeams);
         if(prepared&&prepared.onCliffLip===undefined)prepared.onCliffLip=onCliffLip;
         out.waveWeights[existing]=onCliffLip?0:smooth01(visual.depth/.34);
+        out.waterDepths[existing]=visual.depth;
         const sourceField=prepared?.sourceField||(visual.depth<=EPSILON||onCliffLip
           ?{weight:0,phase:0}:this.sourceFieldAt(point,sources));
         if(prepared&&!prepared.sourceField)prepared.sourceField=sourceField;
@@ -1571,6 +1692,7 @@ export class WaterRenderer{
     const onCliffLip=prepared?.onCliffLip??this.onRenderedCliffWaterSeam(tile,point,allMap,localCliffSeams);
     if(prepared&&prepared.onCliffLip===undefined)prepared.onCliffLip=onCliffLip;
     out.waveWeights.push(onCliffLip?0:smooth01(visual.depth/.34));
+    out.waterDepths.push(visual.depth);
     const sourceField=prepared?.sourceField||(visual.depth<=EPSILON||onCliffLip?{weight:0,phase:0}:this.sourceFieldAt(point,sources));
     if(prepared&&!prepared.sourceField)prepared.sourceField=sourceField;
     out.sourceWeights.push(sourceField.weight);out.sourcePhases.push(sourceField.phase);
@@ -1633,6 +1755,7 @@ export class WaterRenderer{
       // A real cliff pin applies to the shared vertex on both sides.
       const wave=Math.min(...list.map(i=>out.waveWeights[i]));
       next.waveWeights.push(wave);
+      next.waterDepths.push(out.waterDepths[authority]);
       next.sourceWeights.push(wave===0?0:out.sourceWeights[authority]);
       next.sourcePhases.push(wave===0?0:out.sourcePhases[authority]);
       for(const field of ["flowXSum","flowZSum","flowSpeedSum","flowSampleCount"])
@@ -2246,22 +2369,115 @@ export class WaterRenderer{
     return{bytes,changed:true};
   }
 
+  // Distances normalized to one tile, from real dry geometric boundaries.
+  // Recomputed only when the existing water publication refreshes; no new
+  // mesh, physics, per-frame CPU, per-cell object or persistent boundary cache.
+  surfaceWetArea(positions,indices){
+    let area=0;
+    for(let i=0;i+2<indices.length;i+=3){
+      const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+      area+=Math.abs((positions[b]-positions[a])*(positions[c+2]-positions[a+2])-
+        (positions[b+2]-positions[a+2])*(positions[c]-positions[a]))*.5;
+    }
+    return area;
+  }
+
+  // Existing energy only weights shore optics. Every fourth component beyond
+  // the .58 band (with FP margin) proves no interpolant enters the coast gate.
+  surfacePotentialBankEnergy(area,maxDepth,minShore){
+    return minShore>=.58001?0:this.waterBankEnergy(area,maxDepth);
+  }
+
+  waterBankEnergy(area,maxDepth){
+    return smooth01(Math.max(0,Number(area)||0)/(TILE_SIZE*TILE_SIZE*3))*
+      smooth01(Math.max(0,Number(maxDepth)||0)/.18);
+  }
+
+  surfaceOpenEdges(indices,n){
+    const edges=new Map();
+    const add=(a,b,c)=>{
+      const lo=Math.min(a,b),hi=Math.max(a,b),k=lo*n+hi;
+      if(edges.has(k)){edges.set(k,null);return;}edges.set(k,[a,b,c]);
+    };
+    for(let i=0;i+2<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];add(a,b,c);add(b,c,a);add(c,a,b);}
+    const open=[];
+    for(const edge of edges.values())if(edge)open.push(...edge);
+    return Uint32Array.from(open);
+  }
+
+  surfaceDryShoreDistances(positions,indices,allMap,component,openEdges=null){
+    const n=positions.length/3,dist=new Float32Array(n);dist.fill(1);
+    if(component?.group==="fogged"||!this.surfacePresentation?.size||!allMap?.size||!indices?.length)return dist;
+    const edges=openEdges??this.surfaceOpenEdges(indices,n);
+    const bins=new Map(),wetBounds=new Map(),tileKey=(x,z)=>keyOf(Math.round(x/TILE_SIZE),Math.round(z/TILE_SIZE)),reach=.65*TILE_SIZE,reach2=reach*reach;
+    for(let j=0;j+2<edges.length;j+=3){
+      const a=edges[j]*3,b=edges[j+1]*3,c=edges[j+2]*3,ax=positions[a],az=positions[a+2],bx=positions[b],bz=positions[b+2];
+      const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
+      if(len<=EPSILON)continue;
+      const side=Math.sign(dx*(positions[c+2]-az)-dz*(positions[c]-ax));
+      if(!side)continue;
+      const mx=(ax+bx)*.5,mz=(az+bz)*.5,gap=Math.min(TILE_SIZE*.035,len*.12);
+      const sx=mx+side*dz/len*gap,sz=mz-side*dx/len*gap,k=tileKey(sx,sz);
+      const tile=allMap.get(k);
+      // Unknown/fogged cells, source/cascade continuation, and parallel layers
+      // are not proof of a dry shore. A known actual terrain surface must
+      // physically meet the water elevation on the outside of this edge.
+      if(!tile||tile.fogged)continue;
+      let candidates=wetBounds.get(k);
+      if(!candidates){
+        candidates=[];
+        for(const poly of this.surfacePresentation.get(k)?.polygons||[]){
+          let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+          for(const v of poly){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minZ=Math.min(minZ,v.z);maxZ=Math.max(maxZ,v.z);}
+          candidates.push({poly,minX,maxX,minZ,maxZ});
+        }
+        wetBounds.set(k,candidates);
+      }
+      if(candidates.some(b=>sx>=b.minX-EPSILON&&sx<=b.maxX+EPSILON&&sz>=b.minZ-EPSILON&&sz<=b.maxZ+EPSILON&&this.pointInPolygon({x:sx,z:sz},b.poly)))continue;
+      const ground=this.surfaceResolver.publishedSurfacePoint?.(tile,sx,sz)?.y;
+      const level=(positions[a+1]+positions[b+1])*.5-SURFACE_OFFSET;
+      if(!Number.isFinite(ground)||ground+1e-5<level)continue;
+      const seg={ax,az,dx,dz,l2:len*len};
+      // Local bins expanded by exactly one tile. Near-vertex lookups never
+      // traverse an entire shoreline (maximum nearby edge count only).
+      const minX=Math.floor((Math.min(ax,bx)-reach)/TILE_SIZE),maxX=Math.floor((Math.max(ax,bx)+reach)/TILE_SIZE);
+      const minZ=Math.floor((Math.min(az,bz)-reach)/TILE_SIZE),maxZ=Math.floor((Math.max(az,bz)+reach)/TILE_SIZE);
+      for(let x=minX;x<=maxX;x++)for(let z=minZ;z<=maxZ;z++){
+        const id=keyOf(x,z),list=bins.get(id)||[];list.push(seg);bins.set(id,list);
+      }
+    }
+    for(let i=0;i<n;i++){
+      const x=positions[i*3],z=positions[i*3+2];
+      let best=reach2;
+      const nearby=bins.get(keyOf(Math.floor(x/TILE_SIZE),Math.floor(z/TILE_SIZE)));
+      if(!nearby)continue;
+      for(const a of nearby){
+        const t=clamp(((x-a.ax)*a.dx+(z-a.az)*a.dz)/a.l2,0,1);
+        const ex=x-a.ax-t*a.dx,ez=z-a.az-t*a.dz,d2=ex*ex+ez*ez;
+        if(d2<best)best=d2;
+      }
+      if(best<reach2)dist[i]=Math.sqrt(best)/TILE_SIZE;
+    }
+    return dist;
+  }
+
   // Single authoritative accumulator shape for both full geometry builds and
   // attribute-only refreshes. addVertex() requires vertexContactTiles when
   // welding shared D/Q vertices; keeping two separate object literals allowed
   // the refresh path to omit it and throw during a real blizzard battle.
   createSurfaceVertexAccumulator(){
     return{positions:[],indices:[],triangleKeys:new Set(),normals:[],uvs:[],colors:[],
-      vertexContactTiles:[],storedVertexAuthority:[],waveWeights:[],
+      vertexContactTiles:[],storedVertexAuthority:[],waveWeights:[],waterDepths:[],
       sourceWeights:[],sourcePhases:[],flowXSum:[],flowZSum:[],
       flowSpeedSum:[],flowSampleCount:[]};
   }
 
   // Derive the exact shader and CPU-animation inputs from the existing canonical
   // vertex accumulator. The builder and attribute refresh share this one path.
-  surfaceMotionAttributes(out,includeGpuAttributes=true){
+  surfaceMotionAttributes(out,includeGpuAttributes=true,shoreDistances=null){
     const vertexFlowX=[],vertexFlowZ=[],vertexFlowSpeeds=[];
-    const waterAnim=[],waterBaseXZ=[],waterSource=[];
+    const waterAnim=[],waterBaseXZDepthShore=[],waterSource=[];
+    let minShore=1;
     for(let i=0;i<out.positions.length/3;i++){
       const count=Math.max(1,Number(out.flowSampleCount[i]||0));
       let vx=Number(out.flowXSum[i]||0)/count,vz=Number(out.flowZSum[i]||0)/count;
@@ -2270,18 +2486,19 @@ export class WaterRenderer{
       vertexFlowX.push(vx);vertexFlowZ.push(vz);vertexFlowSpeeds.push(speed);
       if(includeGpuAttributes){
         waterAnim.push(vx,vz,speed,Number(out.waveWeights[i]||0));
-        waterBaseXZ.push(Number(out.positions[i*3]||0),Number(out.positions[i*3+2]||0));
+        const shore=shoreDistances?.[i]??1;minShore=Math.min(minShore,Math.fround(shore));
+        waterBaseXZDepthShore.push(Number(out.positions[i*3]||0),Number(out.positions[i*3+2]||0),Number(out.waterDepths[i]||0),shore);
         waterSource.push(Number(out.sourceWeights[i]||0),Number(out.sourcePhases[i]||0));
       }
     }
-    return{vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZ,waterSource};
+    return{vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZDepthShore,waterSource,minShore};
   }
 
   // No triangulation, index edits, dispose or new Babylon Mesh. Re-evaluate the
   // attributes from the SAME owned wet polygons using addVertex's D/Q authority
   // and canonical sharing rules. If any GPU-representable vertex differs, the
   // caller must use the complete conforming geometry path instead.
-  refreshSurfaceAttributes(component,resolved,state,mesh,entry,allMap,vertexReuse=null){
+  refreshSurfaceAttributes(component,resolved,state,mesh,entry,allMap,vertexReuse=null,shoreInputsSame=false){
     if(!mesh||!entry)return false;
     resolved=this.partitionSurfacePolygons(resolved);
     const out=this.createSurfaceVertexAccumulator();
@@ -2318,6 +2535,29 @@ export class WaterRenderer{
       mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,Float32Array.from(out.colors),false,false);
       this.surfaceMeshUpdate.colorUploads++;
       this.surfaceMeshUpdate.estimatedUploadBytes+=out.colors.length*4;
+    }
+    if(this.gpuSurfaceWaves){
+      // Depth-only refresh does not allocate unused flow/source arrays.
+      // getVerticesData is Babylon's existing CPU-side VertexBuffer mirror,
+      // already used by uploadSurfaceVertexData. It is not a GPU readback.
+      // Reuse is allowed only after the existing exact geometry signature,
+      // explicit resting-position comparison above, and exact neighboring
+      // terrain/polygon/fog signature all agree. Missing mirror fails closed.
+      const prior=shoreInputsSame?mesh.getVerticesData("waterBaseXZDepthShore"):null;
+      const reusable=prior?.length===out.waterDepths.length*4&&mesh.metadata?.waterShoreOpenEdges instanceof Uint32Array;
+      const shore=(!reusable&&mesh.metadata?.waterShoreOpenEdges)?this.surfaceDryShoreDistances(out.positions,mesh.getIndices(),allMap,component,
+        mesh.metadata.waterShoreOpenEdges):null;
+      const baseDepth=new Float32Array(out.waterDepths.length*4);
+      let maxDepth=0,minShore=1;
+      for(let i=0;i<out.waterDepths.length;i++){
+        const depth=out.waterDepths[i];maxDepth=Math.max(maxDepth,depth);
+        baseDepth[i*4]=out.positions[i*3];baseDepth[i*4+1]=out.positions[i*3+2];baseDepth[i*4+2]=depth;
+        baseDepth[i*4+3]=reusable?prior[i*4+3]:(shore?.[i]??1);
+        minShore=Math.min(minShore,baseDepth[i*4+3]);
+      }
+      mesh.metadata.waterBankEnergy=this.surfacePotentialBankEnergy(mesh.metadata.waterShoreWetArea,maxDepth,minShore);
+      if(this.uploadSurfaceVertexData(mesh,"waterBaseXZDepthShore",baseDepth,4).changed)
+        this.surfaceMeshUpdate.attributeUploads++;
     }
     entry.authoredWaveWeights.set(out.waveWeights);
     entry.authoredSourceWeights.set(out.sourceWeights);
@@ -2442,23 +2682,32 @@ export class WaterRenderer{
     }
     if(existing)mesh.refreshBoundingInfo?.();
     mesh.material=this.surfaceMaterial;mesh.alphaIndex=SURFACE_RENDER_ORDER.STORED_WATER;mesh.useVertexColors=true;mesh.hasVertexAlpha=true;mesh.isPickable=false;mesh.visibility=component.group==="fogged"?.22:1;
-    mesh.metadata={kind:"water-surface",tileCount:component.tiles.length,
+    const shorelineEnabled=this.gpuSurfaceWaves&&component.group!=="fogged"&&this.scene?.getEngine?.()?.webGLVersion!==1;
+    const shoreOpen=shorelineEnabled?(sameIndexLayout&&sameVertexCount&&mesh.metadata?.waterShoreOpenEdges
+      ?mesh.metadata.waterShoreOpenEdges:this.surfaceOpenEdges(out.indices,out.positions.length/3)):null;
+    const wetArea=shorelineEnabled?(sameIndexLayout&&sameVertexCount&&!positionChanged&&Number.isFinite(mesh.metadata?.waterShoreWetArea)
+      ?mesh.metadata.waterShoreWetArea:this.surfaceWetArea(out.positions,out.indices)):0;
+    let maxDepth=0;
+    if(shorelineEnabled)for(const depth of out.waterDepths)maxDepth=Math.max(maxDepth,depth);
+    mesh.metadata={kind:"water-surface",waterShoreOpenEdges:shoreOpen,waterShoreWetArea:wetArea,
+      waterBankEnergy:this.waterBankEnergy(wetArea,maxDepth),tileCount:component.tiles.length,
       unifiedDQ:true,storedTiles:component.tiles.filter(hasAnyWater).length,
       qOnlyTiles:component.tiles.filter(tile=>!hasAnyWater(tile)).length,sharedWetEdges:true,hydrologySurface:true,quantizedLevels:false,clippedShorePoints:clippedPoints,exactTerrainIntersection:true,renderedTerrainTriangles:true,terrainTriangles,waterPolygons,syntheticShoreline:false,visualSurfaceResolver:true,stylizedWater:true,depthGradient:true,vertexAlpha:true,alphaIndex:SURFACE_RENDER_ORDER.STORED_WATER,componentTurbidity,turbidityOwner:"LOCAL_WATER_VERTEX",vertexCount:out.positions.length/3,triangleCount:out.indices.length/3,conformingTriangulation:triangulation,
       exclusiveSubmergedShoulders,clippedSubmergedShoulders,ownershipOverlapCuts:resolved.overlapCuts,ownershipOverlapRemoved:resolved.overlapRemoved,weldedAliases};
     const flow=this.componentFlow(component);
-    const {vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZ,waterSource}=
-      this.surfaceMotionAttributes(out,this.gpuSurfaceWaves);
+    const {vertexFlowX,vertexFlowZ,vertexFlowSpeeds,waterAnim,waterBaseXZDepthShore,waterSource,minShore}=
+      this.surfaceMotionAttributes(out,this.gpuSurfaceWaves,shoreOpen?this.surfaceDryShoreDistances(out.positions,out.indices,tileMap,component,shoreOpen):null);
+    mesh.metadata.waterBankEnergy=this.surfacePotentialBankEnergy(wetArea,maxDepth,minShore);
     if(this.gpuSurfaceWaves){
       // Only freeze/unfreeze modifies the existing per-vertex wave attributes;
       // the mesh positions, wet footprint and triangulation never rebuild.
       if(sameVertexCount){
         this.uploadSurfaceVertexData(mesh,"waterAnim",waterAnim,4);
-        this.uploadSurfaceVertexData(mesh,"waterBaseXZ",waterBaseXZ,2);
+        this.uploadSurfaceVertexData(mesh,"waterBaseXZDepthShore",waterBaseXZDepthShore,4);
         this.uploadSurfaceVertexData(mesh,"waterSource",waterSource,2);
       }else{
         mesh.setVerticesData("waterAnim",waterAnim,true,4);
-        mesh.setVerticesData("waterBaseXZ",waterBaseXZ,true,2);
+        mesh.setVerticesData("waterBaseXZDepthShore",waterBaseXZDepthShore,true,4);
         mesh.setVerticesData("waterSource",waterSource,true,2);
       }
     }
@@ -2466,7 +2715,7 @@ export class WaterRenderer{
     // underlying browser driver may allocate additional backing storage.
     if(!sameVertexCount)this.surfaceMeshUpdate.estimatedUploadBytes+=4*(out.positions.length+
       out.normals.length+out.uvs.length+out.colors.length+
-      (this.gpuSurfaceWaves?waterAnim.length+waterBaseXZ.length+waterSource.length:0));
+      (this.gpuSurfaceWaves?waterAnim.length+waterBaseXZDepthShore.length+waterSource.length:0));
     if(!sameIndexLayout)this.surfaceMeshUpdate.estimatedUploadBytes+=
       out.indices.length*(out.positions.length/3>65535?4:2);
     this.surfaceAnimations.set(component.id,{id:component.id,tileKeys:new Set(component.tiles.filter(hasAnyWater).map(tile=>keyOf(tile.x,tile.y))),mesh,basePositions:Float32Array.from(out.positions),baseNormals:Float32Array.from(out.normals),positions:Float32Array.from(out.positions),normals:Float32Array.from(out.normals),waveWeights:Float32Array.from(out.waveWeights),authoredWaveWeights:Float32Array.from(out.waveWeights),sourceWeights:Float32Array.from(out.sourceWeights),authoredSourceWeights:Float32Array.from(out.sourceWeights),sourcePhases:Float32Array.from(out.sourcePhases),flowX:Float32Array.from(vertexFlowX),flowZ:Float32Array.from(vertexFlowZ),flowSpeeds:Float32Array.from(vertexFlowSpeeds),frozenWaveSignature:"",specialActive:false});
@@ -3513,6 +3762,26 @@ export class WaterRenderer{
     });
   }
 
+  sameSurfaceShoreInputs(component,polygonDirtyKeys,previousTiles,allMap,previousPresentation,presentation,checked=new Map()){
+    if(!this.gpuSurfaceWaves||component.group==="fogged"||this.scene?.getEngine?.()?.webGLVersion===1)return true;
+    if(!previousTiles||!previousPresentation||!presentation||!polygonDirtyKeys)return false;
+    for(const tile of component.tiles){
+      if(polygonDirtyKeys.has(keyOf(tile.x,tile.y)))return false;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+        const k=keyOf(tile.x+dx,tile.y+dy);
+        let same=checked.get(k);
+        if(same===undefined){
+          const old=previousTiles.get(k),next=allMap.get(k);
+          same=!!old===!!next&&!!old?.fogged===!!next?.fogged&&
+            previousPresentation.get(k)?.polygons===presentation.get(k)?.polygons;
+          checked.set(k,same);
+        }
+        if(!same)return false;
+      }
+    }
+    return true;
+  }
+
   surfaceMeshSignatureFor(component,presentation,sources,byKey,resolvedSurface=null){
     // Cache identity is the EXACT geometry AND shader inputs consumed by THIS
     // water region, not the global terrain/cliff registry revision. A registry
@@ -3816,6 +4085,12 @@ export class WaterRenderer{
       const signatureStart=performance.now();
       let unchangedComponentsSkipped=0,unrelatedSourceUpdatesSkipped=0;
       const sourceKey=items=>JSON.stringify(items.map(source=>[source.x,source.z,source.rate]));
+      // Detached previous snapshot already owned by this renderer. A small
+      // temporary lookup caches only known/fogged/immutable polygon identity
+      // comparisons inside this one publication. No extra persistent keys.
+      const priorShoreTiles=!reset&&this.lastWaterVisualInput?new Map(
+        this.lastWaterVisualInput.tiles.map(tile=>[keyOf(tile.x,tile.y),tile])):null;
+      const checkedShoreTiles=new Map();
       const planned=components.map(component=>{
         const mesh=previousMeshes.get(component.id);
         const valid=!!mesh&&!mesh.isDisposed?.();
@@ -3833,7 +4108,8 @@ export class WaterRenderer{
           localSourceSignature=sourceKey(this.componentHydrologySources(owned,sources));
           relevantSourcesChanged=localSourceSignature!==previousComponentSources.get(component.id);
         }
-        const unchanged=this.canReuseUnchangedSurfaceComponent(
+        const shoreInputsSame=valid&&this.sameSurfaceShoreInputs(component,polygonDirtyKeys,priorShoreTiles,allMap,previousPresentation,presentation,checkedShoreTiles);
+        const unchanged=shoreInputsSame&&this.canReuseUnchangedSurfaceComponent(
           component,dirtyKeys,relevantSourcesChanged,valid?mesh:null,
           previousAnimations.get(component.id),previousMembership.get(component.id),
           previousSignature,previousGeometrySignature,previousPresentation,presentation);
@@ -3853,9 +4129,9 @@ export class WaterRenderer{
         const signature=this.surfaceMeshSignatureFor(component,presentation,localSources,allMap,resolved);
         const geometrySignature=this.surfaceGeometrySignatureFor(component,resolved);
         localSourceSignature=sourceKey(localSources);
-        const reuse=valid&&previousSignature===signature;
+        const reuse=valid&&previousSignature===signature&&shoreInputsSame;
         return{component:{...component,sources:localSources},resolved,signature,geometrySignature,
-          localSourceSignature,mesh:valid?mesh:null,reuse};
+          localSourceSignature,mesh:valid?mesh:null,reuse,shoreInputsSame};
       });
       globalThis.CardTacticsDiagnostics?.recordPerf?.("waterSync.componentSignatures",performance.now()-signatureStart);
       const retained=new Set(planned.filter(item=>item.reuse).map(item=>item.component.id));
@@ -3902,7 +4178,7 @@ export class WaterRenderer{
           previousGeometrySignatures.get(component.id)===geometrySignature;
         let mesh=null,keepPreviousAnimation=false,builtGeometry=false;
         if(item.reuse){mesh=previous;keepPreviousAnimation=true;}
-        else if(matchingGeometry&&this.refreshSurfaceAttributes(component,resolved,state,previous,animation,allMap,vertexReuse)){
+        else if(matchingGeometry&&this.refreshSurfaceAttributes(component,resolved,state,previous,animation,allMap,vertexReuse,item.shoreInputsSame===true)){
           mesh=previous;keepPreviousAnimation=true;
           this.surfaceMeshUpdate.attributesUpdated++;
           meshReasons.reused++;

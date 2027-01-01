@@ -3949,7 +3949,7 @@ export class UnitRenderer{
         if(anchor?.sequence!==event.sequence)entry.waveVisualEnvelope={sequence:event.sequence,bounds};
         const projected=Math.max(.05,(bounds.max-bounds.min)*Math.cos(force*fallTilt));
         // Aim for head/upper torso exposed, feet remain below the real water.
-        const wetRoot=surface-projected*.58;
+        const wetRoot=surface-projected*.30;
         const lift=Math.max(0,wetRoot-entry.root.position.y);
         entry.root.position.y+=force*lift;
       }
