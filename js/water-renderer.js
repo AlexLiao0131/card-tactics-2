@@ -1536,6 +1536,10 @@ export class WaterRenderer{
     return{weight,phase};
   }
 
+  // Physical zero-depth contact is transparent. Fade only within the old
+  // surface/terrain separation; all deeper optical coefficients are kept.
+  waterOpticalCoverage(depth){return smooth01(Math.max(0,Number(depth||0))*ELEVATION_HEIGHT/SURFACE_OFFSET);}
+
   waterVertexVisual(point,allMap,turbidity=0){
     // Explicit depth is already resolved against published terrain triangles;
     // do not resample a second terrain height (or waste a lookup per vertex).
@@ -1545,7 +1549,7 @@ export class WaterRenderer{
     const t=smooth01(depth/WATER_DEPTH_RANGE);
     const color=mixColor(WATER_SHALLOW_COLOR,WATER_DEEP_COLOR,t);
     const alpha=WATER_SHALLOW_ALPHA+(WATER_DEEP_ALPHA-WATER_SHALLOW_ALPHA)*t;
-    return{depth,...this.waterTurbidityVisual(color,alpha,turbidity)};
+    const optical=this.waterTurbidityVisual(color,alpha,turbidity);return{depth,color:optical.color,alpha:optical.alpha*this.waterOpticalCoverage(depth)};
   }
 
   // Keep the authored optical coefficients. No moving sediment mesh, new
@@ -1596,12 +1600,12 @@ export class WaterRenderer{
       const murky=hasMurky?this.localWaterTurbidity(...input):0;
       const ink=hasInk?this.localWaterTurbidity(...input,tile=>this.ink(tile)):0;
       if(murky<=0&&ink<=0)continue;
-      const offset=i*4,visual=this.waterTurbidityVisual(out.colors.slice(offset,offset+3),out.colors[offset+3],murky);
+      const offset=i*4,coverage=this.waterOpticalCoverage(out.waterDepths[i]),baseAlpha=coverage>0?out.colors[offset+3]/coverage:WATER_SHALLOW_ALPHA,visual=this.waterTurbidityVisual(out.colors.slice(offset,offset+3),baseAlpha,murky);
       // Ink uses the same published wet topology; a local colour change on
       // existing water vertices, no aerial smoke, particle meshes or texture.
       const color=mixColor(visual.color,WATER_INK_COLOR,ink*.86);
       out.colors[offset]=color[0];out.colors[offset+1]=color[1];out.colors[offset+2]=color[2];
-      out.colors[offset+3]=clamp(visual.alpha+ink*.22,WATER_SHALLOW_ALPHA,.94);
+      out.colors[offset+3]=clamp(visual.alpha+ink*.22,WATER_SHALLOW_ALPHA,.94)*coverage;
     }
   }
 

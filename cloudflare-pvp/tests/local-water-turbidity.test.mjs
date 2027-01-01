@@ -122,3 +122,10 @@ test('visible water ink darkens only local connected water, recolours without ge
  tiles[0].effects=[];r.resetWaterSeamRegistry();assert.ok(r.refreshSurfaceAttributes(component,resolved(tiles),{},mesh,animation,lookup(tiles)));
  assert.deepEqual(colorAt(mesh,0),clear);
 });
+
+test('zero-depth water has no colour opacity even with sediment or ink',()=>{
+ const r=water();assert.equal(r.waterVertexVisual({depth:0},new Map(),1).alpha,0);
+ assert.ok(r.waterVertexVisual({depth:.01},new Map()).alpha<r.waterVertexVisual({depth:.10},new Map()).alpha);
+ const t=tile(0,0,1,{waterInk:1});r.turbidity=()=>1;r.ink=()=>1;
+ const out={positions:[0,0,0],colors:[.43,.78,.72,0],vertexContactTiles:[[t]],storedVertexAuthority:[true],waterDepths:[0]};r.applyLocalWaterTurbidity(out,{tiles:[{tile:t}]});assert.equal(out.colors[3],0);
+});
