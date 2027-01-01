@@ -58,8 +58,8 @@ test('seat 1 pays from its own hand',()=>{
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {CardPhaseEngine} from '../../js/card-phase-engine.js';
-test('actual autonomous single-player card controller uses Doom Mark and spends exactly 3 crystals',async()=>{
- const {g}=fixture();const cp=CardPhaseEngine.create({deck:[]});cp.zones.hand=[C().id];cp.mulliganDone=true;cp.mulliganAvailable=false;
+async function runEnemySpell(g,card){
+ const cp=CardPhaseEngine.create({deck:[]});cp.zones.hand=[card.id];cp.mulliganDone=true;cp.mulliganAvailable=false;
  const w={...world(g,1),phase:'PLAYER',round:2,enemyCardState:cp,stage:{ruleset:'VERSUS'},matchResult:null};
  const seq=new Map();let n=0;const logs=[];const views=[];const browser={EncounterEngine:{TEAM_NEUTRAL:'N'}};
  const source=fs.readFileSync(new URL('../../js/tactical-enemy-controller.js',import.meta.url),'utf8');
@@ -67,10 +67,14 @@ test('actual autonomous single-player card controller uses Doom Mark and spends 
  const ctx={TEAM:{PLAYER:'P',ENEMY:'E'},PHASE:{ENEMY:'ENEMY'},state:()=>w,setPhase:p=>w.phase=p,
    clearSelection:()=>{},clearEnemyReaction:()=>{},pushLog:m=>logs.push(m),setEnemyView:v=>views.push(v),render:()=>{},emitState:()=>{},geminiEnabled:()=>false,coreForOwner:()=>null,skillList:()=>[],pendingEnemyAttack:()=>null};
  const controller=browser.TacticalEnemyController.create(ctx);controller.runPhase();
- for(let i=0;i<15&&seq.size&&!cp.zones.discard.includes(C().id);i++){const [id,f]=seq.entries().next().value;seq.delete(id);f();await Promise.resolve();}
- assert.ok(cp.zones.discard.includes(C().id),logs.join('\n'));assert.equal(cp.crystals,1);assert.equal(views.filter(v=>v.kind==='SPELL').length,1);
- assert.ok(g.units.find(u=>u.team==='P').effects.some(x=>x.id==='DOOM_MARK'));
+ for(let i=0;i<15&&seq.size&&!cp.zones.discard.includes(card.id);i++){const [id,f]=seq.entries().next().value;seq.delete(id);f();await Promise.resolve();}
+ assert.ok(cp.zones.discard.includes(card.id),logs.join('\n'));assert.equal(cp.crystals,4-card.cost);assert.equal(views.filter(v=>v.kind==='SPELL').length,1);
  controller.reset();
+}
+test('actual autonomous single-player card controller uses Doom Mark and spends exactly 3 crystals',async()=>{
+ const {g}=fixture();await runEnemySpell(g,C());
+ assert.ok(g.units.find(u=>u.team==='P').effects.some(x=>x.id==='DOOM_MARK'));
+
 });
 const world=(g,seat=0)=>({map:g.battlefield.map,units:g.units,stage:StageDatabase.get(g.stageId),cores:g.battlefield.cores,environmentState:g.environmentState,cardState:g.cards[seat]});
 test('player selection, cancellation, insufficient crystals and cast',()=>{
@@ -336,3 +340,89 @@ test('avalanche planner is pure and actual downhill snow cast consumes the card'
  assert.equal(g.cards[0].crystals,6);
  assert.ok(T.tile(m,start.x,start.y).snowDepth<2);
 });
+for(const roots of [true,false])test('Elf Empire '+(roots?'living forest':'high ground'),()=>{
+ const {g,m,e}=fixture(),u=attach(g,'elf','ophi',3,3,'P'),tile=T.tile(m,3,3);
+ const card=CardDatabase.get(roots?'spell_elf_roots':'spell_elf_beacon');
+ const hand=g.cards[0];
+ hand.zones.hand.push(card.id);
+ const play=()=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:card.id,x:3,y:3},0);
+ assert.throws(play,/OFFICIAL_TARGET_CARD_REJECTED/);
+ assert.equal(hand.crystals,10);
+ assert.ok(hand.zones.hand.includes(card.id));
+ tile.terrain=roots?'FOREST':'HIGH_GROUND';
+ if(roots){
+   m.objects.push({type:'TREE',x:3,y:3,destroyed:true});
+   assert.equal(cardCtrl().canTargetTile(world(g),card,tile,'P'),false);
+   m.objects.at(-1).destroyed=false;
+ }
+ assert.ok(cardCtrl().fieldSpellTiles(world(g),card,'P',[]).includes(tile));
+ const saved=u.character;
+ u.character=e.character;
+ assert.equal(cardCtrl().canTargetTile(world(g),card,tile,'P'),false);
+ u.character=saved;
+ const before=T.effectiveVisionRange(u);
+ assert.equal(play().accepted,true);
+ assert.equal(g.cards[0].crystals,10-card.cost);
+ const target=g.units.find(x=>x.id===(roots?e:u).id);
+ assert.ok(target.effects.some(x=>x.id===card.effect.status.id));
+ if(roots)assert.equal(T.canActiveMove(m,g.units,target,5,3),false);
+ else assert.equal(T.effectiveVisionRange(target),before+2);
+ assert.equal(cardCtrl().canTargetTile(world(g),card,tile,'P'),false);
+ globalThis.EffectEngine.expireTeamEffects(g.units,target.team);
+ assert.ok(!target.effects.some(x=>x.id===card.effect.status.id));
+});
+for(const roots of [true,false]){
+ const card=CardDatabase.get(roots?'spell_elf_roots':'spell_elf_beacon');
+ test('Elf Empire autonomous enemy '+card.id,async()=>{
+  const {g,m,p}=fixture(),caster=attach(g,'watch','reina',3,3,'E');
+  T.tile(m,3,3).terrain=roots?'FOREST':'HIGH_GROUND';
+  m.objects.push({type:'TREE',x:3,y:3});
+  await runEnemySpell(g,card);
+  assert.ok((roots?p:caster).effects.some(x=>x.id===card.effect.status.id));
+ });
+ test('Elf Empire weather and invalid commands '+card.id,()=>{
+  const {g,m,e}=fixture(),tile=T.tile(m,3,3),h=g.cards[0];
+  const caster=attach(g,'watch','colin',3,3,'P');
+  tile.terrain=roots?'FOREST':'HIGH_GROUND';
+  const tree={type:'TREE',x:3,y:3};m.objects.push(tree);
+  g.environmentState=E().create({weather:'BLIZZARD',timeOfDay:'NIGHT'});
+  const valid=()=>cardCtrl().canTargetTile(world(g),card,tile,'P');
+  const play=(x=3)=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId:card.id,x,y:3},0);
+  assert.throws(()=>play());
+  h.zones.hand.push(card.id,card.id);
+  assert.throws(()=>play(4));
+  assert.throws(()=>play(-1));
+  assert.equal(h.crystals,10);
+  assert.ok(valid());
+  caster.carriedByUnitId='carrier';assert.ok(!valid());delete caster.carriedByUnitId;
+  if(roots){
+   e.x=5;assert.ok(!valid());
+   e.x=4;e.y=4;assert.ok(!valid());e.y=3;
+   tree.destroyed=true;assert.ok(!valid());tree.destroyed=false;
+   const enemyTile=T.tile(m,4,3);
+   enemyTile.coveredPassage={id:'roof'};assert.ok(!valid());delete enemyTile.coveredPassage;
+   e.character.controlImmunity=true;assert.ok(!valid());delete e.character.controlImmunity;
+   e.alive=false;assert.ok(!valid());e.alive=true;
+   e.carriedByUnitId='carrier';assert.ok(!valid());delete e.carriedByUnitId;
+   e.x=5;const bird=attach(g,'bird','ophi_eagle',4,3,'E');
+   assert.ok(!valid());bird.alive=false;e.x=4;
+  }else{e.alive=false;assert.ok(valid());}
+  const initial=h.crystals;
+  h.crystals=card.cost-1;assert.throws(()=>play());assert.equal(h.crystals,card.cost-1);
+  h.crystals=initial;
+  assert.ok(play().accepted);
+  assert.throws(()=>play());
+  assert.equal(g.cards[0].crystals,10-card.cost);
+  T.tile(g.battlefield.map,3,3).terrain='PLAIN';
+  const target=g.units.find(u=>u.id===(roots?e:caster).id);
+  if(!roots){
+   const env=E().create({weather:'CLEAR',timeOfDay:'DAY'});
+   const far=T.tile(m,6,3);
+   assert.ok(T.canSee(m,target,far,env));
+   env.effects.set('5,3',[{type:E().EFFECT.SULFUR_GAS}]);
+   assert.equal(T.canSee(m,target,far,env),false);
+  }
+  target.x++;
+  assert.equal(target.effects.filter(x=>x.id===card.effect.status.id).length,1);
+ });
+}

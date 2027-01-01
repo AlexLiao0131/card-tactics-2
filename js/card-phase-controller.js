@@ -35,6 +35,7 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
     if(!filter||!c)return false;
     const armor=filter.armor;
     return (!filter.characterId||c.id===filter.characterId)&&
+      (!filter.race||c.race===filter.race)&&
       (!filter.sameFaction||(def?.faction??c.faction)===card.faction)&&
       (!filter.unitType||def?.unitType===filter.unitType)&&
       (!filter.excludeRole||c.archetype!==filter.excludeRole)&&
@@ -51,6 +52,9 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
     const c=u.character,status=card.effect.status;
     if(!c||!matchesRoster(card,filter,CardDatabase.get(u.cardId||c.id+"_card"),c))return null;
     if(filter.unmounted&&(u.transportHidden||u.carriedByUnitId||u.shieldRidingOn))return null;
+    if(filter.terrain&&tile.terrain!==filter.terrain)return null;
+    if(filter.livingForest&&!TacticalEngine.livingForest(s.map,tile))return null;
+    if(filter.grounded&&(globalThis.VerticalMobilityEngine?.effectiveMode?.(u,tile)||u.verticalState?.mode||"GROUND")!=="GROUND")return null;
     if(filter.maxHpRatio!=null&&!(u.hp>0&&u.hp<=c.combat.hp*filter.maxHpRatio))return null;
     if(filter.airborne&&!globalThis.VerticalMobilityEngine?.isAirborne(u))return null;
     if(filter.controlSusceptible&&c.controlImmunity)return null;

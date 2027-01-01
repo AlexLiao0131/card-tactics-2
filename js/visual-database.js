@@ -979,6 +979,8 @@ export const VISUALS={
     church_judgement_card:{art:"assets/images/cards/spells/church_judgement_card.png"},
     church_redemption_card:{art:"assets/images/cards/spells/church_redemption_card.png"},
     ancient_tree_heart_card:{art:"assets/images/cards/spells/ancient_tree_heart_card.png"},
+    spell_elf_roots:{art:"assets/images/cards/spells/spell_elf_roots.png"},
+    spell_elf_beacon:{art:"assets/images/cards/spells/spell_elf_beacon.png"},
     spell_imperial_hold_line:{art:"assets/images/cards/spells/spell_imperial_hold_line.png"},
     spell_imperial_flank_order:{art:"assets/images/cards/spells/spell_imperial_flank_order.png"},
     spell_sea_floodbank:{art:"assets/images/cards/spells/spell_sea_floodbank.png"},
