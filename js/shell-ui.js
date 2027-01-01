@@ -26,7 +26,6 @@ export class ShellUI{
       if($("versusMode")?.value==="PVE")void this.refreshCoopAvailability();
     };$("menuCards").onclick=()=>this.openDeck({from:"menuScreen",deploy:false});$("menuShop").onclick=()=>{this.renderShop();this.show("shopScreen")};$("menuSave").onclick=()=>this.show("saveScreen");$("menuSettings").onclick=()=>this.show("settingsScreen");
     document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>this.show(b.dataset.back));
-    $("campaignPrototype").onclick=()=>{this.geminiWanted=false;this.openDeck({from:"campaignScreen",deploy:true})};
     $("campaignPalaceEscape").onclick=()=>this.startCampaignStage("campaign_palace_escape");
     $("versusAi").onclick=()=>{this.geminiWanted=false;this.openDeck({from:"versusScreen",deploy:true})};
     const geminiButton=document.createElement("button");geminiButton.id="versusGemini";geminiButton.type="button";geminiButton.className="primary-button";

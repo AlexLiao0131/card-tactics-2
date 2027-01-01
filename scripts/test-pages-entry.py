@@ -21,5 +21,15 @@ class PagesEntryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stamp(original, release)
 
+    def test_public_campaign_menu_has_only_story_and_resume(self):
+        root=script.parent.parent
+        for name in ("index.html","index.zh.playtest.html","index.en.playtest.html","index.ja.playtest.html"):
+            page=(root/name).read_text(encoding="utf-8")
+            self.assertNotIn('id="campaignPrototype"',page,name)
+            self.assertIn('id="campaignPalaceEscape"',page,name)
+            self.assertIn('id="campaignResume"',page,name)
+            self.assertIn('id="campaignWorldScreen"',page,name)
+        self.assertNotIn('$("campaignPrototype")',(root/"js/shell-ui.js").read_text(encoding="utf-8"))
+
 if __name__ == "__main__":
     unittest.main()
