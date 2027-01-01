@@ -1649,11 +1649,21 @@ export class WaterRenderer{
     // Use the SAME direct edge-continuity owner as presentationComponents.
     const cacheKey=`${seam.x.toFixed(5)}:${seam.z.toFixed(5)}`;
     const contacts=cache.get(cacheKey)||[];
-    const contact=contacts.find(record=>record.tiles.some(owner=>
-      this.surfaceEdgeContinuous(owner,tile)));
+    const group=point.conservativeGroup??null,terrainTile=point.shoreTerrainKey?allMap?.get(point.shoreTerrainKey):tile;
+    const contact=contacts.find(record=>{
+      const direct=record.tiles.some(owner=>this.surfaceEdgeContinuous(owner,tile));
+      if(group==null&&record.conservativeGroup==null)return direct;
+      // A conservative D surface has already agreed on the actual vertex
+      // height. Do not replace it with the original tile-scale head or weld
+      // a different cliff level. Shared registered dry terrain may contact
+      // two local stored owners without creating another water owner.
+      if(Math.fround(out.positions[record.index*3+1])!==Math.fround(seam.y))return false;
+      return direct||(group!=null&&group===record.conservativeGroup&&terrainTile&&record.terrainTiles?.some(t=>t===terrainTile||this.surfaceResolver.publishedSheetBoundary(t,terrainTile).reason==="PUBLISHED_SURFACE_SEAM"));
+    });
     const existing=contact?.index;
     if(existing!=null){
       if(!contact.tiles.some(owner=>owner===tile))contact.tiles.push(tile);
+      if(group!=null){contact.conservativeGroup=group;if(terrainTile&&!contact.terrainTiles.includes(terrainTile))contact.terrainTiles.push(terrainTile);if(out.conservativeFieldVertices)out.conservativeFieldVertices[existing]=group;}
       const owners=out.vertexContactTiles[existing];
       if(!owners.some(owner=>owner===tile))owners.push(tile);
       // A genuinely connected D/D boundary takes its height from the already
@@ -1661,7 +1671,7 @@ export class WaterRenderer{
       // tile-order dependence when the two stored surfaces slope differently.
       // Never use this for unconnected cliff/cascade surfaces: those are built
       // in different components before this code runs.
-      if(hasAnyWater(tile)&&out.storedVertexAuthority[existing]&&
+      if(group==null&&contact.conservativeGroup==null&&hasAnyWater(tile)&&out.storedVertexAuthority[existing]&&
         Math.fround(out.positions[existing*3+1])!==Math.fround(seam.y)){
         out.positions[existing*3+1]=
           this.waterLevelAtWorld(tile,seam.x,seam.z,allMap)*ELEVATION_HEIGHT+SURFACE_OFFSET;
@@ -1700,6 +1710,7 @@ export class WaterRenderer{
     out.colors.push(visual.color[0],visual.color[1],visual.color[2],visual.alpha);
     out.storedVertexAuthority.push(hasAnyWater(tile));
     out.vertexContactTiles.push([tile]);
+    if(out.conservativeFieldVertices)out.conservativeFieldVertices.push(group);
     const onCliffLip=prepared?.onCliffLip??this.onRenderedCliffWaterSeam(tile,point,allMap,localCliffSeams);
     if(prepared&&prepared.onCliffLip===undefined)prepared.onCliffLip=onCliffLip;
     out.waveWeights.push(onCliffLip?0:smooth01(visual.depth/.34));
@@ -1709,7 +1720,7 @@ export class WaterRenderer{
     out.sourceWeights.push(sourceField.weight);out.sourcePhases.push(sourceField.phase);
     out.flowXSum.push(0);out.flowZSum.push(0);out.flowSpeedSum.push(0);out.flowSampleCount.push(0);
     this.accumulateVertexMotion(out,index,tile,knownMotion);
-    contacts.push({index,tiles:[tile]});
+    contacts.push({index,tiles:[tile],conservativeGroup:group,terrainTiles:terrainTile?[terrainTile]:[]});
     cache.set(cacheKey,contacts);
     return index;
   }
@@ -1734,7 +1745,7 @@ export class WaterRenderer{
         const exact=Math.fround(out.positions[ia])===Math.fround(out.positions[ja])&&
           Math.fround(out.positions[ia+1])===Math.fround(out.positions[ja+1])&&
           Math.fround(out.positions[ia+2])===Math.fround(out.positions[ja+2]);
-        if(exact||left.tiles.some(t=>right.tiles.some(u=>this.surfaceEdgeContinuous(t,u))))join(i,j);
+        if(exact||(left.conservativeGroup==null&&right.conservativeGroup==null&&left.tiles.some(t=>right.tiles.some(u=>this.surfaceEdgeContinuous(t,u)))))join(i,j);
       }
     }
     const exactPoints=new Map();
@@ -1756,13 +1767,14 @@ export class WaterRenderer{
       let y=out.positions[authority*3+1];
       // If genuinely continuous stored contacts have different heights, use
       // the already-established hydrology interpolation, not a new mean level.
-      if(stored.some(i=>Math.fround(out.positions[i*3+1])!==Math.fround(y))){
+      if(!list.some(i=>out.conservativeFieldVertices?.[i]!=null)&&stored.some(i=>Math.fround(out.positions[i*3+1])!==Math.fround(y))){
         const tile=out.vertexContactTiles[authority].find(hasAnyWater);
         if(tile)y=this.waterLevelAtWorld(tile,x,z,allMap)*ELEVATION_HEIGHT+SURFACE_OFFSET;
       }
       next.positions.push(x,y,z);next.uvs.push(...out.uvs.slice(authority*2,authority*2+2));
       next.colors.push(...out.colors.slice(authority*4,authority*4+4));
       next.vertexContactTiles.push(owners);next.storedVertexAuthority.push(stored.length>0);
+      next.conservativeFieldVertices.push(list.map(i=>out.conservativeFieldVertices?.[i]).find(v=>v!=null)??null);
       // A real cliff pin applies to the shared vertex on both sides.
       const wave=Math.min(...list.map(i=>out.waveWeights[i]));
       next.waveWeights.push(wave);
@@ -2478,7 +2490,7 @@ export class WaterRenderer{
   // the refresh path to omit it and throw during a real blizzard battle.
   createSurfaceVertexAccumulator(){
     return{positions:[],indices:[],triangleKeys:new Set(),normals:[],uvs:[],colors:[],
-      vertexContactTiles:[],storedVertexAuthority:[],waveWeights:[],waterDepths:[],
+      vertexContactTiles:[],storedVertexAuthority:[],conservativeFieldVertices:[],waveWeights:[],waterDepths:[],
       sourceWeights:[],sourcePhases:[],flowXSum:[],flowZSum:[],
       flowSpeedSum:[],flowSampleCount:[]};
   }

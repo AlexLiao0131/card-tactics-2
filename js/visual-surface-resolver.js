@@ -658,7 +658,7 @@ export class VisualSurfaceResolver{
         const samples=new Map(),read=p=>{const sampleKey=`${p.x}:${p.y}:${p.z}`;if(samples.has(sampleKey))return samples.get(sampleKey);let weight=0,weighted=0;for(const n of sources){const w=Math.max(0,1-Math.abs(p.x/TILE_SIZE-n.x))*Math.max(0,1-Math.abs(p.z/TILE_SIZE-n.y));if(w>0){weight+=w;weighted+=w*Number(storedLevelAtWorld(n,p.x,p.z))*ELEVATION_HEIGHT;}}
           let dist=Infinity,portDist=Infinity;for(const pin of pins){for(let j=0;j+1<pin.line.length;j++){const a=pin.line[j],b=pin.line[j+1],dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,q=L>0?clamp01(((p.x-a.x)*dx+(p.z-a.z)*dz)/L):0,d=Math.hypot(p.x-a.x-q*dx,p.z-a.z-q*dz);dist=Math.min(dist,d);if(pin.port)portDist=Math.min(portDist,d);}}
           const free=Math.min(1,dist/(TILE_SIZE*.5)),raw0=weight>0?weighted/weight:Number(p.y),raw=isWet&&free<1?raw0*free+Number(storedLevelAtWorld(t,p.x,p.z))*ELEVATION_HEIGHT*(1-free):raw0;
-          const w=isClosed(p)&&portDist>1e-6?0:weight+(1-weight)*(1-free),sample={a:w*free,b:w*(raw-Number(p.y))};samples.set(sampleKey,sample);return sample;};
+          const closedHere=isClosed(p)&&portDist>1e-6,w=closedHere?0:weight+(1-weight)*(1-free),sample={a:w*free,b:w*(raw-Number(p.y)),closed:closedHere,pinned:free<1e-7&&w>0,qPinned:portDist<1e-6};samples.set(sampleKey,sample);return sample;};
         fields.set(k,read);
         if(!isWet)dryOwners.set(k,sources.slice().sort((a,b)=>Math.abs(a.x-t.x)+Math.abs(a.y-t.y)-Math.abs(b.x-t.x)-Math.abs(b.y-t.y)||key(a).localeCompare(key(b)))[0]);
         // Match the existing transport-port refinement on D. Dry support is
@@ -677,6 +677,26 @@ export class VisualSurfaceResolver{
         }
       }
       if(!valid||!shapes.length||!Number.isFinite(lower)||!Number.isFinite(upper))continue;
+      // A shared published terrain vertex has one affine D head. Resolve its
+      // coefficients BEFORE conserving volume, not by welding two different
+      // levels afterward. Only actual smooth local contacts can share them;
+      // separate upper/lower rock faces remain independent.
+      const seamVertices=new Map();
+      for(const shape of shapes)for(let i=0;i<3;i++){
+        const p=shape.triangle[i],x=p.x/TILE_SIZE,z=p.z/TILE_SIZE;
+        if(Math.abs(x-Math.floor(x)-.5)>1e-6&&Math.abs(z-Math.floor(z)-.5)>1e-6)continue;
+        const k=`${p.x.toFixed(7)}:${p.y.toFixed(7)}:${p.z.toFixed(7)}`,a=seamVertices.get(k)||[],sample=shape.values[i];
+        if(!a.some(v=>v.sample===sample))a.push({tile:shape.t,sample,wet:wet.has(shape.k)});seamVertices.set(k,a);
+      }
+      for(const list of seamVertices.values()){
+        const remaining=new Set(list);while(remaining.size){const first=remaining.values().next().value,component=[first];remaining.delete(first);
+          for(let i=0;i<component.length;i++)for(const v of [...remaining])if(reach(component[i].tile,v.tile)){remaining.delete(v);component.push(v);}
+          if(component.length<2)continue;const selected=component.filter(v=>v.sample.qPinned),closedSamples=component.filter(v=>v.sample.closed),pinned=component.filter(v=>v.sample.pinned),storedSamples=component.filter(v=>v.wet);
+          const owner=selected.length?selected:closedSamples.length?closedSamples:pinned.length?pinned:storedSamples.length?storedSamples:component;
+          const a=owner.reduce((sum,v)=>sum+v.sample.a,0)/owner.length,b=owner.reduce((sum,v)=>sum+v.sample.b,0)/owner.length;for(const v of component){v.sample.a=a;v.sample.b=b;}
+        }
+      }
+      lower=Infinity;upper=-Infinity;for(const shape of shapes)for(const v of shape.values)if(v.a>1e-9){const level=-v.b/v.a;lower=Math.min(lower,level);upper=Math.max(upper,level);}if(!Number.isFinite(lower)||!Number.isFinite(upper))continue;
       const volume=lambda=>{let sum=0;for(const shape of shapes){const v0=shape.values[0],v1=shape.values[1],v2=shape.values[2],a=v0.a*lambda+v0.b,b=v1.a*lambda+v1.b,c=v2.a*lambda+v2.b,A=shape.area,n=(a>0?1:0)+(b>0?1:0)+(c>0?1:0);if(n===3)sum+=A*(a+b+c)/3;else if(n===1){const p=a>0?a:b>0?b:c,x=a>0?b:a,y=c>0?b:c;sum+=A*p*p*p/(3*(p-x)*(p-y));}else if(n===2){const m=a<=0?a:b<=0?b:c,x=a<=0?b:a,y=c<=0?b:c;sum+=A*(a+b+c-m*m*m/((x-m)*(y-m)))/3;}}return sum;};
       const slope=shapes.reduce((sum,s)=>sum+s.area*s.values.reduce((q,v)=>q+v.a,0)/3,0);if(slope<1e-9)continue;
       const vh=volume(upper),vl=volume(lower);if(vl>target+Math.max(EPSILON,target*1e-5))continue;if(vh<target)upper+=(target-vh)/slope+EPSILON;
@@ -685,7 +705,7 @@ export class VisualSurfaceResolver{
       for(const [k,t] of wet){publication.set(k,{group:id,target,groupVolume:0,ownerVolume:0,shapes:wetShapes.get(k)||[],dryPolygons:[],waterAt:p=>value(k,p)});}
       for(const shape of shapes){const {k,t,triangle,i}=shape,polygon=this.clipPublishedWaterTriangle(triangle,p=>{const v=shape.values[triangle.indexOf(p)];return p.y+v.a*lambda+v.b;});if(polygon.length<3)continue;
         const owner=publication.get(wet.has(k)?k:key(dryOwners.get(k)));let v=0;for(let j=1;j+1<polygon.length;j++){const [a,b,c]=[polygon[0],polygon[j],polygon[j+1]];v+=area([a,b,c])*(a.waterY-a.terrainY+b.waterY-b.terrainY+c.waterY-c.terrainY)/3;}actual+=v;owner.ownerVolume+=v;
-        if(!wet.has(k)){polygon.triangleIndex=i;for(const p of polygon){p.shoreTerrainKey=k;p.mode="PUBLISHED_CONSERVATIVE_STORED_POOL";}owner.dryPolygons.push(polygon);}
+        if(!wet.has(k)){polygon.triangleIndex=i;for(const p of polygon){p.shoreTerrainKey=k;p.conservativeGroup=id;p.mode="PUBLISHED_CONSERVATIVE_STORED_POOL";}owner.dryPolygons.push(polygon);}
       }
       if(Math.abs(actual-target)>Math.max(EPSILON,target*1e-5))continue;
       for(const [k,v] of publication){v.groupVolume=actual;output.set(k,v);}
@@ -964,7 +984,7 @@ export class VisualSurfaceResolver{
       if(projection){
         // The same triangles used to integrate D now publish the combined D/Q
         // surface. A genuine Q film can still appear where D has no coverage.
-        for(const shape of projection.shapes)addPolygon(this.clipPublishedWaterTriangle(shape.triangle,waterAt),shape.i);
+        for(const shape of projection.shapes){const polygon=this.clipPublishedWaterTriangle(shape.triangle,waterAt);for(const p of polygon)p.conservativeGroup=projection.group;addPolygon(polygon,shape.i);}
         for(const polygon of projection.dryPolygons)addPolygon(polygon,polygon.triangleIndex);
       }else for(let i=0;i<geometry.triangles.length;i++){
         const triangle=geometry.triangles[i];
