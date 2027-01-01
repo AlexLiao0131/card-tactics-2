@@ -253,10 +253,29 @@ test('Stealth cannot be bypassed by aiming at an otherwise visible tile',()=>{
  assert.equal(g.cards[0].crystals,10);
 });
 test('Automated roster can draw a field spell while preserving the opening budget',()=>{
- let seed=19;
- const deck=DeckEngine.buildOpponentDeck({random:()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/2**32});
- assert.ok(deck.some(id=>CardDatabase.get(id).effect?.type==='FIELD_SPELL'));
- assert.ok(deck.filter(id=>CardDatabase.isCharacter(CardDatabase.get(id))&&CardDatabase.get(id).cost<=4).length>=10);
+ // Pool expansion changes the random tie stream. Validate a fixed seed set,
+ // rather than demand a particular randomly retained spell at a single seed.
+ const fieldIds=new Set();let withField=0;
+ for(let initial=1;initial<=64;initial++){
+   let seed=initial;
+   const deck=DeckEngine.buildOpponentDeck({random:()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/2**32});
+   assert.equal(deck.length,20);
+   assert.ok(DeckEngine.validate(deck).valid,initial);
+   assert.ok(deck.filter(id=>CardDatabase.isCharacter(CardDatabase.get(id))&&CardDatabase.get(id).cost<=4).length>=10,initial);
+   const fields=deck.map(CardDatabase.get).filter(c=>c.effect?.type==='FIELD_SPELL');
+   if(fields.length)withField++;
+   const members=deck.slice(0,-2).map(CardDatabase.get).filter(CardDatabase.isCharacter).map(def=>({def,character:LoadoutDatabase.resolveCharacter(def.characterId,def.loadoutId)}));
+   for(const card of fields){
+     fieldIds.add(card.id);
+     assert.ok(card.effect.recommend!==false,card.id);
+     assert.ok(!card.effect.race||members.some(({character})=>character.race===card.effect.race),card.id);
+     assert.ok(!card.effect.targetFilter?.faction||members.some(({def})=>def.faction===card.effect.targetFilter.faction),card.id);
+     for(const filter of card.effect.roster||[])assert.ok(members.filter(({def,character})=>cardCtrl().matchesRoster(card,filter,def,character)).length>=(filter.count??1),card.id);
+   }
+ }
+ assert.ok(withField>=32,'at least half of the fixed roster samples can draw a legal field spell');
+ assert.ok(fieldIds.size>=10,'field spell variety survives pool expansion');
+ assert.ok(fieldIds.has('spell_demon_doom_mark'),'Doom Mark is still selected for a compatible roster');
 });
 
 test('Formation eligibility follows loadout capabilities independent of unit identity',()=>{
