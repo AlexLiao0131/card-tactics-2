@@ -364,6 +364,52 @@ const transforms = [
   dictionary.set("直接承受攻擊","Take the hit");
   dictionary.set("未知敵方","Unknown enemy");
   dictionary.set("我方角色","Friendly unit");
+  // Full forecast rows precede generic separator handling. Only captured
+  // headings and method names need dictionary or skill-title resolution.
+  for(const [key,value] of [
+    ["敵方攻擊預測","Enemy attack forecast"],
+    ["我方主動攻擊預測","Your attack forecast"],
+    ["詳細反應判定","Response details"],
+    ["星鐵韌性・偏斜","Star Iron Resilience · Deflect"],
+    ["全身大盾格擋","Tower Shield Block"],
+    ["代償援護","Sacrificial Guard"],
+    ["援護防禦","Cover"],
+    ["精靈祝福之劍招架","Blessed Elven Sword Parry"],
+    ["重甲承受","Heavy Armor Brace"],
+    ["大型盾牌格擋","Large Shield Block"],
+    ["小圓盾格擋","Buckler Block"],
+    ["神器招架","Relic Parry"],
+    ["全身大盾架勢","Tower Shield Stance"],
+    ["守護本能","Guardian Instinct"],
+    ["巨劍招架","Greatsword Parry"],
+    ["戰錘承受","Warhammer Brace"],
+    ["星鐵劍招架","Star Iron Sword Parry"],
+    ["曲劍招架","Curved Sword Parry"],
+    ["法杖屏障","Staff Barrier"],
+    ["祝福長劍招架","Blessed Longsword Parry"],
+    ["細劍招架","Rapier Parry"],
+    ["聖劍招架","Holy Sword Parry"],
+    ["聖杖屏障","Holy Staff Barrier"],
+    ["長劍招架","Longsword Parry"],
+    ["長槍偏斜","Spear Deflection"],
+    ["雙手劍招架","Two-Handed Sword Parry"],
+    ["高維屏障","Higher-Dimensional Barrier"],
+    ["黑劍招架","Black Sword Parry"],
+    ["前排合擊與後排支援各自判定；總傷害為全員命中時預估，命中率為主攻。後排已預先消耗行動，目標陣亡後不再結算剩餘接觸。","Front-line attacks and rear support resolve separately. Total damage assumes all hits land. Hit chance is for the lead attacker. Rear units have already spent their actions. Remaining strikes stop if the target falls."],
+    ["主攻一次命中；物理／附魔各自爆擊。正常／物理爆擊／附魔爆擊／雙爆預測由正式公式計算；護盾、後續連鎖依實際結算。","Assumes one hit by the lead attacker. Physical and enchantment damage can crit independently. Estimates use the combat formula for normal, physical crit, enchantment crit and double crit outcomes. Shields and follow-up chains resolve in combat."],
+  ])if(!dictionary.has(key)&&!appendix.has(key))appendix.set(key,value);
+  appendixRules.unshift(
+    [/^(敵方攻擊預測|我方主動攻擊預測)｜方陣 (\d+(?:\.\d+)?) 人$/u,"$1 · Formation of $2",new Set([1])],
+    [/^命中 (\d+(?:\.\d+)?)%　暴擊 (\d+(?:\.\d+)?)%　一般傷害 (\d+(?:\.\d+)?)　暴擊傷害 (\d+(?:\.\d+)?)$/u,"Hit $1%　Crit $2%　Normal damage $3　Crit damage $4",new Set()],
+    [/^主攻命中 (\d+(?:\.\d+)?)%　暴擊 (\d+(?:\.\d+)?)%　全員命中傷害 (\d+(?:\.\d+)?)　全員暴擊傷害 (\d+(?:\.\d+)?)$/u,"Lead hit $1%　Crit $2%　All hits $3 damage　All crits $4 damage",new Set()],
+    [/^目標 HP (\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)　→　(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)（命中時）$/u,"Target HP $1/$2 → $3/$4 on hit",new Set()],
+    [/^目標 HP (\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)　→　(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)（全員命中時）$/u,"Target HP $1/$2 → $3/$4 if all hits land",new Set()],
+    [/^反擊／不防禦：敵方命中 (\d+(?:\.\d+)?)%$/u,"Counter / No defense — enemy hit chance $1%",new Set()],
+    [/^主動迴避：全中 (\d+(?:\.\d+)?)%／擦傷 (\d+(?:\.\d+)?)%／閃避 (\d+(?:\.\d+)?)%（擦傷傷害 (\d+(?:\.\d+)?)）$/u,"Evade — full hit $1% / graze $2% / dodge $3% (graze damage $4)",new Set()],
+    [/^(.+)：防禦成功 (\d+(?:\.\d+)?)%（命中時），成功承傷 (\d+(?:\.\d+)?)，失敗承傷 (\d+(?:\.\d+)?)$/u,"$1 — $2% defense success on hit. Damage taken on success $3, on failure $4.",new Set([1])],
+    [/^(.+)：攻擊無視此防禦$/u,"$1 — this attack bypasses the defense.",new Set([1])],
+    [/^(.+)：對此攻擊類型無效$/u,"$1 — ineffective against this attack type.",new Set([1])],
+  );
   const appendWord=(text)=>dictionary.get(text)??appendix.get(text)??globalThis.CT2SkillPresentation?.name(text)??text;
   function appendPattern(text){
     for(const [re,target,fields] of appendixRules){
