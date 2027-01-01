@@ -611,7 +611,7 @@ export class EnvironmentRenderer{
     for(const entry of this.meteorBursts){
       entry.age=Math.max(0,(now-entry.startedAt)/1000);
       if(entry.age<entry.fallDuration){
-        const p=clamp(entry.age/entry.fallDuration,0,1),q=p*p;
+        const p=clamp(entry.age/entry.fallDuration,0,1),q=p*p;entry.lastFallProgress=p;
         entry.root.position.copyFrom(BABYLON.Vector3.Lerp(entry.start,entry.target,q));
         entry.body.rotation.x+=dt*5.2;entry.body.rotation.y+=dt*7.4;entry.body.rotation.z+=dt*3.6;
         if(entry.moonHalo){entry.moonHalo.rotation.y+=dt*3.4;
@@ -621,6 +621,19 @@ export class EnvironmentRenderer{
         keep.push(entry);continue;
       }
 
+      // If our actual fire atlas is still decoding, keep the visible descent moving
+      // for a bounded grace period. Hit/HUD receipts remain gated by the same
+      // actual impact flag; gameplay, damage and turn state are never delayed here.
+      if(!entry.impacted&&this.particlePool?.sourcePending?.(entry.sourceRecipe)){
+        entry.impactWaitStartedAt??=now;
+        const waiting=now-entry.impactWaitStartedAt;
+        if(waiting<350){
+          const p=Math.max(entry.lastFallProgress||0,.92+.07*clamp(waiting/350,0,1));entry.lastFallProgress=p;
+          entry.root.position.copyFrom(BABYLON.Vector3.Lerp(entry.start,entry.target,p*p));
+          entry.body.rotation.x+=dt*5.2;entry.body.rotation.y+=dt*7.4;entry.body.rotation.z+=dt*3.6;
+          keep.push(entry);continue;
+        }
+      }
       if(!entry.impacted){entry.impacted=true;entry.impactStartedAt=now;entry.root.setEnabled(false);entry.blast.visibility=1;entry.ring.visibility=1;
         if(entry.moonImpactRing)entry.moonImpactRing.visibility=1;
         for(const puff of entry.dust)puff.visibility=.72;for(const chip of entry.debris)chip.visibility=1;entry.flash.intensity=4.2;

@@ -201,6 +201,13 @@ export class SharedMagicParticlePool{
       this.atlas={id:cfg.id,manager};
     }catch(_error){this.atlas={id:cfg.id,manager:null};}
   }
+  // A visible cast may give an already requested source atlas a short visual grace period.
+  // Never wait on another active atlas, a failed manager, or an unavailable burst slot.
+  sourcePending(recipe){
+    const a=this.atlas,cfg=recipe?.atlas;
+    return !!(this.available&&cfg&&a?.id===cfg.id&&a.manager?.texture&&!a.manager.texture.isReady()&&
+      (this.slots.length<this.maxSystems||this.slots.some(s=>!s.busy)));
+  }
   start(recipe,point){
     if(!this.available||!recipe||!point)return null;
     let slot=this.slots.find(s=>!s.busy);

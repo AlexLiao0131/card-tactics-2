@@ -457,10 +457,11 @@ test('source cure is a lazy additive atlas with exact shared slot limit, visible
   ready=false;
   const hi=new VfxManager(scene('high'),{particleTexture:{borrowed:true}});
   hi.sync(s,[event('angel_heal',993)]);
+  const recipe=VfxDatabase.particleRecipe('holy-ritual','angel_heal');assert.equal(hi.particlePool.sourcePending(recipe),true);assert.equal(hi.particlePool.sourcePending(VfxDatabase.explosionRecipe()),false);
   const start2=hi.get('holy-ritual').active[0].started;
   hi.updateFrame(start2+200);assert.equal(systems.length,1);assert.equal(systems[0].capacity,24);
   assert.equal(managers[1].url,'assets/vfx/source/holy-high.webp');assert.equal(managers[1].cellSize,256);
-  ready=true;hi.updateFrame(start2+500);assert.equal(sprites.length,2);
+  ready=true;assert.equal(hi.particlePool.sourcePending(recipe),false);hi.updateFrame(start2+500);assert.equal(sprites.length,2);
   hi.updateFrame(start2+1300);assert.equal(hi.particlePool.diagnostics().activeBursts,0);
   hi.dispose();assert.equal(systems[0].disposeTexture,false);assert.ok(managers[1].disposed);
  }finally{Object.assign(BABYLON,saved);}
@@ -552,6 +553,16 @@ test('fiery meteor uses shared burst only at existing impact clock and releases 
  v.meteorBursts=[{...entry,sourceSlot:{id:10}}];v.clearMeteorBursts();assert.equal(v.meteorBursts.length,0);assert.equal(calls.filter(c=>c[0]==='release').length,2);
 });
 
+test('meteor source loading has bounded visual grace without rewinding or delaying a ready impact',async()=>{
+ const {EnvironmentRenderer}=await import(new URL('environment-renderer.js',root));
+ let pending=true,starts=0;const v=Object.create(EnvironmentRenderer.prototype);
+ v.particlePool={sourcePending:()=>pending,start:()=>{starts++;return null;},advance(){},release(){}};
+ const entry=()=>({startedAt:performance.now()-700,fallDuration:.65,impactDuration:.7,root:new Node('meteor'),body:new Node('body'),tails:[],start:new Vec(0,8,0),target:new Vec(0,0,0),blast:new Node('blast'),ring:new Node('ring'),impactRoot:new Node('impact'),flash:{dispose(){}},dust:[],debris:[],innerRadius:1,shockwaveRadius:2,impacted:false,sourceRecipe:VfxDatabase.explosionRecipe(),lastFallProgress:.98});
+ const a=entry();v.meteorBursts=[a];v.updateMeteor(.016);assert.equal(a.impacted,false);assert.equal(starts,0);assert.ok(a.lastFallProgress>=.98);assert.equal(a.root.enabled,true);
+ pending=false;v.updateMeteor(.016);assert.equal(a.impacted,true);assert.equal(starts,1);assert.equal(a.root.enabled,false);
+ pending=true;const b=entry();b.impactWaitStartedAt=performance.now()-351;v.meteorBursts=[b];v.updateMeteor(.016);assert.equal(b.impacted,true);assert.equal(starts,2,'late or failed source falls back after finite grace');
+ pending=false;const c=entry();v.meteorBursts=[c];v.updateMeteor(.016);assert.equal(c.impacted,true);assert.equal(starts,3);assert.equal(c.impactWaitStartedAt,undefined);
+});
 test('one fire-arrow contact is owned by its actual explosion instead of competing for a generic atlas',async()=>{
  const {PhysicalImpactVfx}=await import(new URL('physical-impact-vfx.js',root));const world=snapshot();world.units[0].characterId='livia';world.units[1].characterId='imperial_archer';
  const requests=[];const v=new PhysicalImpactVfx(scene(),{particlePool:{available:true,prepare:r=>requests.push(r)}});
