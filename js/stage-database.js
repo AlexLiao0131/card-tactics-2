@@ -72,7 +72,29 @@ const canalTutorial=[
  {id:"canal_rescue",title:"水閘・撤人",actors:["livia","ophi"],entryX:5,landmark:canalGate,travel:"操控三名俘虜走到金色水閘格並確認移動。通過的人會離場、讓出格子；不用清敵。",
   beats:[{point:"canal_meet",story:"canal_rescue",cards:["ophi_card"],escort:true,facing:"E",pick:"奧菲趕來接應。部署後，帶瑟坦和另外兩名俘虜去水閘。",place:"選亮格部署。往南走可以繞過磚牆，讓俘虜走在有掩護的一側。"}]}
 ];
+// PRIVATE ROUTE TRIAL ONLY. No campaign-world unlock or author confirmation.
+const roadTrialExit=[{x:14,y:5},{x:14,y:6},{x:14,y:7},{x:13,y:2},{x:14,y:2}];
+const roadTrialHeroes=["campaign_seda","livia","ophi"];
+const roadTrialCondition=type=>roadTrialHeroes.map(characterId=>({type,team:"PLAYER",characterId}));
+const roadTrialLabels={
+ zh:{victory:"第四章完成｜平民已安全撤離",timeout:"撤離失敗｜時間已到",loss:"撤離失敗｜隊伍有人未能生還",progress:"第 {round} 回合｜撤離 {count}/{required}｜限第 {deadline} 回合",approach:"{phase}｜護送平民繞過路障",board:"一名平民已撤離。已撤離 {count}/{required}。",cleared:"平民已安全繞過路障。"},
+ en:{victory:"Chapter 4 complete | Civilians evacuated",timeout:"Evacuation failed | Time expired",loss:"Evacuation failed | A member did not survive",progress:"Round {round} | Evacuated {count}/{required} | Deadline {deadline}",approach:"Escort civilians past the barricade",board:"A civilian reached safety. Evacuated {count}/{required}.",cleared:"The civilians safely bypassed the barricade."},
+ ja:{victory:"第4章完了｜民間人の避難完了",timeout:"避難失敗｜時間切れ",loss:"避難失敗｜生存できなかった者がいる",progress:"第{round}ターン｜避難 {count}/{required}｜期限 第{deadline}ターン",approach:"民間人を護衛して検問を迂回する",board:"民間人が安全な場所に到達した。避難 {count}/{required}。",cleared:"民間人は安全に検問を迂回した。"}
+};
 export const STAGES={
+  campaign_road_trial:{
+    id:"campaign_road_trial",mode:"CAMPAIGN",name:"第四章　不屬於誰的道路",mapId:"campaign_road_trial",
+    intelMode:"FULL_VISIBILITY",environment:{timeOfDay:"DAY",weather:"RAIN"},fixedDeck:true,naturalEcology:false,
+    playerSpawns:[{characterId:"campaign_seda",x:0,y:6,source:"STAGE"},{characterId:"livia",x:2,y:8,source:"STAGE"},{characterId:"ophi",x:1,y:4,source:"STAGE"},...[5,6,7].map(y=>({characterId:"campaign_road_civilian",x:1,y,source:"STAGE"}))],
+    // Existing equipment and models identify weapons, not the pursuers' allegiance.
+    enemySpawns:[{characterId:"campaign_road_sword_blocker",x:7,y:8},{characterId:"campaign_road_bow_blocker",x:10,y:4}],
+    enemyDeck:[],battleDeck:[],escort:{characterId:"campaign_road_civilian",count:3,window:11,initialRoster:[3,4,5],areaId:"road_safety",labels:roadTrialLabels},
+    deploymentPoints:roadTrialExit.map((tile,i)=>({id:"road_escape_"+i,name:"安全出口",owner:"NEUTRAL",capturable:false,marker:"ESCAPE",captureTiles:[tile],area:[]})),
+    objectiveAreas:{road_safety:roadTrialExit},victory:{mode:"ALL",conditions:[{type:"ESCORT_COMPLETE"},...roadTrialCondition("PROTECT_TARGET")]},
+    defeat:{mode:"ANY",conditions:[{type:"ESCORT_FAILED"},...roadTrialCondition("DEFEAT_TARGET")]},
+    briefing:"護送平民繞過路障，三名同行者必須生還。",scriptId:"campaign_road_trial"
+  },
+
   campaign_palace_escape:{
     id:"campaign_palace_escape",mode:"CAMPAIGN",name:"第一章　鐘響之前",
     mapId:"campaign_palace",intelMode:"FULL_VISIBILITY",environment:{timeOfDay:"NIGHT",moonPhase:"FULL"},

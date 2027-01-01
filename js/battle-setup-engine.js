@@ -1,6 +1,7 @@
 import {VOLCANIC_CONTEST,VOLCANIC_EXPEDITION} from "./stage-database.js";
 import {DeploymentEngine} from "./deployment-engine.js";
 import {VOLCANO} from "./map-database.js";
+import {createInitialEscort} from "./campaign-escort.js";
 export const BattleSetupEngine=(()=>{
   function hashSeed(seed){
     let h=2166136261>>>0;
@@ -368,6 +369,9 @@ export const BattleSetupEngine=(()=>{
     (coop?[]:stage.enemySpawns||[]).forEach((u,i)=>
       units.push(createUnit(`e${i}`,TEAM.ENEMY,u.characterId,u.x,u.y))
     );
+    // A fixed stage may start with a predeployed escort. Tutorial-driven
+    // Chapter 2 keeps its existing post-deployment ledger path unchanged.
+    if(!coop&&stage.escort?.initialRoster)stageState.escort=createInitialEscort(stage,units,1);
 
     const encounterState=globalThis.EncounterEngine?.create?.(
       stage.encounters||[],{naturalEcology:stage.naturalEcology!==false}

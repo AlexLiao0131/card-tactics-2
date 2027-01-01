@@ -1,4 +1,4 @@
-import {escortDeployments,createEscortState,boardEscortUnit} from "./campaign-escort.js";
+import {escortDeployments,createEscortState,boardEscortUnit,escortLabel,escortTurnStatus} from "./campaign-escort.js";
 import {createCampaignTutorial,campaignAdvance,campaignOpen,campaignBeat,campaignZones,campaignComplete,campaignView} from "./campaign-tutorial.js";
 import {BossEncounter} from "./monster-database.js";
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
@@ -598,7 +598,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(!boardEscortUnit(escort,unit,stage.objectiveAreas[stage.escort.areaId],round))return;
     units.splice(units.indexOf(unit),1);
     UnitRuntimeEngine.syncLiveRoster(units,map);
-    pushLog(`一名俘虜通過水閘。已撤離 ${escort.rescued.size}/${escort.required}。`,"SYSTEM");
+    pushLog(escortLabel(stage,"board",escort,{round,locale:document.documentElement.lang}),"SYSTEM");
+    stageEvent({type:"ESCORT_PROGRESS",count:escort.rescued.size,required:escort.required,round,team:"PLAYER"});
   }
   function onTutorialDeployment(unit){
     if(tutorial?.step!=="deploy")return false;
@@ -618,6 +619,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     return tutorialFinishDeployment();
   }
   function resetBattle(){
+    const retryEscort=stage?.id===(window.CardTacticsBattleSetup?.stageId||"prototype_battle")&&stage?.escort?.initialRoster&&matchResult==="DEFEAT";
     finishCardReaction(null);
     engagementPlayback?.cancel();
     skillBar.style.removeProperty("display");
@@ -633,7 +635,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(tutorial)tutorial.serial=++tutorialSerial;
     enchantIdentityById.clear();enchantIdentityCounters.clear();releaseEnchantmentMarkers();
     EffectEngine.syncConditionalPassives(units,environmentState,{map});
-    logState=BattleLog.create();deathLifecycle?.reset?.();selected=null;inspectedTile=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingEngagement=null;supportSelection=new Map();pendingEnemyAttack=null;pendingReactionType=null;selectedGuardian=null;selectedGuardInterception=null;mode="idle";logs=[];grantInitialGeneratedCards();UnitRuntimeEngine.reconcileCompanions(units);round=1;phase=PHASE.CARD;matchResult=null;globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);stageEvent({type:"ROUND_START",round,team:"PLAYER"});if(tutorial){pendingCard=null;startTutorialNode(stage.tutorial[0].id);render();}else cardPhaseController.begin({initial:true});
+    logState=BattleLog.create();deathLifecycle?.reset?.();selected=null;inspectedTile=null;selectedSkill=null;selectedSkillVariant=null;pendingAreaAim=null;pendingEngagement=null;supportSelection=new Map();pendingEnemyAttack=null;pendingReactionType=null;selectedGuardian=null;selectedGuardInterception=null;mode="idle";logs=[];grantInitialGeneratedCards();UnitRuntimeEngine.reconcileCompanions(units);round=1;phase=PHASE.CARD;matchResult=null;globalThis.BattlefieldFieldEngine?.spawnWells?.(map,units,round,Math.random);if(retryEscort)stageEvent({type:"ESCORT_RETRY",round,team:"PLAYER"});stageEvent({type:"ROUND_START",round,team:"PLAYER"});if(tutorial){pendingCard=null;startTutorialNode(stage.tutorial[0].id);render();}else cardPhaseController.begin({initial:true});
     const usageMode=requestedStageId!=="versus_core_battle"?"SOLO_CAMPAIGN":
       window.CardTacticsBattleSetup?.scenario?.mode==="PVPVE"?"SOLO_VOLCANO":
       geminiSession?.enabled?"SOLO_GEMINI":"SOLO_AI";
@@ -662,7 +664,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
   function stageEvent(event){
     if(!stageState)return;
     return StageEngine.runBattleEvent(stageState,event,{
-      map,units,round,random:Math.random,
+      map,units,round,random:Math.random,locale:document.documentElement.lang,
       log:(text,kind)=>pushLog(text,kind),
       onDialogue:line=>{if(tutorial?.step==="dialogue")tutorial.lines.push(line);},
       commit:unit=>actionController?.commitPendingMove?.(unit),
@@ -1108,11 +1110,7 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
     if(stage?.mode==="CAMPAIGN"){
       const phaseName=phase===PHASE.CARD?"卡牌階段":phase===PHASE.PLAYER?"我方戰棋階段":"敵方回合";
       if(stage.escort){
-        const escort=stageState?.escort;
-        const missed=escort&&round>escort.deadline;
-        turnStatus.textContent=matchResult==="VICTORY"?"第二章完成｜三人已安全撤離":
-          matchResult==="DEFEAT"?(missed?"救援失敗｜水閘已關閉":"救援失敗｜隊伍有人未能生還"):
-          escort?`第 ${round} 回合｜撤離 ${escort.rescued.size}/${escort.required}｜第 ${escort.deadline} 回合後關閘`:`${phaseName}｜靠近磚窯牢門`;
+        turnStatus.textContent=escortTurnStatus(stage,stageState?.escort,{round,phase:phaseName,matchResult,locale:document.documentElement.lang});
         return;
       }
       turnStatus.textContent=matchResult==="VICTORY"?"第一章完成｜瑟坦孤身撤離":matchResult==="DEFEAT"?"第一章失敗｜可重置重試":
@@ -1685,7 +1683,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       window.dispatchEvent(new CustomEvent("cardtactics:campaign-cleared",{detail:{stageId:stage.id}}));
     }
     if(stage?.escort&&value==="VICTORY"){
-      pushLog("水閘落下前，最後一人登上拖船。","SYSTEM");
+      pushLog(escortLabel(stage,"cleared",stageState?.escort,{round,locale:document.documentElement.lang}),"SYSTEM");
+      stageEvent({type:"ESCORT_COMPLETED",round,team:"PLAYER"});
       window.dispatchEvent(new CustomEvent("cardtactics:campaign-cleared",{detail:{stageId:stage.id}}));
     }
     if(reason==="BATTLE_EXHAUSTED")pushLog("可作戰兵力與增援已耗盡。","SYSTEM",{public:true});

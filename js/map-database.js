@@ -75,7 +75,19 @@ const canalPlan=[
 const canalTerrain=canalPlan.flatMap((row,y)=>Array.from(row,(glyph,x)=>({
  x,y,...(glyph==="#"?{terrain:"WALL",elevation:2}:glyph==="^"?{terrain:"HIGH_GROUND",elevation:1}:glyph==="~"?{terrain:"WATER"}:glyph==="m"?{terrain:"MUD"}:{terrain:"PLAIN",material:"STONE"})
 })));
+// Private Chapter 4 route proposal. Ordinary terrain and hydrology, not a
+// campaign-specific movement exception. Raised road/shoulders tested under rain.
+const roadTrialPlan=["FFFFFFFFFFFFFFFF","FFFHHHHHHHHHHFFF","F..HHHHHHHHHH..F","FF.FFHHFFHHFF.FF","FF.FFFFFFFFFF.FF",".....MM..MM.....",".....MM..MM.....",".....MM..MM.....","FFF..MMM..M..FFF","FFFFFFFFFFFFFFFF"];
+const roadTrialTerrain=roadTrialPlan.flatMap((row,y)=>Array.from(row,(v,x)=>{
+  let elevation=v==="H"?1:0;
+  if(y>=5&&y<=7)elevation=1;
+  if(y===2&&x>=2&&x<=13)elevation=2;
+  if((y===3||y===4)&&(x===2||x===13||x===14))elevation=1;
+  if(y===8&&(x===1||x===2))elevation=1;
+  return {x,y,terrain:({F:"FOREST",H:"HIGH_GROUND",M:"MUD",".":"PLAIN"})[v],elevation};
+}));
 export const MAPS={
+  campaign_road_trial:{id:"campaign_road_trial",name:"林道與路障",width:16,height:10,terrain:roadTrialTerrain},
   campaign_west_canal:{id:"campaign_west_canal",name:"西渠・磚窯與水閘",width:16,height:11,terrain:canalTerrain},
   campaign_palace:{id:"campaign_palace",name:"皇宮・內殿至側門",width:palacePlan[0].length,height:palacePlan.length,terrain:palaceTerrain},
   prototype_field:{id:"prototype_field",name:"Prototype Field",width:8,height:6,terrain:[{x:2,y:1,terrain:"FOREST"},{x:2,y:2,terrain:"FOREST"},{x:5,y:3,terrain:"FOREST"},{x:3,y:0,terrain:"HIGH_GROUND",elevation:1},{x:4,y:0,terrain:"HIGH_GROUND",elevation:1},{x:3,y:1,terrain:"HIGH_GROUND",elevation:2},{x:4,y:1,terrain:"HIGH_GROUND",elevation:2},{x:3,y:3,terrain:"WATER"},{x:3,y:4,terrain:"WATER"},{x:4,y:4,terrain:"WATER"},{x:4,y:2,terrain:"WALL"},{x:5,y:2,terrain:"WALL"}],objects:[{id:"test_rock_1",x:4,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"},{id:"test_rock_2",x:5,y:2,type:"ROCK",environment:"STONE",destructible:true,blocksMovement:true,breaksIntoTerrain:"PLAIN"}]},

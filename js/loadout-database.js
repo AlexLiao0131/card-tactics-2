@@ -1,6 +1,7 @@
 export const LOADOUTS={
   campaign_gate_commander_default:{id:"campaign_gate_commander_default",characterId:"campaign_gate_commander",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
   campaign_captive_default:{id:"campaign_captive_default",characterId:"campaign_captive",armorId:"no_armor",weaponIds:{},skillIds:[]},
+  campaign_road_civilian_default:{id:"campaign_road_civilian_default",characterId:"campaign_road_civilian",armorId:"no_armor",weaponIds:{},skillIds:[]},
   campaign_seda_default:{id:"campaign_seda_default",characterId:"campaign_seda",armorId:"chainmail",weaponIds:{sword:"imperial_sword"},skillIds:["slash"]},
   campaign_deran_default:{id:"campaign_deran_default",characterId:"campaign_deran",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
   demon_imp_default:{"id":"demon_imp_default","characterId":"demon_imp","armorId":"no_armor","weaponIds":{"staff":"demon_ember_staff"},"skillIds":["demon_ember_bolt","demon_imp_hex"]},
@@ -26,6 +27,7 @@ export const LOADOUTS={
   kahn_default:{id:"kahn_default",characterId:"kahn",armorId:"hunter_leather",weaponIds:{kahn_hunter_bow:"kahn_hunter_bow",hunting_knife:"hunting_knife"},equipmentIds:["hunter_cloak","hunter_bracers"],skillIds:["kahn_precision","kahn_snipe","kahn_knife"]},
   cassandra_default:{id:"cassandra_default",characterId:"cassandra",armorId:"cassandra_robe",weaponIds:{cassandra_staff:"cassandra_staff"},equipmentIds:["magic_gloves","old_imperial_cloak"],skillIds:["cassandra_magic_bolt","cassandra_fire_burst","cassandra_frost","cassandra_dissolve"]},
   imperial_swordsman_default:{id:"imperial_swordsman_default",characterId:"imperial_swordsman",armorId:"imperial_medium_armor",weaponIds:{sword:"imperial_sword"},skillIds:["slash"]},
+  campaign_road_sword_blocker_default:{id:"campaign_road_sword_blocker_default",characterId:"campaign_road_sword_blocker",armorId:"imperial_medium_armor",weaponIds:{sword:"imperial_sword"},skillIds:["slash"]},
   imperial_spearman_default:{id:"imperial_spearman_default",characterId:"imperial_spearman",armorId:"imperial_medium_armor",weaponIds:{spear:"imperial_spear"},skillIds:["thrust"]},
   darkelf_oathblade_default:{"id":"darkelf_oathblade_default","characterId":"darkelf_oathblade","armorId":"imperial_medium_armor","weaponIds":{"sword":"oath_sabre"},"skillIds":["slash"]},
   darkelf_wayfarer_default:{"id":"darkelf_wayfarer_default","characterId":"darkelf_wayfarer","armorId":"hunter_leather","weaponIds":{"hunting_knife":"hunting_knife"},"skillIds":["kahn_knife"]},
@@ -33,6 +35,7 @@ export const LOADOUTS={
   darkelf_veilweaver_default:{"id":"darkelf_veilweaver_default","characterId":"darkelf_veilweaver","armorId":"mage_cloth","weaponIds":{"staff":"imperial_staff"},"skillIds":["magic_bolt","darkelf_smoke"]},
   darkelf_bondbreaker_default:{"id":"darkelf_bondbreaker_default","characterId":"darkelf_bondbreaker","armorId":"mage_cloth","weaponIds":{"staff":"imperial_staff"},"skillIds":["magic_bolt","darkelf_unbind"]},
   imperial_archer_default:{id:"imperial_archer_default",characterId:"imperial_archer",armorId:"hunter_leather",weaponIds:{bow:"imperial_bow"},skillIds:["imperial_bow_shot"]},
+  campaign_road_bow_blocker_default:{id:"campaign_road_bow_blocker_default",characterId:"campaign_road_bow_blocker",armorId:"hunter_leather",weaponIds:{bow:"imperial_bow"},skillIds:["imperial_bow_shot"]},
   imperial_heavy_guard_default:{id:"imperial_heavy_guard_default",characterId:"imperial_heavy_guard",armorId:"imperial_heavy_shield_armor",weaponIds:{sword:"imperial_sword"},equipmentIds:["imperial_heavy_plate","imperial_large_shield"],skillIds:["heavy_slash"]},
   imperial_hammer_default:{id:"imperial_hammer_default",characterId:"imperial_hammer",armorId:"imperial_heavy_armor",weaponIds:{hammer:"imperial_hammer"},skillIds:["smash"]},
   imperial_mage_default:{id:"imperial_mage_default",characterId:"imperial_mage",armorId:"mage_cloth",weaponIds:{staff:"imperial_staff"},skillIds:["magic_bolt"]},
