@@ -637,7 +637,7 @@ export class EnvironmentRenderer{
       if(!entry.impacted){entry.impacted=true;entry.impactStartedAt=now;entry.root.setEnabled(false);entry.blast.visibility=1;entry.ring.visibility=1;
         if(entry.moonImpactRing)entry.moonImpactRing.visibility=1;
         for(const puff of entry.dust)puff.visibility=.72;for(const chip of entry.debris)chip.visibility=1;entry.flash.intensity=4.2;
-        if(entry.sourceRecipe){const point=entry.target.clone();point.y+=1.0;entry.sourceSlot=this.particlePool.start(entry.sourceRecipe,point);}}
+        if(entry.sourceRecipe){const point=entry.target.clone();entry.sourceSlot=this.particlePool.start(entry.sourceRecipe,point);}}
       const t=clamp((now-entry.impactStartedAt)/(entry.impactDuration*1000),0,1),ease=1-Math.pow(1-t,3);
       const blastScale=.35+Math.max(1,entry.innerRadius+.65)*TILE_SIZE*1.15*ease;entry.blast.scaling.setAll(blastScale);entry.blast.visibility=entry.sourceSlot?0:(1-t)*.88;
       if(entry.sourceSlot)this.particlePool.advance(entry.sourceSlot,t);

@@ -222,7 +222,9 @@ export class SharedMagicParticlePool{
         const sprite=new BABYLON.Sprite('source-spell-'+cfg.id,a.manager);
         sprite.position.copyFrom(point);sprite.width=cfg.size;sprite.height=cfg.size;
         sprite.cellIndex=cfg.firstFrame??0;sprite.isPickable=false;
-        slot.sprite=sprite;slot.firstFrame=cfg.firstFrame??0;slot.frames=cfg.frames;slot.busy=true;return slot;
+        slot.sprite=sprite;slot.firstFrame=cfg.firstFrame??0;slot.frames=cfg.frames;slot.busy=true;
+        if(Number.isFinite(cfg.groundAnchor)){slot.groundPoint=point.clone();slot.groundAnchor=cfg.groundAnchor;this.placeGroundSprite(slot);}
+        return slot;
       }catch(_error){slot.sprite?.dispose();slot.sprite=null;}
     }
     if(recipe.noFallback)return null; // do not show an inaccurate flash if the contact sheet is unavailable
@@ -248,13 +250,26 @@ export class SharedMagicParticlePool{
     s.manualEmitCount=this.capacity;slot.busy=true;
     s.start();return slot;
   }
+  // Source ground anchor is measured in sprite UV (0=top, 1=bottom).
+  // A billboard faces the camera: shift along its actual vertical axis so
+  // the authored contact pixel stays on the canonical terrain impact point.
+  placeGroundSprite(slot){
+    if(!slot?.sprite||!slot.groundPoint)return;
+    const unit=slot.cameraUp??(slot.cameraUp=new BABYLON.Vector3(0,1,0));
+    const world=slot.worldUp??(slot.worldUp=new BABYLON.Vector3(0,1,0));
+    const camera=this.scene.activeCamera;
+    if(camera?.getDirectionToRef)camera.getDirectionToRef(unit,world);else world.set(0,1,0);
+    const offset=(slot.groundAnchor-.5)*slot.sprite.height,point=slot.groundPoint;
+    slot.sprite.position.set(point.x+world.x*offset,point.y+world.y*offset,point.z+world.z*offset);
+  }
   advance(slot,progress){
     if(!slot?.sprite)return;
+    this.placeGroundSprite(slot);
     slot.sprite.cellIndex=slot.firstFrame+Math.min(slot.frames-1,Math.floor(vfxClamp(progress)*slot.frames));
   }
   release(slot){
     if(!slot?.busy)return;
-    if(slot.sprite){slot.sprite.dispose();slot.sprite=null;}
+    if(slot.sprite){slot.sprite.dispose();slot.sprite=null;slot.groundPoint=null;slot.groundAnchor=null;}
     else if(slot.system){slot.system.stop();slot.system.reset();}
     slot.busy=false;
   }

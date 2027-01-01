@@ -111,7 +111,7 @@ export class FireBowExplosionVfx{
       fx.root.setEnabled(true);
       if(fx.recipe&&!fx.sourceAttempted){
         fx.sourceAttempted=true;
-        const point=fx.root.position.clone();point.y+=.8;
+        const point=fx.root.position.clone();
         fx.sourceSlot=this.particles.start(fx.recipe,point);
         if(!fx.sourceSlot)this.createEmbers(fx);
       }

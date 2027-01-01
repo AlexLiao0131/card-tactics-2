@@ -544,6 +544,20 @@ test('authored fire burst waits for real projectile arrival and replaces rather 
  ready=false;arrival=0;v.sync(world,[{...e,sequence:922}]);v.updateFrame(v.active[0].started+40);assert.equal(v.active[0].embers.length,6);assert.equal(v.active[0].sourceSlot,null);v.dispose();
 });
 
+test('authored explosion keeps its measured ground anchor under camera change and disposes it',()=>{
+ const saved={SpriteManager:BABYLON.SpriteManager,Sprite:BABYLON.Sprite,ParticleSystem:BABYLON.ParticleSystem};
+ BABYLON.SpriteManager=class{constructor(){this.texture={isReady:()=>true}}dispose(){}};
+ BABYLON.Sprite=class{constructor(){this.position=new Vec()}dispose(){this.disposed=true}};
+ BABYLON.ParticleSystem=class{};
+ try{
+  const sc=scene();let up=new Vec(0,.6,.8);sc.activeCamera={getDirectionToRef:(_unit,ref)=>ref.copyFrom(up)};
+  const v=new VfxManager(sc,{particleTexture:{borrowed:true}}),point=new Vec(10,2,4),recipe=VfxDatabase.explosionRecipe();
+  const slot=v.particlePool.start(recipe,point);assert.ok(slot.sprite);assert.equal(recipe.atlas.groundAnchor,.9);
+  assert.ok(Math.abs(slot.sprite.position.y-3.2)<1e-8);assert.ok(Math.abs(slot.sprite.position.z-5.6)<1e-8);assert.equal(slot.sprite.position.x,10);
+  up=new Vec(0,1,0);v.particlePool.advance(slot,.4);assert.equal(slot.sprite.position.y,4);assert.equal(slot.sprite.position.z,4);assert.equal(point.y,2);
+  v.particlePool.release(slot);assert.equal(slot.groundPoint,null);assert.equal(slot.sprite,null);v.dispose();
+ }finally{Object.assign(BABYLON,saved);}
+});
 test('fiery meteor uses shared burst only at existing impact clock and releases on finish or map clear',async()=>{
  const {EnvironmentRenderer}=await import(new URL('environment-renderer.js',root));let calls=[];const pool={start:(r,p)=>{calls.push(['start',r,p]);return{id:9,sprite:{}}},advance:(s,p)=>calls.push(['advance',s,p]),release:s=>calls.push(['release',s])};
  const v=Object.create(EnvironmentRenderer.prototype);v.particlePool=pool;

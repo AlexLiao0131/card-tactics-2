@@ -31,7 +31,7 @@ const defs={
     legacy:'holyArrowRainVfx',specializedProjectile:true},
   'projectile':{roles:{},events:['OBJECT_THROW'],legacy:'arrowProjectileVfx',genericProjectile:true},
   'fire-impact':{roles:{},events:['FIRE_BOW_EXPLOSION'],legacy:'fireBowExplosionVfx',
-    burst:{noFallback:true,atlas:{id:'fire',frames:35,size:5.0}}},
+    burst:{noFallback:true,atlas:{id:'fire',frames:35,size:5.0,groundAnchor:.90}}},
   'dimensional':{
     roles:{BOLT:['velsa_arcane_bolt','demon_dark_bolt'],SOUL_DRAIN:['viola_soul_drain'],HELLFIRE:['viola_hellfire'],FIRE_RAIN:['viola_firestorm'],HARVEST:['viola_soul_harvest'],CORRUPTION:['velsa_cognitive_corruption','viola_weakness_curse','viola_blood_curse','viola_slow_curse','demon_imp_hex','demon_enfeeble'],
       FOLD:['velsa_space_fold'],COLLAPSE:['velsa_dimension_collapse'],
