@@ -1431,7 +1431,18 @@ export const EnvironmentEngine=(()=>{
     return bonus;
   }
   function isLit(state,x,y){if(state.timeOfDay!=="NIGHT")return true;return lightSources(state).some(light=>Math.abs(light.x-x)+Math.abs(light.y-y)<=light.radius);}
-  function visionModifier(state,x,y){const effects=effectAt(state,x,y);if(effects.some(e=>e.type===EFFECT.SULFUR_GAS))return{blocked:true,dark:true,reason:"SULFUR_GAS"};if(effects.some(e=>e.type===EFFECT.STEAM))return{blocked:true,reason:"STEAM"};const smoke=effects.find(e=>e.type===EFFECT.SKILL_SMOKE)||effects.find(e=>e.type===EFFECT.SMOKE);if(smoke){const intensity=Math.max(0,Number(smoke.intensity||0));if(intensity>=.45)return{blocked:true,dark:true,reason:"SMOKE",intensity};return{blocked:false,dark:true,reason:"SMOKE",intensity};}if(isBlizzard(state))return{blocked:false,dark:true,reason:"BLIZZARD"};if(isFog(state))return{blocked:false,dark:true,reason:"FOG",intensity:Number(fogAt(state).intensity||1)};if(state.timeOfDay==="NIGHT"&&!isLit(state,x,y))return{blocked:false,dark:true,reason:"NIGHT"};return{blocked:false,dark:false,reason:null};}
+  function effectVisionModifier(effects){
+    if(effects.some(e=>e.type===EFFECT.SULFUR_GAS))return{blocked:true,dark:true,reason:"SULFUR_GAS"};
+    if(effects.some(e=>e.type===EFFECT.STEAM))return{blocked:true,reason:"STEAM"};
+    const smoke=effects.find(e=>e.type===EFFECT.SKILL_SMOKE)||effects.find(e=>e.type===EFFECT.SMOKE);
+    if(smoke){const intensity=Math.max(0,Number(smoke.intensity||0));
+    if(intensity>=.45)return{blocked:true,dark:true,reason:"SMOKE",intensity};return{blocked:false,dark:true,reason:"SMOKE",intensity};}
+    return null;
+  }
+  function visionModifier(state,x,y){
+    const local=effectVisionModifier(effectAt(state,x,y));
+    if(local)return local;
+    if(isBlizzard(state))return{blocked:false,dark:true,reason:"BLIZZARD"};if(isFog(state))return{blocked:false,dark:true,reason:"FOG",intensity:Number(fogAt(state).intensity||1)};if(state.timeOfDay==="NIGHT"&&!isLit(state,x,y))return{blocked:false,dark:true,reason:"NIGHT"};return{blocked:false,dark:false,reason:null};}
   function visionRange(state,{nightVisionRange=null}={}){
     let range=Infinity;
     if(isBlizzard(state))range=Math.min(range,3);
@@ -1445,6 +1456,6 @@ export const EnvironmentEngine=(()=>{
     return range;
   }
 
-  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,NATURAL_TYPHOON_WEIGHT,naturalWeather,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,naturalWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,visionModifier,visionRange};
+  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,NATURAL_TYPHOON_WEIGHT,naturalWeather,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,naturalWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,effectVisionModifier,visionModifier,visionRange};
 })();
 globalThis.EnvironmentEngine=EnvironmentEngine;

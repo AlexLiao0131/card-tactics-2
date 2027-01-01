@@ -114,7 +114,9 @@ function create(ctx){
     if(fields.some(f=>f.visual==="WATER_INK"))effects.push({type:"WATER_INK",intensity:1});
     // Optical rules still run against the real world. Don't signal a hidden
     // skill-only blocker through the renderer's ambient lighting flag.
-    const optical=s.environmentState?EnvironmentEngine.visionModifier(s.environmentState,tile.x,tile.y):null;
+    // Weather and night affect darkness only. Reuse the canonical local
+    // blocker result and the unfiltered effects already read for this tile.
+    const optical=s.environmentState?EnvironmentEngine.effectVisionModifier(environmental):null;
     const hiddenSkillOnly=authored&&!showSkillSmoke&&optical?.reason==="SMOKE"&&!publicEffects.some(e=>e.type==="SMOKE");
     return {effects,visionBlocked:!!optical?.blocked&&!hiddenSkillOnly};
   }

@@ -85,3 +85,21 @@ test('renderer reads only published gas cells, keeping empty lanes and fogged ce
  assert.deepEqual(renderer.gasTiles(state).map(({tile,type})=>[tile.x,tile.y,type]),[[1,1,'VOLCANIC_ASH'],[3,1,'SMOKE'],[3,1,'STEAM']]);
  for(const tile of state.map.tiles)assert.equal(renderer.desiredNodeTypes(tile).size,0,'no overlapping legacy gas spheres or emitters');
 });
+
+test('local visual blockers agree with canonical optics under fog, blizzard and night',()=>{
+ for(const weather of ['CLEAR','FOG','BLIZZARD'])for(const timeOfDay of ['DAY','NIGHT']){
+  const env=gas.create({weather,timeOfDay});
+  const smoke={type:'SMOKE',intensity:.45},skill={type:'SKILL_SMOKE',intensity:.44};
+  for(const [effects,reason,blocked] of [
+   [[],null,false],[[smoke],'SMOKE',true],[[smoke,skill],'SMOKE',false],
+   [[skill,{type:'STEAM'}],'STEAM',true],
+   [[smoke,{type:'STEAM'},{type:'SULFUR_GAS'}],'SULFUR_GAS',true]
+  ]){
+   env.effects.set('2,2',effects);
+   const local=gas.effectVisionModifier(effects),full=gas.visionModifier(env,2,2);
+   assert.equal(local?.reason??null,reason);
+   assert.equal(full.blocked,blocked);
+   if(local)assert.deepEqual(local,full);
+  }
+ }
+});
