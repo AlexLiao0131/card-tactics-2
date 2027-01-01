@@ -1,5 +1,5 @@
 import {PalaceScenery} from "./palace-scenery.js";
-import {isMobileGraphicsDevice,setSceneGraphicsProfile} from "./graphics-profile.js";
+import {isMobileGraphicsDevice,setSceneGraphicsProfile,publishWebGLUniformBufferStageCap} from "./graphics-profile.js";
 import {AudioManager} from "./audio-manager.js";
 import { BattleCamera } from "./battle-camera.js?rev=20261207-classic-opening-v2";
 import { TerrainRenderer } from "./terrain-renderer.js";
@@ -179,6 +179,7 @@ export class BabylonRenderer{
     // No code path captures the WebGL back buffer. Retaining it costs an extra
     // presentation buffer on mobile GPUs; OS screenshots are unaffected.
     this.engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
+    publishWebGLUniformBufferStageCap(this.engine);
     this.scene=new BABYLON.Scene(this.engine);
     this.graphicsProfile=setSceneGraphicsProfile(this.scene);
     if(this.graphicsProfile.id==="performance"&&isMobileGraphicsDevice())attachMobileBoneTextures(this.scene,BABYLON);
@@ -238,6 +239,7 @@ export class BabylonRenderer{
     this.contextFirstDrawPending=false;
     this.engine.onContextLostObservable?.add(()=>{this.contextFirstDrawPending=false;});
     this.engine.onContextRestoredObservable?.add(()=>{
+      publishWebGLUniformBufferStageCap(this.engine);
       this.shadowCache.dirty=true;
       this.contextFirstDrawPending=globalThis.CardTacticsDiagnostics?.isEnabled?.()===true;
     });

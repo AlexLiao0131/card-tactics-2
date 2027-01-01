@@ -1,3 +1,4 @@
+import {getSceneLightShaderCapacity} from "./graphics-profile.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
 import { VfxDatabase } from "./vfx-database.js";
@@ -1414,8 +1415,7 @@ export class EnvironmentRenderer{
       if(!center)continue;
       const radius=Math.max(0,Number(bounds?.radiusWorld||0));
       const authoredSlots=Number(mesh.material.maxSimultaneousLights);
-      const capacity=Number.isFinite(authoredSlots)
-        ?Math.max(0,Math.floor(authoredSlots)-sharedLights.length):Infinity;
+      const capacity=Math.max(0,getSceneLightShaderCapacity(this.scene,authoredSlots)-sharedLights.length);
       const ranked=[];
       records.eligiblePairs+=lights.length;
       for(const light of lights){

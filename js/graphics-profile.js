@@ -22,6 +22,30 @@ export function setSceneGraphicsProfile(scene,{storage,nav=globalThis.navigator}
  else mobileBudgets.get(scene)?.dispose();
  return mode;
 }
+// Babylon 9.40's own light compiler reserves four uniform blocks and clamps
+// lights against this capability, but its WebGL engine does not publish the
+// per-stage limit. Query actual WebGL2 hardware before materials compile.
+// Never guess a cap from UA or lower an already stricter engine limit.
+export function publishWebGLUniformBufferStageCap(engine){
+ const gl=engine?._gl,caps=engine?.getCaps?.();
+ if(engine?.webGLVersion!==2||engine?.supportsUniformBuffers!==true||!gl?.getParameter||!caps||
+   gl.MAX_VERTEX_UNIFORM_BLOCKS==null||gl.MAX_FRAGMENT_UNIFORM_BLOCKS==null)return null;
+ try{
+  const vertex=gl.getParameter(gl.MAX_VERTEX_UNIFORM_BLOCKS),fragment=gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_BLOCKS);
+  if(!Number.isInteger(vertex)||vertex<=0||!Number.isInteger(fragment)||fragment<=0)return null;
+  const old=caps.maxUniformBuffersPerShaderStage;
+  const observed=Math.min(vertex,fragment);
+  caps.maxUniformBuffersPerShaderStage=Number.isInteger(old)&&old>0?Math.min(old,observed):observed;
+  return caps.maxUniformBuffersPerShaderStage;
+ }catch{return null;}
+}
+// Keep the scene's spatial strongest-light selection in the very same budget
+// as Babylon's PrepareDefinesForLights; unrelated material settings are intact.
+export function getSceneLightShaderCapacity(scene,authored){
+ const cap=scene?.getEngine?.()?.getCaps?.()?.maxUniformBuffersPerShaderStage;
+ const limit=Number.isInteger(cap)&&cap>0?Math.max(1,cap-4):Infinity;
+ return Math.min(Number.isFinite(authored)?Math.max(0,Math.floor(authored)):Infinity,limit);
+}
 // Native asset labs and old tests only use the original art unless a battle sets a profile.
 export function getSceneGraphicsProfile(scene){return scenes.get(scene)??HIGH;}
 export function bindGraphicsSettings(panel,{storage,nav=globalThis.navigator}={}){
