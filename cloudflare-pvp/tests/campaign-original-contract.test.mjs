@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../src/pvp-match-core.mjs';
+import {MapDatabase} from '../../js/map-database.js';
+import {TacticalEngine} from '../../js/tactical-engine.js';
+import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
+import {SkillDatabase} from '../../js/skill-database.js';
 import {StageDatabase} from '../../js/stage-database.js';
 import {StageEngine,STAGE_SCRIPTS} from '../../js/stage-engine.js';
 import {bindCampaignOverworld} from '../../js/campaign-overworld.js';
@@ -90,4 +95,20 @@ test('Chapter 3 starts only after Chapter 2, saves next line, resumes and comple
 
 test('a first-chapter or kiln save does not expose the approved Chapter 3 before Chapter 2 is cleared',()=>{
  for(const place of ['palace','kiln']){const data=new Map([['ct2.campaign.palace.route.v1',place]]),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};const f=storyScreen(storage);assert.equal(f.ui.restore(),true);assert.equal(f.button.hidden,true);assert.equal(f.button.onclick(),false);assert.equal(f.current,null);}
+});
+test('palace opening enemy approaches the middle spearman without breaking the straight phalanx',()=>{
+ const stage=palace(),map=MapDatabase.createMap(stage.mapId);
+ const cells=stage.deploymentPoints.find(p=>p.id==='palace_formation').area;
+ assert.deepEqual(cells,[{x:2,y:3},{x:2,y:4},{x:2,y:5}]);
+ const spawn=stage.enemySpawns[0];assert.equal(spawn.y,cells[1].y);assert.ok(spawn.x>cells[1].x);
+ const distance=c=>Math.abs(spawn.x-c.x)+Math.abs(spawn.y-c.y);
+ assert.ok(distance(cells[1])<distance(cells[0])&&distance(cells[1])<distance(cells[2]));
+ for(let x=cells[1].x;x<=spawn.x;x++)for(const c of cells)
+   assert.equal(map.tiles.find(t=>t.x===x&&t.y===c.y).terrain,'PLAIN');
+ const line=cells.map((c,i)=>UnitRuntimeEngine.create({id:'palace-spear-'+i,team:'P',characterId:'imperial_spearman',map,...c}));
+ line.forEach(u=>Object.assign(u,{facing:'E',acted:false,moved:false,waited:false}));
+ const contact=UnitRuntimeEngine.create({id:'palace-enemy',team:'E',characterId:spawn.characterId,map,x:cells[1].x+1,y:spawn.y});
+ contact.facing='W';
+ const strike=TacticalEngine.formationStrike(map,[...line,contact],line[1],contact,SkillDatabase.get('thrust'));
+ assert.equal(strike.members.length,3);assert.equal(strike.bonus,.5);
 });

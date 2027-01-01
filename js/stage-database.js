@@ -81,7 +81,8 @@ export const STAGES={
     ],
     fixedDeck:true,naturalEcology:false,playerSpawns:[],
     enemySpawns:[
-      {characterId:"imperial_swordsman",x:7,y:3}
+      // The first opponent takes the centre lane of the three-spear tutorial formation.
+      {characterId:"imperial_swordsman",x:7,y:4}
     ],
     enemyDeck:[],
     tutorial:palaceTutorial,

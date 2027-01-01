@@ -1,7 +1,6 @@
 import {PVP_API_BASE} from './pvp-config.js';
 import {SOLO_USAGE_MODES,SOLO_USAGE_MAX_CHARACTERS,SOLO_USAGE_MAX_SECONDS,SOLO_USAGE_QUANTUM_SECONDS,SOLO_USAGE_PATH} from '../shared/solo-usage-contract.mjs';
 
-const PREF='ct2:share-solo-usage';
 const ACTIVE_WINDOW=45_000, QUANTUM=1000*SOLO_USAGE_QUANTUM_SECONDS;
 const FLUSH_MS=60_000;
 
@@ -54,38 +53,40 @@ export function createSoloUsageCounter({now=()=>performance.now(),send}={}){
 
 export function bindSoloUsage({screen,settings,window:win=window,document:doc=document,fetcher=fetch,...options}={}){
   if(!screen||!settings||doc.body.classList.contains('battletest-page'))return;
+  // Honor earlier opt-outs and unavailable storage; never silently opt them back in.
   let enabled=false;
-  try{enabled=win.localStorage.getItem(PREF)!=='off';}catch{}
+  try{enabled=win.localStorage.getItem('ct2:share-solo-usage')!=='off';}catch{}
   let capability=null;
   let currentMode=null,pendingMode=null;
   const request=(path,init)=>fetcher(new URL(path,PVP_API_BASE).href,{mode:'cors',credentials:'omit',referrerPolicy:'origin',...init});
   const available=()=>capability??=(request('/health',{cache:'no-store'}).then(r=>r.ok?r.json():null)
     .then(x=>x?.soloUsageAnalytics===true).catch(()=>false));
-  let epoch=0;
-  const send=data=>{
-    const captured=epoch;
-    if(enabled)return available().then(ok=>{
-      if(ok&&enabled&&captured===epoch)return request(SOLO_USAGE_PATH,{method:'POST',cache:'no-store',
-        headers:{'Content-Type':'text/plain;charset=UTF-8'},keepalive:true,body:JSON.stringify(data)});
-    });
-  };
-  const counter=createSoloUsageCounter({send,...options});
-  const label=doc.createElement('label'),title=doc.createElement('span'),input=doc.createElement('input');
-  title.textContent='單機用量統計（只記模式、出戰角色與估算時數）';
-  input.id='soloUsageToggle';input.type='checkbox';input.checked=enabled;label.append(title,input);
-  settings.insertBefore(label,settings.querySelector(':scope > label'));
-  input.addEventListener('change',()=>{
-    enabled=input.checked;epoch++;
-    try{win.localStorage.setItem(PREF,enabled?'on':'off');}catch{}
-    counter.discard();
-    if(enabled&&currentMode&&screen.classList.contains('active'))counter.begin(currentMode,false);
+  // Aggregate usage remains on for ordinary gameplay while the existing server
+  // capability allows it. No local identifiers, account data, or new event fields.
+  const send=data=>enabled&&available().then(ok=>{
+    if(ok)return request(SOLO_USAGE_PATH,{method:'POST',cache:'no-store',
+      headers:{'Content-Type':'text/plain;charset=UTF-8'},keepalive:true,body:JSON.stringify(data)});
   });
+  const counter=createSoloUsageCounter({send,...options});
+  // Non-interactive disclosure replaces the former checkbox. Explicitly tell
+  // players what is reported; do not imply that the setting can still disable it.
+  const lang=doc.documentElement?.lang?.split('-')[0]||'zh';
+  const notices={
+    zh:'遊玩統計預設啟用：僅傳送單機模式、場次、粗略有效遊玩時間與實際部署角色的匿名彙總；不傳送姓名、帳號、裝置識別碼或聊天內容。離線不補送。',
+    en:'Play statistics are enabled by default: only anonymous aggregate solo mode, match counts, approximate active play time, and deployed characters are sent. No names, accounts, device IDs, or chat content are sent. Offline play is not queued.',
+    ja:'プレイ統計は既定で有効です。匿名のソロモード、試合数、おおよその実プレイ時間、実際に配置したキャラクターの集計のみを送信します。氏名、アカウント、端末 ID、チャット内容は送信せず、オフライン時の送信待ちは行いません。'
+  };
+  const offNotices={zh:'遊玩統計未啟用：保留您先前的選擇；若無法讀取設定亦不傳送資料。',en:'Play statistics are disabled: your prior preference is respected; if preferences cannot be read, no data is sent.',ja:'プレイ統計は無効です。以前の選択を保持し、設定を読み取れない場合も送信しません。'};
+  const disclosure=enabled?notices:offNotices;
+  const notice=doc.createElement('p');notice.id='soloUsageDisclosure';notice.textContent=disclosure[lang]||disclosure.zh;
+  settings.insertBefore(notice,settings.querySelector(':scope > label'));
+  if(!enabled)return;
   const visible=()=>!doc.hidden;
   const active=()=>screen.classList.contains('active')&&doc.body.dataset.battleMode==='LOCAL';
   const begin=()=>{
     if(!pendingMode||!active())return;
     currentMode=pendingMode;pendingMode=null;
-    if(enabled)counter.begin(currentMode);
+    counter.begin(currentMode);
   };
   win.addEventListener('cardtactics:battle-screen-enter',begin);
   win.addEventListener('cardtactics:solo-start',event=>{
