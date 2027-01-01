@@ -3172,6 +3172,34 @@ export class UnitRenderer{
     return true;
   }
 
+  // Associate only visible, actorless results in this drain. Never write timing
+  // metadata onto authoritative receipts or infer a victim from hidden state.
+  cardImpactPending(sequence){
+    return this.cardImpactBursts?.()?.some(b=>b.event.sequence===sequence&&b.event.cardId&&!b.impacted)===true;
+  }
+
+  cardImpactLinks(events){
+    let card=null,radius=0;
+    const links=new Map();
+    for(const e of events||[]){
+      if(e?.type==="CARD_EFFECT"){
+        const effect=globalThis.CardDatabase?.get(e.cardId)?.effect;
+        card=effect?.presentation?.type==="METEOR_STRIKE"&&Number.isSafeInteger(e.sequence)?e:null;
+        radius=Number(effect?.radius||0)+Number(effect?.shockwave?.outerRadius||0);
+        continue;
+      }
+      if(!card||!e)continue;
+      if(e.type==="UNIT_ANIMATION"&&["ATTACK","CAST"].includes(e.state)){card=null;continue;}
+      if(e.actionSequence!=null||e.afterSequence!=null||e.skillId||!(e.sequence>card.sequence))continue;
+      const result=e.type==="UNIT_FLOAT_TEXT"?e.kind==="DAMAGE":
+        e.type==="UNIT_ANIMATION"&&(["HURT","DEATH"].includes(e.state)||
+          e.state==="WALK"&&e.kind==="FORCED_MOVE");
+      const origin=e.path?.[0]||e;
+      if(result&&Math.abs(origin.x-card.x)+Math.abs(origin.y-card.y)<=radius)links.set(e,card.sequence);
+    }
+    return links;
+  }
+
   enqueueEvents(events=[],visibleIds=new Set(),previouslyRenderedIds=new Set()){
     if(events.some(e=>e?.type==='UNIT_ANIMATION'))this.stopMotionPreview();
     // Events are facts about gameplay, NOT an animation history for later
@@ -3181,6 +3209,7 @@ export class UnitRenderer{
     // Preserve the visible, same-cell combat sequence that precedes a linked
     // lethal contact (including a counter later killed by Ganfan). Do not
     // replay a hidden unit's route or an attack from an undisclosed tile.
+    const impacts=this.cardImpactLinks?.(events);
     const deaths=new Map((events||[]).filter(e=>e?.type==="UNIT_ANIMATION"&&e.state==="DEATH"&&Number.isSafeInteger(e.afterSequence)).map(e=>[String(e.unitId),e]));
     for(const event of events||[]){
       if(event?.type!=="UNIT_ANIMATION"||!event.unitId)continue;
@@ -3203,7 +3232,7 @@ export class UnitRenderer{
          (this.activeAnimations.get(id)?.event?.sequence===event.sequence||queue.some(e=>e.sequence===event.sequence)))continue;
       if(event.state==="DEATH"&&!Number.isSafeInteger(event.afterSequence))queue.splice(0);
       if(queue.some(e=>e.state==="DEATH"))continue;
-      queue.push({...event});
+      queue.push(impacts?.has(event)?{...event,cardImpactSequence:impacts.get(event)}:{...event});
       this.animationQueues.set(id,queue);
     }
   }
@@ -3225,6 +3254,7 @@ export class UnitRenderer{
     const queue=this.animationQueues.get(id)||[];
     if(!queue.length)return null;
     const next=queue[0];
+    if(next.cardImpactSequence!=null&&this.cardImpactPending?.(next.cardImpactSequence))return null;
     if(next?.waveSweep===true&&isWaveSweep(next)&&Number.isSafeInteger(next.waveSequence)&&
        this.waveContactReady?.(next.waveSequence,next.path[0])===false){
       // Bounded renderer-local wait, not a gameplay lock. A stalled or

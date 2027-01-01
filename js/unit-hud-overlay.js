@@ -562,6 +562,7 @@ export class UnitHudOverlay{
   }
   presentEvents(events){
     this.showCardNotice(events);
+    const impacts=this.visualManager?.units?.cardImpactLinks?.(events);
     if(!events?.some(event=>event?.type==="UNIT_FLOAT_TEXT"))return;
     const now=performance.now();
     // Stage descriptors, not DOM nodes. Apply the existing 40-float budget
@@ -613,7 +614,7 @@ export class UnitHudOverlay{
       if(!action)stackCounts.set(event.unitId,(stackCounts.get(event.unitId)||0)+1);
       next.push({node:null,text,kind,unitId:event.unitId,x:event.x,y:event.y,
         renderZ:event.renderZ,afterDeath:!!event.afterDeath,start:action?null:now,
-        pendingAction:action||null,
+        pendingAction:action||null,cardImpactSequence:impacts?.get(event),
         contactIndex:Number.isSafeInteger(event.contactIndex)?event.contactIndex:0,
         contactCount:Number.isSafeInteger(event.contactCount)&&event.contactCount>0?event.contactCount:1,
         stack,lifetime:kind==="status"?1400:kind==="critical"?1250:kind==="dot"?1350:1100});
@@ -735,6 +736,12 @@ export class UnitHudOverlay{
     const now=performance.now(),retained=[];
     const visual=this.visualManager;
     for(const item of this.floats){
+      if(item.cardImpactSequence!=null){
+        if(visual?.units?.cardImpactPending?.(item.cardImpactSequence)){
+          item.node.hidden=true;retained.push(item);continue;
+        }
+        item.cardImpactSequence=null;item.start=now;
+      }
       if(item.pendingAction){
         // BattleResolution publishes all three sword-dance hit results in one
         // synchronous batch, while the UnitRenderer plays the three official
