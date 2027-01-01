@@ -45,6 +45,8 @@ class CardArtTests(unittest.TestCase):
         fixture(cls.src/ART/'livia.PNG', 3)
         fixture(cls.src/ART/'hero-frame.png', 4, (120, 180))
         fixture(cls.src/ART/'hero-background.png', 5, (120, 180))
+        for vector in ('hero-frame-integrated-thin.svg', 'card-faction-emblems.svg'):
+            shutil.copy2(ROOT/ART/vector, cls.src/ART/vector)
         shutil.copy2(cls.src/ART/'livia.png', cls.src/ART/'colin.png')
         cls.originals = {p.relative_to(cls.src):p.read_bytes() for p in cls.src.rglob('*') if p.is_file()}
         cls.site = base/'site';shutil.copytree(cls.src,cls.site)
@@ -78,8 +80,19 @@ class CardArtTests(unittest.TestCase):
         path=self.site/info['url'].split('?')[0]
         with Image.open(path) as derived, Image.open(self.src/ART/'hero-frame.png') as original:
             self.assertEqual(derived.convert('RGBA').tobytes(),original.convert('RGBA').tobytes())
-        for css in ('hero-card.css','unit-hud.css'):
-            self.assertIn("../"+info['url'], (self.site/'css'/css).read_text())
+        # The unit HUD retains the original lossless raster frame; the card
+        # surface now uses the authored thin vector and faction atlas. Both
+        # actual staged references must resolve and remain exact.
+        hud_css=(self.site/'css/unit-hud.css').read_text(encoding='utf-8')
+        card_css=(self.site/'css/hero-card.css').read_text(encoding='utf-8')
+        self.assertIn("../"+info['url'], hud_css)
+        self.assertNotIn("../"+info['url'], card_css)
+        background=self.images[f'{ART}/hero-background.png']['preview']
+        self.assertIn("../"+background['url'], card_css)
+        for vector in ('hero-frame-integrated-thin.svg', 'card-faction-emblems.svg'):
+            self.assertIn("../"+ART+"/"+vector, card_css)
+            self.assertEqual((self.site/ART/vector).read_bytes(),
+                             (ROOT/ART/vector).read_bytes())
     def test_manifest_runtime_and_fallback(self):
         code=r'''
 import assert from 'node:assert/strict';
