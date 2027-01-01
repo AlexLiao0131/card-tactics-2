@@ -607,186 +607,91 @@ export class VisualSurfaceResolver{
     return polygons;
   }
 
-  // D is the finite stored volume, not a flat-plane volume truncated by a
-  // square. Reconstruct isolated storage on the SAME published triangles.
-  // The existing bilinear centre basis supplies continuous support and zero
-  // depth at dry centres; only head is fitted, by conserving canonical D.
-  conservativeIsolatedPool(source,all,network){
-    if(!hasStoredWaterDepth(source)||source.river||source.fogged||Number(source.lavaDepth)>0)return null;
-    const dirs=[[1,0],[-1,0],[0,1],[0,-1]],key=t=>this.keyOf(t.x,t.y),sourceKey=key(source);
-    const hasQ=t=>{const n=network?.get(key(t));return !!(n?.incoming?.length||n?.outgoing?.length);};
-    if(hasQ(source)||dirs.some(([dx,dz])=>hasStoredWaterDepth(all.get(this.keyOf(source.x+dx,source.y+dz)))))return null;
-    const seamOK=(a,b)=>this.publishedSheetBoundary(a,b).reason==="PUBLISHED_SURFACE_SEAM";
-    const region=new Map([[sourceKey,source]]),queue=[source];
-    for(let i=0;i<queue.length;i++)for(const [dx,dz] of dirs){
-      const a=queue[i],b=all.get(this.keyOf(a.x+dx,a.y+dz));
-      if(!b||region.has(key(b))||Math.abs(b.x-source.x)>1||Math.abs(b.y-source.y)>1||hasStoredWaterDepth(b)||hasQ(b)||
-         Number(b.lavaDepth)>0||b.fogged!==source.fogged||!this.canSlope(a,b)||!seamOK(a,b))continue;
-      region.set(key(b),b);queue.push(b);
+  // One component-wide stored-depth projection over the existing terrain and
+  // measured Q topology. Correct only the stored D head: preserve all actual
+  // Q ports and registered cliff lip/foot coordinates. No gameplay state is
+  // changed, and the same terrain triangle clipper publishes D and Q below.
+  conservativeStoredComponents(tiles,all,network,storedLevelAtWorld,{previous,dirtyKeys,canJoinStored}={}){
+    const directions=[[1,0],[-1,0],[0,1],[0,-1]],key=t=>this.keyOf(t.x,t.y),seams=new Map();
+    const boundary=(a,b)=>{const k=`${key(a)}>${key(b)}`;if(!seams.has(k))seams.set(k,this.publishedSheetBoundary(a,b));return seams.get(k);};
+    const smoothCache=new Map(),smooth=(a,b)=>{if(!a||!b||a.fogged!==b.fogged||Number(a.lavaDepth||0)>0||Number(b.lavaDepth||0)>0||!this.canSlope(a,b))return false;const ka=key(a),kb=key(b),k=ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;if(!smoothCache.has(k))smoothCache.set(k,boundary(a,b).reason==="PUBLISHED_SURFACE_SEAM");return smoothCache.get(k);};
+    const edgeRecords=new Map(),edges=t=>{const k=key(t);if(!edgeRecords.has(k)){const n=network?.get(k);edgeRecords.set(k,[...(n?.incoming||[]),...(n?.outgoing||[])]);}return edgeRecords.get(k);};
+    const hasQ=t=>edges(t).some(e=>e.geometryJoinValid||e.cascade);
+    const canJoin=(a,b)=>a.fogged===b.fogged&&(canJoinStored?canJoinStored(a,b):boundary(a,b).ok&&!edges(a).some(e=>e.cascade&&(e.fromKey===key(b)||e.toKey===key(b))));
+    const neighbours=t=>directions.map(([dx,dz])=>all.get(this.keyOf(t.x+dx,t.y+dz))).filter(Boolean);
+    const candidateCache=new Map(),candidates=t=>{const k=key(t);if(candidateCache.has(k))return candidateCache.get(k);const out=[];for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const n=all.get(this.keyOf(t.x+dx,t.y+dz));if(n)out.push(n);}candidateCache.set(k,out);return out;};
+    const reach=(a,b)=>{if(a===b)return true;const dx=Math.abs(a.x-b.x),dz=Math.abs(a.y-b.y);if(dx+dz===1)return smooth(a,b);if(dx===1&&dz===1)return [all.get(this.keyOf(a.x,b.y)),all.get(this.keyOf(b.x,a.y))].some(m=>smooth(a,m)&&smooth(m,b));return false;};
+    // Only reconstruct stored cells whose real, open dry seam is submerged.
+    // A wet interior is already continuous and remains the authoritative
+    // Dirichlet boundary of the shore solve. This avoids rebuilding a whole
+    // lake or river because a small rainfall puddle touches its shore.
+    const allStored=new Map(tiles.filter(t=>hasStoredWaterDepth(t)&&!t.fogged&&Number(t.lavaDepth||0)<=0).map(t=>[key(t),t]));
+    const needsShore=t=>neighbours(t).some(n=>!hasStoredWaterDepth(n)&&!hasQ(n)&&smooth(t,n)&&boundary(t,n).samples.some(p=>Number(storedLevelAtWorld(t,p.x,p.z))*ELEVATION_HEIGHT>p.y+EPSILON));
+    const stored=new Map([...allStored].filter(([,t])=>needsShore(t))),unseen=new Set(stored.keys()),groups=[],groupOf=new Map();
+    while(unseen.size){const first=stored.get(unseen.values().next().value),wet=new Map([[key(first),first]]),queue=[first];unseen.delete(key(first));
+      for(let i=0;i<queue.length;i++)for(const n of neighbours(queue[i])){const k=key(n);if(unseen.has(k)&&canJoin(queue[i],n)){unseen.delete(k);wet.set(k,n);queue.push(n);}}
+      const id=[...wet.keys()].sort()[0],group={id,wet,region:new Map(wet)};groups.push(group);for(const k of wet.keys())groupOf.set(k,group);
     }
-    // No dry shoulder can be published by two reservoirs, including diagonal
-    // support via real smooth seams. Q and hard cliff layers are separate.
-    for(const tile of region.values())if(tile!==source){
-      const seen=new Set([key(tile)]),q=[{t:tile,hops:0}];
-      for(let i=0;i<q.length;i++){
-        const {t,hops}=q[i];if(hops>=2)continue;
-        for(const [dx,dz] of dirs){
-          const n=all.get(this.keyOf(t.x+dx,t.y+dz));if(!n||n===source||seen.has(key(n))||
-            Math.abs(n.x-tile.x)>1||Math.abs(n.y-tile.y)>1||n.fogged!==source.fogged||Number(n.lavaDepth)>0||!seamOK(t,n))continue;
-          if(hasStoredWaterDepth(n)||hasQ(n))return null;
-          seen.add(key(n));q.push({t:n,hops:hops+1});
+    const sourcesByTile=new Map();
+    for(const t of tiles){if(t.fogged||Number(t.lavaDepth||0)>0)continue;const k=key(t),sources=candidates(t).filter(n=>allStored.has(key(n))&&reach(t,n));sourcesByTile.set(k,sources);
+      if(stored.has(k)||hasStoredWaterDepth(t)||hasQ(t)||!sources.length)continue;const g=groupOf.get(key(sources[0]));if(g&&sources.every(n=>groupOf.get(key(n))===g))g.region.set(k,t);
+    }
+    // Invalidate the entire old/new D body when its local terrain, volume, or
+    // competing dry support changes. Unchanged components retain publication.
+    if(previous&&dirtyKeys){const old=new Map();for(const [k,v] of previous){if(v.conservativeGroup==null)continue;const a=old.get(v.conservativeGroup)||[];a.push(k);old.set(v.conservativeGroup,a);}for(const a of old.values())if(a.some(k=>dirtyKeys.has(k)))for(const k of a)dirtyKeys.add(k);}
+    const output=new Map(),mid=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5});
+    const area=([a,b,c])=>Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
+    for(const {id,wet,region} of groups){
+      if(previous&&dirtyKeys&&![...region.values()].some(t=>candidates(t).some(n=>dirtyKeys.has(key(n)))))continue;
+      if(dirtyKeys)for(const k of wet.keys())dirtyKeys.add(k);
+      const closed=new Set(),closeKey=(t,dx,dz)=>dx?`X:${t.x+(dx>0?0:-1)}:${t.y}`:`Z:${t.x}:${t.y+(dz>0?0:-1)}`;
+      for(const t of region.values())for(const [dx,dz] of directions){const n=all.get(this.keyOf(t.x+dx,t.y+dz));if(n&&!region.has(key(n))&&smooth(t,n)&&!hasQ(n)&&!hasStoredWaterDepth(n))closed.add(closeKey(t,dx,dz));}
+      const isClosed=p=>{const x=p.x/TILE_SIZE,z=p.z/TILE_SIZE,ix=Math.floor(x),iz=Math.floor(z),rx=Math.round(x),rz=Math.round(z),onX=Math.abs(x-ix-.5)<1e-6,onZ=Math.abs(z-iz-.5)<1e-6;
+        return (onX&&(closed.has(`X:${ix}:${rz}`)||(onZ&&closed.has(`X:${ix}:${iz}`))))||(onZ&&(closed.has(`Z:${rx}:${iz}`)||(onX&&closed.has(`Z:${ix}:${iz}`))));};
+      const target=[...wet.values()].reduce((sum,t)=>sum+waterDepthOf(t)*ELEVATION_HEIGHT*TILE_SIZE*TILE_SIZE,0),shapes=[],fields=new Map(),wetShapes=new Map(),dryOwners=new Map();let lower=Infinity,upper=-Infinity,valid=true;
+      for(const t of region.values()){
+        const k=key(t),isWet=wet.has(k),geometry=this.getRenderedSurfaceGeometry(t),sources=(sourcesByTile.get(k)||[]).filter(n=>isWet||wet.has(key(n)));
+        if(!geometry?.triangles?.length||!sources.length){valid=false;break;}
+        const pins=[];if(isWet)for(const [dx,dz] of directions){const n=all.get(this.keyOf(t.x+dx,t.y+dz));if(!n)continue;
+          const edge=edges(t).find(e=>e.fromKey===key(n)||e.toKey===key(n)),own=this.getRenderedCliffGeometry(t,{dx,dy:dz}),other=this.getRenderedCliffGeometry(n,{dx:-dx,dy:-dz});
+          if(edge?.cascade||edge?.geometryJoinValid&&!wet.has(key(n))||hasStoredWaterDepth(n)&&!wet.has(key(n))||own||other){const line=own?.lip||other?.foot||boundary(t,n).samples;if(line?.length>1)pins.push({line,port:!!(edge?.cascade||edge?.geometryJoinValid)});}}
+        const samples=new Map(),read=p=>{const sampleKey=`${p.x}:${p.y}:${p.z}`;if(samples.has(sampleKey))return samples.get(sampleKey);let weight=0,weighted=0;for(const n of sources){const w=Math.max(0,1-Math.abs(p.x/TILE_SIZE-n.x))*Math.max(0,1-Math.abs(p.z/TILE_SIZE-n.y));if(w>0){weight+=w;weighted+=w*Number(storedLevelAtWorld(n,p.x,p.z))*ELEVATION_HEIGHT;}}
+          let dist=Infinity,portDist=Infinity;for(const pin of pins){for(let j=0;j+1<pin.line.length;j++){const a=pin.line[j],b=pin.line[j+1],dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,q=L>0?clamp01(((p.x-a.x)*dx+(p.z-a.z)*dz)/L):0,d=Math.hypot(p.x-a.x-q*dx,p.z-a.z-q*dz);dist=Math.min(dist,d);if(pin.port)portDist=Math.min(portDist,d);}}
+          const free=Math.min(1,dist/(TILE_SIZE*.5)),raw0=weight>0?weighted/weight:Number(p.y),raw=isWet&&free<1?raw0*free+Number(storedLevelAtWorld(t,p.x,p.z))*ELEVATION_HEIGHT*(1-free):raw0;
+          const w=isClosed(p)&&portDist>1e-6?0:weight+(1-weight)*(1-free),sample={a:w*free,b:w*(raw-Number(p.y))};samples.set(sampleKey,sample);return sample;};
+        fields.set(k,read);
+        if(!isWet)dryOwners.set(k,sources.slice().sort((a,b)=>Math.abs(a.x-t.x)+Math.abs(a.y-t.y)-Math.abs(b.x-t.x)-Math.abs(b.y-t.y)||key(a).localeCompare(key(b)))[0]);
+        // Match the existing transport-port refinement on D. Dry support is
+        // cut only at its centre axes; no positive depth can interpolate over
+        // a canonical zero-depth centre or beyond its source support.
+        const refine=isWet&&edges(t).some(e=>(e.geometryJoinValid||e.cascade)&&((t.river&&all.get(e.fromKey===k?e.toKey:e.fromKey)?.river)||(e.cascade&&e.fromKey===k)));
+        const cx=t.x*TILE_SIZE,cz=t.y*TILE_SIZE,h=TILE_SIZE*.5,boxes=[[-h,0,-h,0],[0,h,-h,0],[-h,0,0,h],[0,h,0,h]].map(([x0,x1,z0,z1])=>[{x:cx+x0,z:cz+z0},{x:cx+x1,z:cz+z0},{x:cx+x1,z:cz+z1},{x:cx+x0,z:cz+z1}]);
+        for(let i=0;i<geometry.triangles.length;i++){
+          const tri=geometry.triangles[i];let pieces=[];
+          if(isWet){if(refine){const [a,b,c]=tri,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);pieces=[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]];}else pieces=[tri];}
+          else {const minX=Math.min(...tri.map(p=>p.x)),maxX=Math.max(...tri.map(p=>p.x)),minZ=Math.min(...tri.map(p=>p.z)),maxZ=Math.max(...tri.map(p=>p.z));if((maxX<=cx+EPSILON||minX>=cx-EPSILON)&&(maxZ<=cz+EPSILON||minZ>=cz-EPSILON))pieces=[tri];else for(const box of boxes){if(maxX<box[0].x||minX>box[2].x||maxZ<box[0].z||minZ>box[2].z)continue;let fragment=tri;for(let j=0;j<4&&fragment.length>=3;j++)fragment=this.clipQPolygon(fragment,box[j],box[(j+1)%4]);for(let j=1;j+1<fragment.length;j++)pieces.push([fragment[0],fragment[j],fragment[j+1]]);}}
+          for(const triangle of pieces){const surfaceArea=area(triangle);if(surfaceArea<1e-9)continue;const values=triangle.map(read);if(!isWet&&!values.some(v=>v.a>1e-9||Math.abs(v.b)>1e-9))continue;
+            for(const v of values)if(v.a>1e-9){const level=-v.b/v.a;lower=Math.min(lower,level);upper=Math.max(upper,level);}
+            const shape={k,t,triangle,values,area:surfaceArea,i};shapes.push(shape);if(isWet){const list=wetShapes.get(k)||[];list.push(shape);wetShapes.set(k,list);}
+          }
         }
       }
-    }
-    const basis=p=>Math.max(0,1-Math.abs(p.x/TILE_SIZE-source.x))*Math.max(0,1-Math.abs(p.z/TILE_SIZE-source.y));
-    const minX=(source.x-1)*TILE_SIZE,maxX=(source.x+1)*TILE_SIZE,minZ=(source.y-1)*TILE_SIZE,maxZ=(source.y+1)*TILE_SIZE;
-    const support=[{x:minX,z:minZ},{x:maxX,z:minZ},{x:maxX,z:maxZ},{x:minX,z:maxZ}];
-    const shapes=[];let low=Infinity,high=-Infinity;
-    for(const tile of region.values()){
-      const geometry=this.getRenderedSurfaceGeometry(tile);if(!geometry?.triangles?.length)return null;
-      for(let i=0;i<geometry.triangles.length;i++){
-        // A published microtriangle may straddle the dry centre boundary.
-        // Intersect it exactly with the bilinear support first, so positive
-        // clearance cannot interpolate across a zero-depth dry centre.
-        let fragment=geometry.triangles[i];for(let j=0;j<support.length&&fragment.length>=3;j++)fragment=this.clipQPolygon(fragment,support[j],support[(j+1)%support.length]);
-        for(let j=1;j+1<fragment.length;j++){
-          const triangle=[fragment[0],fragment[j],fragment[j+1]],weights=triangle.map(basis);if(!weights.some(w=>w>EPSILON))continue;
-          const [a,b,c]=triangle,area=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
-          if(area<=EPSILON)continue;const heights=triangle.map(p=>Number(p.y));
-          low=Math.min(low,...heights);high=Math.max(high,...heights);shapes.push({tile,triangle,weights,heights,area,i});
-        }
+      if(!valid||!shapes.length||!Number.isFinite(lower)||!Number.isFinite(upper))continue;
+      const volume=lambda=>{let sum=0;for(const shape of shapes){const v0=shape.values[0],v1=shape.values[1],v2=shape.values[2],a=v0.a*lambda+v0.b,b=v1.a*lambda+v1.b,c=v2.a*lambda+v2.b,A=shape.area,n=(a>0?1:0)+(b>0?1:0)+(c>0?1:0);if(n===3)sum+=A*(a+b+c)/3;else if(n===1){const p=a>0?a:b>0?b:c,x=a>0?b:a,y=c>0?b:c;sum+=A*p*p*p/(3*(p-x)*(p-y));}else if(n===2){const m=a<=0?a:b<=0?b:c,x=a<=0?b:a,y=c<=0?b:c;sum+=A*(a+b+c-m*m*m/((x-m)*(y-m)))/3;}}return sum;};
+      const slope=shapes.reduce((sum,s)=>sum+s.area*s.values.reduce((q,v)=>q+v.a,0)/3,0);if(slope<1e-9)continue;
+      const vh=volume(upper),vl=volume(lower);if(vl>target+Math.max(EPSILON,target*1e-5))continue;if(vh<target)upper+=(target-vh)/slope+EPSILON;
+      for(let i=0;i<27;i++){const m=(lower+upper)*.5;if(volume(m)<target)lower=m;else upper=m;}const lambda=(lower+upper)*.5;
+      const publication=new Map(),value=(k,p)=>{const r=fields.get(k)?.(p);return r?p.y+r.a*lambda+r.b:Number(p.y);};let actual=0;
+      for(const [k,t] of wet){publication.set(k,{group:id,target,groupVolume:0,ownerVolume:0,shapes:wetShapes.get(k)||[],dryPolygons:[],waterAt:p=>value(k,p)});}
+      for(const shape of shapes){const {k,t,triangle,i}=shape,polygon=this.clipPublishedWaterTriangle(triangle,p=>{const v=shape.values[triangle.indexOf(p)];return p.y+v.a*lambda+v.b;});if(polygon.length<3)continue;
+        const owner=publication.get(wet.has(k)?k:key(dryOwners.get(k)));let v=0;for(let j=1;j+1<polygon.length;j++){const [a,b,c]=[polygon[0],polygon[j],polygon[j+1]];v+=area([a,b,c])*(a.waterY-a.terrainY+b.waterY-b.terrainY+c.waterY-c.terrainY)/3;}actual+=v;owner.ownerVolume+=v;
+        if(!wet.has(k)){polygon.triangleIndex=i;for(const p of polygon){p.shoreTerrainKey=k;p.mode="PUBLISHED_CONSERVATIVE_STORED_POOL";}owner.dryPolygons.push(polygon);}
       }
+      if(Math.abs(actual-target)>Math.max(EPSILON,target*1e-5))continue;
+      for(const [k,v] of publication){v.groupVolume=actual;output.set(k,v);}
     }
-    const target=Number(source.waterDepth)*ELEVATION_HEIGHT*TILE_SIZE*TILE_SIZE;
-    if(!shapes.length||!Number.isFinite(target)||target<=EPSILON)return null;
-    // Analytical integral of the same linearly clipped triangle clearance;
-    // the final tessellation is still owned by clipPublishedWaterTriangle.
-    const volume=level=>{
-      let total=0;
-      for(const {weights,heights,area} of shapes){
-        const a=weights[0]*(level-heights[0]),b=weights[1]*(level-heights[1]),c=weights[2]*(level-heights[2]);
-        const positives=(a>0?1:0)+(b>0?1:0)+(c>0?1:0);
-        if(positives===3){total+=area*(a+b+c)/3;continue;}if(positives===0)continue;
-        const d=[a,b,c];if(positives===1){const p=d.find(v=>v>0),ns=d.filter(v=>v<=0);total+=area*p*p*p/(3*(p-ns[0])*(p-ns[1]));}
-        else{const n=d.find(v=>v<=0),ps=d.filter(v=>v>0);total+=area*(a+b+c-n*n*n/((ps[0]-n)*(ps[1]-n)))/3;}
-      }return total;
-    };
-    const vh=volume(high),slope=shapes.reduce((sum,s)=>sum+s.area*(s.weights[0]+s.weights[1]+s.weights[2])/3,0);
-    if(slope<=EPSILON)return null;if(vh<target)high+=(target-vh)/slope+EPSILON;
-    for(let i=0;i<24;i++){const mid=(low+high)*.5;if(volume(mid)<target)low=mid;else high=mid;}
-    const head=(low+high)*.5,polygons=[],waterAt=p=>p.y+basis(p)*(head-p.y);
-    for(const {tile,triangle,i} of shapes){
-      const polygon=this.clipPublishedWaterTriangle(triangle,waterAt);if(polygon.length<3)continue;
-      polygon.triangleIndex=i;
-      for(const p of polygon){
-        if(tile!==source)p.shoreTerrainKey=key(tile);p.mode="PUBLISHED_CONSERVATIVE_STORED_POOL";
-        if(p.depth>EPSILON)for(const [dx,dz] of dirs){
-          if(Math.abs(dx?p.x-(tile.x+dx*.5)*TILE_SIZE:p.z-(tile.y+dz*.5)*TILE_SIZE)>1e-6)continue;
-          const n=all.get(this.keyOf(tile.x+dx,tile.y+dz));if(n&&!region.has(key(n))&&seamOK(tile,n))return null;
-        }
-      }polygons.push(polygon);
-    }
-    if(!polygons.length)return null;
-    // Never fill an independent depression by borrowing a disconnected D.
-    const k=p=>`${p.x.toFixed(6)},${p.z.toFixed(6)}`,byPoint=new Map();
-    for(let i=0;i<polygons.length;i++)for(const p of polygons[i]){const id=k(p),list=byPoint.get(id)||[];list.push({i,wet:p.depth>EPSILON});byPoint.set(id,list);}
-    const remaining=new Set(polygons.map((_,i)=>i));
-    while(remaining.size){const first=remaining.values().next().value,walk=[first];remaining.delete(first);
-      for(let j=0;j<walk.length;j++){const i=walk[j],touch=new Map();for(const p of polygons[i])for(const o of byPoint.get(k(p))||[]){if(!remaining.has(o.i))continue;const v=touch.get(o.i)||{points:new Set(),wet:false};v.points.add(k(p));v.wet||=p.depth>EPSILON||o.wet;touch.set(o.i,v);}for(const [next,v] of touch)if(v.wet&&v.points.size>=2){remaining.delete(next);walk.push(next);}}
-      if(!walk.some(i=>polygons[i].some(p=>!p.shoreTerrainKey)))return null;
-    }
-    let actual=0;
-    for(const poly of polygons)for(let j=1;j+1<poly.length;j++){const [a,b,c]=[poly[0],poly[j],poly[j+1]],area=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;actual+=area*(a.waterY-a.terrainY+b.waterY-b.terrainY+c.waterY-c.terrainY)/3;}
-    if(Math.abs(actual-target)>Math.max(EPSILON,target*1e-5))return null;
-    return{polygons,volume:actual,head,tiles:[...region.keys()]};
+    return output;
   }
-  // A discrete D cell does not own the shape of its continuous shoreline.
-  // Where a neighbouring dry cell has a higher, genuinely connected bank,
-  // the same stored free-surface head can intersect its LOW shoulder before
-  // reaching its dry centre. Clip only that exact connected terrain patch;
-  // never create stored depth, new hydraulic Q, or an invented water plane.
-  storedShoreContinuations(dry,all,network,storedLevelAtWorld){
-    if(!dry||hasStoredWaterDepth(dry)||Number(dry.lavaDepth)>0||dry.fogged)return new Map();
-    const dryKey=this.keyOf(dry.x,dry.y),node=network?.get(dryKey);
-    if(node?.incoming?.length||node?.outgoing?.length)return new Map(); // Q already owns this surface
-    const geometry=this.getRenderedSurfaceGeometry(dry);
-    const center=this.publishedSurfacePoint(dry,dry.x*TILE_SIZE,dry.y*TILE_SIZE);
-    if(!geometry?.triangles?.length||!center)return new Map();
-    const sources=[];
-    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const wet=all.get(this.keyOf(dry.x-dx,dry.y-dz));
-      if(!wet||!hasStoredWaterDepth(wet)||Number(wet.lavaDepth)>0||wet.fogged!==dry.fogged||!this.canSlope(wet,dry))continue;
-      const seam=this.publishedSheetBoundary(wet,dry);
-      if(!seam.ok||!seam.samples.length||this.getRenderedCliffGeometry(wet,{dx,dy:dz})||this.getRenderedCliffGeometry(dry,{dx:-dx,dy:-dz}))continue;
-      const boundaryX=(wet.x+dx*.5)*TILE_SIZE,boundaryZ=(wet.y+dz*.5)*TILE_SIZE;
-      const head=p=>Number(storedLevelAtWorld(wet,dx?boundaryX:p.x,dz?boundaryZ:p.z))*ELEVATION_HEIGHT;
-      const heads=seam.samples.map(head);
-      if(heads.some(h=>!Number.isFinite(h)||h>=center.y-EPSILON))continue;
-      if(!seam.samples.some((v,i)=>heads[i]>v.y+EPSILON))continue;
-      const distance=p=>Math.abs(dx?p.x-boundaryX:p.z-boundaryZ);
-      sources.push({key:this.keyOf(wet.x,wet.y),head,distance,dx,dz,onSide:p=>distance(p)<1e-6});
-    }
-    if(!sources.length)return new Map();
-    // One bank field, not one independently overlaid spill per source. At
-    // each shared wet edge the canonical source head wins exactly; inside
-    // the bank interpolate those measured heads by distance to their edges.
-    // All participating heads are below the real dry centre; we cannot invent
-    // water there. The terrain intersection remains the only wet boundary.
-    const head=point=>{
-      const exact=sources.filter(v=>v.onSide(point));
-      if(exact.length)return average(exact.map(v=>v.head(point)));
-      let weighted=0,total=0;
-      for(const v of sources){const w=1/Math.max(EPSILON,v.distance(point))**2;weighted+=w*v.head(point);total+=w;}
-      return weighted/total;
-    };
-    const clipped=[];
-    for(let i=0;i<geometry.triangles.length;i++){
-      const polygon=this.clipPublishedWaterTriangle(geometry.triangles[i],head);
-      if(polygon.length<3)continue;polygon.triangleIndex=i;clipped.push(polygon);
-    }
-    const pointKey=p=>`${p.x.toFixed(6)},${p.z.toFixed(6)}`,byPoint=new Map();
-    for(let i=0;i<clipped.length;i++)for(const p of clipped[i]){
-      const k=pointKey(p),list=byPoint.get(k)||[];list.push({i,wet:p.depth>EPSILON});byPoint.set(k,list);
-    }
-    const remaining=new Set(clipped.map((_,i)=>i)),result=new Map();
-    const cx=dry.x*TILE_SIZE,cz=dry.y*TILE_SIZE,half=TILE_SIZE*.5;
-    while(remaining.size){
-      const first=remaining.values().next().value,queue=[first];remaining.delete(first);
-      for(let cursor=0;cursor<queue.length;cursor++){
-        const i=queue[cursor],shared=new Map();
-        for(const p of clipped[i])for(const other of byPoint.get(pointKey(p))||[]){
-          if(!remaining.has(other.i))continue;
-          const v=shared.get(other.i)||{points:new Set(),wet:false};v.points.add(pointKey(p));v.wet||=other.wet||p.depth>EPSILON;shared.set(other.i,v);
-        }
-        for(const [j,v] of shared)if(v.wet&&v.points.size>=2){remaining.delete(j);queue.push(j);}
-      }
-      const polys=queue.map(i=>clipped[i]);
-      const contacts=sources.filter(source=>polys.some(poly=>{const contact=poly.filter(source.onSide);return new Set(contact.map(pointKey)).size>=2&&contact.some(p=>p.depth>EPSILON);}));
-      if(!contacts.length)continue;
-      // A component may meet several actual stored-water edges. A hard cliff
-      // or board edge also bounds real geometry. Only an unsupported dry open
-      // edge would introduce another artificial grid cutoff, so do not claim
-      // that region until a larger connected basin can be resolved.
-      const unsupported=polys.some(poly=>poly.some(p=>{
-        if(p.depth<=EPSILON)return false;
-        for(const [ex,ez] of [[1,0],[-1,0],[0,1],[0,-1]]){
-          if(Math.abs(ex?p.x-(cx+ex*half):p.z-(cz+ez*half))>=1e-6)continue;
-          if(sources.some(v=>v.dx===-ex&&v.dz===-ez))continue;
-          const neighbour=all.get(this.keyOf(dry.x+ex,dry.y+ez));
-          if(!neighbour||this.getRenderedCliffGeometry(dry,{dx:ex,dy:ez})||this.getRenderedCliffGeometry(neighbour,{dx:-ex,dy:-ez}))continue;
-          return true;
-        }return false;
-      }));
-      if(unsupported)continue;
-      // One existing D mesh owns the connected geometric bank (no second
-      // dry-cell water store). The owner ordering is stable across rebuilds.
-      const owner=contacts.map(v=>v.key).sort()[0],out=result.get(owner)||[];
-      for(const polygon of polys){for(const point of polygon){point.shoreTerrainKey=dryKey;point.mode="PUBLISHED_STORED_SHORE_INTERSECTION";}out.push(polygon);}
-      result.set(owner,out);
-    }
-    return result;
-  }
-
   // One presentation solve, one published terrain triangulation, one clipper.
   // Hydraulic rate cannot uniquely determine a free surface. For Q-only we
   // explicitly approximate a shallow moving film. Its spread depends on rate,
@@ -794,11 +699,11 @@ export class VisualSurfaceResolver{
   // no fictitious retained water volume is integrated per gameplay square.
   // D/Q boundaries inherit the exact D waterline at the common rock/terrain
   // edge, rather than stitching separately constructed polygons afterwards.
-  presentationWaterSurfaces(tiles,network,storedLevelAtWorld,{previous=null,dirtyKeys=null,previousNetwork=null}={}){
+  presentationWaterSurfaces(tiles,network,storedLevelAtWorld,{previous=null,dirtyKeys=null,previousNetwork=null,canJoinStored=null}={}){
     const result=new Map();
     const all=new Map((tiles||[]).map(tile=>[this.keyOf(tile.x,tile.y),tile]));
     const qPathCache=new Map(); // one published-geometry route per actual Q edge per solve
-    const shoreContactCache=new Map(); // bounded adjacent dry bank geometries per solve
+    const projections=this.conservativeStoredComponents(tiles||[],all,network,storedLevelAtWorld,{previous,dirtyKeys,canJoinStored});
     const widthFromRate=q=>TILE_SIZE*(.21+.19*clamp01(Math.log1p(q)/Math.log(32)));
     const filmHeight=(q,speed)=>ELEVATION_HEIGHT*(.033+.067*clamp01(Math.log1p(q)/Math.log(32)))
       /Math.sqrt(Math.max(.5,Math.min(2.5,Number(speed)||1)));
@@ -892,15 +797,7 @@ export class VisualSurfaceResolver{
       // two-tile dependency halo for world-space D/Q shoreline sampling.
       // Reuse already clipped polygons ONLY when none of their inputs changed.
       // This remains the sole D/Q surface solver and terrain intersection.
-      // Isolated finite-volume storage owns terrain up to one dry ring away;
-      // its overlap check can sample one additional neighbouring seam. The
-      // original two-cell halo already includes the terrain corner offsets.
-      // Reconsider ONLY eligible stored centres next to that halo.
-      const isolated=hasStoredWaterDepth(tile)&&!tile.river&&!tile.fogged&&
-        !node?.incoming?.length&&!node?.outgoing?.length&&
-        ![[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dz])=>hasStoredWaterDepth(all.get(this.keyOf(tile.x+dx,tile.y+dz))));
-      const bankDirty=isolated&&dirtyKeys&&[-1,0,1].some(dx=>[-1,0,1].some(dz=>dirtyKeys.has(this.keyOf(tile.x+dx,tile.y+dz))));
-      if(previous&&dirtyKeys&&!dirtyKeys.has(key)&&!bankDirty){
+      if(previous&&dirtyKeys&&!dirtyKeys.has(key)){
         // The original solver also writes per-tile Q diagnostics for dry
         // geometry. Preserve these even when a tile publishes no polygon.
         const oldNode=previousNetwork?.get(key);
@@ -917,7 +814,7 @@ export class VisualSurfaceResolver{
       }
       const geometry=this.getRenderedSurfaceGeometry(tile);
       if(!geometry?.triangles?.length)continue;
-      const stored=hasStoredWaterDepth(tile);
+      const stored=hasStoredWaterDepth(tile),projection=projections.get(key);
       const records=[...(node?.incoming||[]),...(node?.outgoing||[])];
       const ports=records.filter(record=>record.geometryJoinValid||record.cascade)
         .map(record=>exposedEdge(tile,record)).filter(Boolean);
@@ -955,7 +852,7 @@ export class VisualSurfaceResolver{
       };
       const waterAt=stored
         ?point=>{
-          const dWaterY=Number(storedLevelAtWorld(tile,point.x,point.z))*ELEVATION_HEIGHT;
+          const dWaterY=projection?projection.waterAt(point):Number(storedLevelAtWorld(tile,point.x,point.z))*ELEVATION_HEIGHT;
           const terrainY=Number(point.y);
           // D owns ALL of its submerged river/lake geometry. Even a large
           // outgoing Q cascade cannot raise existing D water or recolour its
@@ -1055,7 +952,7 @@ export class VisualSurfaceResolver{
         }
         cascadeLipSpans[port.record.id]=merged;
       }
-      const conservative=stored&&!ports.length?this.conservativeIsolatedPool(tile,all,network):null;
+
       const polygons=[];
       let wetArea=0,maxDepth=0,clippedPoints=0;
       // Stored D preserves its exact published-waterline clipping. Q is cut
@@ -1063,43 +960,17 @@ export class VisualSurfaceResolver{
       // multi-level refinement of square tiles can broaden its footprint.
       const refine=stored&&transportPorts.length>0;
       const mid=(a,b)=>({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5});
-      if(conservative){
-        for(const polygon of conservative.polygons){polygons.push(polygon);clippedPoints+=polygon.filter(p=>p.clipped).length;maxDepth=Math.max(maxDepth,...polygon.map(p=>p.depth));for(let j=1;j+1<polygon.length;j++){const [a,b,c]=[polygon[0],polygon[j],polygon[j+1]];wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;}}
+      const addPolygon=(polygon,i)=>{if(polygon.length<3)return;polygon.triangleIndex=i;polygons.push(polygon);clippedPoints+=polygon.filter(point=>point.clipped).length;maxDepth=Math.max(maxDepth,...polygon.map(point=>point.depth));for(let j=1;j+1<polygon.length;j++){const a=polygon[0],b=polygon[j],c=polygon[j+1];wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;}};
+      if(projection){
+        // The same triangles used to integrate D now publish the combined D/Q
+        // surface. A genuine Q film can still appear where D has no coverage.
+        for(const shape of projection.shapes)addPolygon(this.clipPublishedWaterTriangle(shape.triangle,waterAt),shape.i);
+        for(const polygon of projection.dryPolygons)addPolygon(polygon,polygon.triangleIndex);
       }else for(let i=0;i<geometry.triangles.length;i++){
         const triangle=geometry.triangles[i];
-        const triangles=stored
-          ?refine?(()=>{const[a,b,c]=triangle,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
-            return[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]];})():[triangle]
-          :[];
-        const clipped=stored
-          ?triangles.map(part=>this.clipPublishedWaterTriangle(part,waterAt))
-          :this.clipPublishedQCorridors(triangle,flowSegments,waterAt);
-        for(const polygon of clipped){
-          if(polygon.length<3)continue;
-          polygon.triangleIndex=i;
-          polygons.push(polygon);
-          clippedPoints+=polygon.filter(point=>point.clipped).length;
-          maxDepth=Math.max(maxDepth,...polygon.map(point=>point.depth));
-          for(let j=1;j+1<polygon.length;j++){
-            const a=polygon[0],b=polygon[j],c=polygon[j+1];
-            wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
-          }
-        }
-      }
-      if(stored&&!conservative&&polygons.length&&!tile.fogged){
-        for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
-          const dry=all.get(this.keyOf(tile.x+dx,tile.y+dz));
-          if(!dry||hasStoredWaterDepth(dry))continue;
-          const dryKey=this.keyOf(dry.x,dry.y);
-          if(!shoreContactCache.has(dryKey))shoreContactCache.set(dryKey,this.storedShoreContinuations(dry,all,network,storedLevelAtWorld));
-          for(const polygon of shoreContactCache.get(dryKey).get(key)||[]){
-            polygons.push(polygon);clippedPoints+=polygon.filter(point=>point.clipped).length;
-            maxDepth=Math.max(maxDepth,...polygon.map(point=>point.depth));
-            for(let j=1;j+1<polygon.length;j++){
-              const a=polygon[0],b=polygon[j],c=polygon[j+1];wetArea+=Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))*.5;
-            }
-          }
-        }
+        const triangles=stored?refine?(()=>{const[a,b,c]=triangle,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);return[[a,ab,ca],[ab,b,bc],[ca,bc,c],[ab,bc,ca]];})():[triangle]:[];
+        const clipped=stored?triangles.map(part=>this.clipPublishedWaterTriangle(part,waterAt)):this.clipPublishedQCorridors(triangle,flowSegments,waterAt);
+        for(const polygon of clipped)addPolygon(polygon,i);
       }
       if(!polygons.length){if(node)node.sheetStatus=stored?"STORED_DRY_GEOMETRY":"NO_WET_GEOMETRY";continue;}
       if(node){node.sheetStatus=stored?"STORED_D":"UNIFIED_Q_FILM";
@@ -1109,7 +980,7 @@ export class VisualSurfaceResolver{
         authoredRiverbed:tile.river===true,riverTerminalExtension:!!terminal,
         geometryRevision:geometry.revision,model:"PUBLISHED_UNIFIED_DQ",
         boundaryEdges:records,nominalTileArea:TILE_SIZE*TILE_SIZE,
-        gameplayDepth:stored,conservativeVolume:conservative?.volume??null});
+        gameplayDepth:stored,conservativeVolume:projection?.ownerVolume??null,conservativeGroup:projection?.group??null,conservativeGroupVolume:projection?.groupVolume??null,conservativeTarget:projection?.target??null});
     }
     return result;
   }
