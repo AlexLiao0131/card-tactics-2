@@ -58,7 +58,7 @@ for(const [name,state] of Object.entries(scenes)){
  const {position:v,color:c}=mesh.buffers,idx=mesh.metadata.fullIndices,rows=[];
  const by=index(t),submitted=new Set();
  for(let j=0;j<mesh.indices.length;j+=3)submitted.add(mesh.indices.slice(j,j+3).join());
- for(let i=0;i<idx.length;i+=3){
+ for(let i=0;i<mesh.metadata.topIndexCount;i+=3){
   if(!submitted.has(idx.slice(i,i+3).join()))continue;
   const tile=t[Math.floor(i/54)],patch=env.surfaceHeightPatch(tile,by).flat();
   const verts=idx.slice(i,i+3).map(k=>{
@@ -93,11 +93,12 @@ test('optical haze welds coplanar shared samples, splits physical steps and upda
  const profile={alpha:.6,color:[.1,.1,.1],height:.4};
  const tiles=heights=>({map:{tiles:heights.map((h,x)=>({x,y:0,elevation:h,atmosphericVisible:false}))}});
  const flat=env.buildVisibilityHaze(tiles([0,0]),profile);
- assert.equal(flat.getTotalVertices(),28);assert.equal(flat.metadata.fullIndexCount,108);assert.equal(flat.metadata.maxBoundaryHeightConflict,0);
+ assert.equal(flat.getTotalVertices(),28);assert.equal(flat.metadata.fullIndexCount,108);assert.equal(flat.metadata.seamTriangles,0);assert.equal(flat.metadata.maxBoundaryHeightConflict,0);
  const a=env.buildVisibilityHaze(tiles([0,0,4]),profile);
- assert.equal(a.getTotalVertices(),44);assert.ok(a.metadata.maxBoundaryHeightConflict>3);
+ assert.equal(a.getTotalVertices(),44);assert.ok(a.metadata.maxBoundaryHeightConflict>3);assert.equal(a.metadata.seamTriangles,6);assert.equal(a.metadata.fullIndexCount,a.metadata.topIndexCount+18);
  const first=a.metadata.fullIndices.slice(),oldUploads=a.indexUploads;
  const b=env.buildVisibilityHaze(tiles([0,4,4]),profile,a);
- assert.equal(b,a);assert.equal(b.getTotalVertices(),44);assert.notDeepEqual(b.metadata.fullIndices,first);assert.ok(b.indexUploads>oldUploads);
+ assert.equal(b,a);assert.equal(b.getTotalVertices(),44);assert.equal(b.metadata.seamTriangles,6);assert.notDeepEqual(b.metadata.fullIndices,first);assert.ok(b.indexUploads>oldUploads);
  assert.ok(b.buffers.position.every(Number.isFinite));
+ for(let i=b.metadata.topIndexCount;i<b.metadata.fullIndexCount;i+=3){const v=b.metadata.fullIndices.slice(i,i+3).map(k=>b.buffers.position.slice(k*3,k*3+3));const xz=new Set(v.map(p=>p[0]+':'+p[2]));assert.equal(xz.size,2,'only vertical exact shared edge');}
 });

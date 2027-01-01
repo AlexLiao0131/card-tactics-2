@@ -2613,7 +2613,7 @@ export class EnvironmentRenderer{
     // has two real contact heights at one XZ; joining them would lift the
     // lower patch into a large transparent diagonal sheet. Keep the one
     // shared optical mesh and the authoritative sight mask unchanged.
-    const sharedVertices=new Map(),columnHeights=new Map();
+    const sharedVertices=new Map(),columnHeights=new Map(),boundaryEdges=new Map(),seamIndices=[];
     let reusedVertices=0,heightConflicts=0,maxHeightConflict=0;
     let activeTiles=0;
 
@@ -2654,6 +2654,27 @@ export class EnvironmentRenderer{
         }
         local.push(index);
       }
+      // At a genuine vertical discontinuity the top patches must stay at
+      // their own elevation. Close only the exact shared edge with vertical
+      // faces in the SAME mesh; otherwise the gap becomes a bright slit
+      // under oblique viewing. No vertices lifted, no extra material/draw.
+      const edge=(a,b)=>{
+        const columnOf=i=>`${positions[i*3].toFixed(7)}:${positions[i*3+2].toFixed(7)}`;
+        const ka=columnOf(a),kb=columnOf(b);
+        if(ka===kb)return;
+        if(ka>kb)[a,b]=[b,a];
+        const key=ka<kb?`${ka}|${kb}`:`${kb}|${ka}`;
+        const previous=boundaryEdges.get(key);
+        if(!previous){boundaryEdges.set(key,[a,b]);return;}
+        boundaryEdges.delete(key);
+        const [pa,pb]=previous;
+        if(pa!==a)seamIndices.push(pa,a,b);
+        if(pb!==b)seamIndices.push(pa,b,pb);
+      };
+      for(let i=0;i<3;i++){
+        edge(local[i],local[i+1]);edge(local[12+i],local[13+i]);
+        edge(local[i*4],local[(i+1)*4]);edge(local[i*4+3],local[(i+1)*4+3]);
+      }
       for(let row=0;row<3;row++)for(let col=0;col<3;col++){
         const nw=local[row*4+col],ne=local[row*4+col+1],
           sw=local[(row+1)*4+col],se=local[(row+1)*4+col+1];
@@ -2664,6 +2685,10 @@ export class EnvironmentRenderer{
     }
 
     if(!indices.length)return null;
+    // The dry/wet top patch indices retain their original order; vertical
+    // seams are appended after them for deterministic geometry inspection.
+    const topIndexCount=indices.length;
+    for(const index of seamIndices)indices.push(index);
     // A topology change may move a split boundary while leaving total
     // vertex/index counts unchanged. Reuse the mesh, but update its indices
     // whenever the actual connectivity or alpha coverage changes.
@@ -2703,7 +2728,7 @@ export class EnvironmentRenderer{
       kind:"weather-visibility-haze",activeTiles,
       weatherDriven:true,mergedMesh:true,continuousAcrossTiles:true,
       sharedWorldVertices:true,uniqueVertices:positions.length/3,
-      fullIndexCount:indices.length,fullIndices:indices.slice(),
+      fullIndexCount:indices.length,fullIndices:indices.slice(),topIndexCount,seamTriangles:seamIndices.length/3,
       coverageClasses:classes,visibleTriangles,skippedTriangles,
       reusedBoundaryVertices:reusedVertices,
       candidateBoundaryHeightConflicts:heightConflicts,
