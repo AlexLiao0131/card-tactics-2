@@ -3179,23 +3179,46 @@ export class UnitRenderer{
   }
 
   cardImpactLinks(events){
-    let card=null,radius=0;
     const links=new Map();
-    for(const e of events||[]){
-      if(e?.type==="CARD_EFFECT"){
-        const effect=globalThis.CardDatabase?.get(e.cardId)?.effect;
-        card=effect?.presentation?.type==="METEOR_STRIKE"&&Number.isSafeInteger(e.sequence)?e:null;
-        radius=Number(effect?.radius||0)+Number(effect?.shockwave?.outerRadius||0);
-        continue;
+    const free=e=>e&&e.actionSequence==null&&e.afterSequence==null&&!e.skillId&&Number.isSafeInteger(e.sequence);
+    const distance=(p,c)=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y);
+    const boundary=e=>e.type==="CARD_EFFECT"||e.state==="ATTACK"||e.state==="CAST";
+    for(let i=0;i<events.length;i++){
+      const card=events[i];
+      if(card?.type!=="CARD_EFFECT"||!free(card))continue;
+      const data=globalThis.CardDatabase?.get(card.cardId),effect=data?.effect;
+      if(effect?.presentation?.type!=="METEOR_STRIKE")continue;
+      const wave=effect.shockwave,outer=effect.radius+Number(wave?.outerRadius||0);
+      const displaced=new Map(),dead=new Set(),matched=new Set();
+      // The reducer commits lethal outcomes and flight paths before CARD_EFFECT.
+      // Look back only through the adjacent pre-impact block of this cast.
+      for(let j=i-1;j>=0;j--){
+        const e=events[j];
+        if(!free(e)||e.sequence>=card.sequence||boundary(e))break;
+        if(e.state==="DEATH"&&e.causeType==="SPELL"&&e.causeName===data.name&&distance(e,card)<=outer){
+          dead.add(e.unitId);
+        }else if(e.type==="UNIT_FLOAT_TEXT"&&e.kind==="DAMAGE"&&e.afterDeath&&dead.has(e.unitId)){
+          // The capped lethal amount is not necessarily the nominal damage.
+        }else if(e.state==="WALK"&&["AIRBORNE_FORCE","FORCED_MOVE"].includes(e.kind)&&e.path?.length>1&&
+          distance(e.path[0],card)>effect.radius&&distance(e.path[0],card)<=outer){
+          displaced.set(e.unitId,e);
+        }else break;
+        links.set(e,card.sequence);
       }
-      if(!card||!e)continue;
-      if(e.type==="UNIT_ANIMATION"&&["ATTACK","CAST"].includes(e.state)){card=null;continue;}
-      if(e.actionSequence!=null||e.afterSequence!=null||e.skillId||!(e.sequence>card.sequence))continue;
-      const result=e.type==="UNIT_FLOAT_TEXT"?e.kind==="DAMAGE":
-        e.type==="UNIT_ANIMATION"&&(["HURT","DEATH"].includes(e.state)||
-          e.state==="WALK"&&e.kind==="FORCED_MOVE");
-      const origin=e.path?.[0]||e;
-      if(result&&Math.abs(origin.x-card.x)+Math.abs(origin.y-card.y)<=radius)links.set(e,card.sequence);
+      // A state delta has no spell id. Require the canonical matching pair,
+      // position, damage and ordering. Never capture an unrelated bare float.
+      for(let j=i+1;j<events.length;j++){
+        const hit=events[j],text=events[j-1];
+        if(!hit||boundary(hit)||!["UNIT_FLOAT_TEXT","UNIT_ANIMATION"].includes(hit.type))break;
+        if(!free(hit)||!free(text)||matched.has(hit.unitId)||hit.state!=="HURT"||hit.source!=="STATE_DELTA"||
+          text.type!=="UNIT_FLOAT_TEXT"||text.kind!=="DAMAGE"||text.unitId!==hit.unitId||
+          text.x!==hit.x||text.y!==hit.y||text.value!==hit.damage||
+          !(card.sequence<text.sequence&&text.sequence<hit.sequence))continue;
+        const path=displaced.get(hit.unitId),origin=path?.path[0]||hit;
+        const d=distance(origin,card);
+        if(d>outer||hit.damage!==(d<=effect.radius?effect.damage:wave?.damage))continue;
+        matched.add(hit.unitId);links.set(text,card.sequence);links.set(hit,card.sequence);
+      }
     }
     return links;
   }
