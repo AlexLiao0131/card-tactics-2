@@ -6,9 +6,15 @@
 import {HeroCombatVfxBase,SharedMagicParticlePool,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js';
 import {SkillDatabase} from './skill-database.js';
+import {LOADOUTS} from './loadout-database.js';
 const MODULE='holy-ritual';
 const IDS=VfxDatabase.skillIds(MODULE);
 const STATUS=VfxDatabase.definitions[MODULE].status;
+const SOURCE_CASTERS=new Map();
+for(const loadout of Object.values(LOADOUTS)){
+  const recipe=(loadout.skillIds||[]).map(id=>VfxDatabase.particleRecipe(MODULE,id)).find(v=>v?.atlas);
+  if(recipe)SOURCE_CASTERS.set(loadout.characterId,recipe);
+}
 const DURATION=Object.freeze({JUDGEMENT:860,HEAL:980,PURIFY:900,BLESS:920,SANCTUARY:960,SLASH:710,CHARGE:890,SHIELD:880});
 export class HolyRitualVfx extends HeroCombatVfxBase{
   constructor(scene,{particleTexture=null,particlePool=null}={}){
@@ -35,6 +41,16 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
   }
   sync(snapshot,events=[]){
     this.prepare(snapshot);
+    // A visible caster may deploy many turns before its first cast. Warm
+    // just its one authored effect so the first hit need not wait for a fetch.
+    // The scene pool still retains one atlas, never preloads the whole library.
+    if(this.particles.available&&!this.particles.atlas){
+      for(const unit of snapshot?.units||[]){
+        if(unit.alive===false||!unit.characterId)continue;
+        const recipe=SOURCE_CASTERS.get(unit.characterId);
+        if(recipe){this.particles.prepare(recipe);break;}
+      }
+    }
     const now=performance.now();
     for(const event of events){
       if(!this.acceptEvent(snapshot,event,IDS))continue;
@@ -125,6 +141,7 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     const compact=VfxDatabase.isCompactSkill(MODULE,event.skillId);
     fx.particleRecipe=this.particles.available?
       VfxDatabase.particleRecipe(MODULE,event.skillId):null;
+    this.particles.prepare(fx.particleRecipe);
     fx.motes=Array.from({length:fx.particleRecipe?0:compact?2:role==='SLASH'?7:5},(_,i)=>this.shard(fx.root,`${role}-shard-${i}`,i%2?'white':holy,.24));
     if(role==='SLASH'||role==='CHARGE'){
       fx.edge=this.mesh(fx.root,`${role}-gold-edge`,'CreateBox',
@@ -163,6 +180,8 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
     if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
       fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);
     }
+    if(fx.particleSlot)this.particles.advance(fx.particleSlot,
+      (p-fx.particleRecipe.progress)/(1-fx.particleRecipe.progress));
     fx.ring.scaling.setAll(.50+1.45*vfxSmooth(p));
     fx.ring.visibility=(1-p)*.94;
     fx.core.scaling.setAll(.15+.90*Math.sin(Math.PI*p));

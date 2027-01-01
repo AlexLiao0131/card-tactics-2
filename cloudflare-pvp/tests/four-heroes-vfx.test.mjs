@@ -410,3 +410,58 @@ test('fold rings wait for the exact CAST receipt and share its real playback clo
  assert.ok(f.sourceRings[0].scaling.x>.9&&f.targetRings[0].scaling.x>.9);
  v.updateFrame(10481);assert.equal(v.active.length,0);
 });
+
+test('source cure is a lazy additive atlas with exact shared slot limit, visible target, timeline and disposal',()=>{
+ const saved={SpriteManager:BABYLON.SpriteManager,Sprite:BABYLON.Sprite,ParticleSystem:BABYLON.ParticleSystem,Color4:BABYLON.Color4};
+ const managers=[],sprites=[],systems=[];
+ let ready=true;
+ BABYLON.SpriteManager=class{
+  constructor(name,url,capacity,cellSize){Object.assign(this,{name,url,capacity,cellSize,texture:{isReady:()=>ready},sprites:[]});managers.push(this);}
+  dispose(){this.disposed=true;}
+ };
+ BABYLON.Sprite=class{
+  constructor(name,manager){this.name=name;this.manager=manager;this.position=new Vec();manager.sprites.push(this);sprites.push(this);}
+  dispose(){this.disposed=true;this.manager.sprites=this.manager.sprites.filter(s=>s!==this);}
+ };
+ BABYLON.ParticleSystem=class{
+  static BLENDMODE_ADD=1;
+  constructor(name,capacity){this.name=name;this.capacity=capacity;systems.push(this);}
+  start(){this.started=true;}
+  stop(){this.stopped=true;}
+  reset(){this.resetDone=true;}
+  dispose(texture){this.disposed=true;this.disposeTexture=texture;}
+ };
+ BABYLON.Color4=class{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}};
+ try{
+  const manager=new VfxManager(scene(),{particleTexture:{borrowed:true}}),s=snapshot(),before=JSON.stringify(s);
+  const hidden={...s,units:s.units.filter(u=>u.id!=='target')};
+  manager.sync(hidden,[event('angel_heal',990)]);
+  assert.equal(managers.length,0,'invisible receipt never requests atlas');
+  const deployed={...s,units:s.units.map(u=>u.id==='caster'?{...u,characterId:'church_bishop'}:u)};
+  manager.sync(deployed,[]);
+  assert.equal(managers.length,1,'warm one atlas when an eligible caster is visible, before any cast');
+  assert.equal(sprites.length,0,'no effect until receipt');
+  manager.sync(s,[event('angel_heal',991),event('church_bishop_heal',992)]);
+  assert.equal(managers.length,1);assert.equal(managers[0].url,'assets/vfx/source/cure-performance.webp');
+  assert.equal(managers[0].capacity,2);assert.equal(managers[0].cellSize,128);
+  assert.equal(managers[0].blendMode,BABYLON.Engine.ALPHA_ADD);assert.equal(managers[0].disableDepthWrite,true);
+  assert.equal(sprites.length,0);
+  const holy=manager.get('holy-ritual'),start=Math.max(...holy.active.map(a=>a.started));
+  manager.updateFrame(start+250);assert.equal(sprites.length,2);assert.equal(systems.length,0);
+  assert.ok(sprites.every(q=>q.position.x===8&&q.position.z===4&&q.cellIndex>0&&q.cellIndex<22&&!q.isPickable));
+  const frame=sprites[0].cellIndex;manager.updateFrame(start+700);assert.ok(sprites[0].cellIndex>frame);
+  assert.equal(manager.particlePool.start(VfxDatabase.particleRecipe('holy-ritual','church_bishop_dispel'),new Vec()),null);
+  manager.updateFrame(start+1300);assert.ok(sprites.every(q=>q.disposed));assert.equal(manager.particlePool.diagnostics().activeBursts,0);
+  manager.dispose();assert.ok(managers[0].disposed);assert.equal(JSON.stringify(s),before);
+  // An unavailable texture uses only the original particles, never doubles a cast.
+  ready=false;
+  const hi=new VfxManager(scene('high'),{particleTexture:{borrowed:true}});
+  hi.sync(s,[event('angel_heal',993)]);
+  const start2=hi.get('holy-ritual').active[0].started;
+  hi.updateFrame(start2+200);assert.equal(systems.length,1);assert.equal(systems[0].capacity,24);
+  assert.equal(managers[1].url,'assets/vfx/source/cure-high.webp');assert.equal(managers[1].cellSize,256);
+  ready=true;hi.updateFrame(start2+500);assert.equal(sprites.length,2);
+  hi.updateFrame(start2+1300);assert.equal(hi.particlePool.diagnostics().activeBursts,0);
+  hi.dispose();assert.equal(systems[0].disposeTexture,false);assert.ok(managers[1].disposed);
+ }finally{Object.assign(BABYLON,saved);}
+});

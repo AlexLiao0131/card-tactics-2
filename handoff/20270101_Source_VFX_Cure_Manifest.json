@@ -1,0 +1,61 @@
+{
+  "kind": "cure",
+  "project": "sources/tktk01/tktk01/Cure1.efkproj",
+  "binary": "sources/tktk01/tktk01/Cure1.efk",
+  "bytes": 7476,
+  "sha256": "6b8893bb1fa4efe1a587160b32d673313263feaf21cc5c4e43236a82fd11197f",
+  "sourceStartFrame": 3,
+  "sourceEndFrame": 61,
+  "alphaBlendValues": [
+    "2"
+  ],
+  "frames": 22,
+  "visibleFrames": 21,
+  "bounds": [
+    17,
+    61,
+    185,
+    244
+  ],
+  "clipped": false,
+  "peakFrame": 36,
+  "glError": 0,
+  "pageErrors": [],
+  "missing": [],
+  "author": "tktk",
+  "license": "CC0 via Effekseer official contributors listing",
+  "frameStep": 3,
+  "frameRateHz": 20,
+  "blend": "additive RGB / black contributes zero light; use Babylon additive blend only, not normal alpha",
+  "runtimeIntegrated": true,
+  "outputs": {
+    "high": {
+      "file": "cure-high.webp",
+      "bytes": 134206,
+      "sha256": "eb3e9d36a68d614d18cc2f42fadd9f73ad3d68ad97784af89c1f7d6951d57bc5",
+      "frameSize": 256,
+      "width": 1280,
+      "height": 1280,
+      "columns": 5,
+      "rows": 5,
+      "rgba8Bytes": 6553600
+    },
+    "performance": {
+      "file": "cure-performance.webp",
+      "bytes": 40794,
+      "sha256": "3e7987f5e6c0aa55a4734a8d52d884a4716b0a8089f53afa5b2338fb90529f9f",
+      "frameSize": 128,
+      "width": 640,
+      "height": 640,
+      "columns": 5,
+      "rows": 5,
+      "rgba8Bytes": 1638400
+    }
+  },
+  "sourceLicenseURL": "https://effekseer.github.io/en/contribute.html",
+  "skills": [
+    "angel_heal",
+    "church_bishop_heal"
+  ],
+  "timeline": "Normalized to existing HEAL cast effect window; fallback is existing shared particle system when not ready."
+}

@@ -177,18 +177,48 @@ export class HeroCombatVfxBase{
     materials:Object.keys(this.materials).length};}
 }
 
-// One lazily allocated spell-particle budget per VfxManager scene, shared by
-// all recipe modules. Borrow the existing texture, never create or destroy it.
+// One scene-wide spell burst budget. A source animation replaces one burst,
+// not its gameplay event. Additive black contributes no light. Only one
+// authored atlas is resident at a time; existing weather-texture fallback
+// remains available while an atlas loads or if it fails.
 export class SharedMagicParticlePool{
-  constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];
+  constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];this.atlas=null;
     const profile=getSceneGraphicsProfile(scene);this.maxSystems=profile.magicParticleSystems;this.capacity=profile.magicParticlesPerSystem;
+    this.quality=profile.id;this.frameSize=profile.id==='high'?256:128;
   }
   get available(){return !!(this.texture&&BABYLON.ParticleSystem);}
+  prepare(recipe){
+    const cfg=recipe?.atlas;if(!cfg||!BABYLON.SpriteManager||!BABYLON.Sprite)return;
+    if(this.atlas?.id===cfg.id)return;
+    if(this.slots.some(s=>s.sprite))return;
+    this.atlas?.manager?.dispose();this.atlas=null;
+    try{
+      const manager=new BABYLON.SpriteManager('source-spell-'+cfg.id,
+        'assets/vfx/source/'+cfg.id+'-'+this.quality+'.webp',this.maxSystems,this.frameSize,this.scene);
+      manager.blendMode=BABYLON.Engine.ALPHA_ADD;
+      manager.disableDepthWrite=true;manager.isPickable=false;
+      this.atlas={id:cfg.id,manager,frames:cfg.frames};
+    }catch(_error){this.atlas={id:cfg.id,manager:null};}
+  }
   start(recipe,point){
     if(!this.available||!recipe||!point)return null;
     let slot=this.slots.find(s=>!s.busy);
     if(!slot&&this.slots.length<this.maxSystems){
-      const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.length,this.capacity,this.scene);
+      slot={system:null,sprite:null,busy:false};this.slots.push(slot);
+    }
+    if(!slot)return null;
+    this.prepare(recipe);
+    const a=this.atlas,cfg=recipe.atlas;
+    if(cfg&&a?.id===cfg.id&&a.manager?.texture?.isReady()){
+      try{
+        const sprite=new BABYLON.Sprite('source-spell-'+cfg.id,a.manager);
+        sprite.position.copyFrom(point);sprite.width=cfg.size;sprite.height=cfg.size;
+        sprite.cellIndex=0;sprite.isPickable=false;
+        slot.sprite=sprite;slot.frames=a.frames;slot.busy=true;return slot;
+      }catch(_error){slot.sprite?.dispose();slot.sprite=null;}
+    }
+    if(!slot.system){
+      const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.indexOf(slot),this.capacity,this.scene);
       system.particleTexture=this.texture;system.emitRate=0;
       system.minEmitBox=new BABYLON.Vector3(-.15,-.10,-.15);
       system.maxEmitBox=new BABYLON.Vector3(.15,.10,.15);
@@ -197,9 +227,8 @@ export class SharedMagicParticlePool{
       system.minEmitPower=.4;system.maxEmitPower=1;
       system.updateSpeed=.018;
       system.blendMode=BABYLON.ParticleSystem.BLENDMODE_ADD;
-      slot={system,busy:false};this.slots.push(slot);
+      slot.system=system;
     }
-    if(!slot)return null;
     const s=slot.system,[r,g,b]=recipe.rgb;
     s.emitter=point.clone();
     s.direction1=new BABYLON.Vector3(-.7,recipe.lift,-.7);
@@ -210,17 +239,25 @@ export class SharedMagicParticlePool{
     s.manualEmitCount=this.capacity;slot.busy=true;
     s.start();return slot;
   }
+  advance(slot,progress){
+    if(!slot?.sprite)return;
+    slot.sprite.cellIndex=Math.min(slot.frames-1,Math.floor(vfxClamp(progress)*slot.frames));
+  }
   release(slot){
     if(!slot?.busy)return;
-    slot.system.stop();slot.system.reset();slot.busy=false;
+    if(slot.sprite){slot.sprite.dispose();slot.sprite=null;}
+    else if(slot.system){slot.system.stop();slot.system.reset();}
+    slot.busy=false;
   }
   dispose(){
     for(const slot of this.slots){
       this.release(slot);
-      slot.system.dispose(false); // weather owns the borrowed texture
+      slot.system?.dispose(false); // weather owns the borrowed texture
     }
-    this.slots=[];
+    this.atlas?.manager?.dispose();this.atlas=null;this.slots=[];
   }
-  diagnostics(){return{particleSystems:this.slots.length,
-    activeParticleSystems:this.slots.filter(s=>s.busy).length,particleCapacity:this.slots.length*this.capacity}}
+  diagnostics(){const systems=this.slots.filter(s=>s.system).length;
+    return{particleSystems:systems,activeParticleSystems:this.slots.filter(s=>s.busy&&!s.sprite).length,
+      particleCapacity:systems*this.capacity,activeBursts:this.slots.filter(s=>s.busy).length,
+      activeAtlasSprites:this.slots.filter(s=>s.sprite).length,sourceAtlas:this.atlas?.manager?this.atlas.id:null}}
 }

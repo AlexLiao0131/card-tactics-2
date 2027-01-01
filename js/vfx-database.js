@@ -60,7 +60,7 @@ const defs={
     // Reuse the existing 48x48 snow-star texture as a holy sparkle. Ordinary
     // spell recipes use a single short burst, never a continuous emitter.
     particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55},
-      HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08},
+      HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08,atlas:{id:"cure",frames:22,size:3.4}},
       PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12}},
     status:{OVERHEAL:'SAINT_OVERHEAL_SHIELD',BLESSING:'ROYAL_BLESSING',
       GRACE:'GRACE',HP_LINK:'TEMPLAR_HP_LINK',HOLY_SHIELD:'HOLY_SHIELD'},
