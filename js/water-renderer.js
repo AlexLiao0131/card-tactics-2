@@ -136,6 +136,7 @@ export class WaterRenderer{
     // The exact shared water polygons already used by buildSurface. Cascades
     // must inspect this SAME D/Q wet shape, not the old D-only shoreline.
     this.surfacePresentation=new Map();
+    this.physicalWaterPolygons=null;
     // Exact per-tile, cliff-clipped polygons consumed by buildSurface(). Ice
     // may borrow these published polygons, never derive a second waterline.
     this.publishedWaterTileTriangles=new Map();
@@ -4084,6 +4085,7 @@ export class WaterRenderer{
       const meshReasons={newComponent:0,changedGeometryOrShader:0,reused:0,disposed:0};
       this.surfaceTileInputSignatures=nextTileInputs;
       this.surfacePresentation=presentation;
+      this.physicalWaterPolygons=null;
       globalThis.CardTacticsDiagnostics?.recordPerf?.("waterSync.surfaceSolve",performance.now()-solveStart);
       const buildStart=performance.now();
       const components=this.presentationComponents(presentation);
@@ -4412,6 +4414,7 @@ export class WaterRenderer{
       this.disposeMap(this.cascades);this.disposeMap(this.runoffs);
       this.sheetFlowSurfaces.clear();this.sheetFlowMeshes.clear();
       this.surfacePresentation.clear();
+      this.physicalWaterPolygons=null;
       this.publishedWaterTileTriangles.clear();
       this.resetWaterSeamRegistry();
       this.seamAuditRevision++;this.seamAuditCache=null;

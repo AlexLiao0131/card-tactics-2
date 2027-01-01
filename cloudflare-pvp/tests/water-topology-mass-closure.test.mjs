@@ -181,3 +181,10 @@ test('physical shoreline index includes an owned dry-bank polygon without a new 
  const index=r.physicalWaterPolygonIndex();assert.equal(index.get('1,0')[0].poly,poly);assert.equal(r.surfacePresentation.has('1,0'),false);assert.equal(r.physicalWaterPolygonIndex(),index);assert.equal(r.waterSurfaceLevelAtPoint({x:1.5,z:0},index.get('1,0').map(v=>v.poly),null),.1);
  r.surfacePresentation=new Map();assert.equal(r.physicalWaterPolygonIndex().has('1,0'),false);assert.equal(dry.waterDepth,0);
 });
+test('connected rain D updates reclip the whole affected shore body and match clean geometry',()=>{
+ const resolver=new VisualSurfaceResolver(),initial=[tile(-1,0,0,{terrain:'PLAIN',waterDepth:0,waterSurfaceZ:null}),tile(0,0,0,{waterDepth:.21,waterSurfaceZ:.21}),tile(1,0,0,{waterDepth:.19,waterSurfaceZ:.19}),tile(2,0,0,{terrain:'PLAIN',waterDepth:0,waterSurfaceZ:null})];
+ for(const t of initial){const cx=t.x*TILE_SIZE,h=TILE_SIZE/2,points=[{x:cx-h,y:0,z:-h},{x:cx+h,y:0,z:-h},{x:cx+h,y:0,z:h},{x:cx-h,y:0,z:h}],center={x:cx,y:0,z:0};resolver.registerRenderedSurfaceGeometry(t,{triangles:points.map((a,i)=>[a,points[(i+1)%4],center])});}
+ const network=new Map(),head=t=>Number(t.waterSurfaceZ??t.elevation),previous=resolver.presentationWaterSurfaces(initial,network,head);assert.ok(previous.get('0,0').conservativeGroup!==null);assert.equal(previous.get('1,0').conservativeGroup,previous.get('0,0').conservativeGroup);assert.ok(Math.abs(previous.get('0,0').conservativeGroupVolume-(.21+.19)*TILE_SIZE*TILE_SIZE*ELEVATION_HEIGHT)<1e-6);
+ const next=initial.map(t=>({...t}));next[1].waterDepth=.29;next[1].waterSurfaceZ=.29;const dirty=new Set(['0,0']);
+ const updated=resolver.presentationWaterSurfaces(next,network,head,{previous,dirtyKeys:dirty,previousNetwork:network}),clean=resolver.presentationWaterSurfaces(next,network,head);assert.ok(dirty.has('1,0'));assert.deepEqual([...updated.values()].map(x=>[x.key,x.polygons,x.conservativeGroupVolume]),[...clean.values()].map(x=>[x.key,x.polygons,x.conservativeGroupVolume]));assert.ok(Math.abs(updated.get('0,0').conservativeGroupVolume-(.29+.19)*TILE_SIZE*TILE_SIZE*ELEVATION_HEIGHT)<1e-6);
+});
