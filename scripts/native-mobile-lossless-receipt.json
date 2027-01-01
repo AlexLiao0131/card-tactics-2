@@ -1,0 +1,140 @@
+{
+  "imperial_heavy_guard": {
+    "sourceSHA": "cf9e7006f4e11327ea4946fadf9e6898c7aa365f1e36894112e3a15671b04613",
+    "candidateSHA": "4cc0400d234408595ca49d779db904e2d8bb2fe0731cbd7ecd9c0360218f6f04",
+    "vertices": 21111,
+    "triangles": 21765,
+    "activePrimitivesBefore": 23,
+    "activePrimitivesAfter": 21,
+    "passes": [
+      {
+        "originalBytes": 1558944,
+        "candidateBytes": 1192660,
+        "originalPrimitives": 43,
+        "candidatePrimitives": 21,
+        "mergedVertices": 1523,
+        "mergedTriangles": 1552,
+        "animationTracks": 268,
+        "allAttributesExact": true,
+        "allUnmergedExact": true,
+        "skinAnimationTexturesExact": true,
+        "sha256": "4cc0400d234408595ca49d779db904e2d8bb2fe0731cbd7ecd9c0360218f6f04",
+        "names": [
+          "Ranger_Belt_1",
+          "Ranger_Belt_2",
+          "Ranger_Legs"
+        ]
+      }
+    ],
+    "originalBytes": 1558944,
+    "candidateBytes": 1192660
+  },
+  "imperial_spearman": {
+    "sourceSHA": "61e0fe943b1a8101c8a5cdb29c8c28f4bda061518619a2a929c20d528d860659",
+    "candidateSHA": "33c72bb35024cb0fae845347275b388897a176a65516d9d0993ec13531003b97",
+    "vertices": 20118,
+    "triangles": 21092,
+    "activePrimitivesBefore": 18,
+    "activePrimitivesAfter": 16,
+    "passes": [
+      {
+        "originalBytes": 1582824,
+        "candidateBytes": 1208616,
+        "originalPrimitives": 38,
+        "candidatePrimitives": 16,
+        "mergedVertices": 1523,
+        "mergedTriangles": 1552,
+        "animationTracks": 264,
+        "allAttributesExact": true,
+        "allUnmergedExact": true,
+        "skinAnimationTexturesExact": true,
+        "sha256": "33c72bb35024cb0fae845347275b388897a176a65516d9d0993ec13531003b97",
+        "names": [
+          "Ranger_Belt_1",
+          "Ranger_Belt_2",
+          "Ranger_Legs"
+        ]
+      }
+    ],
+    "originalBytes": 1582824,
+    "candidateBytes": 1208616
+  },
+  "imperial_swordsman": {
+    "sourceSHA": "e3dddfc5a18140176e1970a88719bcae7073f0f63bb26daf573373e21b827e0c",
+    "candidateSHA": "13f8e7e9aa32672291017e1d54d32b400a42f64b62e96578f007136a6a311102",
+    "vertices": 18433,
+    "triangles": 18988,
+    "activePrimitivesBefore": 16,
+    "activePrimitivesAfter": 14,
+    "passes": [
+      {
+        "originalBytes": 1308736,
+        "candidateBytes": 1078908,
+        "originalPrimitives": 22,
+        "candidatePrimitives": 14,
+        "mergedVertices": 1523,
+        "mergedTriangles": 1552,
+        "animationTracks": 264,
+        "allAttributesExact": true,
+        "allUnmergedExact": true,
+        "skinAnimationTexturesExact": true,
+        "sha256": "13f8e7e9aa32672291017e1d54d32b400a42f64b62e96578f007136a6a311102",
+        "names": [
+          "Ranger_Belt_1",
+          "Ranger_Belt_2",
+          "Ranger_Legs"
+        ]
+      }
+    ],
+    "originalBytes": 1308736,
+    "candidateBytes": 1078908
+  },
+  "demon_warrior": {
+    "sourceSHA": "c3668776f242b85073ebd9096f618abd437ffef1cba9ef41d44569a2ee4a27a5",
+    "candidateSHA": "33248a4df3bafb7b43cdc2a7578ab48f83676a552cdaf7ba373fbcc6d0f96ed4",
+    "vertices": 18901,
+    "triangles": 19386,
+    "activePrimitivesBefore": 20,
+    "activePrimitivesAfter": 16,
+    "passes": [
+      {
+        "originalBytes": 1436928,
+        "candidateBytes": 1174964,
+        "originalPrimitives": 26,
+        "candidatePrimitives": 19,
+        "mergedVertices": 3186,
+        "mergedTriangles": 2754,
+        "animationTracks": 264,
+        "allAttributesExact": true,
+        "allUnmergedExact": true,
+        "skinAnimationTexturesExact": true,
+        "sha256": "d51bff4614db71f102e44065564ee70053f73f10cd735b7df78b76ae5191874c",
+        "names": [
+          "Ranger_Pauldron",
+          "Ranger_Bracers"
+        ]
+      },
+      {
+        "originalBytes": 1174964,
+        "candidateBytes": 1210476,
+        "originalPrimitives": 19,
+        "candidatePrimitives": 16,
+        "mergedVertices": 8300,
+        "mergedTriangles": 6596,
+        "animationTracks": 264,
+        "allAttributesExact": true,
+        "allUnmergedExact": true,
+        "skinAnimationTexturesExact": true,
+        "sha256": "33248a4df3bafb7b43cdc2a7578ab48f83676a552cdaf7ba373fbcc6d0f96ed4",
+        "names": [
+          "Ranger_Belt_1",
+          "Ranger_Belt_2",
+          "Ranger_Feet",
+          "Ranger_Legs"
+        ]
+      }
+    ],
+    "originalBytes": 1436928,
+    "candidateBytes": 1210476
+  }
+}
