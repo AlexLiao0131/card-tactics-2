@@ -131,3 +131,20 @@ test('actual autonomous single-player card controller uses a useful legal trap a
  assert.equal([...g.environmentState.effects.values()].flat().filter(e=>e.type==='TRAP'&&e.sourceTeam==='E').length,1);
  controller.reset();
 });
+test('surface trap contacts the non-anchor edge of a grounded 2x2 footprint on an authoritative move',()=>{
+ const {g,m,e}=fixture();g.units.splice(g.units.indexOf(e),1);
+ const giant=attach(g,'giant','lava_stone_giant',4,3,'E');
+ const cell=T.tile(m,3,4);
+ assert.equal(T.occupiesCell(giant,cell.x,cell.y),false);
+ assert.equal(cast(g,cell).accepted,true);
+ resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
+ resolveCanonicalPlayerCommand(g,{type:'END_TACTICAL_PHASE'},0);
+ resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},1);
+ const hp=giant.hp;
+ assert.ok(trap(g,cell));
+ assert.equal(resolveCanonicalPlayerCommand(g,{type:'MOVE_UNIT',unitId:giant.id,x:3,y:3},1).accepted,true);
+ assert.equal(T.occupiesCell(giant,cell.x,cell.y),true);
+ assert.equal(trap(g,cell),undefined);
+ assert.equal(giant.hp,hp-25);
+});
+

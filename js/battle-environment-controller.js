@@ -400,7 +400,20 @@ function create(ctx){
   const vortex=EnvironmentEngine.effectAt(s.environmentState,unit.x,unit.y).find(effect=>
     effect.type===EnvironmentEngine.EFFECT.WHIRLPOOL&&
     (effect.onlyEnemies!==true||effect.sourceTeam!==unit.team));
-  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});globalThis.EffectEngine?.syncTerrainStealth?.(unit,s.map,s.units);const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));const tile=TacticalEngine.tile(s.map,unit.x,unit.y),trap=globalThis.EnvironmentEngine?.effectAt?.(s.environmentState,unit.x,unit.y)?.find?.(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);if(trap&&profileContacts(unit,tile,globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap)){const triggered=EnvironmentEngine.triggerTrap?.(s.environmentState,unit.x,unit.y,unit);if(triggered){ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱",oldCredit(triggered.trap));if(!unit.alive)return;}}applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER",defeatCredit});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
+  if(!vortex)globalThis.EffectEngine?.removeEffectById?.(unit,"WHIRLPOOL_TRAPPED");ctx.stageEvent({type:"ENTER_TILE",unitId:unit.id,characterId:unit.character.id,x:unit.x,y:unit.y,z:Number(unit.z??(TacticalEngine.elevation(TacticalEngine.tile(s.map,unit.x,unit.y))||0)),team:teamLabel(unit.team)});globalThis.EffectEngine?.syncTerrainStealth?.(unit,s.map,s.units);const spotted=globalThis.EffectEngine?.resolveProximityReveal?.(unit,s.units)||[];spotted.filter(({observer})=>observer.team===ctx.TEAM?.PLAYER).forEach(({observer,target})=>ctx.pushLog(`${observer.character.name} 近身察覺 ${target.character.name}，但目標仍處於潛行。`,"DETAIL"));
+  // A multi-cell body can step on a trap without its anchor crossing it.
+  if(s.environmentState?.effects?.size){
+   for(const {x,y} of TacticalEngine.occupiedCells(unit)){
+    const trap=EnvironmentEngine.effectAt(s.environmentState,x,y).find(effect=>effect.type===EnvironmentEngine.EFFECT.TRAP);
+    if(!trap||!profileContacts(unit,TacticalEngine.tile(s.map,x,y),globalThis.EnvironmentContactEngine?.PROFILE?.SURFACE||"SURFACE",trap))continue;
+    const triggered=EnvironmentEngine.triggerTrap(s.environmentState,x,y,unit);
+    if(!triggered)continue;
+    ctx.pushLog(`${unit.character.name} 觸發「${triggered.trap?.name||"陷阱"}」。`,"BATTLE",{units:[unit],combat:true});
+    ctx.damageUnitFlat(unit,triggered.damage,triggered.trap?.name||"陷阱",oldCredit(triggered.trap));
+    if(!unit.alive)return;
+   }
+  }
+  applyEnvironmentHazardToUnit(unit,{reason:"踏入環境區",waterTrigger:"ENTER",defeatCredit});if(unit.alive&&!unit._currentResolving)applyCurrentToUnit(unit,{reason:"溪流"});}
  function publishAlchemyHarvest(unit,x,y,kind){
    const s=state(),name={HERB:'草本',WOOD:'木質',MINERAL:'礦質',CRYSTAL_SAND:'河床晶砂'},
      sourceName={OBJECT:'環境物件',BEDROCK:'天然岩盤',CLIFF_FACE:'崖壁',RIVERBED:'河床',RIVERBANK:'河岸沉積'};
