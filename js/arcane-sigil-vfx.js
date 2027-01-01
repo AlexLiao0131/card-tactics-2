@@ -177,6 +177,7 @@ export class ArcaneSigilVfx{
     }else if(kind==='DISPEL'){
       const compact=VfxDatabase.isCompactSkill(MODULE,event.skillId);
       effect.particleRecipe=this.particles?.available?VfxDatabase.particleRecipe(MODULE,event.skillId):null;
+      this.particles?.prepare(effect.particleRecipe);
       // One ward fractures, not a second damage calculation. The same effect
       // works against a chosen unit buff or a four-cell Holy Wing Wall anchor.
       effect.targetSigils=[this.rune(impact,'cassandra-ward-outer',1.48,'gold',8),
@@ -567,6 +568,7 @@ export class ArcaneSigilVfx{
       if(f.particleRecipe&&!f.particleStarted&&progress>=f.particleRecipe.progress){
         f.particleStarted=true;f.particleSlot=this.particles.start(f.particleRecipe,f.target);
       }
+      if(f.particleSlot)this.particles.advance(f.particleSlot,(progress-f.particleRecipe.progress)/(1-f.particleRecipe.progress));
       if(f.alchemy){this.updateAlchemy(f,elapsed,progress);continue;}
       f.sourceSigil.rotation.y=elapsed*.0032;
       f.sourceSigil.scaling.setAll(.2+.8*smooth(elapsed/290));

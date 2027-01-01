@@ -197,7 +197,7 @@ export class SharedMagicParticlePool{
         'assets/vfx/source/'+cfg.id+'-'+this.quality+'.webp',this.maxSystems,this.frameSize,this.scene);
       manager.blendMode=BABYLON.Engine.ALPHA_ADD;
       manager.disableDepthWrite=true;manager.isPickable=false;
-      this.atlas={id:cfg.id,manager,frames:cfg.frames};
+      this.atlas={id:cfg.id,manager};
     }catch(_error){this.atlas={id:cfg.id,manager:null};}
   }
   start(recipe,point){
@@ -213,8 +213,8 @@ export class SharedMagicParticlePool{
       try{
         const sprite=new BABYLON.Sprite('source-spell-'+cfg.id,a.manager);
         sprite.position.copyFrom(point);sprite.width=cfg.size;sprite.height=cfg.size;
-        sprite.cellIndex=0;sprite.isPickable=false;
-        slot.sprite=sprite;slot.frames=a.frames;slot.busy=true;return slot;
+        sprite.cellIndex=cfg.firstFrame??0;sprite.isPickable=false;
+        slot.sprite=sprite;slot.firstFrame=cfg.firstFrame??0;slot.frames=cfg.frames;slot.busy=true;return slot;
       }catch(_error){slot.sprite?.dispose();slot.sprite=null;}
     }
     if(!slot.system){
@@ -241,7 +241,7 @@ export class SharedMagicParticlePool{
   }
   advance(slot,progress){
     if(!slot?.sprite)return;
-    slot.sprite.cellIndex=Math.min(slot.frames-1,Math.floor(vfxClamp(progress)*slot.frames));
+    slot.sprite.cellIndex=slot.firstFrame+Math.min(slot.frames-1,Math.floor(vfxClamp(progress)*slot.frames));
   }
   release(slot){
     if(!slot?.busy)return;

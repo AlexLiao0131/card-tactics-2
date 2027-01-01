@@ -1,0 +1,126 @@
+{
+  "source": "https://effekseer.github.io/en/contribute.html",
+  "status": "candidate pending actual replay",
+  "routes": {
+    "light": [
+      "church_holy_bolt",
+      "angel_soulkeeper_bolt",
+      "church_bishop_dispel"
+    ],
+    "dark": [
+      "darkelf_unbind"
+    ]
+  },
+  "sources": [
+    {
+      "kind": "light",
+      "project": "sources/tktk01/tktk01/Light1.efkproj",
+      "binary": "sources/tktk01/tktk01/Light1.efk",
+      "bytes": 15944,
+      "sha256": "c032d77e8202f96011f30795bd6f0f776644306fb010b4af445c1487ec26f271",
+      "sourceStartFrame": 3,
+      "sourceEndFrame": 163,
+      "alphaBlendValues": [
+        "2"
+      ],
+      "frames": 56,
+      "visibleFrames": 53,
+      "bounds": [
+        57,
+        84,
+        187,
+        199
+      ],
+      "clipped": false,
+      "peakFrame": 75,
+      "glError": 0,
+      "pageErrors": [],
+      "missing": [],
+      "author": "tktk",
+      "license": "CC0 via Effekseer official contributors listing",
+      "frameStep": 3,
+      "frameRateHz": 20,
+      "blend": "additive RGB / black contributes zero light; use Babylon additive blend only, not normal alpha",
+      "runtimeIntegrated": false,
+      "outputs": {
+        "high": {
+          "file": "light-high.webp",
+          "bytes": 262784,
+          "sha256": "7263f44e1a697bef5ca77ecab27d29ff7476773c07e0c79afb11c2c09fdaf552",
+          "frameSize": 256,
+          "width": 2048,
+          "height": 1792,
+          "columns": 8,
+          "rows": 7,
+          "rgba8Bytes": 14680064
+        },
+        "performance": {
+          "file": "light-performance.webp",
+          "bytes": 116000,
+          "sha256": "6ee3e3eec45d91181ef78240d95b56dc546bd5658b538585fa93db23816827dc",
+          "frameSize": 128,
+          "width": 1024,
+          "height": 896,
+          "columns": 8,
+          "rows": 7,
+          "rgba8Bytes": 3670016
+        }
+      }
+    },
+    {
+      "kind": "dark",
+      "project": "sources/tktk01/tktk01/Dark1.efkproj",
+      "binary": "sources/tktk01/tktk01/Dark1.efk",
+      "bytes": 7994,
+      "sha256": "64de6adfdb8270d42c8c6044054efdedca2e118305e626598daf08f60c7eab57",
+      "sourceStartFrame": 3,
+      "sourceEndFrame": 80,
+      "alphaBlendValues": [
+        "2"
+      ],
+      "frames": 28,
+      "visibleFrames": 27,
+      "bounds": [
+        84,
+        74,
+        182,
+        199
+      ],
+      "clipped": false,
+      "peakFrame": 66,
+      "glError": 0,
+      "pageErrors": [],
+      "missing": [],
+      "author": "tktk",
+      "license": "CC0 via Effekseer official contributors listing",
+      "frameStep": 3,
+      "frameRateHz": 20,
+      "blend": "additive RGB / black contributes zero light; use Babylon additive blend only, not normal alpha",
+      "runtimeIntegrated": false,
+      "outputs": {
+        "high": {
+          "file": "dark-high.webp",
+          "bytes": 137326,
+          "sha256": "f2fb6b73c994680e00201022f4977432c186425e008a8bcd622bfead07234f07",
+          "frameSize": 256,
+          "width": 1536,
+          "height": 1280,
+          "columns": 6,
+          "rows": 5,
+          "rgba8Bytes": 7864320
+        },
+        "performance": {
+          "file": "dark-performance.webp",
+          "bytes": 39252,
+          "sha256": "f85106779b945261ce29a499f5064820620df8a437d17d3c9c17741a162c665a",
+          "frameSize": 128,
+          "width": 768,
+          "height": 640,
+          "columns": 6,
+          "rows": 5,
+          "rgba8Bytes": 1966080
+        }
+      }
+    }
+  ]
+}

@@ -442,7 +442,7 @@ test('source cure is a lazy additive atlas with exact shared slot limit, visible
   assert.equal(managers.length,1,'warm one atlas when an eligible caster is visible, before any cast');
   assert.equal(sprites.length,0,'no effect until receipt');
   manager.sync(s,[event('angel_heal',991),event('church_bishop_heal',992)]);
-  assert.equal(managers.length,1);assert.equal(managers[0].url,'assets/vfx/source/cure-performance.webp');
+  assert.equal(managers.length,1);assert.equal(managers[0].url,'assets/vfx/source/holy-performance.webp');
   assert.equal(managers[0].capacity,2);assert.equal(managers[0].cellSize,128);
   assert.equal(managers[0].blendMode,BABYLON.Engine.ALPHA_ADD);assert.equal(managers[0].disableDepthWrite,true);
   assert.equal(sprites.length,0);
@@ -459,9 +459,36 @@ test('source cure is a lazy additive atlas with exact shared slot limit, visible
   hi.sync(s,[event('angel_heal',993)]);
   const start2=hi.get('holy-ritual').active[0].started;
   hi.updateFrame(start2+200);assert.equal(systems.length,1);assert.equal(systems[0].capacity,24);
-  assert.equal(managers[1].url,'assets/vfx/source/cure-high.webp');assert.equal(managers[1].cellSize,256);
+  assert.equal(managers[1].url,'assets/vfx/source/holy-high.webp');assert.equal(managers[1].cellSize,256);
   ready=true;hi.updateFrame(start2+500);assert.equal(sprites.length,2);
   hi.updateFrame(start2+1300);assert.equal(hi.particlePool.diagnostics().activeBursts,0);
   hi.dispose();assert.equal(systems[0].disposeTexture,false);assert.ok(managers[1].disposed);
+ }finally{Object.assign(BABYLON,saved);}
+});
+
+test('authored light and dark reuse one bounded atlas and preserve old fallback on overlap',()=>{
+ const saved={SpriteManager:BABYLON.SpriteManager,Sprite:BABYLON.Sprite,ParticleSystem:BABYLON.ParticleSystem,Color4:BABYLON.Color4};
+ const managers=[],sprites=[],systems=[];
+ BABYLON.SpriteManager=class{constructor(name,url,capacity,cellSize){Object.assign(this,{name,url,capacity,cellSize,texture:{isReady:()=>true}});managers.push(this);}dispose(){this.disposed=true;}};
+ BABYLON.Sprite=class{constructor(name,manager){this.name=name;this.manager=manager;this.position=new Vec();sprites.push(this);}dispose(){this.disposed=true;}};
+ BABYLON.ParticleSystem=class{static BLENDMODE_ADD=1;constructor(name,capacity){Object.assign(this,{name,capacity});systems.push(this);}start(){}stop(){}reset(){}dispose(){}};
+ BABYLON.Color4=class{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}};
+ try{
+  const manager=new VfxManager(scene(),{particleTexture:{borrowed:true}}),world=snapshot(),before=JSON.stringify(world);
+  manager.sync(world,[event('church_holy_bolt',1001)]);
+  const holy=manager.get('holy-ritual'),start=holy.active[0].started;
+  assert.equal(managers.length,1);assert.ok(managers[0].url.endsWith('holy-performance.webp'));
+  manager.updateFrame(start+600);assert.equal(sprites.length,1);assert.ok(sprites[0].cellIndex>=22&&sprites[0].cellIndex<38);
+  const lit=VfxDatabase.particleRecipe('arcane','darkelf_unbind');
+  assert.ok(lit.atlas.id==='dark'&&lit.atlas.frames===28);
+  const other=manager.particlePool.start(lit,new Vec());assert.ok(other&&!other.sprite&&other.system,'different source during active sprite uses bounded fallback');
+  assert.equal(managers.length,1);assert.equal(systems.length,1);manager.particlePool.release(other);
+  manager.updateFrame(start+1500);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
+  manager.sync(world,[event('darkelf_unbind',1002)]);
+  assert.equal(managers.length,2);assert.equal(managers[0].disposed,true);assert.ok(managers[1].url.endsWith('dark-performance.webp'));
+  const arcane=manager.get('arcane'),t=arcane.active[0].start;manager.updateFrame(t+650);
+  assert.equal(sprites.length,2);assert.ok(sprites[1].cellIndex>0&&sprites[1].cellIndex<28);
+  manager.updateFrame(t+1550);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
+  manager.dispose();assert.ok(managers[1].disposed);assert.equal(JSON.stringify(world),before);
  }finally{Object.assign(BABYLON,saved);}
 });

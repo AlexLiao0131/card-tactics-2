@@ -8,6 +8,7 @@
  * Adding a genuinely new geometry type: register one new behavior factory here.
  */
 import {SharedMagicParticlePool} from './hero-combat-vfx-common.js';
+import {LOADOUTS} from './loadout-database.js';
 import {VfxDatabase} from './vfx-database.js?rev=20261204-composite-formation-1';
 import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
 import {isBowProjectileEvent,ArrowProjectileVfx} from './arrow-projectile-vfx.js';
@@ -30,6 +31,15 @@ import {WildMagicVfx} from './wild-magic-vfx.js?rev=20261118-avreshi-vfx-2';
 
 /** The Babylon scene is the identity of one visual playback session.
  * No game-state writer, global unit position cache, or secondary frame loop. */
+// Warm the earliest-impact authored recipe of a visible caster only.
+// One scene-wide atlas stays resident; individual accepted casts can request
+// another source when it is not in use. No hidden actors or whole-library preload.
+const sourceRecipeForCaster=new Map();
+for(const loadout of Object.values(LOADOUTS)){
+  const recipes=(loadout.skillIds||[]).flatMap(id=>VfxDatabase.routeSkill(id).map(module=>VfxDatabase.particleRecipe(module,id))).filter(recipe=>recipe?.atlas);
+  recipes.sort((a,b)=>a.progress-b.progress);
+  if(recipes.length)sourceRecipeForCaster.set(loadout.characterId,recipes[0]);
+}
 const liveManagers=new WeakMap();
 export const visualManagerFor=scene=>liveManagers.get(scene)||null;
 
@@ -362,6 +372,13 @@ export class VfxManager{
     if(this.mapId!==null&&(this.mapId!==mapId||round<this.round))
       for(const seen of this.seen.values())seen.clear();
     this.mapId=mapId;this.round=round;
+    if(this.particlePool.available&&!this.particlePool.atlas){
+      for(const unit of snapshot?.units||[]){
+        if(unit.alive===false)continue;
+        const recipe=sourceRecipeForCaster.get(unit.characterId);
+        if(recipe){this.particlePool.prepare(recipe);break;}
+      }
+    }
     const groups=new Map([...this.instances].map(([key])=>[key,[]]));
     const pendingKeys=new Map([...this.instances].map(([key])=>[key,new Set()]));
     const revision=snapshot?.presentation?.battleEventRevision??snapshot?.revision??round;

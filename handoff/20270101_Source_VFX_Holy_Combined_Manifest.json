@@ -1,0 +1,74 @@
+{
+  "source": "https://effekseer.github.io/en/contribute.html",
+  "author": "tktk",
+  "license": "CC0",
+  "description": "Single shared holy sheet: first 22 cure frames, last 16 temporally resampled light frames for short cast windows. Original frames preserved in offline archive. No additional simultaneous atlas.",
+  "segments": {
+    "cure": {
+      "first": 0,
+      "frames": 22,
+      "sourceFrames": [
+        "frame-000.png",
+        "frame-003.png",
+        "frame-006.png",
+        "frame-009.png",
+        "frame-012.png",
+        "frame-015.png",
+        "frame-018.png",
+        "frame-021.png",
+        "frame-024.png",
+        "frame-027.png",
+        "frame-030.png",
+        "frame-033.png",
+        "frame-036.png",
+        "frame-039.png",
+        "frame-042.png",
+        "frame-045.png",
+        "frame-048.png",
+        "frame-051.png",
+        "frame-054.png",
+        "frame-057.png",
+        "frame-060.png",
+        "frame-063.png"
+      ]
+    },
+    "light": {
+      "first": 22,
+      "frames": 16,
+      "sourceFrames": [
+        "frame-000.png",
+        "frame-012.png",
+        "frame-021.png",
+        "frame-033.png",
+        "frame-045.png",
+        "frame-054.png",
+        "frame-066.png",
+        "frame-078.png",
+        "frame-087.png",
+        "frame-099.png",
+        "frame-111.png",
+        "frame-120.png",
+        "frame-132.png",
+        "frame-144.png",
+        "frame-153.png",
+        "frame-165.png"
+      ]
+    }
+  },
+  "outputs": [
+    {
+      "tier": "high",
+      "file": "holy-high.webp",
+      "bytes": 211938,
+      "sha256": "88c7fa42955558aae283c5c7da227f8ea8db6cd1d06779d7a802ad48299e66f5",
+      "rgba8Bytes": 11010048
+    },
+    {
+      "tier": "performance",
+      "file": "holy-performance.webp",
+      "bytes": 73286,
+      "sha256": "aca54565efab9945a5cd3e006c286f21faccd1708786e7f4fec4d230fe74055e",
+      "rgba8Bytes": 2752512
+    }
+  ]
+}

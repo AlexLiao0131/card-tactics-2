@@ -6,15 +6,9 @@
 import {HeroCombatVfxBase,SharedMagicParticlePool,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js';
 import {SkillDatabase} from './skill-database.js';
-import {LOADOUTS} from './loadout-database.js';
 const MODULE='holy-ritual';
 const IDS=VfxDatabase.skillIds(MODULE);
 const STATUS=VfxDatabase.definitions[MODULE].status;
-const SOURCE_CASTERS=new Map();
-for(const loadout of Object.values(LOADOUTS)){
-  const recipe=(loadout.skillIds||[]).map(id=>VfxDatabase.particleRecipe(MODULE,id)).find(v=>v?.atlas);
-  if(recipe)SOURCE_CASTERS.set(loadout.characterId,recipe);
-}
 const DURATION=Object.freeze({JUDGEMENT:860,HEAL:980,PURIFY:900,BLESS:920,SANCTUARY:960,SLASH:710,CHARGE:890,SHIELD:880});
 export class HolyRitualVfx extends HeroCombatVfxBase{
   constructor(scene,{particleTexture=null,particlePool=null}={}){
@@ -41,16 +35,6 @@ export class HolyRitualVfx extends HeroCombatVfxBase{
   }
   sync(snapshot,events=[]){
     this.prepare(snapshot);
-    // A visible caster may deploy many turns before its first cast. Warm
-    // just its one authored effect so the first hit need not wait for a fetch.
-    // The scene pool still retains one atlas, never preloads the whole library.
-    if(this.particles.available&&!this.particles.atlas){
-      for(const unit of snapshot?.units||[]){
-        if(unit.alive===false||!unit.characterId)continue;
-        const recipe=SOURCE_CASTERS.get(unit.characterId);
-        if(recipe){this.particles.prepare(recipe);break;}
-      }
-    }
     const now=performance.now();
     for(const event of events){
       if(!this.acceptEvent(snapshot,event,IDS))continue;

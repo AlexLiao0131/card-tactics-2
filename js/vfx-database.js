@@ -37,7 +37,7 @@ const defs={
       ALCHEMY_MANA:['alchemy_mana_stone'],ALCHEMY_HEAL:['alchemy_healing_potion'],
       ALCHEMY_POWER:['alchemy_power_potion'],ALCHEMY_SWIFT:['alchemy_swiftness_potion'],ALCHEMY_POISON:['alchemy_poison_potion'],ALCHEMY_SHELL:['alchemy_hard_shell_potion'],
       ALCHEMY_BLAST:['alchemy_explosion'],ALCHEMY_TERRAIN:['alchemy_world_transmutation']},events:[],
-    compactSkills:['darkelf_unbind'],particles:{DISPEL:{rgb:[.47,.27,.92],lift:.35,progress:.43}},
+    compactSkills:['darkelf_unbind'],particles:{DISPEL:{rgb:[.47,.27,.92],lift:.35,progress:.43,atlas:{id:"dark",frames:28,size:4.2}}},
     status:{ANALYSIS:'CASSANDRA_ANALYSIS'},legacy:'cassandraArcaneVfx'},
   'shadow-elemental':{
     roles:{STEP:['shadow_step'],SLASH:['nether_slash'],ENCHANT:['elemental_enchant'],
@@ -59,9 +59,9 @@ const defs={
     compactSkills:['angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel'],
     // Reuse the existing 48x48 snow-star texture as a holy sparkle. Ordinary
     // spell recipes use a single short burst, never a continuous emitter.
-    particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55},
-      HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08,atlas:{id:"cure",frames:22,size:3.4}},
-      PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12}},
+    particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}},
+      HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08,atlas:{id:"holy",firstFrame:0,frames:22,size:3.4}},
+      PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}}},
     status:{OVERHEAL:'SAINT_OVERHEAL_SHIELD',BLESSING:'ROYAL_BLESSING',
       GRACE:'GRACE',HP_LINK:'TEMPLAR_HP_LINK',HOLY_SHIELD:'HOLY_SHIELD'},
     legacy:'holyRitualVfx'},
