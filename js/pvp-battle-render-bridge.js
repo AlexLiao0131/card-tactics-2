@@ -57,7 +57,7 @@ export class PvpBattleRenderBridge {
     if(!Array.isArray(presentationEvents))throw Error('PVP_PRESENTATION_EVENTS_INVALID');
     const fresh=[],freshKeys=[];
     for(const [index,event] of presentationEvents.entries()){
-      if(!event||!(['UNIT_ANIMATION','UNIT_FLOAT_TEXT','LIVIA_GANFAN_PARRY','LIVIA_GANFAN_BREAK_STANCE','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING','VOLCANIC_FALLOUT','VOLCANIC_ERUPTION','OBJECT_THROW','CARD_EFFECT'].includes(event.type)||(event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
+      if(!event||!(['UNIT_ANIMATION','UNIT_FLOAT_TEXT','LIVIA_GANFAN_PARRY','LIVIA_GANFAN_BREAK_STANCE','TEMPLAR_VERDICT_IMPACT','VELSA_BACKLASH','MASS_FLOW','MASS_FLOW_WARNING','VOLCANIC_FALLOUT','VOLCANIC_ERUPTION','OBJECT_THROW','CARD_EFFECT','FIRE_BOW_EXPLOSION'].includes(event.type)||(event.type==='ROGUE_WAVE'&&event.fullMap===true&&event.source==='TSUNAMI')||
           (event.type==='ROGUE_WAVE'&&event.fullMap===false&&event.source==='TYPHOON')))continue;
       const key=`${revision}:${event.sequence??index}`;
       if(this.seenPresentationEvents.has(key)||freshKeys.includes(key))continue;

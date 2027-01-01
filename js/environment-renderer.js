@@ -1,5 +1,6 @@
 import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 import { VisualSurfaceResolver } from "./visual-surface-resolver.js";
+import { VfxDatabase } from "./vfx-database.js";
 
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,Number(value||0)));
 const keyOf=(tile,type)=>`${tile.x},${tile.y}:${type}`;
@@ -187,7 +188,7 @@ export class EnvironmentRenderer{
     this.meteorBursts=[];
     this.cardEffectPulses=[];
     this.magicFieldDomes=new Map();
-    scene.onDisposeObservable?.addOnce?.(()=>{this.clearCardEffectPulses();this.clearMagicFieldDomes();});
+    scene.onDisposeObservable?.addOnce?.(()=>{this.clearCardEffectPulses();this.clearMagicFieldDomes();this.clearMeteorBursts();});
     this.seenPresentationSequences=new Set();
     this.tornadoClusters=new Map();
     this.tornadoClusterSignature="";
@@ -593,9 +594,17 @@ export class EnvironmentRenderer{
     const now=globalThis.performance?.now?.()??Date.now(),startedAt=Number(event?.startedAt),age=Number.isFinite(startedAt)?Math.max(0,(now-startedAt)/1000):0;
     // Compile transparent blast/dust shaders during descent, not on impact.
     for(const mesh of [blast,ring,dust[0],debris[0]])mesh?.material?.forceCompilationAsync?.(mesh).catch(error=>console.warn("Impact material warmup",error));
-    this.meteorBursts.push({event,root,body,tails,moonHalo,impactRoot,blast,ring,moonImpactRing,dust,debris,flash,start,target,trailDirection,age,startedAt:Number.isFinite(startedAt)?startedAt:now,fallDuration,impactDuration,innerRadius,shockwaveRadius,impacted:false});
+    const baseRecipe=(!lunarImpact&&this.particlePool?.available)?VfxDatabase.explosionRecipe():null;
+    const sourceRecipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(4,(innerRadius+.65)*TILE_SIZE*2.8))}}:null;
+    this.particlePool?.prepare(sourceRecipe);
+    this.meteorBursts.push({event,root,body,tails,moonHalo,impactRoot,blast,ring,moonImpactRing,dust,debris,flash,start,target,trailDirection,age,startedAt:Number.isFinite(startedAt)?startedAt:now,fallDuration,impactDuration,innerRadius,shockwaveRadius,impacted:false,sourceRecipe});
   }
 
+  disposeMeteor(entry){
+    if(entry.sourceSlot)this.particlePool?.release(entry.sourceSlot);
+    entry.flash?.dispose?.();entry.root?.dispose?.();entry.impactRoot?.dispose?.();
+  }
+  clearMeteorBursts(){for(const entry of this.meteorBursts||[])this.disposeMeteor(entry);this.meteorBursts=[];}
   updateMeteor(dt){
     const now=globalThis.performance?.now?.()??Date.now();
     const keep=[];
@@ -614,9 +623,11 @@ export class EnvironmentRenderer{
 
       if(!entry.impacted){entry.impacted=true;entry.impactStartedAt=now;entry.root.setEnabled(false);entry.blast.visibility=1;entry.ring.visibility=1;
         if(entry.moonImpactRing)entry.moonImpactRing.visibility=1;
-        for(const puff of entry.dust)puff.visibility=.72;for(const chip of entry.debris)chip.visibility=1;entry.flash.intensity=4.2;}
+        for(const puff of entry.dust)puff.visibility=.72;for(const chip of entry.debris)chip.visibility=1;entry.flash.intensity=4.2;
+        if(entry.sourceRecipe){const point=entry.target.clone();point.y+=1.0;entry.sourceSlot=this.particlePool.start(entry.sourceRecipe,point);}}
       const t=clamp((now-entry.impactStartedAt)/(entry.impactDuration*1000),0,1),ease=1-Math.pow(1-t,3);
-      const blastScale=.35+Math.max(1,entry.innerRadius+.65)*TILE_SIZE*1.15*ease;entry.blast.scaling.setAll(blastScale);entry.blast.visibility=(1-t)*.88;
+      const blastScale=.35+Math.max(1,entry.innerRadius+.65)*TILE_SIZE*1.15*ease;entry.blast.scaling.setAll(blastScale);entry.blast.visibility=entry.sourceSlot?0:(1-t)*.88;
+      if(entry.sourceSlot)this.particlePool.advance(entry.sourceSlot,t);
       const waveDiameter=Math.max(TILE_SIZE*1.4,(entry.shockwaveRadius*2+1)*TILE_SIZE);entry.ring.scaling.setAll(.35+waveDiameter*ease);entry.ring.visibility=(1-t)*.82;
       if(entry.moonImpactRing){entry.moonImpactRing.scaling.setAll(.45+waveDiameter*.70*ease);
         entry.moonImpactRing.visibility=(1-t)*.90;entry.moonImpactRing.rotation.y+=dt*2.6;}
@@ -624,7 +635,7 @@ export class EnvironmentRenderer{
       for(const puff of entry.dust){const a=puff.metadata.angle,r=puff.metadata.reach*TILE_SIZE*(.25+ease*1.65);puff.position.set(Math.cos(a)*r,.10+ease*.72,Math.sin(a)*r);puff.scaling.setAll(.55+ease*1.05);puff.visibility=(1-t)*.66;}
       for(const chip of entry.debris){const a=chip.metadata.angle,speed=chip.metadata.speed,lift=chip.metadata.lift,r=speed*seconds;chip.position.set(Math.cos(a)*r,.14+lift*seconds-2.4*seconds*seconds,Math.sin(a)*r);chip.rotation.x+=dt*8;chip.rotation.y+=dt*11;chip.visibility=1-t;}
       entry.flash.intensity=Math.max(0,4.2*(1-t*3.4));
-      if(t>=1){entry.flash.dispose();entry.root.dispose();entry.impactRoot.dispose();}else keep.push(entry);
+      if(t>=1)this.disposeMeteor(entry);else keep.push(entry);
     }
     this.meteorBursts=keep;
   }
@@ -2766,7 +2777,7 @@ export class EnvironmentRenderer{
 
   sync(state,presentationEvents=[]){
     const previousState=this.lastState;
-    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.clearMagicFieldDomes();this.seenPresentationSequences.clear();}
+    if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.clearMagicFieldDomes();this.clearMeteorBursts();this.seenPresentationSequences.clear();}
     this.lastState=state;
     this.timedEnvironmentSync("atmosphere",()=>this.syncAtmosphere(state));
     this.timedEnvironmentSync("surfaceLayers",()=>this.syncSurfaceLayers(state));

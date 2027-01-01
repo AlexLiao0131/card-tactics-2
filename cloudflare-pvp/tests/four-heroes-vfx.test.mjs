@@ -527,3 +527,28 @@ test('Lion Flash sword trail update retains actual traversal and does not access
  const manager=new VfxManager(scene()),world=snapshot();manager.sync(world,[event('lion_flash',777,{state:'ATTACK',landingX:4,landingY:2})]);
  const fx=manager.get('swordsmanship');assert.equal(fx.active.length,1);manager.updateFrame(fx.active[0].started+320);assert.equal(manager.errors.has('swordsmanship'),false);manager.dispose();
 });
+
+test('authored fire burst waits for real projectile arrival and replaces rather than doubles ember meshes',async()=>{
+ const {FireBowExplosionVfx}=await import(new URL('fire-bow-explosion-vfx.js',root));const world=snapshot();let pending=true,arrival=0,ready=true;const calls=[];
+ const pool={available:true,prepare:r=>calls.push(['prepare',r]),start:(r,p)=>{calls.push(['start',r,p]);return ready?{id:1}:null;},advance:(s,p)=>calls.push(['advance',s,p]),release:s=>calls.push(['release',s])};
+ const v=new FireBowExplosionVfx(scene(),{projectiles:{impactPending:()=>pending,impactTime:()=>arrival},particlePool:pool});
+ const e={type:'FIRE_BOW_EXPLOSION',sequence:921,x:2,y:2,radius:1,sourceId:'caster'};v.sync(world,[e]);assert.equal(v.active[0].embers.length,0);assert.equal(calls[0][0],'prepare');v.updateFrame(1000);assert.equal(calls.filter(c=>c[0]==='start').length,0);
+ pending=false;arrival=1200;v.updateFrame(1100);assert.equal(calls.filter(c=>c[0]==='start').length,0);v.updateFrame(1200);assert.equal(calls.filter(c=>c[0]==='start').length,1);assert.equal(v.active[0].embers.length,0);assert.ok(v.active[0].sourceSlot);v.updateFrame(2000);assert.equal(v.active.length,0);assert.equal(calls.filter(c=>c[0]==='release').length,1);
+ ready=false;arrival=0;v.sync(world,[{...e,sequence:922}]);v.updateFrame(v.active[0].started+40);assert.equal(v.active[0].embers.length,6);assert.equal(v.active[0].sourceSlot,null);v.dispose();
+});
+
+test('fiery meteor uses shared burst only at existing impact clock and releases on finish or map clear',async()=>{
+ const {EnvironmentRenderer}=await import(new URL('environment-renderer.js',root));let calls=[];const pool={start:(r,p)=>{calls.push(['start',r,p]);return{id:9}},advance:(s,p)=>calls.push(['advance',s,p]),release:s=>calls.push(['release',s])};
+ const v=Object.create(EnvironmentRenderer.prototype);v.particlePool=pool;
+ const entry={startedAt:performance.now()-100,fallDuration:.65,impactDuration:.7,root:new Node('meteor'),body:new Node('body'),tails:[],start:new Vec(0,8,0),target:new Vec(0,0,0),blast:new Node('blast'),ring:new Node('ring'),impactRoot:new Node('impact'),flash:{dispose(){this.disposed=true}},dust:[],debris:[],innerRadius:1,shockwaveRadius:2,impacted:false,sourceRecipe:VfxDatabase.explosionRecipe()};
+ v.meteorBursts=[entry];v.updateMeteor(.016);assert.equal(calls.length,0);assert.equal(entry.impacted,false);entry.startedAt=performance.now()-700;v.updateMeteor(.016);assert.equal(entry.impacted,true);assert.equal(calls.filter(c=>c[0]==='start').length,1);assert.equal(entry.blast.visibility,0);assert.ok(entry.ring.visibility>0);entry.impactStartedAt=performance.now()-800;v.updateMeteor(.016);assert.equal(v.meteorBursts.length,0);assert.equal(calls.filter(c=>c[0]==='release').length,1);assert.ok(entry.flash.disposed&&entry.root.disposed&&entry.impactRoot.disposed);
+ v.meteorBursts=[{...entry,sourceSlot:{id:10}}];v.clearMeteorBursts();assert.equal(v.meteorBursts.length,0);assert.equal(calls.filter(c=>c[0]==='release').length,2);
+});
+
+test('one fire-arrow contact is owned by its actual explosion instead of competing for a generic atlas',async()=>{
+ const {PhysicalImpactVfx}=await import(new URL('physical-impact-vfx.js',root));const world=snapshot();world.units[0].characterId='livia';world.units[1].characterId='imperial_archer';
+ const requests=[];const v=new PhysicalImpactVfx(scene(),{particlePool:{available:true,prepare:r=>requests.push(r)}});
+ const action=event('bow_shot',2001,{state:'ATTACK',duration:700}),hit={type:'UNIT_FLOAT_TEXT',sequence:2002,unitId:'target',x:4,y:2,kind:'PHYSICAL_DAMAGE',value:35,actionSequence:2001};
+ const blast={type:'FIRE_BOW_EXPLOSION',sequence:2003,x:4,y:2,radius:1,sourceId:'caster'};v.sync(world,[hit,blast],{actions:new Map([[2001,action]]),receipts:[action,hit,blast]});assert.equal(v.contactQueue.size,0);assert.equal(requests.length,0);
+ const other={...hit,sequence:2004,x:3,y:2};v.sync(world,[other,blast],{actions:new Map([[2001,action]]),receipts:[action,other,blast]});assert.equal(v.contactQueue.size,1);assert.equal(requests.length,1);v.dispose();
+});

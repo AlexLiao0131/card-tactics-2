@@ -146,3 +146,15 @@ test('cargo receipt requires both identified visible endpoints and excludes inve
  assert.deepEqual(projectCanonicalRendererSnapshot(game,1,43).presentation.battleEvents,[]);
  game.lastPresentation.visibleBefore[0]=[a.id];assert.deepEqual(projectCanonicalRendererSnapshot(game,0,43).presentation.battleEvents,[]);
 });
+
+test('fire-arrow blast keeps visible contact but redacts unseen shooter and hidden centers',()=>{
+ const game=gameAtMap();beginCanonicalPlayerCardPhase(game);
+ const point=game.battlefield.deploymentPoints.find(p=>p.owner==='PLAYER').area[0];
+ resolveCanonicalPlayerCommand(game,{type:'DEPLOY_CARD',cardId:'imperial_swordsman_card',...point},0);
+ const actor=game.units.find(u=>u.team==='P');assert.ok(actor);
+ const hidden=withCanonicalEngines(game,()=>game.battlefield.map.tiles.find(t=>!TacticalEngine.teamCanSee(game.battlefield.map,game.units,'P',t,game.environmentState)));assert.ok(hidden);
+ const event={type:'FIRE_BOW_EXPLOSION',sequence:50,x:point.x,y:point.y,radius:1,sourceId:actor.id,skillId:'bow_shot',volley:false,secret:'fog'};
+ game.lastPresentation={revision:32,visibleBefore:[[actor.id],[]],events:[event,{...event,sequence:51,sourceId:'hidden-shooter',volley:true},{...event,sequence:52,x:hidden.x,y:hidden.y}]};
+ const safe=projectCanonicalRendererSnapshot(game,0,32).presentation.battleEvents;
+ assert.deepEqual(safe,[{type:event.type,sequence:50,x:point.x,y:point.y,radius:1,sourceId:actor.id,skillId:'bow_shot',volley:false},{type:event.type,sequence:51,x:point.x,y:point.y,radius:1}]);
+});

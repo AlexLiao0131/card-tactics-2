@@ -6,6 +6,7 @@
  * One event = one visual center. This module never applies damage or fire.
  */
 import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
+import {VfxDatabase} from './vfx-database.js';
 
 const LIFE_MS=760;
 const clamp01=n=>Math.min(1,Math.max(0,Number(n)||0));
@@ -18,8 +19,8 @@ export function isFireBowExplosionEvent(e){
 }
 
 export class FireBowExplosionVfx{
-  constructor(scene,{projectiles=null}={}){
-    this.scene=scene;this.projectiles=projectiles;
+  constructor(scene,{projectiles=null,particlePool=null}={}){
+    this.scene=scene;this.projectiles=projectiles;this.particles=particlePool;
     this.active=[];this.recent=new Set();this.mapId=null;this.lastRound=null;
     this.materials={
       flash:this.material('fire-arrow-impact-flash',[1,.96,.64],.96),
@@ -63,17 +64,19 @@ export class FireBowExplosionVfx{
     const ring=this.child(root,BABYLON.MeshBuilder.CreateTorus('fire-blast-ring',
       {diameter:1,thickness:.055,tessellation:24},this.scene),this.materials.shock);
     ring.rotation.x=Math.PI/2;
-    const embers=[];
-    for(let i=0;i<6;i++){
-      const ember=this.child(root,BABYLON.MeshBuilder.CreateSphere(`fire-blast-ember-${i}`,
-        {diameter:.17,segments:5},this.scene),this.materials.sparks);
-      embers.push(ember);
-    }
-    root.setEnabled(false);
     const radial=(Number(e.radius)+.45)*TILE_SIZE;
-    this.active.push({root,flash,flame,ring,embers,started,radial,sourceId,waitForRelease,
-      center:{x:e.x,y:e.y},radius:e.radius});
+    const baseRecipe=this.particles?.available?VfxDatabase.explosionRecipe():null;
+    const recipe=baseRecipe?{...baseRecipe,atlas:{...baseRecipe.atlas,size:Math.min(12,Math.max(3.5,radial*2.65))}}:null;
+    this.particles?.prepare(recipe);
+    root.setEnabled(false);
+    const fx={root,flash,flame,ring,embers:[],started,radial,sourceId,waitForRelease,
+      center:{x:e.x,y:e.y},radius:e.radius,recipe};
+    if(!recipe)this.createEmbers(fx);
+    this.active.push(fx);
     while(this.active.length>5)this.remove(this.active.shift());
+  }
+  createEmbers(fx){
+    for(let i=0;i<6;i++)fx.embers.push(this.child(fx.root,BABYLON.MeshBuilder.CreateSphere(`fire-blast-ember-${i}`,{diameter:.17,segments:5},this.scene),this.materials.sparks));
   }
   sync(snapshot,events=[]){
     const mapId=snapshot?.map?.id??null,round=Number(snapshot?.round||0);
@@ -106,6 +109,13 @@ export class FireBowExplosionVfx{
       if(elapsed>=LIFE_MS){this.remove(fx);this.active.splice(i,1);continue;}
       const p=clamp01(elapsed/LIFE_MS),expand=smooth(p/.52),falloff=1-smooth((p-.24)/.76);
       fx.root.setEnabled(true);
+      if(fx.recipe&&!fx.sourceAttempted){
+        fx.sourceAttempted=true;
+        const point=fx.root.position.clone();point.y+=.8;
+        fx.sourceSlot=this.particles.start(fx.recipe,point);
+        if(!fx.sourceSlot)this.createEmbers(fx);
+      }
+      if(fx.sourceSlot)this.particles.advance(fx.sourceSlot,p);
       // Gold-white impact flash, expanding incandescent fireball and a single
       // horizontal shockwave: larger volleys scale to the actual area radius.
       const bright=1-smooth(p/.25);
@@ -131,7 +141,7 @@ export class FireBowExplosionVfx{
       }
     }
   }
-  remove(fx){fx?.root?.dispose?.(false,false);}
+  remove(fx){if(fx?.sourceSlot)this.particles?.release(fx.sourceSlot);fx?.root?.dispose?.(false,false);}
   clear(){for(const fx of this.active)this.remove(fx);this.active.length=0;this.recent.clear();}
   dispose(){this.clear();for(const mat of Object.values(this.materials))mat.dispose?.();}
   diagnostics(){return{active:this.active.length,materials:Object.keys(this.materials).length,

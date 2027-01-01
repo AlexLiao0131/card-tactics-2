@@ -1,0 +1,62 @@
+{
+  "source": {
+    "kind": "fire",
+    "project": "sources/tktk01/tktk01/Fire1.efkproj",
+    "binary": "sources/tktk01/tktk01/Fire1.efk",
+    "bytes": 5056,
+    "sha256": "cc265b2d8c55e643dcc3d175c40b9250f7d4bf270d2d013d67aed5a74d7ed46e",
+    "sourceStartFrame": 4,
+    "sourceEndFrame": 100,
+    "alphaBlendValues": [
+      "2"
+    ],
+    "frames": 35,
+    "visibleFrames": 34,
+    "bounds": [
+      63,
+      90,
+      169,
+      193
+    ],
+    "clipped": false,
+    "peakFrame": 36,
+    "glError": 0,
+    "pageErrors": [],
+    "missing": [],
+    "author": "tktk",
+    "license": "CC0 via Effekseer official contributors listing",
+    "frameStep": 3,
+    "frameRateHz": 20,
+    "blend": "additive RGB / black contributes zero light; use Babylon additive blend only, not normal alpha",
+    "runtimeIntegrated": false,
+    "outputs": {
+      "high": {
+        "file": "fire-high.webp",
+        "bytes": 194156,
+        "sha256": "34d714d14afdeaeb2f5988f247a53a56f9b15455b1bd8181ac1cedbc9c65ed7b",
+        "frameSize": 256,
+        "width": 1536,
+        "height": 1536,
+        "columns": 6,
+        "rows": 6,
+        "rgba8Bytes": 9437184
+      },
+      "performance": {
+        "file": "fire-performance.webp",
+        "bytes": 66210,
+        "sha256": "08affa01a2e318dd51e8215203ea73c99e3a1139ac66f25fabd19701e14bdace",
+        "frameSize": 128,
+        "width": 768,
+        "height": 768,
+        "columns": 6,
+        "rows": 6,
+        "rgba8Bytes": 2359296
+      }
+    }
+  },
+  "routes": [
+    "FIRE_BOW_EXPLOSION",
+    "METEOR_STRIKE non-lunar impact only"
+  ],
+  "status": "private candidate"
+}

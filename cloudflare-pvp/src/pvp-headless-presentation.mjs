@@ -101,6 +101,17 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
         if(!event)continue;
         // Mass flows are autonomous environmental events, not hidden unit actions.
         // Send only entirely visible paths, whitelisting terrain-only properties.
+        if(event.type==='FIRE_BOW_EXPLOSION'){
+          // A real blast has no unitId. Retain its visible center, but never
+          // reveal a hidden shooter or any per-unit / hidden-cell damage data.
+          const {type,sequence,x,y,radius,sourceId,skillId,volley}=event;
+          if(!Number.isSafeInteger(sequence)||!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||
+             !Number.isSafeInteger(radius)||radius<0||radius>map.width+map.height||!TacticalEngine.tile(map,x,y)||
+             !TacticalEngine.teamCanSee(map,game.units,viewer,{x,y},game.environmentState))continue;
+          const identified=previous.has(sourceId)&&visible.has(sourceId);
+          safe.push({type,sequence,x,y,radius,...(identified?{sourceId,skillId:typeof skillId==='string'?skillId:null,volley:volley===true}:{})});
+          continue;
+        }
         if(event.type==='CARD_EFFECT'){
           const card=CardDatabase.get(event.cardId),owns=event.team===viewer;
           if(!CardDatabase.isSpell(card)||!['P','E'].includes(event.team))continue;

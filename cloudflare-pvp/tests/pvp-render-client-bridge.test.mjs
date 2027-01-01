@@ -102,3 +102,10 @@ test('native bridge forwards only fresh Ganfan VFX receipts to original sync',()
  assert.equal(bridge.accept({...packet(4),presentationEvents:events}),true);
  assert.deepEqual(calls,[[events[0],events[1]]]);
 });
+
+test('native bridge forwards a seat-filtered fire-arrow explosion exactly once',()=>{
+ const {bridge}=makeBridge();assert.equal(bridge.accept(packet(0)),true);const events=[];bridge.renderer.sync=(snapshot,fresh)=>events.push(...fresh);
+ const blast={type:'FIRE_BOW_EXPLOSION',sequence:87,x:2,y:3,radius:1};
+ assert.equal(bridge.accept({...packet(1),presentationEvents:[blast,blast]}),true);assert.deepEqual(events,[blast]);
+ assert.equal(bridge.accept({...packet(1),presentationEvents:[blast]}),false);
+});

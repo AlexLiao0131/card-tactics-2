@@ -76,6 +76,10 @@ export class PhysicalImpactVfx extends HeroCombatVfxBase{
         // The exact canonical contact action and the perceived target are
         // mandatory; do not predict hit visuals from a skill ID or fogged unit.
         if(!action||!visible.has(String(action.unitId)))continue;
+        // The resolved fire-arrow impact already provides a local hit cue at
+        // this exact contact. Do not evict its pending atlas with a second
+        // generic contact burst in the same location. Other hits are unchanged.
+        if((receipts||[]).some(r=>r?.type==='FIRE_BOW_EXPLOSION'&&String(r.sourceId)===String(action.unitId)&&r.x===e.x&&r.y===e.y))continue;
         const target=visible.get(String(e.unitId))||(e.afterDeath?this.visibleContactUnits.get(String(e.unitId)):null);
         if(!target||target.stealthed===true&&target.friendlyToViewer===false)continue;
         const race=CharacterDatabase.get(target.characterId)?.race??null;
