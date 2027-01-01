@@ -587,7 +587,8 @@ export class PvpTacticalUI {
     if(!defender||!forecast||actor?.id!==preview.attackerId){
       this.attackPreview=null;return false;
     }
-    const model={mode:'support-select',attackerName:nameOf(actor),defenderName:nameOf(defender),
+    const sides=BattleCommandMenuUI.engagementSides(actor,defender,UNIT_TEAM[this.teamIndex()]);
+    const model={mode:'support-select',...sides,attackerName:sides.attackerSide?.name||'未知敵方',defenderName:sides.defenderSide?.name||'未知',
       skillName:knownSkill(preview.skillId)?.name||'交戰',semanticIconId:SkillDatabase.semanticIconId(chosenSkill({skillId:preview.skillId,variantId:preview.variantId},actor)),forecast,actions:[
         {id:'CONFIRM_ENGAGEMENT',label:'開始交戰'},
         {id:'BACK_SUPPORT',label:'返回'}
@@ -614,8 +615,9 @@ export class PvpTacticalUI {
     const actor=view.units?.find(unit=>unit.id===options.attackerId);
     const defender=view.units?.find(unit=>unit.id===options.targetId);
     const guard=guardians.find(entry=>entry.guardianId===this.reactionGuard);
-    const model={mode:'enemy-reaction',attackerName:actor?nameOf(actor):'未知敵方',
-      defenderName:defender?nameOf(defender):'我方角色',
+    const sides=BattleCommandMenuUI.engagementSides(actor,defender,UNIT_TEAM[this.teamIndex()]);
+    const model={mode:'enemy-reaction',...sides,attackerName:sides.attackerSide?.name||'未知敵方',
+      defenderName:sides.defenderSide?.name||'我方角色',
       skillName:knownSkill(options.skillId||pending.skillId)?.name||'交戰',semanticIconId:options.semanticIconId||null,
       forecast:options.forecast||null,actions:[]};
     const add=(id,label,disabled=false,payload=null,semanticIconId=null)=>model.actions.push({id,label,disabled,payload,...(semanticIconId?{semanticIconId}:{})});

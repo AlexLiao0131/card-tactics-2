@@ -503,7 +503,11 @@ export class BattleUI{
 
   renderEngagement(){
     const model=this.runtime?.getEngagementPresentation?.();if(!model)return;
-    this.renderEngagementModel(model,(id,payload)=>this.runtime.handleEngagementUIAction(id,payload));
+    const units=this.runtime.getBattleSnapshot?.()?.units||[];
+    const sides=BattleCommandMenuUI.engagementSides(units.find(u=>u.id===model.attackerId),
+      units.find(u=>u.id===model.defenderId),'PLAYER');
+    this.renderEngagementModel({...model,...sides,attackerName:sides.attackerSide?.name||'未知',
+      defenderName:sides.defenderSide?.name||'未知'},(id,payload)=>this.runtime.handleEngagementUIAction(id,payload));
   }
   renderEngagementModel(model,onAction){
     const presenter=new BattleCommandMenuUI(q('skillBar'));

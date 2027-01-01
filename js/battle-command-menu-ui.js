@@ -328,6 +328,38 @@ export class BattleCommandMenuUI {
   }
   // The SAME engagement panel used by solo/Gemini and the remote authority.
   // The caller supplies official actions and, when available, official preview.
+  // Only pass units from the viewer's current projection. Never resolve a
+  // missing id through the roster, previous snapshot or pending attack.
+  static engagementSides(attacker,defender,viewerTeam){
+    const side=unit=>{
+      if(!unit||unit.hidden||unit.redacted||unit.visible===false||unit.revealed===false)return null;
+      const neutral=['N','NEUTRAL'].includes(unit.team);
+      const characterId=unit.characterId||unit.character?.id;
+      const name=unit.name||unit.character?.name||
+        (characterId&&globalThis.CharacterDatabase?.get?.(characterId)?.name)||characterId;
+      return {name,characterId,
+        relation:neutral?'neutral':unit.team===viewerTeam?'friend':
+          ['P','E','PLAYER','ENEMY'].includes(unit.team)?'enemy':'unknown'};
+    };
+    return {attackerSide:side(attacker),defenderSide:side(defender)};
+  }
+  engagementPortrait(side){
+    const ring=document.createElement('div');
+    ring.className='engagement-portrait '+(side?.relation||'unknown');
+    ring.setAttribute('aria-hidden','true');
+    const fallback=document.createElement('span');
+    fallback.textContent=Array.from(side?.name||'?')[0];
+    ring.appendChild(fallback);
+    const src=side?.characterId&&globalThis.VisualDatabase?.characterHudPortrait?.(side.characterId);
+    if(src){
+      const image=document.createElement('img');
+      image.alt='';image.decoding='async';image.hidden=true;
+      image.onload=()=>{image.hidden=false;fallback.hidden=true;};
+      image.onerror=()=>{image.hidden=true;fallback.hidden=false;};
+      ring.appendChild(image);image.src=src;
+    }
+    return ring;
+  }
   renderEngagementModel(model,{forecast=null,onAction=()=>{}}={}){
     this.clear({reaction:model?.mode!=='support-select'});
     this.root.classList.add('engagement-overlay');
@@ -337,7 +369,12 @@ export class BattleCommandMenuUI {
     actor.textContent=`${model?.attackerName||'未知'} → ${model?.defenderName||'未知'}`;
     const skill=document.createElement('span');
     skill.textContent=`使用技能：${model?.skillName||'未知技能'}${model?.attackType?`｜${model.attackType}`:''}`;
-    incoming.appendChild(actor);incoming.appendChild(skill);this.root.appendChild(incoming);attachSkillIcon(skill,model?.semanticIconId);
+    const copy=document.createElement('div');copy.className='engagement-copy';
+    copy.appendChild(actor);copy.appendChild(skill);
+    incoming.appendChild(this.engagementPortrait(model?.attackerSide));
+    incoming.appendChild(copy);
+    incoming.appendChild(this.engagementPortrait(model?.defenderSide));
+    this.root.appendChild(incoming);attachSkillIcon(skill,model?.semanticIconId);
     if(forecast)this.root.appendChild(forecast);
     const actionButton=action=>{
       const button=document.createElement('button');
