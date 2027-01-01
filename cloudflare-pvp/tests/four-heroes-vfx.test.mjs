@@ -442,7 +442,7 @@ test('source cure is a lazy additive atlas with exact shared slot limit, visible
   assert.equal(managers.length,1,'warm one atlas when an eligible caster is visible, before any cast');
   assert.equal(sprites.length,0,'no effect until receipt');
   manager.sync(s,[event('angel_heal',991),event('church_bishop_heal',992)]);
-  assert.equal(managers.length,1);assert.equal(managers[0].url,'assets/vfx/source/holy-performance.webp');
+  assert.equal(managers.length,1);assert.equal(managers[0].url,'assets/vfx/source/holy-bless-v1-performance.webp');
   assert.equal(managers[0].capacity,2);assert.equal(managers[0].cellSize,128);
   assert.equal(managers[0].blendMode,BABYLON.Engine.ALPHA_ADD);assert.equal(managers[0].disableDepthWrite,true);
   assert.equal(sprites.length,0);
@@ -460,7 +460,7 @@ test('source cure is a lazy additive atlas with exact shared slot limit, visible
   const recipe=VfxDatabase.particleRecipe('holy-ritual','angel_heal');assert.equal(hi.particlePool.sourcePending(recipe),true);assert.equal(hi.particlePool.sourcePending(VfxDatabase.explosionRecipe()),false);
   const start2=hi.get('holy-ritual').active[0].started;
   hi.updateFrame(start2+200);assert.equal(systems.length,1);assert.equal(systems[0].capacity,24);
-  assert.equal(managers[1].url,'assets/vfx/source/holy-high.webp');assert.equal(managers[1].cellSize,256);
+  assert.equal(managers[1].url,'assets/vfx/source/holy-bless-v1-high.webp');assert.equal(managers[1].cellSize,256);
   ready=true;assert.equal(hi.particlePool.sourcePending(recipe),false);hi.updateFrame(start2+500);assert.equal(sprites.length,2);
   hi.updateFrame(start2+1300);assert.equal(hi.particlePool.diagnostics().activeBursts,0);
   hi.dispose();assert.equal(systems[0].disposeTexture,false);assert.ok(managers[1].disposed);
@@ -478,7 +478,7 @@ test('authored light and dark reuse one bounded atlas and preserve old fallback 
   const manager=new VfxManager(scene(),{particleTexture:{borrowed:true}}),world=snapshot(),before=JSON.stringify(world);
   manager.sync(world,[event('church_holy_bolt',1001)]);
   const holy=manager.get('holy-ritual'),start=holy.active[0].started;
-  assert.equal(managers.length,1);assert.ok(managers[0].url.endsWith('holy-performance.webp'));
+  assert.equal(managers.length,1);assert.ok(managers[0].url.endsWith('holy-bless-v1-performance.webp'));
   manager.updateFrame(start+600);assert.equal(sprites.length,1);assert.ok(sprites[0].cellIndex>=22&&sprites[0].cellIndex<38);
   const lit=VfxDatabase.particleRecipe('arcane','darkelf_unbind');
   assert.ok(lit.atlas.id==='dark'&&lit.atlas.frames===28);
@@ -491,9 +491,9 @@ test('authored light and dark reuse one bounded atlas and preserve old fallback 
   assert.equal(sprites.length,2);assert.ok(sprites[1].cellIndex>0&&sprites[1].cellIndex<28);
   manager.updateFrame(t+1550);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
   manager.sync(world,[event('saint_hero_blessing',1003)]);
-  const bless=VfxDatabase.particleRecipe('holy-ritual','saint_hero_blessing');assert.equal(bless.atlas.id,'bless');assert.equal(bless.atlas.frames,26);
-  assert.equal(managers.length,3);assert.ok(managers[1].disposed);assert.ok(managers[2].url.endsWith('bless-performance.webp'));
-  const holyBless=manager.get('holy-ritual'),bt=holyBless.active[0].started;manager.updateFrame(bt+350);assert.equal(sprites.length,3);assert.ok(sprites[2].cellIndex>=0&&sprites[2].cellIndex<26);
+  const bless=VfxDatabase.particleRecipe('holy-ritual','saint_hero_blessing');assert.equal(bless.atlas.id,'holy-bless-v1');assert.equal(bless.atlas.frames,26);
+  assert.equal(managers.length,3);assert.ok(managers[1].disposed);assert.ok(managers[2].url.endsWith('holy-bless-v1-performance.webp'));
+  const holyBless=manager.get('holy-ritual'),bt=holyBless.active[0].started;manager.updateFrame(bt+350);assert.equal(sprites.length,3);assert.ok(sprites[2].cellIndex>=38&&sprites[2].cellIndex<64);
   manager.updateFrame(bt+1500);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
   manager.dispose();assert.ok(managers[2].disposed);assert.equal(JSON.stringify(world),before);
  }finally{Object.assign(BABYLON,saved);}

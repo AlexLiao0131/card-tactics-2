@@ -7,7 +7,7 @@ import {resolveCanonicalPlayerCommand,beginCanonicalPlayerCardPhase,experimental
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 
-for(const [characterId,skillId] of [['church_templar_hero','templar_healing']]){
+for(const [characterId,skillId] of [['church_templar_hero','templar_healing'],['church_templar_hero','templar_holy_shield']]){
  test(skillId+' canonical cast starts one shared target burst',()=>{
  let g=createOpeningGame({decks:[Array(20).fill('imperial_archer_card'),Array(20).fill('imperial_swordsman_card')],serverSeed:777});
  g=openingGameCore.reduce(g,{type:'KEEP_OPENING_HAND'},{seat:0}).state;
@@ -35,7 +35,7 @@ for(const [characterId,skillId] of [['church_templar_hero','templar_healing']]){
  const role=VfxDatabase.roleFor('holy-ritual',skillId);
  const point={},starts=[],shape=()=>({rotation:{},scaling:{setAll(){}}});
  const renderer=Object.assign(Object.create(HolyRitualVfx.prototype),{
-  particles:{available:true,prepare:r=>assert.equal(r.atlas.id,shield?'bless':'holy'),
+  particles:{available:true,prepare:r=>assert.equal(r.atlas.id,'holy-bless-v1'),
    start:(recipe,target)=>{starts.push({recipe,target});return {};},advance(){}},
   createEffect:()=>({root:{position:{copyFrom(){}}},to:point}),ring:shape,orb:shape
  });
@@ -48,7 +48,8 @@ for(const [characterId,skillId] of [['church_templar_hero','templar_healing']]){
  });
 }
 
-test('Templar shield stays on existing visual route until its cold atlas passes',()=>{
- assert.equal(VfxDatabase.particleRecipe('holy-ritual','templar_holy_shield'),null);
- assert.equal(VfxDatabase.isCompactSkill('holy-ritual','templar_holy_shield'),false);
+test('Templar healing and shield share one atlas with disjoint exact frame ranges',()=>{
+ const a=VfxDatabase.particleRecipe('holy-ritual','templar_healing'),b=VfxDatabase.particleRecipe('holy-ritual','templar_holy_shield');
+ assert.equal(a.atlas.id,b.atlas.id);
+ assert.deepEqual([a.atlas.firstFrame,a.atlas.frames,b.atlas.firstFrame,b.atlas.frames],[0,22,38,26]);
 });
