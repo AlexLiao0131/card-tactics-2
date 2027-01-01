@@ -2,6 +2,7 @@ import {attackWeaponFor,naturalAttackProfile} from './equipment-database.js';
 import {RESOURCE_PROFILES} from './resource-profile-database.js';
 export const SEVER_MARK=Object.freeze({type:"BUFF",id:"DARK_ELF_SEVER_MARK",name:"暗紋",
   classification:"NEGATIVE",visionBonus:-2,untilTeamEnd:true});
+const FELINE_MOBILITY=Object.freeze({movementRules:{maxClimb:2},terrainTraits:["UNRESTRICTED_DESCENT"],fallRules:{safeDrop:2,damageMultiplier:0}});
 const BLEEDING_STATUS=Object.freeze({type:"DAMAGE_OVER_TIME",id:"BLEEDING",name:"流血",classification:"NEGATIVE",amount:12,duration:3,chance:100});
 const POISON_THROW_TOTAL_DAMAGE=18; // Existing poison knife bonus, distributed over its newly specified 3 ticks.
 const POISON_THROW_DURATION=3;
@@ -13,6 +14,13 @@ export const SKILLS={
   beast_centaur_cleave:{id:"beast_centaur_cleave",name:"大斧斬擊",description:"以雙手大斧斬擊鄰接敵軍。",category:"ATTACK",weapon:"axe",power:1.1,manaCost:0,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
   beast_centaur_charge:{id:"beast_centaur_charge",name:"奔蹄衝鋒",description:"由未移動的人馬單獨朝面向直線衝鋒；地形與助跑影響踐踏威力，耗盡行動，不能集體合擊。",category:"SPECIAL",power:0,range:{min:1,max:8},target:"TILE",targetType:"AOE",radius:0,support:false,requiresVision:false,requirements:{notMoved:true},utilityAction:{type:"FORMATION_CHARGE"}},
   beast_fox_javelin:{id:"beast_fox_javelin",name:"絆足投槍",description:"投槍刺擊距離2至3格敵軍；命中且造成生命傷害時，使其下個完整回合移動力降低1，不疊加。",category:"ATTACK",weapon:"spear",power:1,manaCost:0,range:{min:2,max:3},attackType:"PIERCE",attackClass:"RANGED",element:"NONE",target:"ENEMY",support:false,statusEffects:[{type:"BUFF",id:"FOX_JAVELIN_SLOW",name:"絆足",classification:"NEGATIVE",duration:1,durationClock:"FULL_FUTURE_ROUNDS",modifiers:{move:-1}}]},
+  lion_fist:{id:"lion_fist",presentationDurationMs:720,name:"重拳",description:"拳擊中甲及重甲為115%，依重量及地形擊飛最多兩格。",category:"ATTACK",weapon:"fist",power:1,range:{min:1,max:1},attackType:"STRIKE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:2,lift:1}]},
+  lion_claw:{id:"lion_claw",presentationDurationMs:680,name:"裂爪",description:"利爪造成生命傷害後施加流血。",category:"ATTACK",weapon:"claw",power:1,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}]},
+  lion_bite:{id:"lion_bite",presentationDurationMs:720,name:"撕咬",description:"獠牙造成生命傷害後施加流血。",category:"ATTACK",weapon:"bite",power:1,range:{min:1,max:1},attackType:"PIERCE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}]},
+  lion_command:{id:"lion_command",presentationDurationMs:920,name:"獅王號令",description:"自身兩格內的友方獸族物攻提高15%、速度提高10，持續兩回合。",category:"MAGIC",soundMagic:true,power:0,manaCost:24,range:{min:0,max:0},target:"TILE",targetType:"AOE",radius:2,support:false,
+    relationEffects:[{relation:"ALLY",targetFilter:{faction:"BEAST"},type:"BUFF",id:"PRIDE_COMMAND",name:"獅王號令",classification:"POSITIVE",duration:2,modifiers:{combatStatMultipliers:{atk:1.15},speed:10}}]},
+  lion_roar:{id:"lion_roar",presentationDurationMs:920,name:"震天獅吼",description:"自身兩格內的敵軍物攻降低15%、速度降低10，持續兩回合。",category:"MAGIC",soundMagic:true,power:0,manaCost:28,range:{min:0,max:0},target:"TILE",targetType:"AOE",radius:2,support:false,
+    relationEffects:[{relation:"ENEMY",type:"BUFF",id:"THUNDER_ROAR",name:"震天獅吼",classification:"NEGATIVE",duration:2,modifiers:{combatStatMultipliers:{atk:.85},speed:-10}}]},
   beast_boar_tusk:{id:"beast_boar_tusk",name:"獠牙猛撞",description:"以獠牙撞擊敵人，依目標體重擊退最多兩格。",category:"ATTACK",weapon:"tusk",power:1,manaCost:0,range:{min:1,max:1},attackType:"STRIKE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,postEffects:[{type:"KNOCKBACK",distance:2}]},
   beast_cat_stab:{id:"beast_cat_stab",name:"短刃突刺",description:"持短刃近身刺擊。",category:"ATTACK",weapon:"dagger",power:1,manaCost:0,range:{min:1,max:1},attackType:"PIERCE",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false},
   beast_wolf_claw:{id:"beast_wolf_claw",name:"撕裂爪擊",description:"爪擊敵人，命中並造成生命傷害時施加流血。",category:"ATTACK",weapon:"claw",power:1,manaCost:0,range:{min:1,max:1},attackType:"SLASH",attackClass:"MELEE",element:"NONE",target:"ENEMY",support:false,statusEffects:[{...BLEEDING_STATUS}]},
@@ -372,7 +380,11 @@ export const PASSIVES={
   SEA_SOVEREIGN:{id:"SEA_SOVEREIGN",name:"王者",category:"PASSIVE",description:"部署時使中立深潭巨章加入我方，並取得其洪水卡牌。",encounterDominion:{monsterIds:["water_lurker"],fromTeams:["N"],grantEncounterRewards:true}},
   FELINE_NIGHT_VISION:{id:"FELINE_NIGHT_VISION",name:"貓眼夜視",category:"PASSIVE",description:"提高夜間視野，無法穿透遮蔽物。",nightVision:{rangeBonus:2,maxRange:7}},
   ABYSSAL_NIGHT_VISION:{id:"ABYSSAL_NIGHT_VISION",name:"深海夜視",category:"PASSIVE",description:"提高夜間視野，無法穿透遮蔽物。",nightVision:{rangeBonus:3,maxRange:8}},
-  FELINE_BODY:{id:"FELINE_BODY",name:"貓族體態",category:"PASSIVE",description:"可攀上兩階高差，並跳下任意高度的合法地格，不受墜落傷害。",movementRules:{maxClimb:2},terrainTraits:["UNRESTRICTED_DESCENT"],fallRules:{safeDrop:2,damageMultiplier:0}},
+  WILD_INSTINCT:{id:"WILD_INSTINCT",name:"野性本能",category:"PASSIVE",description:"每損失25%生命，物攻提高10%，最高30%。回復生命時同步回降。",missingHealthAttack:{step:.25,bonus:.1,cap:.3}},
+  WILD_CLIMB:{id:"WILD_CLIMB",name:"野性攀躍",category:"PASSIVE",description:"可攀上兩階高差，並跳下任意高度的合法地格，不受墜落傷害。",...FELINE_MOBILITY},
+  HUNT_WOUNDS:{id:"HUNT_WOUNDS",name:"追獵",category:"PASSIVE",description:"全圖標記自己造成流血的敵軍位置。流血解除即消失，不提供視野或鎖定。",ownBloodTrail:true},
+  POWERFUL_JAWS:{id:"POWERFUL_JAWS",name:"強力下顎",category:"PASSIVE",description:"撕咬對重甲由85%提高至115%，盾牌效果不變。",armorTierOverride:{skillId:"lion_bite",profile:"FANGS",armor:"HEAVY",tier:1}},
+  FELINE_BODY:{id:"FELINE_BODY",name:"貓族體態",category:"PASSIVE",description:"可攀上兩階高差，並跳下任意高度的合法地格，不受墜落傷害。",...FELINE_MOBILITY},
   CAT_FERALITY:{id:"CAT_FERALITY",name:"獵食本能",category:"PASSIVE",
     description:"背刺、雙匕首命中、主動迴避及擊殺累積獸化；獸化提高近戰傷害。滿值解鎖獵食狂舞，施放後才會暴走。"},
   CAT_OPENING_STEALTH:{id:"CAT_OPENING_STEALTH",name:"夜行潛伏",category:"PASSIVE",description:"部署時進入潛行。出手或被近距離偵測時暴露，仍會受到範圍攻擊。",openingEffects:[{id:"STEALTH",type:"STEALTH",classification:"POSITIVE",detectionRange:1}]},

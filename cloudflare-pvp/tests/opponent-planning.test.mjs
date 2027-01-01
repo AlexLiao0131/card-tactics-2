@@ -18,6 +18,7 @@ test('official pool yields valid mixed-faction 20-card decks with affordable ope
 test('compact Gemini profiles retain all legal card and actual skill IDs without player descriptions',()=>{
  const pool=DeckEngine.opponentCardPool(),profiles=pool.map(c=>DeckEngine.opponentCardProfile(c));
  assert.deepEqual(profiles.map(p=>p.id),pool.map(c=>c.id));
+ for(const [i,c] of pool.entries()){assert.ok(!('name' in profiles[i]));assert.equal(DeckEngine.opponentCardProfile(c,{detailed:true}).name,c.name);}
  for(const c of pool.filter(CardDatabase.isCharacter)){
   const char=LoadoutDatabase.resolveCharacter(c.characterId,c.loadoutId||null),p=profiles.find(p=>p.id===c.id);
   assert.deepEqual(p.skills.map(s=>s.id),(char.skillIds||char.skills||[]).filter(id=>SkillDatabase.get(id)));

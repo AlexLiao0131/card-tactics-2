@@ -7,7 +7,7 @@ import {ShellUI} from '../../js/shell-ui.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
 test('Beast and Roadbound Guild are distinct, preserving legal deck and owned card IDs',()=>{
  const beast=PackDatabase.cards('BEAST_SUPPLEMENT');
- assert.deepEqual(beast.map(c=>c.id),['beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','beast_centaur_archer_card','beast_centaur_axe_card']);
+ assert.deepEqual(beast.map(c=>c.id),['beast_lion_king_card','beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','beast_centaur_archer_card','beast_centaur_axe_card']);
  assert.ok(beast.every(c=>c.faction==='BEAST'));
  const wanderers=PackDatabase.cards('WANDERERS_SUPPLEMENT');
  assert.equal(PackDatabase.list().find(g=>g.id==='WANDERERS_SUPPLEMENT')?.name,'風途行會');

@@ -283,3 +283,22 @@ test('committed cargo is a parcel from flying source to identified ally, then on
  v.sync(snap([source]),[{...e,sequence:++seq}]);assert.equal(v.active.length,0);
  v.sync(snap([source,{...target,team:'E'}]),[{...e,sequence:++seq}]);assert.equal(v.active.length,0);
 });
+
+test('self-centered sound pulses share bounded rings, true authored radius and distinct colors',()=>{
+ const old=globalThis.SkillDatabase;
+ globalThis.SkillDatabase={get:id=>id==='lion_command'||id==='lion_roar'?{radius:2}:null};
+ try{
+ for(const id of ['lion_command','lion_roar']){
+  const s=scene(),v=new WildMagicVfx(s);
+  const e=event(id,{targetId:null,targetX:1,targetY:1});
+  v.sync(snap(),[e]);assert.equal(v.active.length,1);
+  const f=v.active[0];assert.equal(f.soundRadius,4);assert.equal(f.soundRings.length,2);
+  assert.ok(f.soundRings.every(x=>x.geometry==='CreateTorus'&&x.rotation.x===0));
+  assert.notEqual(f.soundRings[0].material,f.soundRings[1].material);
+  v.updateFrame(f.started+460);assert.ok(f.soundRings.some(r=>r.visibility>0&&r.scaling.x>0));
+  v.sync(snap(),[e]);assert.equal(v.active.length,1);
+  v.updateFrame(f.started+1000);assert.equal(v.active.length,0);assert.ok(f.root.disposed);
+  v.sync(snap(),[event(id,{targetId:null,targetX:3,targetY:2})]);assert.equal(v.active.length,0);
+ }
+ }finally{globalThis.SkillDatabase=old;}
+});

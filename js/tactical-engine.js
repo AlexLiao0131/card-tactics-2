@@ -925,12 +925,20 @@ export const TacticalEngine=(()=>{
   // Run only at canonical snapshot boundaries, linear in live roster size.
   function bloodTrailMarkers(world,team){
     const units=world?.units||[],map=world?.map;
-    if(!map||!units.some(u=>u?.alive&&u.team===team&&!u.hallucination&&
-      String(u.character?.race||"").toUpperCase()==="WOLFKIN"))return [];
+    if(!map)return [];
+    const hunters=new Set();
+    let allWounds=false;
+    for(const observer of units){
+      if(!observer?.alive||observer.team!==team||observer.hallucination)continue;
+      if(String(observer.character?.race||"").toUpperCase()==="WOLFKIN"){allWounds=true;break;}
+      if(observer.id!=null&&globalThis.SkillDatabase?.passiveList?.(observer.character?.passives||[]).some(p=>p.ownBloodTrail))
+        hunters.add(observer.id);
+    }
+    if(!allWounds&&!hunters.size)return [];
     const markers=new Map();
     for(const u of units){
       if(!u?.alive||!u.team||u.team===team||u.hallucination||u.kind==="CORE"||
-         !(u.effects||[]).some(e=>e?.id==="BLEEDING"&&(e.remaining==null||Number(e.remaining)>0)))continue;
+         !(u.effects||[]).some(e=>e?.id==="BLEEDING"&&(allWounds||hunters.has(e.sourceUnitId))&&(e.remaining==null||Number(e.remaining)>0)))continue;
       const t=tile(map,u.x,u.y);
       if(!t||!Number.isSafeInteger(u.x)||!Number.isSafeInteger(u.y))continue;
       // The reported square is sufficient; preserve the vertical layer without
@@ -1329,7 +1337,15 @@ export const TacticalEngine=(()=>{
       formationMembers(map,units,target,{facing:defenseFacing}):[];
     return {...strike,defenseBonus:formationBonus(target,defenseMembers.length)};
   }
-  function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at,m,a),dm=terrainPassiveModifiers(d.character,dt,m,d),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
+  function combatTerrain(m,a,d,s,environmentState=null,formation=null){const contact=contactPair(m,a,d,s,environmentState),contactActor=contact?.a||a,contactDefender=contact?.b||d;const at=tile(m,contactActor.x,contactActor.y),dt=tile(m,contactDefender.x,contactDefender.y),type=attackType(a,s),acc=at&&dt&&(type==="SHOT"||type==="MAGIC")&&elevation(at)>elevation(dt)?HIGH_GROUND_RANGED_ACCURACY:0,eva=TERRAINS[dt?.terrain]?.evasion||0;const am=terrainPassiveModifiers(a.character,at,m,a),dm=terrainPassiveModifiers(d.character,dt,m,d),apply=(character,mods,extra={})=>({...character,modifiers:{...(character.modifiers||{}),accuracy:Number(character.modifiers?.accuracy||0)+Number(mods.accuracy||0)+Number(extra.accuracy||0),evasion:Number(character.modifiers?.evasion||0)+Number(mods.evasion||0)+Number(extra.evasion||0),crit:Number(character.modifiers?.crit||0)+Number(mods.crit||0),speed:Number(character.modifiers?.speed||0)+Number(mods.speed||0)}}),ac=apply(a.character,am,{accuracy:acc}),dc=apply(d.character,dm,{evasion:eva}),distance=D(contactActor,contactDefender);if(formation?.atk!=null)ac.combat={...ac.combat,atk:formation.atk};
+    // Project from live HP at contact and preview. Never mutate the base ATK.
+    for(const passive of globalThis.SkillDatabase?.passiveList?.(a.character.passives||[])||[]){
+      const rule=passive.missingHealthAttack,max=a.character.combat.hp;
+      if(!rule||!(max>0)||!(a.hp<max))continue;
+      const steps=Math.floor((max-a.hp)/(max*rule.step));
+      ac.combat={...ac.combat,atk:ac.combat.atk*(1+Math.min(rule.cap,steps*rule.bonus))};
+    }
+    if(formation?.defenseBonus>0)dc.combat={...dc.combat,def:Number(dc.combat.def)*(1+formation.defenseBonus)};return {contactActor,contactDefender,at,dt,acc,eva,am,dm,ac,dc,distance};}
   function targetAttackRules(actor,target,skill,{distance}={}){
     const type=attackType(actor,skill);
     if(!actor?.alive||!target?.alive||actor.team===target.team)return {multiplier:1,applied:[],accuracyBonus:0,accuracyApplied:[]};

@@ -73,6 +73,8 @@ export const LOADOUTS={
   sea_siren_default:{id:"sea_siren_default",characterId:"sea_siren",armorId:"sea_coral_robe",weaponIds:{staff:"sea_coral_staff"},skillIds:["sea_water_bolt","sea_siren_song","sea_siren_lure","sea_siren_heal"]},
   sea_tide_mage_default:{id:"sea_tide_mage_default",characterId:"sea_tide_mage",armorId:"sea_coral_robe",weaponIds:{staff:"sea_coral_staff"},skillIds:["sea_water_bolt","sea_tide_pool","sea_tide_whirlpool","sea_tide_gather","sea_tide_guide","sea_cataclysm_tsunami"]},
   nereia_default:{id:"nereia_default",characterId:"nereia",armorId:"nereia_scale_battle_suit",weaponIds:{trident:"nereia_royal_trident"},equipmentIds:[],skillIds:["nereia_trident_thrust","nereia_trident_throw","nereia_water_bullet","nereia_whirlpool","nereia_tsunami","nereia_deep_drag","nereia_ocean_song"]},
+  beast_lion_king_default:{id:"beast_lion_king_default",characterId:"beast_lion_king",armorId:"lionkin_mail",
+    weaponIds:{fist:"lionkin_fists",claw:"lionkin_claws",bite:"lionkin_fangs"},skillIds:["lion_fist","lion_claw","lion_bite","lion_command","lion_roar"]},
   beast_wolfkin_default:{id:"beast_wolfkin_default",characterId:"beast_wolfkin",armorId:"beast_wolf_hide",weaponIds:{claw:"beast_wolf_claws"},skillIds:["beast_wolf_claw"]},
   beast_centaur_archer_default:{id:"beast_centaur_archer_default",characterId:"beast_centaur_archer",armorId:"beast_centaur_leather",weaponIds:{bow:"beast_centaur_bow"},skillIds:["beast_centaur_shot"]},
   beast_centaur_axe_default:{id:"beast_centaur_axe_default",characterId:"beast_centaur_axe",armorId:"beast_centaur_leather",weaponIds:{axe:"beast_centaur_greataxe",hoof:"beast_centaur_hooves"},skillIds:["beast_centaur_cleave","beast_centaur_charge","cavalry_trample"]},

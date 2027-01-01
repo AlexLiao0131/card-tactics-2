@@ -167,7 +167,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     // official skill power; stable loadout order breaks an exact tie.
     const scored=legal.map((skill,index)=>({skill,index,
       match:BattleEngine.physicalMatch(skill.attackType==="INHERIT"?
-        attackWeaponFor(defender,skill)?.attackType:skill.attackType,attacker.character,attackWeaponFor(defender,skill)),
+        attackWeaponFor(defender,skill)?.attackType:skill.attackType,attacker.character,attackWeaponFor(defender,skill),defender.character,skill),
       power:Number(skill.power||0)}));
     scored.sort((a,b)=>b.match-a.match||b.power-a.power||a.index-b.index);
     return scored[0]?.skill||null;

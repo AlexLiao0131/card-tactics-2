@@ -11,6 +11,7 @@ dictionary.set("在相連水域掩護友軍兩回合，不隨風漂移。","つ�
 dictionary.set("觸手","触手");
 dictionary.set("觸手拖曳","触手引き寄せ");
 dictionary.set("以觸手攻擊並拖曳敵人。","触手で敵を攻撃し引き寄せる。");
+dictionary.set("獅王","獅子王");
 dictionary.set("點擊查看","クリックして表示");
 dictionary.set("插圖暫未載入","イラスト未読み込み");
 dictionary.set("\u9f8d\u606f","\u7adc\u306e\u606f\u5439");

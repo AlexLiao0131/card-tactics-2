@@ -8,20 +8,21 @@
  * events. No damage, game-state mutation, random target search or turn timing.
  */
 import {VfxDatabase} from './vfx-database.js?rev=20261118-avreshi-vfx-2';
-import {HeroCombatVfxBase,VFX_TAU,vfxClamp,vfxSmooth,vfxVec} from './hero-combat-vfx-common.js';
+import {HeroCombatVfxBase,VFX_TILE,VFX_TAU,vfxClamp,vfxSmooth,vfxVec} from './hero-combat-vfx-common.js';
 
 const MODULE='wild-magic';
 const SKILLS=VfxDatabase.skillIds(MODULE);
 const HOT=VfxDatabase.statusId(MODULE,'REJUVENATION');
 const DUR=Object.freeze({MOONBEAM:1000,PRAYER:900,NATURE_BURST:760,REJUVENATION:920,
   SPEAR_THRUST:520,SPEAR_THROW:840,POUNCE:780,BITE:640,
-  CLAW:550,SHRED:800,HIDE:650,CARGO:650});
+  CLAW:550,SHRED:800,HIDE:650,CARGO:650,COMMAND_PULSE:920,FEAR_PULSE:920});
 
 export class WildMagicVfx extends HeroCombatVfxBase{
   constructor(scene,{units=null,particlePool=null}={}){
     super(scene,{name:'wild-magic',maxActive:14,colors:{
       moon:[[.85,.94,1],.70],moonCore:[[.98,.99,1],.90],moonRim:[[.61,.82,1],.88],
       leaf:[[.26,.83,.38],.90],lightLeaf:[[.72,1,.66],.90],deepLeaf:[[.10,.41,.20],.77],
+      commandGold:[[1,.72,.24],.82],commandWhite:[[1,.94,.70],.84],fearRed:[[.94,.24,.31],.80],fearViolet:[[.54,.18,.83],.78],
       fang:[[1,.96,.84],.95],claw:[[1,.86,.69],.94],cut:[[.78,.15,.13],.66],
       spear:[[.73,.79,.79],.94],wood:[[.42,.28,.16],.88],shadow:[[.36,.49,.38],.58]
     }});
@@ -74,6 +75,9 @@ export class WildMagicVfx extends HeroCombatVfxBase{
   }
   start(role,event,snapshot,now){
     if(!DUR[role])return;
+    const soundPulse=role==='COMMAND_PULSE'||role==='FEAR_PULSE';
+    const soundRadius=soundPulse?Number(globalThis.SkillDatabase?.get?.(event.skillId)?.radius):0;
+    if(soundPulse&&(!Number.isFinite(soundRadius)||soundRadius<=0||event.targetX!==event.x||event.targetY!==event.y))return;
     const fx=this.createEffect(role,event,snapshot,now,DUR[role]);
     fx.targetId=event.targetId==null?null:String(event.targetId);
     fx.root.position.copyFrom(fx.to);
@@ -82,6 +86,14 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       fx.band=this.mesh(fx.parcel,'transfer-band','CreateBox',{width:.24,height:.07,depth:.24},'moonRim');
       fx.receipt=this.ring(fx.root,'transfer-received',.55,'lightLeaf',12);
       fx.receipt.rotation.x=Math.PI/2;fx.receipt.visibility=0;
+    }else if(soundPulse){
+      fx.soundRadius=soundRadius*VFX_TILE;
+      const palette=role==='COMMAND_PULSE'?['commandGold','commandWhite']:['fearRed','fearViolet'];
+      fx.soundRings=palette.map((color,i)=>{
+        const ring=this.ring(fx.root,'sound-pulse-'+i,2.4,color,20);
+        ring.rotation.x=0;ring.position.y=.12+i*.28;ring.visibility=0;
+        return ring;
+      });
     }else if(role==='MOONBEAM')this.moonbeam(fx);
     else if(role==='PRAYER'){
       // A compact self-prayer halo below/above the priest; this is not the
@@ -308,6 +320,13 @@ export class WildMagicVfx extends HeroCombatVfxBase{
       fx.parcel.setEnabled(p<.67);
       const receipt=vfxSmooth((p-.6)/.4);fx.receipt.scaling.setAll(.5+receipt);
       fx.receipt.visibility=p>=.6?1-receipt:0;
+    }else if(role==='COMMAND_PULSE'||role==='FEAR_PULSE'){
+      for(let i=0;i<fx.soundRings.length;i++){
+        const t=vfxClamp((p-.16-i*.13)/.72),spread=vfxSmooth(t);
+        const ring=fx.soundRings[i];
+        ring.scaling.setAll((.10+spread*.90)*fx.soundRadius/1.2);
+        ring.visibility=t>0&&t<1?Math.sin(Math.PI*t)*.86:0;
+      }
     }else if(role==='PRAYER'){
       if(fx.particleRecipe&&!fx.particleStarted&&p>=fx.particleRecipe.progress){
         fx.particleStarted=true;fx.particleSlot=this.particles.start(fx.particleRecipe,fx.to);

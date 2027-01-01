@@ -159,7 +159,11 @@ export function isCanonicalImmediateMapSkill(skill){
     skill.relationEffects[0].type==='HEAL'&&
     Number(skill.relationEffects[0].amount)===60&&
     skill.areaDamage?.hitRule==='AREA_CONTACT'&&Number(skill.radius)===2;
-  if(skill.relationEffects?.length&&!forestBloom)return false;
+  const pulse=skill.soundMagic===true&&skill.power===0&&skill.range?.min===0&&skill.range?.max===0&&
+    skill.relationEffects?.length===1&&skill.relationEffects.every(e=>e.type==='BUFF'&&
+      ['ALLY','ENEMY'].includes(e.relation)&&Number.isFinite(e.duration)&&e.duration>0&&
+      Number.isFinite(e.modifiers?.combatStatMultipliers?.atk)&&Number.isFinite(e.modifiers?.speed));
+  if(skill.relationEffects?.length&&!forestBloom&&!pulse)return false;
   // executeMapSkill explicitly owns these synchronous effects. An unknown
   // AOE payload must not be 'successful' while silently doing nothing.
   const physicalVolley=skill.areaDamage?.mode==='PHYSICAL_VOLLEY'&&
@@ -185,7 +189,7 @@ export function isCanonicalImmediateMapSkill(skill){
   if(skill.whirlpool&&!whirlpool)return false;
   if(skill.tsunamiWave&&!(floods&&(skill.tsunamiWave.fullMap===true?skill.id==="sea_cataclysm_tsunami"&&skill.tsunamiWave.formationCount===5:Number.isSafeInteger(skill.tsunamiWave.width)&&skill.tsunamiWave.width>0)))return false;
   if(skill.attackType&&!damages)return false;
-  return !!(damages||floods||transfers||forces||flat||whirlpool);
+  return !!(pulse||damages||floods||transfers||forces||flat||whirlpool);
 }
 export function canonicalImmediateMapSkillOptions(unit,engine){
   if(!unit?.alive||unit.acted||unit.waited)return[];

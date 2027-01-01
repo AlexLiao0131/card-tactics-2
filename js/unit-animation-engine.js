@@ -160,6 +160,7 @@ export const UnitAnimationEngine=(()=>{
     if(skill?.ganfanFollowup||detail.role==='GANFAN_FOLLOWUP')return 'RIPOSTE';
     if(skill?.danceSequence||detail.danceStep!=null||skill?.deathDance||detail.deathDanceStep!=null)return 'DANCE_CUT';
     if(skill?.danceAura||skill?.id==='safiya_enchantment_dance')return 'DANCE_CAST';
+    if(skill?.soundMagic&&skill.target==='TILE'&&skill.targetType==='AOE'&&Number(skill.range?.max)===0&&skill.relationEffects?.length&&!skill.channel)return 'AREA_CAST';
     if(skill?.channel||skill?.soundMagic)return 'CHANNEL';
     if(skill?.effects?.some(e=>e.type==='HEAL'))return 'HEAL';
     if(skill?.utilityAction?.type==='ENCHANT_WEAPON'||skill?.enchantment)return 'ENCHANT';
@@ -174,11 +175,12 @@ export const UnitAnimationEngine=(()=>{
     const attackType=skill?.attackType==="INHERIT"?weapon?.attackType:skill?.attackType;
     const element=skill?.element==="INHERIT"?weapon?.element:skill?.element;
     const state=skillState(skill),hitCount=Math.max(1,Math.floor(Number(detail.hitCount??skill?.hitCount)||1));
+    const authoredMs=Number(skill?.presentationDurationMs),hasAuthoredTime=Number.isFinite(authoredMs)&&authoredMs>=100&&authoredMs<=3000;
     // Give every authored contact its own complete wind-up and recovery, using
     // the character's existing one-action timing; no gameplay timer changes.
     const payload={
       motion:motionForSkill(skill,detail),hitCount,
-      ...(hitCount>1&&detail.duration==null?{duration:durationFor(actor,state)*hitCount}:{}),
+      ...((hasAuthoredTime||hitCount>1)&&detail.duration==null?{duration:(hasAuthoredTime?authoredMs:durationFor(actor,state))*hitCount}:{}),
       audio:{attackType:attackType||null,element:element||null,weaponKind:weapon?.weaponKind||null,heavy:skill?.areaDamage?.mode==="PHYSICAL_IMPACT",special:skill?.environmentSpell||(skill?.tsunamiWave?"TSUNAMI":skill?.jumpShockwave?"STARFALL":null)},
       skillId:skill?.id||null,
       ...(skill?.presentationObject?.id!=null&&skill.presentationObject.type===skill.carriedObjectType?{presentationObject:{...skill.presentationObject}}:{}),

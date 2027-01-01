@@ -11,6 +11,7 @@ dictionary.set("在相連水域掩護友軍兩回合，不隨風漂移。","Conc
 dictionary.set("觸手","Tentacles");
 dictionary.set("觸手拖曳","Tentacle Pull");
 dictionary.set("以觸手攻擊並拖曳敵人。","Strike and pull an enemy with a tentacle.");
+dictionary.set("獅王","Lion King");
 dictionary.set("點擊查看","Click to view");
 dictionary.set("插圖暫未載入","Artwork not yet loaded");
 dictionary.set("\u9f8d\u606f","Dragon Breath");

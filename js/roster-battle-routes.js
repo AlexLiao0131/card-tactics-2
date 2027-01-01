@@ -29,6 +29,7 @@ export const MODEL_ROUTES=Object.freeze({
  beast_boarkin:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:'CT2_Boar_TuskImpact',hurt:'CT2_Boar_Hurt',death:'CT2_Boar_Death',keepModelOnUnsupportedCombat:true,skills:{beast_boar_tusk:'CT2_Boar_TuskImpact'}},
  beast_catkin:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:'Melee_1H_Attack_Stab',hurt:'CT2_Cat_Hurt',death:'CT2_Cat_Death',keepModelOnUnsupportedCombat:true,skills:{beast_cat_stab:'Melee_1H_Attack_Stab'}},
  beast_moon_priest:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:'Ranged_Magic_Spellcasting',hurt:'CT2_Deer_Hurt',death:'CT2_Deer_Death',keepModelOnUnsupportedCombat:true,skills:{magic_bolt:'Ranged_Magic_Spellcasting',beast_moon_prayer:'Ranged_Magic_Raise'}},
+ beast_lion_king:{idle:'Idle',walk:'Walk',attack:'Claw Strike',hurt:'Hit',death:'Death',mobileRgba:true,keepModelOnUnsupportedCombat:true,skills:{lion_fist:'Punch',lion_claw:'Claw Strike',lion_bite:'Bite',lion_command:'Roar',lion_roar:'Roar'}},
  beast_wolfkin:{idle:'Idle',walk:'Walk',attack:'Claw Strike',hurt:'Hit',death:'Death',keepModelOnUnsupportedCombat:true,skills:{beast_wolf_claw:'Claw Strike'}},
  vampire_swordsman:{idle:'CT2_ReadyGround',walk:'CT2_WalkGround',attack:slice,skills:{vampire_bleeding_slash:slice},keepModelOnUnsupportedCombat:true},
  vampire_assassin:{idle:si,walk:sw,attack:'CT2_Mila_DualDagger_CrossCut',skills:{vampire_night_blades:'CT2_Mila_DualDagger_CrossCut'},keepModelOnUnsupportedCombat:true},

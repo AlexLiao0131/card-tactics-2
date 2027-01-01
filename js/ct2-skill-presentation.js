@@ -21,6 +21,20 @@ Object.assign(globalThis.CT2SkillLocaleCatalog.ja.titles,{'奧義・淨界斬':'
 Object.assign(globalThis.CT2SkillLocaleCatalog.en.descriptions,{'以淨界斬反擊攻擊者，不展開扇形範圍。':'Counter the attacker with Purifying Slash; does not create a cone-shaped area.','消耗全部森靈之魂，對範圍內敵軍造成自然魔法傷害。影響範圍：半徑 2 格。友軍：回復 60 HP。':'Spend all Forest Soul to deal nature magic damage to enemies in a 2-tile radius. Allies in the area recover 60 HP.','反擊攻擊者，消耗全部森靈之魂，不展開範圍治療。':'Counter the attacker and spend all Forest Soul; does not heal allies in an area.'});
 Object.assign(globalThis.CT2SkillLocaleCatalog.ja.descriptions,{'以淨界斬反擊攻擊者，不展開扇形範圍。':'攻撃者に浄界斬で反撃する。扇形の範囲攻撃は発生しない。','消耗全部森靈之魂，對範圍內敵軍造成自然魔法傷害。影響範圍：半徑 2 格。友軍：回復 60 HP。':'森の魂をすべて消費し、半径2マスの敵に自然魔法ダメージを与える。範囲内の味方はHPを60回復する。','反擊攻擊者，消耗全部森靈之魂，不展開範圍治療。':'攻撃者に反撃し、森の魂をすべて消費する。範囲回復は発生しない。'});
 
+for(const [zh,en,ja] of [
+ ["重拳","Heavy Fist","剛拳"],["裂爪","Rending Claw","裂爪"],["撕咬","Rending Bite","噛み裂き"],["獅王號令","Lion King's Command","獅子王の号令"],["震天獅吼","Thunderous Roar","震天獅吼"],["野性本能","Wild Instinct","野性の本能"],["野性攀躍","Wild Leap","野性の跳躍"],["追獵","Hunt the Wounded","追跡狩猟"],["強力下顎","Mighty Jaws","強靭な顎"]
+]){globalThis.CT2SkillLocaleCatalog.en.titles[zh]=en;globalThis.CT2SkillLocaleCatalog.ja.titles[zh]=ja;}
+for(const [zh,en,ja] of [
+ ["拳擊中甲及重甲為115%，依重量及地形擊飛最多兩格。命中時擊退 2 格。","Fists deal 115% damage against medium and heavy armor. Attempt a knockback of up to 2 tiles, depending on weight and terrain.","拳撃は中装甲・重装甲に115%。重量と地形に応じて最大2マス押し飛ばす。"],
+ ["利爪造成生命傷害後施加流血。命中造成傷害時，流血：每回合造成 12 點傷害，持續 3 回合。","Inflict Bleeding after dealing HP damage: 12 damage per round for 3 rounds.","HPダメージを与えると出血を付与。毎ラウンド12ダメージ、3ラウンド継続。"],
+ ["獠牙造成生命傷害後施加流血。命中造成傷害時，流血：每回合造成 12 點傷害，持續 3 回合。","Inflict Bleeding after dealing HP damage with a bite: 12 damage per round for 3 rounds.","噛みつきでHPダメージを与えると出血。毎ラウンド12ダメージ、3ラウンド継続。"],
+ ["自身兩格內的友方獸族物攻提高15%、速度提高10，持續兩回合。影響範圍：半徑 2 格。友軍：出手速度 +10，持續 2 回合。","Allied Beast units within 2 tiles gain 15% physical attack and +10 attack speed for 2 rounds.","周囲2マスの味方獣族の物理攻撃+15%、行動速度+10。2ラウンド継続。"],
+ ["自身兩格內的敵軍物攻降低15%、速度降低10，持續兩回合。影響範圍：半徑 2 格。敵軍：出手速度 −10，持續 2 回合。","Enemies within 2 tiles lose 15% physical attack and 10 attack speed for 2 rounds.","周囲2マスの敵の物理攻撃−15%、行動速度−10。2ラウンド継続。"],
+ ["每損失25%生命，物攻提高10%，最高30%。回復生命時同步回降。","Gain 10% physical attack per 25% HP missing, up to 30%. Healing reduces the bonus accordingly.","HPを25%失うごとに物理攻撃+10%、最大30%。回復すると補正は低下する。"],
+ ["可攀上兩階高差，並跳下任意高度的合法地格，不受墜落傷害。","Climb two elevation levels and safely jump down to any legal tile, regardless of height.","2段の高低差を登り、合法な地形へ高さに関係なく安全に飛び降りる。落下ダメージなし。"],
+ ["全圖標記自己造成流血的敵軍位置。流血解除即消失，不提供視野或鎖定。","Track enemies you personally caused to bleed anywhere on the map. The mark ends when Bleeding expires; it grants neither vision nor targeting.","自分が出血させた敵の位置を全マップで追跡。出血解除で消失し、視界やロックオンは得られない。"],
+ ["撕咬對重甲由85%提高至115%，盾牌效果不變。","Bite damage against heavy armor increases from 85% to 115%. Shields remain unchanged.","噛みつきの重装甲への倍率が85%から115%に上昇。盾の効果は変わらない。"]
+]){globalThis.CT2SkillLocaleCatalog.en.descriptions[zh]=en;globalThis.CT2SkillLocaleCatalog.ja.descriptions[zh]=ja;}
 /* UI adapter; canonical SkillDatabase and resolved numeric mechanics remain untouched. */
 (() => {
   const catalog=globalThis.CT2SkillLocaleCatalog ?? {};

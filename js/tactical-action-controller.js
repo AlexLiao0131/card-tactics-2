@@ -999,6 +999,12 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       return finishActiveSkill(attacker);
     }
 
+    // A zero-range sound pulse is centered on its own living caster, not a
+    // remote fog/LOS target. Both browser and Worker use this same predicate.
+    function selfCenteredSoundPulse(skill){
+      return skill?.soundMagic===true&&skill.target==="TILE"&&skill.targetType==="AOE"&&
+        skill.range?.min===0&&skill.range?.max===0&&Array.isArray(skill.relationEffects)&&skill.relationEffects.length>0;
+    }
     function mapTargetTiles(attacker,skill){
       if(skill?.terrainTargeting)return enchantedTerrainTargetTiles(attacker,skill);
       if(skill?.alchemyCast?.mode==='TERRAIN'){
@@ -1008,6 +1014,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(skill?.utilityAction?.type==="FORMATION_CHARGE")return chargeLegalTiles(attacker,skill);
       if(skill?.utilityAction?.type==="RANGER_FORMATION_MARCH")return rangerFormationLegalTiles(attacker,skill);
       const {map,units,environmentState}=state();
+      if(selfCenteredSoundPulse(skill)){const own=attacker?.alive&&TacticalEngine.tile(map,attacker.x,attacker.y);return own?[own]:[];}
       if(skill?.tsunamiWave?.fullMap){
         const formation=TacticalEngine.tsunamiFormationPlan(map,units,attacker,skill,environmentState,{canUseSkill:ctx.canUseSkill});
         const own=TacticalEngine.tile(map,attacker.x,attacker.y);
@@ -1632,6 +1639,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(!skill||!canCommitActiveAction(attacker))return false;
       const {map,units,environmentState}=state(),defeatCredit=dragonCredit(attacker,skill);
       if(center&&TacticalEngine.passageContact?.(map,attacker,center)===false)return skillFailure(attacker,skill,"ROOF_COVER",center);
+      if(selfCenteredSoundPulse(skill)&&!mapTargetTiles(attacker,skill).some(tile=>tile.x===center?.x&&tile.y===center?.y))return skillFailure(attacker,skill,"SELF_CENTER_ONLY",center);
       // A self-centered sweep has no legal remote aim. Reject stale/forged
       // coordinates even when called through the authoritative PvP bridge.
       if(skill?.target==="SELF"&&skill.areaDamage?.mode==="PHYSICAL_SWEEP"&&

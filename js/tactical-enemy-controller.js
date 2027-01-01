@@ -279,6 +279,22 @@
               if(own&&exposed.length)add(skill,actor,.5*exposed.length,{center:own});
               continue;
             }
+            if(skill.soundMagic&&skill.relationEffects?.length&&skill.range?.max===0){
+              if(!own||!foes.some(u=>u.kind!=="CORE"&&distance(actor,u)<=skill.radius+2))continue;
+              const cells=TacticalEngine.areaImpactTiles(map,actor,own,skill);
+              let score=0;
+              for(const rule of skill.relationEffects){
+                const candidates=rule.relation==="ALLY"?allies:foes;
+                for(const u of candidates){
+                  if(u.kind==="CORE"||!u.alive||!cells.some(t=>t.x===u.x&&t.y===u.y)||
+                     (rule.targetFilter?.faction&&u.character?.faction!==rule.targetFilter.faction)||
+                     (u.effects||[]).some(e=>e.id===rule.id))continue;
+                  score+=Math.abs(1-rule.modifiers.combatStatMultipliers.atk)+Math.abs(rule.modifiers.speed)/100;
+                }
+              }
+              if(score>0)add(skill,actor,score,{center:own});
+              continue;
+            }
             if(skill.sanctuary){
               const tiles=ctx.aiPreviewArea?.(actor,skill)?.tiles||[];
               const inside=u=>tiles.some(t=>t.x===u.x&&t.y===u.y);

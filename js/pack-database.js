@@ -14,7 +14,7 @@ export const CARD_GROUPS={
   VAMPIRE_SUPPLEMENT:{id:"VAMPIRE_SUPPLEMENT",name:"血族",cards:["seraphina_card","vampire_swordsman_card","vampire_assassin_card","vampire_gargoyle_card","vampire_blood_mage_card","spell_vampire_blood_trace","spell_vampire_pact_ward"]},
   SERAPHINA_SUPPLEMENT:{id:"SERAPHINA_SUPPLEMENT",collectionHidden:true,name:"Seraphina 補充包",cards:["seraphina_card"]},
   SEA_WORLD_SUPPLEMENT:{id:"SEA_WORLD_SUPPLEMENT",name:"海世界補充包",cards:["nereia_card","sea_merfolk_spearman_card","sea_crab_guard_card","sea_siren_card","sea_tide_mage_card","spell_sea_floodbank","spell_sea_redirect"]},
-  BEAST_SUPPLEMENT:{id:"BEAST_SUPPLEMENT",name:"獸族補充包",cards:["beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card"]},
+  BEAST_SUPPLEMENT:{id:"BEAST_SUPPLEMENT",name:"獸族補充包",cards:["beast_lion_king_card","beast_wolfkin_card","beast_moon_priest_card","beast_boarkin_card","beast_catkin_card","beast_foxkin_card","beast_centaur_archer_card","beast_centaur_axe_card"]},
   ANGEL_SUPPLEMENT:{id:"ANGEL_SUPPLEMENT",name:"天使族補充包",cards:["angel_archer_hero_card","angel_penitent_card","angel_judicator_card","angel_sentinel_card","angel_soulkeeper_card","spell_angel_last_mercy","spell_angel_sky_edict"]},
   DEMON_SUPPLEMENT:{id:"DEMON_SUPPLEMENT",name:"魔族補充包",cards:["velsa_card","demon_imp_card","demon_warrior_card","demon_hellhound_card","demon_succubus_card","spell_demon_doom_mark","spell_demon_contract_call"]},
   WARLOCK_SUPPLEMENT:{id:"WARLOCK_SUPPLEMENT",name:"黑暗精靈",collectionHidden:true,cards:["viola_card"]},
