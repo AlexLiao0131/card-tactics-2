@@ -2608,12 +2608,12 @@ export class EnvironmentRenderer{
     if(!tiles.length)return null;
     const byKey=new Map(tiles.map(tile=>[this.surfaceResolver.keyOf(tile.x,tile.y),tile]));
     const positions=[],indices=[],colors=[],samples=[];
-    // LOS haze is one continuous optical sheet, not independent transparent
-    // tile plates. Ground/water/ice may publish DIFFERENT surface heights on
-    // opposite sides of a tile boundary. Weld those shared world-XZ vertices
-    // once, so the haze itself cannot open cracks or double-blend its edges.
-    // This changes neither published gameplay sight nor water/terrain geometry.
-    const sharedVertices=new Map();
+    // Weld world-space samples only when they represent the same rendered
+    // surface elevation. A discontinuity (cliff lip/foot, raised water/snow)
+    // has two real contact heights at one XZ; joining them would lift the
+    // lower patch into a large transparent diagonal sheet. Keep the one
+    // shared optical mesh and the authoritative sight mask unchanged.
+    const sharedVertices=new Map(),columnHeights=new Map();
     let reusedVertices=0,heightConflicts=0,maxHeightConflict=0;
     let activeTiles=0;
 
@@ -2632,7 +2632,16 @@ export class EnvironmentRenderer{
             visualY=Math.max(visualY,this.layerVertexY(type,tile,sample));
         }
         const requestedY=visualY+Number(profile.height||.4);
-        const coord=`${Number(sample.x).toFixed(7)}:${Number(sample.z).toFixed(7)}`;
+        const column=`${Number(sample.x).toFixed(7)}:${Number(sample.z).toFixed(7)}`;
+        // Round only below the existing 1e-6 geometric equality tolerance.
+        // Different physical elevations must not share an indexed vertex.
+        const coord=`${column}:${requestedY.toFixed(6)}`;
+        const previousHeight=columnHeights.get(column);
+        if(previousHeight===undefined)columnHeights.set(column,requestedY);
+        else if(Math.abs(previousHeight-requestedY)>1e-6){
+          heightConflicts++;
+          maxHeightConflict=Math.max(maxHeightConflict,Math.abs(previousHeight-requestedY));
+        }
         let index=sharedVertices.get(coord);
         if(index===undefined){
           index=positions.length/3;
@@ -2642,15 +2651,6 @@ export class EnvironmentRenderer{
           samples.push({x:tile.x,y:tile.y,ox:sample.ox,oz:sample.oz});
         }else{
           reusedVertices++;
-          const oldY=positions[index*3+1],difference=Math.abs(oldY-requestedY);
-          if(difference>1e-6){
-            heightConflicts++;
-            maxHeightConflict=Math.max(maxHeightConflict,difference);
-          }
-          // The optical sheet has one height at each world-XZ coordinate.
-          // Keep it above either exposed neighbour instead of letting one
-          // transparent plate disappear below the other near a flooded bank.
-          positions[index*3+1]=Math.max(oldY,requestedY);
         }
         local.push(index);
       }
@@ -2664,9 +2664,9 @@ export class EnvironmentRenderer{
     }
 
     if(!indices.length)return null;
-    // Geometry indices never change while the published tile layout is stable.
-    // Snow accumulation only changes already-published vertex positions, not
-    // the mesh identity, shader/material, triangles or draw-call count.
+    // A topology change may move a split boundary while leaving total
+    // vertex/index counts unchanged. Reuse the mesh, but update its indices
+    // whenever the actual connectivity or alpha coverage changes.
     const classes=coverageClasses(colors);
     const canReuse=reusable&&!reusable.isDisposed?.()&&
       reusable.getTotalVertices()===positions.length/3&&
@@ -2677,7 +2677,8 @@ export class EnvironmentRenderer{
     if(canReuse){
       mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind,positions);
       mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,colors);
-      if(!sameCoverageClasses(reusable.metadata.coverageClasses,classes)){
+      const topologyChanged=indices.some((index,i)=>index!==reusable.metadata.fullIndices?.[i]);
+      if(topologyChanged||!sameCoverageClasses(reusable.metadata.coverageClasses,classes)){
         const coverage=surfaceCoverageIndices(indices,colors);
         mesh.setIndices(coverage.indices,null,true);
         visibleTriangles=coverage.blendedCount/3;
