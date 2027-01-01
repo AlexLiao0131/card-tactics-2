@@ -1,5 +1,5 @@
 export const CARD_GROUPS={
-  WANDERERS_SUPPLEMENT:{id:"WANDERERS_SUPPLEMENT",name:"行商浪人",cards:["cat_thief_hero_card","alchemist_card","safiya_card","steal_hand_card"]},
+  WANDERERS_SUPPLEMENT:{id:"WANDERERS_SUPPLEMENT",name:"風途行會",cards:["cat_thief_hero_card","alchemist_card","safiya_card","steal_hand_card"]},
   DANCER_SUPPLEMENT:{id:"DANCER_SUPPLEMENT",collectionHidden:true,name:"劍舞姬補充包",cards:["safiya_card"]},
   ALCHEMY_SUPPLEMENT:{id:'ALCHEMY_SUPPLEMENT',collectionHidden:true,name:'煉金術士補充包',cards:['alchemist_card']},
   LIVIA_SUPPLEMENT:{id:"LIVIA_SUPPLEMENT",name:"莉維亞補充包",cards:["livia_card","kahn_card","cassandra_card","bear_trap_card","avalanche_card","cassandra_blessing_card"]},

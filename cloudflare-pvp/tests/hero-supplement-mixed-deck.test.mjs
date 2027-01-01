@@ -5,11 +5,12 @@ import {PackDatabase} from '../../js/pack-database.js';
 import {DeckEngine} from '../../js/deck-engine.js';
 import {ShellUI} from '../../js/shell-ui.js';
 import {validateOfficialDeck} from '../src/canonical-deck-rules.mjs';
-test('Beast and Free Company are distinct, preserving legal deck and owned card IDs',()=>{
+test('Beast and Roadbound Guild are distinct, preserving legal deck and owned card IDs',()=>{
  const beast=PackDatabase.cards('BEAST_SUPPLEMENT');
  assert.deepEqual(beast.map(c=>c.id),['beast_wolfkin_card','beast_moon_priest_card','beast_boarkin_card','beast_catkin_card','beast_foxkin_card','beast_centaur_archer_card','beast_centaur_axe_card']);
  assert.ok(beast.every(c=>c.faction==='BEAST'));
  const wanderers=PackDatabase.cards('WANDERERS_SUPPLEMENT');
+ assert.equal(PackDatabase.list().find(g=>g.id==='WANDERERS_SUPPLEMENT')?.name,'風途行會');
  assert.deepEqual(wanderers.map(c=>c.id),['cat_thief_hero_card','alchemist_card','safiya_card','steal_hand_card']);
  assert.ok(wanderers.every(c=>c.faction==='WANDERERS'));
  assert.ok(!PackDatabase.list().some(g=>['DANCER_SUPPLEMENT','ALCHEMY_SUPPLEMENT'].includes(g.id)));
