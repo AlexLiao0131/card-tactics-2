@@ -489,9 +489,15 @@ test('authored light and dark reuse one bounded atlas and preserve old fallback 
   const arcane=manager.get('arcane'),t=arcane.active[0].start;manager.updateFrame(t+650);
   assert.equal(sprites.length,2);assert.ok(sprites[1].cellIndex>0&&sprites[1].cellIndex<28);
   manager.updateFrame(t+1550);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
-  manager.dispose();assert.ok(managers[1].disposed);assert.equal(JSON.stringify(world),before);
+  manager.sync(world,[event('saint_hero_blessing',1003)]);
+  const bless=VfxDatabase.particleRecipe('holy-ritual','saint_hero_blessing');assert.equal(bless.atlas.id,'bless');assert.equal(bless.atlas.frames,26);
+  assert.equal(managers.length,3);assert.ok(managers[1].disposed);assert.ok(managers[2].url.endsWith('bless-performance.webp'));
+  const holyBless=manager.get('holy-ritual'),bt=holyBless.active[0].started;manager.updateFrame(bt+350);assert.equal(sprites.length,3);assert.ok(sprites[2].cellIndex>=0&&sprites[2].cellIndex<26);
+  manager.updateFrame(bt+1500);assert.equal(manager.particlePool.diagnostics().activeBursts,0);
+  manager.dispose();assert.ok(managers[2].disposed);assert.equal(JSON.stringify(world),before);
  }finally{Object.assign(BABYLON,saved);}
 });
+
 
 test('physical contact art follows exact official contact and perceived target, never miss or shield blood',()=>{
  const saved={SpriteManager:BABYLON.SpriteManager,Sprite:BABYLON.Sprite,ParticleSystem:BABYLON.ParticleSystem,Color4:BABYLON.Color4,combine:BABYLON.Engine.ALPHA_COMBINE};

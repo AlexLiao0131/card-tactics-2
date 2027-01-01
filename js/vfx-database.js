@@ -62,12 +62,13 @@ const defs={
       PURIFY:['saint_hero_dispel','church_bishop_dispel'],BLESS:['saint_hero_blessing'],
       SANCTUARY:['saint_sanctuary'],SLASH:['templar_holy_slash'],
       CHARGE:['templar_charge'],SHIELD:['templar_holy_shield']},events:[],
-    compactSkills:['angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel'],
+    compactSkills:['angel_soulkeeper_bolt','church_holy_bolt','angel_heal','church_bishop_heal','church_bishop_dispel','saint_hero_blessing'],
     // Reuse the existing 48x48 snow-star texture as a holy sparkle. Ordinary
     // spell recipes use a single short burst, never a continuous emitter.
     particles:{JUDGEMENT:{rgb:[1,.78,.30],lift:.6,progress:.55,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}},
       HEAL:{rgb:[.45,1,.72],lift:1.3,progress:.08,atlas:{id:"holy",firstFrame:0,frames:22,size:3.4}},
-      PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}}},
+      PURIFY:{rgb:[.65,.90,1],lift:.9,progress:.12,atlas:{id:"holy",firstFrame:22,frames:16,size:4.2}},
+      BLESS:{rgb:[1,.78,.38],lift:.9,progress:.12,atlas:{id:"bless",frames:26,size:3.6}}},
     status:{OVERHEAL:'SAINT_OVERHEAL_SHIELD',BLESSING:'ROYAL_BLESSING',
       GRACE:'GRACE',HP_LINK:'TEMPLAR_HP_LINK',HOLY_SHIELD:'HOLY_SHIELD'},
     legacy:'holyRitualVfx'},

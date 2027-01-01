@@ -1,0 +1,48 @@
+{
+  "Source": "tktk01 hozyo1 from Effekseer official CC0 contributors https://effekseer.github.io/en/contribute.html",
+  "source": {
+    "kind": "hozyo1",
+    "project": "sources/tktk01/tktk01/hozyo1.efkproj",
+    "binary": "sources/tktk01/tktk01/hozyo1.efk",
+    "bytes": 12164,
+    "sha256": "d0e8b197697848828edc37df064ae4f00b48aac2b5437ba5b9cb63ad3d5f5022",
+    "sourceStartFrame": 4,
+    "sourceEndFrame": 72,
+    "alphaBlendValues": [
+      "2"
+    ],
+    "author": "tktk",
+    "license": "CC0 via Effekseer official contributors listing",
+    "frames": 26,
+    "visibleFrames": 23,
+    "bounds": [
+      42,
+      47,
+      204,
+      220
+    ],
+    "clipped": false,
+    "peakFrame": 3,
+    "glError": 0,
+    "pageErrors": [],
+    "missing": [],
+    "renderScale": 1.3125
+  },
+  "transform": "Peak channel luminance remapped to gold to ivory; retains authored motion, additive black, 26 frames. 6x5 sheet. Only one runtime atlas resident.",
+  "outputs": [
+    {
+      "path": "assets/vfx/source/bless-high.webp",
+      "sha256": "cddf9129c3ae8fe75555074d9998f8cecbcfe2d2c67d2b6fc2f7ac67337c3916",
+      "bytes": 183374,
+      "frameSize": 256,
+      "rgba8Bytes": 7864320
+    },
+    {
+      "path": "assets/vfx/source/bless-performance.webp",
+      "sha256": "1391614e7b25ff3aba65043d7f3227f123ec59b00bfa723ea61c29e242962d5e",
+      "bytes": 93836,
+      "frameSize": 128,
+      "rgba8Bytes": 1966080
+    }
+  ]
+}
