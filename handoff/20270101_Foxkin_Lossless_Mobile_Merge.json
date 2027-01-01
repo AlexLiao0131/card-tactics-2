@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "asset": "assets/actors/pilot/beast_foxkin-mobile512-rgba.glb",
+  "baseline": "30060664d64232a0e4eae1d68697f7e39d8c3bbb",
+  "originalSha256": "459563e7a9812bb042ce9caa3650ceebee1bb5431357501c61bf14e6a043c5f4",
+  "candidateSha256": "de3de8735048fea1e8cd382d54b906c4987084c7daaa0df25ff2551959d2f882",
+  "originalBytes": 718944,
+  "candidateBytes": 710504,
+  "originalPrimitives": 10,
+  "candidatePrimitives": 4,
+  "mergedVertices": 2173,
+  "mergedTriangles": 2316,
+  "animationTracks": 1095,
+  "allAttributesExact": true,
+  "allUnmergedExact": true,
+  "skinAnimationTexturesExact": true,
+  "validatorOriginal": {
+    "warnings": 10,
+    "errors": 0
+  },
+  "validatorCandidate": {
+    "emptySourceNodes": 6,
+    "errors": 0,
+    "warnings": 4
+  },
+  "actualPoseValidation": "PENDING",
+  "scope": "mobile only, no decimation; no gameplay or high-quality changes"
+}
