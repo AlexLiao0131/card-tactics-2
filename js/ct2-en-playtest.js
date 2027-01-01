@@ -360,6 +360,10 @@ const transforms = [
   ]
 ])appendix.set(key,value);
   const appendixRules = [["^水閘將在第 (\\d+) 回合結束後關閉。$", "The floodgate will close after round $1.", []], ["^一名俘虜通過水閘。已撤離 (\\d+)\\/(\\d+)。$", "One captive made it through the floodgate. Evacuated: $1/$2.", []], ["^第 (\\d+) 回合｜撤離 (\\d+)\\/(\\d+)｜第 (\\d+) 回合後關閘$", "Round $1｜Evacuated $2/$3｜Floodgate closes after round $4", []], ["^(.+?)｜(靠近磚窯牢門|側門阻擊|護送瑟坦抵達側門)$", "$1｜$2", [1, 2]], ["^聖翼壁障無法施放（([^）]+)）。$", "Cannot cast Holy Wing Barrier ($1).", [1]], ["^(.+?)：目前不能鎖定該目標地格（超出射程、未觀測或射線受阻）。$", "$1: This tile is out of range, unseen, or blocked.", [1]], ["^(.+?) 無可到達的合法施法位置。$", "$1: No reachable position from which to cast.", [1]], ["^(.+?)：目標沒有可解除的 Buff。$", "$1: The target has no removable buffs.", [1]], ["^(.+?) 無可到達的合法攻擊位置。$", "$1: No reachable position from which to attack.", [1]], ["^(.+?)：原定解除的 Buff 已失效。$", "$1: The buff to remove has already expired.", [1]], ["^(.+?)：沒有合法施法位置。$", "$1: No valid position from which to cast.", [1]], ["^當下地圖預覽：半徑 (\\d+) 格$", "Current map preview: $1-tile radius", []], ["^當下地圖預覽：(\\d+) 格$", "Current map preview: $1 tiles", []], ["^(.+?)｜點選查看附魔武器$", "$1｜Select to inspect enchanted weapons", [1]], ["^血液記憶（(\\d+)）$", "Blood Memory ($1)", []], ["^交給 (.+?)｜(.+)$", "Give to $1｜$2", [1, 2]], ["^(.+?)｜目前無法使用這個道具。$", "$1 cannot use this item right now.", [1]], ["^(.+?) 使用「(.+?)」。$", "$1 used $2.", [1, 2]], ["^使用「(.+?)」，行動結束。$", "Used $1. Action ended.", [1]], ["^(.+?) 拾取「(.+?)」。$", "$1 picked up $2.", [1, 2]], ["^(.+?) 放下「(.+?)」。$", "$1 dropped $2.", [1, 2]], ["^(.+?) 將「(.+?)」交給 (.+?)。$", "$1 gave $2 to $3.", [1, 2, 3]], ["^(.+?) 無法拾取道具。$", "$1 could not pick up the item.", [1]], ["^(.+?) 無法放下道具。$", "$1 could not drop the item.", [1]], ["^(.+?) 無法轉交道具。$", "$1 could not pass the item.", [1]], ["^第 (\\d+) 節\\s+(.+)$", "Section $1 · $2", [2]], ["^\\s*(\\d+)\\/(\\d+)\\s+(.+)$", "$1/$2 · $3", [3]], ["^選一張帝國槍兵，按「使用」。同高、同向並排三人，正面攻擊與物防各 \\+50%（剩 (\\d+) 張）。$", "Select an Imperial Spearman and choose Use. Three abreast on the same elevation, facing the same way: +50% frontal attack and physical defense ($1 cards remaining).", []], ["^瑟坦和德蘭加入手牌。依次選牌並按「使用」（剩 (\\d+) 張）。$", "Setan and Deran join your hand. Select each card and choose Use ($1 cards remaining).", []], ["^([○◇◆●])\\s*(北側據點|中央據點|南側據點)$", "$1 $2", [2]], ["^([○◇◆●])(北側據點)\\s*([○◇◆●])(中央據點)\\s*([○◇◆●])(南側據點)$", "$1 $2　$3 $4　$5 $6", [2, 4, 6]], ["^(\\S+)\\s*(霧|雨|豪大雨)\\s*(\\d+T|即將結束)$", "$1 $2 $3", [2, 3]], ["^(\\S+)\\s*(下弦月|上弦月|盈凸月|虧凸月|滿月|新月)$", "$1 $2", [2]]].map(([source,target,fields])=>[new RegExp(source,'u'),target,new Set(fields)]);
+  dictionary.set("迴避","Evade");
+  dictionary.set("直接承受攻擊","Take the hit");
+  dictionary.set("未知敵方","Unknown enemy");
+  dictionary.set("我方角色","Friendly unit");
   const appendWord=(text)=>dictionary.get(text)??appendix.get(text)??globalThis.CT2SkillPresentation?.name(text)??text;
   function appendPattern(text){
     for(const [re,target,fields] of appendixRules){
@@ -378,7 +382,7 @@ const transforms = [
     if(appendix.has(x))return input.replace(x,()=>appendix.get(x));
     const changed=appendPattern(x);
     if(changed!==x)return input.replace(x,()=>changed);
-    const separated=x.split(/(\s*｜\s*)/);
+    const separated=x.split(/(\s*(?:｜|→)\s*)/);
     if(separated.length>1){
       const joined=separated.map((part,i)=>i%2?part:translate(part)).join('');
       if(joined!==x)return input.replace(x,()=>joined);
