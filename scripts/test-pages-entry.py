@@ -31,5 +31,15 @@ class PagesEntryTests(unittest.TestCase):
             self.assertIn('id="campaignWorldScreen"',page,name)
         self.assertNotIn('$("campaignPrototype")',(root/"js/shell-ui.js").read_text(encoding="utf-8"))
 
+    def test_four_public_entries_link_a_real_scoped_favicon(self):
+        root=script.parent.parent
+        icon=root/"assets/ui/ct2-favicon.svg"
+        self.assertTrue(icon.is_file())
+        self.assertIn('viewBox="0 0 64 64"', icon.read_text(encoding="utf-8"))
+        for name in ("index.html","index.zh.playtest.html","index.en.playtest.html","index.ja.playtest.html"):
+            page=(root/name).read_text(encoding="utf-8")
+            self.assertEqual(page.count('rel="icon"'),1,name)
+            self.assertIn('href="./assets/ui/ct2-favicon.svg"',page,name)
+
 if __name__ == "__main__":
     unittest.main()
