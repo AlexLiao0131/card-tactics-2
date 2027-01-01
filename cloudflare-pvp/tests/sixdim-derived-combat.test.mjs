@@ -19,7 +19,7 @@ function make(id='avreshi',options={}){
  return unit;
 }
 const simple=['hp','atk','matk','def','mdef'];
-const campaignIds=['campaign_captive','campaign_deran','campaign_gate_commander','campaign_seda'];
+const campaignIds=['campaign_captive','campaign_deran','campaign_gate_commander','campaign_road_bow_blocker','campaign_road_civilian','campaign_road_sword_blocker','campaign_seda'];
 const campaignSet=new Set(campaignIds);
 const baselineIds=Object.keys(CHARACTERS).filter(id=>!campaignSet.has(id));
 check('55 original entries plus eight Beast, four Vampire, four Angel and five Dark Elf units; 37 independent baselines exactly preserved',()=>{
@@ -30,7 +30,7 @@ check('55 original entries plus eight Beast, four Vampire, four Angel and five D
  assert.equal(CHARACTERS.imperial_hammer_test,CHARACTERS.imperial_hammer);
  assert.equal(CHARACTERS.imperial_mage_test,CHARACTERS.imperial_mage);
 });
-check('the four campaign actors use the same six-attribute derivation',()=>{
+check('all seven campaign actors use the same six-attribute derivation',()=>{
  assert.deepEqual(Object.keys(CHARACTERS).filter(id=>id.startsWith('campaign_')).sort(),campaignIds);
  for(const id of campaignIds){
   const c=CHARACTERS[id];
@@ -47,7 +47,11 @@ check('no manually authored HP/ATK/MATK/DEF/MDEF source values remain',()=>{
  const darkLines=source.split("\n").filter(line=>/^\s*darkelf_\w+:/.test(line));
  assert.equal(darkLines.length,5);
  assert.equal((darkLines.join("\n").match(/statAdjustments:\{/g)||[]).length,5);
- assert.equal((campaignLines.join('\n').match(/statAdjustments:\{/g)||[]).length,1);
+ assert.equal((campaignLines.join('\n').match(/statAdjustments:\{/g)||[]).length,3);
+ assert.deepEqual(CHARACTERS.campaign_road_sword_blocker.combat,CHARACTERS.imperial_swordsman.combat);
+ assert.deepEqual(CHARACTERS.campaign_road_bow_blocker.combat,CHARACTERS.imperial_archer.combat);
+ assert.equal(CHARACTERS.campaign_road_sword_blocker.faction,'NEUTRAL');
+ assert.equal(CHARACTERS.campaign_road_bow_blocker.faction,'NEUTRAL');
  const dragon=CHARACTERS.ancient_red_dragon;
  const original=BattleEngine.deriveCombatFromAttributes(dragon.combat,dragon.attributes,dragon.attributes,
    {...dragon,statAdjustments:{},statMultipliers:{}});
@@ -159,3 +163,4 @@ check('PvP factory/singleplayer return exact same resulting derived combat',()=>
  assert.deepEqual(a.character.combat,b.character.combat);assert.deepEqual(a.character.attributes,b.character.attributes);
 });
 console.log(`PASSED ${checks} cases; ${Object.keys(historic).length} baseline rows; ${Object.keys(historic).length**2} pairwise damage checks`);
+
