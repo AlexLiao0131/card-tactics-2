@@ -57,7 +57,8 @@ test('all four official skills route through one reusable physical impact module
   }
   const manager=fs.readFileSync(path.join(root,'js/vfx-manager.js'),'utf8');
   assert.match(manager,/import\s*\{PhysicalImpactVfx\}\s*from\s*['"]\.\/physical-impact-vfx\.js['"]/);
-  assert.match(manager,/'physical-impact':\(scene,ctx\)=>new PhysicalImpactVfx\(scene,\{units:ctx\.units\}\)/);
+  assert.match(manager,/'physical-impact':\(scene,ctx\)=>new PhysicalImpactVfx\(scene,\{units:ctx\.units,particlePool:ctx\.particlePool\}\)/);
+  assert.equal((manager.match(/new SharedMagicParticlePool\(/g)||[]).length,1,'one scene-owned source particle pool');
 });
 
 test('quake cannot spawn in midair: it awaits the real CAST after LEAP',()=>{
