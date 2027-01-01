@@ -17,6 +17,7 @@ const WATER_DEPTH_RANGE=1.5;
 const WATER_SHALLOW_COLOR=Object.freeze([.43,.78,.72]);
 const WATER_DEEP_COLOR=Object.freeze([.045,.23,.38]);
 const WATER_MURKY_COLOR=Object.freeze([.29,.31,.18]);
+const WATER_INK_COLOR=Object.freeze([.035,.025,.075]);
 const WATER_SHALLOW_ALPHA=.30;
 const WATER_DEEP_ALPHA=.74;
 // Runoff UVs use world-distance phase so adjacent hydrology edges read as one
@@ -710,6 +711,7 @@ export class WaterRenderer{
 
   surfaceGroup(tile){return tile?.fogged?"fogged":"visible";}
   turbidity(tile){return clamp(tile?.waterTurbidity||0,0,1);}
+  ink(tile){return !tile?.fogged&&tile?.effects?.includes("WATER_INK")?1:0;}
   waterTiles(state){
     // Surface ownership is determined by actual stored hydrology depth, not an
     // independent display cutoff. Clipped terrain triangles determine the visible
@@ -1557,7 +1559,7 @@ export class WaterRenderer{
   // Bilinear samples at the *existing* water vertices, anchored to the
   // canonical wet polygon owners. Only directly connected local D/Q cells
   // can contribute: never bleed across a cliff, cascade or optical group.
-  localWaterTurbidity(x,z,owners,byKey,stored){
+  localWaterTurbidity(x,z,owners,byKey,stored,sampleScalar=tile=>this.turbidity(tile)){
     const gx=x/TILE_SIZE,gz=z/TILE_SIZE,ix=Math.floor(gx),iz=Math.floor(gz);
     const fx=gx-ix,fz=gz-iz,candidates=[];
     for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
@@ -1574,27 +1576,32 @@ export class WaterRenderer{
     let weight=0,sum=0;
     for(const sample of candidates){
       if(!reached.has(sample.tile)||hasAnyWater(sample.tile)!==stored)continue;
-      weight+=sample.weight;sum+=sample.weight*this.turbidity(sample.tile);
+      weight+=sample.weight;sum+=sample.weight*sampleScalar(sample.tile);
     }
     if(weight>0)return sum/weight;
     // Rugged shoulders may extend outside their owner's centre stencil.
     // Keep the actual owner as the only fallback, not a component average.
     const fallback=(owners||[]).filter(tile=>hasAnyWater(tile)===stored);
-    return average(fallback.map(tile=>this.turbidity(tile)));
+    return average(fallback.map(sampleScalar));
   }
 
   applyLocalWaterTurbidity(out,resolved){
     // No additional per-vertex work for the common wholly clear region.
     const tiles=resolved.tiles.map(item=>item.tile);
-    if(!tiles.some(tile=>this.turbidity(tile)>0))return;
+    const hasMurky=tiles.some(tile=>this.turbidity(tile)>0),hasInk=tiles.some(tile=>this.ink(tile)>0);
+    if(!hasMurky&&!hasInk)return;
     const byKey=new Map(tiles.map(tile=>[keyOf(tile.x,tile.y),tile]));
     for(let i=0;i<out.positions.length/3;i++){
-      const murky=this.localWaterTurbidity(out.positions[i*3],out.positions[i*3+2],
-        out.vertexContactTiles[i],byKey,out.storedVertexAuthority[i]);
-      if(murky<=0)continue;
+      const input=[out.positions[i*3],out.positions[i*3+2],out.vertexContactTiles[i],byKey,out.storedVertexAuthority[i]];
+      const murky=hasMurky?this.localWaterTurbidity(...input):0;
+      const ink=hasInk?this.localWaterTurbidity(...input,tile=>this.ink(tile)):0;
+      if(murky<=0&&ink<=0)continue;
       const offset=i*4,visual=this.waterTurbidityVisual(out.colors.slice(offset,offset+3),out.colors[offset+3],murky);
-      out.colors[offset]=visual.color[0];out.colors[offset+1]=visual.color[1];
-      out.colors[offset+2]=visual.color[2];out.colors[offset+3]=visual.alpha;
+      // Ink uses the same published wet topology; a local colour change on
+      // existing water vertices, no aerial smoke, particle meshes or texture.
+      const color=mixColor(visual.color,WATER_INK_COLOR,ink*.86);
+      out.colors[offset]=color[0];out.colors[offset+1]=color[1];out.colors[offset+2]=color[2];
+      out.colors[offset+3]=clamp(visual.alpha+ink*.22,WATER_SHALLOW_ALPHA,.94);
     }
   }
 
@@ -3622,7 +3629,7 @@ export class WaterRenderer{
         // the local dirty dependency map incorrectly reports "unchanged".
         tile.waterTurbidity,tile.hydrologyRequestedSourceInflow,
         tile.discharge,tile.hydrologyCascadeToX,tile.hydrologyCascadeToY,
-        tile.hydrologyCascadeDrop,tile.hydrologyEdgeOutflows,Number(tile.lavaDepth)>0
+        tile.hydrologyCascadeDrop,tile.hydrologyEdgeOutflows,Number(tile.lavaDepth)>0,this.ink(tile)
       ]));
     }
     return signatures;
@@ -3639,7 +3646,7 @@ export class WaterRenderer{
     // also need flow direction, colour turbidity and visibility. Do not turn a
     // pure shader/visibility edit into a 25-tile waterline re-clipping job.
     // These are the indices in surfaceTileInputs(), NOT rounded simulations.
-    const attributesOnly=new Set([6,7,16,20]);
+    const attributesOnly=new Set([6,7,16,20,28]);
     const affectsGeometry=(before,after)=>{
       if(before===after)return false;
       if(!geometryOnly||before===undefined)return true;
@@ -3725,7 +3732,7 @@ export class WaterRenderer{
       waterDepth(tile).toFixed(4),
       hasAnyWater(tile)?visualSurface(tile).toFixed(4):"dry",
       Number(tile.flowX||0),Number(tile.flowY||0),Number(tile.flowSpeed||0).toFixed(3),
-      this.turbidity(tile),
+      this.turbidity(tile),this.ink(tile),
       tile.hydrologySource===true&&tile.hydrologySourceDisabled!==true?1:0,
       Number(tile.hydrologySourceInflow||0).toFixed(4),
       tile.hydrologyCascadeToX??"n",tile.hydrologyCascadeToY??"n",Number(tile.hydrologyCascadeDrop||0).toFixed(3),
@@ -3795,7 +3802,7 @@ export class WaterRenderer{
     // preserve exact content-based comparison without an alias-prone hash.
     const pack=parts=>parts.map(part=>`${part.length}:${part}`).join("");
     const tiles=resolved.tiles.map(({tile,key,polygons,motion})=>pack([
-      JSON.stringify([key,hasAnyWater(tile),this.turbidity(tile),motion.x,motion.z,motion.speed]),
+      JSON.stringify([key,hasAnyWater(tile),this.turbidity(tile),this.ink(tile),motion.x,motion.z,motion.speed]),
       pack(polygons.map(polygon=>this.cascadeGeometrySignature(polygon)))
     ]));
     const cliffs=this.componentCliffSeams(component,byKey).map(directions=>

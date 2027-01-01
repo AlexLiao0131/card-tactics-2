@@ -1,5 +1,6 @@
 import { TILE_SIZE,ELEVATION_HEIGHT,SURFACE_RENDER_ORDER } from "./coordinate-system.js";
 const keyOf=tile=>`${tile.x},${tile.y}`;
+const fieldKindsFor=tile=>new Set((tile.activeFields||[]).filter(f=>f.visual!=="WATER_INK").map(f=>f.kind));
 const highlightKind=tile=>tile.aimLegal?"aimLegal":tile.inspected?"inspected":tile.attackable?"attackable":tile.deployable?"deployable":tile.targetRange?"targetRange":tile.strideReachable?"strideReachable":tile.reachable?"reachable":null;
 
 export class HighlightRenderer{
@@ -137,7 +138,7 @@ export class HighlightRenderer{
     const parts=[];
     for(const tile of tiles){
       const owner=tile.deploymentAreaOwner||"",kind=highlightKind(tile)||"";
-      const fieldKinds=[...new Set((tile.activeFields||[]).map(f=>f.kind))].sort().join(',');
+      const fieldKinds=[...fieldKindsFor(tile)].sort().join(',');
       if(!owner&&!kind&&!fieldKinds)continue;
       parts.push([tile.x,tile.y,owner,kind,fieldKinds,
         Number(tile.waterDepth||0).toFixed(4),
@@ -157,7 +158,7 @@ export class HighlightRenderer{
         const part=this.indicatorGeometry(tile,.045,layers);
         if(part){const group=areas.get(owner)||[];group.push(part);areas.set(owner,group);}
       }
-      for(const fieldKind of new Set((tile.activeFields||[]).map(f=>f.kind))){
+      for(const fieldKind of fieldKindsFor(tile)){
         if(!['damage','heal','buff','control','boss-warning'].includes(fieldKind))continue;
         const part=this.indicatorGeometry(tile,.058,layers);
         if(part){const group=fields.get(fieldKind)||[];group.push(part);fields.set(fieldKind,group);}

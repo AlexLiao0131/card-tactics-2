@@ -1714,7 +1714,7 @@ export class EnvironmentRenderer{
   desiredNodeTypes(tile){
     return new Set([...(tile.effects||[])].filter(type=>{
       const value=String(type);
-      return !(value==="BOILING"&&Number(tile.lavaDepth)>0)&&!SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE"&&value!=="SKILL_SMOKE"&&value!=="STEAM"&&value!=="SULFUR_GAS";
+      return !(value==="BOILING"&&Number(tile.lavaDepth)>0)&&!SURFACE_TYPES.has(value)&&value!=="TORNADO"&&value!=="FIRE_TORNADO"&&value!=="WHIRLPOOL"&&value!=="SMOKE"&&value!=="SKILL_SMOKE"&&value!=="WATER_INK"&&value!=="STEAM"&&value!=="SULFUR_GAS";
     }));
   }
 

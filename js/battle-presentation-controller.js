@@ -6,6 +6,7 @@ import {TerrainMaterial} from "./terrain-database.js";
 const TILE_EFFECT_INFO=Object.freeze({
   TRAP:{name:"捕熊陷阱",interaction:"敵方接觸地表時觸發一次；友軍不觸發。"},
   SKILL_SMOKE:{name:"煙霧彈",interaction:"煙霧遮蔽視線。"},
+  WATER_INK:{name:"噴墨",interaction:"相連水域內的墨雲掩護友軍，不隨風漂移。"},
   SULFUR_GAS:{name:"硫霧",interaction:"可穿越，遮蔽直接鎖定；回合結束仍滯留其中才會中毒。"},
   TORNADO:{name:"龍捲風",interaction:"持續風場；地面單位進入時觸發共用強制位移與墜落判定。"},WHIRLPOOL:{name:"漩渦",interaction:"只存在於相連水域；把水面／水中單位拉向核心，靠近核心時會被拖入水下。"},BURNING:{name:"燃燒",interaction:"小火可被水／豪雨／降雪熄滅；風可使燃燒區形成火龍捲。"},BOILING:{name:"沸騰",interaction:"水體受持續高熱後進入沸騰；水中單位受高熱傷害，再次受高熱會逐步蒸發水量。"},STEAM:{name:"蒸氣",interaction:"蒸發／高熱產生的視線遮蔽；可被風力吹散。"},FRAGMENTS:{name:"岩石破片",interaction:"爆炸擊中石質環境時產生的物理破片效果。"},FIRE_TORNADO:{name:"火龍捲",interaction:"燃燒區受到風力作用形成；造成高額火焰環境傷害。"},ELECTRIFIED:{name:"帶電",interaction:"雷元素會沿四向相連的實際水體傳導；雨天與泥地本身不導電。"},SNOW:{name:"積雪",interaction:"積雪會增加移動成本；高山厚雪受爆炸／衝擊可引發雪崩。"},ICE:{name:"結冰",interaction:"冰面可讓單位走在水面上，但重量超過承載能力會踩裂。"},CURRENT:{name:"急流",interaction:"豪雨／雷雨會提高河流流速；急流可用共用強制位移把單位往下游沖走。"}
 });
@@ -110,6 +111,7 @@ function create(ctx){
     const publicEffects=environmental.filter(e=>e.type!=="SKILL_SMOKE"&&e.source!=="SKILL_SMOKE");
     const showSkillSmoke=fields.some(f=>f.visual==="SKILL_SMOKE");
     const effects=showSkillSmoke?[...publicEffects,authored||{type:"SKILL_SMOKE",source:"SKILL_SMOKE"}]:publicEffects;
+    if(fields.some(f=>f.visual==="WATER_INK"))effects.push({type:"WATER_INK",intensity:1});
     // Optical rules still run against the real world. Don't signal a hidden
     // skill-only blocker through the renderer's ambient lighting flag.
     const optical=s.environmentState?EnvironmentEngine.visionModifier(s.environmentState,tile.x,tile.y):null;

@@ -5,6 +5,7 @@ import {beginCanonicalPlayerCardPhase,resolveCanonicalPlayerCommand,tacticalDebu
 import {withCanonicalEngines} from '../src/pvp-engine-context.mjs';
 import {createCanonicalAreaFields,isCanonicalAreaFieldSkill} from '../src/pvp-field-controller.mjs';
 import {isSanctuaryProtected} from '../../js/battle-area-field-engine.js';
+import {projectCanonicalRendererSnapshot} from '../src/pvp-headless-presentation.mjs';
 import {SkillDatabase,SKILLS} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 
@@ -139,4 +140,34 @@ test('terrain field flood-fill blocks cliffs, walls and follows existing tactica
    origin.terrain=old;east.terrain=oldEast.terrain;east.elevation=oldEast.elevation;
    south.terrain=oldSouth.terrain;south.elevation=oldSouth.elevation;
  });
+});
+
+test('octopus canonical PVP ink field is confined to the connected pool',()=>{
+ const g=make(),map=g.battlefield.map;map.objects=[];g.units=[];
+ for(const t of map.tiles)Object.assign(t,{waterDepth:0,waterSurfaceZ:null,terrain:'PLAIN',elevation:0});
+ for(const x of [3,4])for(const y of [3,4])Object.assign(TacticalEngine.tile(map,x,y),{waterDepth:3,terrain:'WATER',waterSurfaceZ:3});
+ withCanonicalEngines(g,e=>{
+  const u=e.unitRuntime.create({id:'oct',team:'P',characterId:'water_lurker',x:3,y:3,map,cores:g.battlefield.cores});
+  delete u._runtimeMap;g.units.push(u);
+ });
+ assert.ok(cast(g,'oct','water_ink').accepted);
+ const own=projectCanonicalRendererSnapshot(g,0,1),opponent=projectCanonicalRendererSnapshot(g,1,1);assert.equal(own.map.tiles.filter(t=>t.effects?.includes('WATER_INK')).length,4);assert.ok(opponent.map.tiles.filter(t=>t.effects?.includes('WATER_INK')).every(t=>t.atmosphericVisible===true));
+ assert.equal(g.fieldState.smokeFields[0].cells.length,4);
+ assert.ok(g.units[0].effects.some(e=>e.id==='SMOKE_COVER'));
+});
+
+test('octopus canonical PVP effect command submerges from the opposite corner without impact damage',()=>{
+ const g=make(),map=g.battlefield.map;map.objects=[];g.units=[];
+ for(const t of map.tiles)Object.assign(t,{waterDepth:3,waterSurfaceZ:3,terrain:'WATER',elevation:0});
+ withCanonicalEngines(g,e=>{
+  for(const [id,team,characterId,x,y] of [['oct','P','water_lurker',3,3],['target','E','imperial_swordsman',5,4]]){
+   const u=e.unitRuntime.create({id,team,characterId,x,y,map,cores:g.battlefield.cores});
+   delete u._runtimeMap;g.units.push(u);
+  }
+  assert.ok(globalThis.VerticalMobilityEngine.setMode(g.units[0],TacticalEngine.tile(map,3,3),'DIVING').ok);
+ });
+ const hp=g.units[1].hp;
+ assert.ok(resolveCanonicalPlayerCommand(g,{type:'CAST_EFFECT_SKILL',unitId:'oct',targetId:'target',skillId:'tentacle_sink'},0).accepted);
+ assert.equal(g.units[1].hp,hp);
+ assert.equal(g.units[1].waterInteraction.state,'SINKING');
 });

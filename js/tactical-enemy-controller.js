@@ -272,6 +272,7 @@
               add(skill,actor,value);continue;
             }
             if(skill.smokeField&&skill.aiCoverWounded){
+              if(skill.smokeField.waterOnly&&!globalThis.HydrologyEngine?.isWater(own))continue;
               const exposed=allies.filter(u=>distance(actor,u)<=1&&u.hp<maxHP(u)&&
                 !(u.effects||[]).some(e=>e.id==="SMOKE_COVER")&&
                 !foes.some(f=>distance(f,u)<=1)&&foes.some(f=>distance(f,u)<=4));
@@ -298,7 +299,19 @@
           if(utility){
             // Free actions are bounded by one use per actor/round and only
             // chosen for a meaningful stance change. Never enter transport UI.
-            if(utility==="SHAPESHIFT"&&skill.target==="SELF"){
+            if(utility==="SUBMERGE_ENEMY"&&actor.verticalState?.mode==="DIVING"){
+              for(const target of foes){
+                const rules=globalThis.WaterInteractionEngine?.activeWaterRules?.(target)||{};
+                if(target.character?.terrainTraits?.includes("AQUATIC")||rules.preventSinking||rules.breathing||
+                   target.waterInteraction?.forcedSubmergeTurns||TacticalEngine.distanceBetween(actor,target)!==1||
+                   !TacticalEngine.canTarget(map,actor,target,skill,w.environmentState))continue;
+                const tile=TacticalEngine.tile(map,target.x,target.y);
+                if(globalThis.HydrologyEngine?.waterDepth(tile)>=Number(globalThis.VerticalMobilityEngine?.bodyHeight?.(target)||2))add(skill,target,1);
+              }
+            }else if(utility==="SET_VERTICAL_MODE"&&skill.utilityAction.mode==="DIVING"&&actor.verticalState?.mode==="SWIMMING"&&
+              !usedFree.get(actor.id)?.size&&skills.some(s=>s.utilityAction?.type==="SUBMERGE_ENEMY")&&
+              foes.some(t=>TacticalEngine.distanceBetween(actor,t)===1&&globalThis.HydrologyEngine?.isWater(TacticalEngine.tile(map,t.x,t.y))))add(skill,actor,1,{free:true});
+            else if(utility==="SHAPESHIFT"&&skill.target==="SELF"){
               const current=globalThis.UnitRuntimeEngine?.currentForm?.(actor),form=skill.utilityAction.form;
               const tile=own,wet=globalThis.HydrologyEngine?.waterDepth?.(tile)>0;
               if(!usedFree.get(actor.id)?.size&&current!==form&&((wet&&form==="SEAL")||(!wet&&current==="SEAL"&&form==="HUMAN")))add(skill,actor,1,{free:true});

@@ -40,7 +40,7 @@ export function activeFieldTiles({map,units=[],fieldState={},environmentState=nu
   }
   for(const f of fieldState.smokeFields||[]){
     if(round>=f.expiresRound)continue;
-    add(f.cells,f.team,{name:'煙霧彈',kind:'control',visual:'SKILL_SMOKE',remaining:f.expiresRound-round,clock:'ROUNDS'});
+    add(f.cells,f.team,{name:f.waterOnly?'噴墨':'煙霧彈',kind:'control',visual:f.waterOnly?'WATER_INK':'SKILL_SMOKE',remaining:f.expiresRound-round,clock:'ROUNDS'});
   }
   for(const unit of units){
     if(!unit.alive||(unit.team!==viewerTeam&&!canSeeUnit(unit)))continue;
@@ -122,13 +122,15 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
     return false;
   }
   function publishSmokeFootprints(){
-    globalThis.EnvironmentEngine?.syncSkillSmoke?.(environmentState?.(),cells.smokeFields.flatMap(field=>[...field.cells]));
+    globalThis.EnvironmentEngine?.syncSkillSmoke?.(environmentState?.(),cells.smokeFields.filter(f=>!f.waterOnly).flatMap(field=>[...field.cells]));
   }
   function activateSmoke(caster,skill){
-    const center={x:caster.x,y:caster.y},tiles=sanctuaryTiles(center,skill.radius);
+    const center={x:caster.x,y:caster.y},waterOnly=skill.smokeField.waterOnly;
+    const water=waterOnly&&new Set(globalThis.HydrologyEngine.connectedWaterBody(map(),center.x,center.y));
+    const tiles=sanctuaryTiles(center,skill.radius).filter(t=>!water||water.has(t));
     if(!tiles.length)return null;
     const field={id:`cat-smoke-${++cells.smokeSerial}`,team:caster.team,casterId:caster.id,
-      center,cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round()+skill.smokeField.duration,lastAdvectionRound:round()};
+      center,...(waterOnly?{waterOnly:true}:{}),cells:tiles.map(t=>key(t.x,t.y)),expiresRound:round()+skill.smokeField.duration,lastAdvectionRound:round()};
     cells.smokeFields.push(field);publishSmokeFootprints();
     getUnits().forEach(syncSmokeCover);
     pushLog(`${caster.character.name} 施放${skill.name||"煙霧彈"}｜範圍 ${tiles.length} 格｜維持 ${skill.smokeField.duration} 回合。`,'BATTLE');
@@ -141,7 +143,11 @@ export function createBattleAreaFieldEngine({state,map,units,round,effect,pushLo
     let changed=false;
     for(const field of cells.smokeFields){
       if(now>=field.expiresRound){changed=true;continue;}
-      if(offset && Number(field.lastAdvectionRound ?? now-1)<now){
+      if(field.waterOnly){
+        const wet=new Set(globalThis.HydrologyEngine.connectedWaterBody(map(),field.center.x,field.center.y).map(t=>key(t.x,t.y)));
+        const remaining=field.cells.filter(k=>wet.has(k));
+        if(remaining.length!==field.cells.length){field.cells=remaining;changed=true;}
+      }else if(offset && Number(field.lastAdvectionRound ?? now-1)<now){
         field.lastAdvectionRound=now;
         if(offset.x||offset.y){
           const next=new Set();

@@ -13,7 +13,7 @@ const indices=(d,i)=>elements(d,i).map(x=>x.length===2?x.readUInt16LE():x.readUI
 const original=asset('water_lurker'),candidate=asset('water_lurker-mobile512-rgba'),a=parse(original),b=parse(candidate);
 const primitives=d=>d.j.meshes.flatMap(m=>m.primitives);
 test('official source SHA, 51 to five primitives with all triangle and vertex counts unchanged',()=>{
- assert.equal(hash(original),'33c23b21886b347855770b9e605c6ee3ad7b2332');assert.equal(hash(candidate),'000bff1ded786b930039d321e7de6e6820aad401');assert.equal(primitives(a).length,51);assert.equal(primitives(b).length,5);
+ assert.equal(hash(original),'d49e77b2dd3a2488622f112fbb72b0321ced3368');assert.equal(hash(candidate),'9b06e95f50b5db344be08783de59ff565992d7d8');assert.equal(createHash('sha256').update(a.raw.subarray(0,1099736)).digest('hex'),'1c574afcb9e3a0940693746e580d5c1d81407343f90dd972730aeee121cfdaa6');assert.equal(createHash('sha256').update(b.raw.subarray(0,843508)).digest('hex'),'21ce7da2f591c838c524f71af34fef2e7c6bf124691333f0e33a4e156cb42607');assert.equal(primitives(a).length,51);assert.equal(primitives(b).length,5);
  for(const key of ['POSITION','indices']){const count=d=>primitives(d).reduce((n,p)=>n+d.j.accessors[key==='indices'?p.indices:p.attributes[key]].count,0);assert.equal(count(a),count(b));}
 });
 test('head mesh, material and vertex data are byte identical including waterline identity',()=>{
@@ -26,10 +26,10 @@ test('24 source arm segments preserve exact per-material triangle winding, all a
   assert.equal(vo,b.j.accessors[p.attributes.POSITION].count);assert.equal(io,ind.length);assert.ok(ind.every(i=>i>=0&&i<vo));
  }
 });
-test('all 50 named nodes, 25 joint transforms and inverse binds, 77 animation channels and keys preserved',()=>{
+test('all 50 named nodes, 25 joint transforms and inverse binds, 77 original channels and four new authored clips preserved',()=>{
  assert.deepEqual(a.j.nodes.map(n=>n.name),b.j.nodes.map(n=>n.name));assert.deepEqual(a.j.nodes.slice(0,27),b.j.nodes.slice(0,27));assert.deepEqual(a.j.scenes,b.j.scenes);
  const as=a.j.skins[0],bs=b.j.skins[0];assert.equal(bs.joints.length,25);assert.deepEqual(as.joints,bs.joints);assert.equal(as.skeleton,bs.skeleton);eq(elements(a,as.inverseBindMatrices),elements(b,bs.inverseBindMatrices));
- assert.deepEqual(a.j.animations.map(x=>x.name),b.j.animations.map(x=>x.name));assert.equal(b.j.animations.reduce((n,x)=>n+x.channels.length,0),77);for(let i=0;i<3;i++){const x=a.j.animations[i],y=b.j.animations[i];assert.deepEqual(x.channels,y.channels);for(let z=0;z<x.samplers.length;z++){const p=x.samplers[z],q=y.samplers[z];assert.equal(p.interpolation,q.interpolation);for(const k of ['input','output'])eq(elements(a,p[k]),elements(b,q[k]));}}
+ assert.deepEqual(a.j.animations.map(x=>x.name),b.j.animations.map(x=>x.name));assert.equal(b.j.animations.slice(0,3).reduce((n,x)=>n+x.channels.length,0),77);assert.deepEqual(b.j.animations.slice(3).map(x=>x.name),["TentacleLash","TentacleBind","TentacleSink","InkExpel"]);assert.equal(b.j.animations.slice(3).reduce((n,x)=>n+x.channels.length,0),100);for(let i=0;i<7;i++){const x=a.j.animations[i],y=b.j.animations[i];assert.deepEqual(x.channels,y.channels);for(let z=0;z<x.samplers.length;z++){const p=x.samplers[z],q=y.samplers[z];assert.equal(p.interpolation,q.interpolation);for(const k of ['input','output'])eq(elements(a,p[k]),elements(b,q[k]));}}
 });
 test('textures and sampling unchanged, old mesh-only nodes not animation targets',()=>{
  assert.deepEqual(a.j.textures,b.j.textures);assert.deepEqual(a.j.samplers,b.j.samplers);const img=(d,i)=>{const v=d.j.bufferViews[d.j.images[i].bufferView];return d.raw.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);};for(let i=0;i<2;i++)assert.deepEqual(img(a,i),img(b,i));

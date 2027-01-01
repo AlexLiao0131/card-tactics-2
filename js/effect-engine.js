@@ -301,9 +301,9 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
   function releasePursuitSource(units,sourceId){
     let removed=0;
     for(const unit of units||[]){
-      if(!unit?.effects?.some(e=>isPursuit(e)&&e.sourceUnitId===sourceId))continue;
+      if(!unit?.effects?.some(e=>(isPursuit(e)||e.sourceBound===true)&&e.sourceUnitId===sourceId))continue;
       const before=unit.effects.length;
-      unit.effects=unit.effects.filter(e=>!(isPursuit(e)&&e.sourceUnitId===sourceId));
+      unit.effects=unit.effects.filter(e=>!((isPursuit(e)||e.sourceBound===true)&&e.sourceUnitId===sourceId));
       removed+=before-unit.effects.length;syncModifiers(unit);
     }
     return removed;
@@ -312,9 +312,9 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     const roster=units||[],liveIds=new Set(roster.filter(u=>u?.alive).map(u=>u.id));
     let removed=0;
     for(const unit of roster){
-      if(!unit?.effects?.some(e=>isPursuit(e)&&!liveIds.has(e.sourceUnitId)))continue;
+      if(!unit?.effects?.some(e=>(isPursuit(e)||e.sourceBound===true)&&!liveIds.has(e.sourceUnitId)))continue;
       const before=unit.effects.length;
-      unit.effects=unit.effects.filter(e=>!isPursuit(e)||liveIds.has(e.sourceUnitId));
+      unit.effects=unit.effects.filter(e=>!(isPursuit(e)||e.sourceBound===true)||liveIds.has(e.sourceUnitId));
       removed+=before-unit.effects.length;syncModifiers(unit);
     }
     return removed;

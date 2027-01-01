@@ -162,3 +162,18 @@ test('cooperative seats share the same party Ophi source, independent of the act
     assert.equal(source(snapshot,planted.id).ophiForestSoul,undefined);
   }
 });
+
+test('water ink projects only the authorized water field, never aerial smoke or unseen opponent location',()=>fixture(({game,map,p,e,local,pvp})=>{
+ const x=1,y=2,k=key({x,y});Object.assign(TacticalEngine.tile(map,x,y),{terrain:'WATER',waterDepth:2,waterSurfaceZ:2});
+ game.environmentState=EnvironmentEngine.create({weather:'FOG',timeOfDay:'DAY'});
+ for(let y=0;y<map.height;y++)Object.assign(TacticalEngine.tile(map,5,y),{terrain:'WALL',elevation:20});
+ game.fieldState.smokeFields=[{team:'P',waterOnly:true,expiresRound:6,cells:[k]}];
+ for(const a of [local('E').battleSnapshot(),pvp(1)]){
+  const t=getTile(a,x,y);assert.equal(t.atmosphericVisible,false);assert.equal(control(t,'WATER_INK'),false);assert.equal(t.effects.includes('WATER_INK'),false);
+ }
+ for(const a of [local('P').battleSnapshot(),pvp(0)]){
+  const t=getTile(a,x,y);assert.equal(control(t,'WATER_INK'),true);assert.equal(t.effects.includes('WATER_INK'),true);assert.equal(t.effects.includes('SKILL_SMOKE'),false);assert.equal(t.visionBlocked,false);
+ }
+ e.x=2;e.y=2;const seen=getTile(pvp(1),x,y);assert.equal(seen.atmosphericVisible,true);assert.equal(seen.effects.includes('WATER_INK'),true);
+ game.round=6;assert.equal(getTile(pvp(0),x,y).effects.includes('WATER_INK'),false);
+}));

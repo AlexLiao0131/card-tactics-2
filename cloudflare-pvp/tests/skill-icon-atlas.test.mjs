@@ -19,14 +19,14 @@ function webpSize(b){
   i+=8+n+(n&1);
  }throw Error('Not a supported WebP image');
 }
-test('all 206 skills, 87 passives, 58 variants and 3 real forms have distinct exact cells in 30 hash-addressed 384x288 sheets',()=>{
+test('all 210 skills, 87 passives, 58 variants and 3 real forms have distinct exact cells in 31 hash-addressed 384x288 sheets',()=>{
  const keys=new Set(),cells=new Set(),sheets=new Set();
  const add=(skill,key)=>{assert.equal(D.semanticIconId(skill),key);const p=V.skillIcon(key);assert.ok(p,key);assert.match(p.url,/^assets\/ui\/skill-icons\/skill-atlas-\d{2}-[a-f0-9]{12}\.webp$/);assert.ok(p.column>=0&&p.column<4&&p.row>=0&&p.row<3);const cell=`${p.url}:${p.column}:${p.row}`;assert.ok(!cells.has(cell),key);cells.add(cell);keys.add(key);sheets.add(p.url);};
- assert.equal(Object.keys(SKILLS).length,206);assert.equal(Object.keys(PASSIVES).length,87);
+ assert.equal(Object.keys(SKILLS).length,210);assert.equal(Object.keys(PASSIVES).length,87);
  for(const s of [...Object.values(SKILLS),...Object.values(PASSIVES)]){add(s,s.id);assert.equal(D.inspect(s)?.semanticIconId,s.id);for(const v of s.variants||[]){const resolved=D.resolveVariant(s,v.id);add(resolved,`${s.id}:${v.id}`);assert.equal(D.inspect(resolved).semanticIconId,`${s.id}:${v.id}`);}}
  for(const [id,forms] of Object.entries(RESOURCE_PROFILES.duality.spellForms))for(const [form,override] of Object.entries(forms)){const s={...SKILLS[id],...override,_runtimeIconForm:form};add(s,`${id}:${form}`);assert.equal(D.inspect(s).semanticIconId,`${id}:${form}`);assert.ok(D.inspectVariants(id,{resourceRules:{duality:{}}}).some(v=>v.semanticIconId===`${id}:${form}`));}
- assert.equal(keys.size,354);assert.equal(sheets.size,30);assert.equal(cells.size,354);
- const files=readdirSync(pathFor('assets/ui/skill-icons/'));assert.equal(files.length,30);
+ assert.equal(keys.size,358);assert.equal(sheets.size,31);assert.equal(cells.size,358);
+ const files=readdirSync(pathFor('assets/ui/skill-icons/'));assert.equal(files.length,31);
  for(const url of sheets){assert.ok(files.includes(url.split('/').at(-1)));const b=readFileSync(pathFor(url));assert.deepEqual(webpSize(b),[384,288]);assert.ok(sha(b).startsWith(url.match(/([a-f0-9]{12})\.webp$/)[1]));}
 });
 test('source ID and exact variants survive memory, runtime forms and projected inspection; unknown keys never borrow imagery',()=>{

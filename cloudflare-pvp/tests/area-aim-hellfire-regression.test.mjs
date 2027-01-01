@@ -151,3 +151,18 @@ test('pointer burst defers ray picking until render frame and releases the actua
  ctl.flushAimDrag();assert.equal(raycasts,2);assert.deepEqual(picks,[[7,2]]);ctl.onPointerMove(ev(80,20));ctl.onPointerUp(ev(90,20));assert.equal(raycasts,3);assert.deepEqual(picks,[[7,2],[9,2]]);assert.equal(ctl.flushAimDrag(),false);
  }finally{ctl.dispose();Object.assign(globalThis,save);}
 });
+
+test('ink remains on authoritative wet polygons, not a second rectangular field overlay',async()=>{
+ const {HighlightRenderer}=await import('../../js/highlight-renderer.js');
+ const r=Object.create(HighlightRenderer.prototype);r.terrain={};r.environment={publishedCoverGeometry:()=>[]};r.dynamic=new Map();r.fields=new Map();r.areas=new Map();r.materials={control:{}};
+ r.indicatorGeometry=()=>({positions:[0,1,0,1,1,0,0,1,1],indices:[0,1,2]});
+ r.syncMesh=(prev,name,parts,material,order)=>({name,parts,order,dispose(){this.disposed=true}});
+ const tile={x:1,y:1,waterDepth:3,activeFields:[{kind:'control',visual:'WATER_INK'}]};
+ const noField={...tile,activeFields:[]};
+ assert.equal(r.signature([tile]),r.signature([noField]));
+ r.sync({map:{tiles:[tile]}});assert.equal(r.fields.size,0);
+ assert.equal(tile.activeFields[0].visual,'WATER_INK');
+ const mixed={...tile,activeFields:[...tile.activeFields,{kind:'control',visual:'SKILL_SMOKE'}]};
+ r.sync({map:{tiles:[mixed]}});assert.equal(r.fields.get('control').parts.length,1);
+ r.sync({map:{tiles:[tile]}});assert.equal(r.fields.size,0);
+});

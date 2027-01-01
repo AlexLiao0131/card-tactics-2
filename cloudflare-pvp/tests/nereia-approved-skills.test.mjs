@@ -192,3 +192,45 @@ test('shoreline drag pulls adjacent land enemy into actual deep water before sub
  assert.equal(enemy.waterInteraction.state,'SINKING');
  assert.equal(enemy.hp,hp);
 });
+
+test('octopus uses far footprint contact, ink is limited to water and source death releases binding',async()=>{
+ const {game,enemy}=gameWithQueen();
+ const map=game.battlefield.map;map.objects=[];
+ for(const t of map.tiles)Object.assign(t,{elevation:0,waterDepth:0,terrain:'PLAIN',waterSurfaceZ:null});
+ for(const x of [3,4])for(const y of [3,4])waterTile(game,x,y);
+ const queen=unit(game,'oct','P','water_lurker',3,3);
+ game.units=[queen,enemy];enemy.x=5;enemy.y=4;
+ const drag=SkillDatabase.get('tentacle_sink');
+ assert.equal(TacticalEngine.distanceBetween(queen,enemy),1);
+ assert.ok(EffectEngine.skillIds(queen).includes(drag.id));
+ assert.ok(!EffectEngine.skillIds(queen).includes('claw'));
+ const {createBattleAreaFieldEngine,createBattleAreaFieldState}=await import('../../js/battle-area-field-engine.js');
+ const state=createBattleAreaFieldState();let round=1;
+ const fields=createBattleAreaFieldEngine({state,map:()=>map,units:()=>game.units,round:()=>round,effect:()=>EffectEngine,pushLog:()=>{},handleDefeated:()=>{},environmentState:()=>game.environmentState});
+ waterTile(game,1,3);
+ const ink=fields.activateSmoke(queen,SkillDatabase.get('water_ink'));
+ assert.deepEqual(ink.cells.slice().sort(),['3,3','3,4','4,3','4,4']);
+ round++;fields.expireSmoke();assert.equal(ink.cells.length,4);
+ round++;fields.expireSmoke();assert.equal(state.smokeFields.length,0);
+ const bind=SkillDatabase.get('tentacle_bind').statusEffects[0];
+ EffectEngine.addEffect(enemy,bind,queen);
+ assert.ok(enemy.effects.some(e=>e.id===bind.id&&e.sourceUnitId===queen.id));
+ EffectEngine.releasePursuitSource(game.units,queen.id);
+ assert.ok(!enemy.effects.some(e=>e.id===bind.id));
+ const queenWater=waterTile(game,3,3),enemyWater=waterTile(game,5,4);
+ assert.equal(globalThis.VerticalMobilityEngine.setMode(queen,queenWater,'DIVING').ok,true);
+ globalThis.VerticalMobilityEngine.syncUnit(enemy,enemyWater);
+ const hp=enemy.hp;
+ const controller=globalThis.TacticalActionController.create({actionState:()=>({map:game.battlefield.map,units:game.units,environmentState:game.environmentState}),TEAM:{PLAYER:'P',ENEMY:'E'},canUseSkill:(u,sk)=>UnitRuntimeEngine.canUseSkill(u,sk),consumeSkill:(u,sk)=>UnitRuntimeEngine.consumeSkill(u,sk),checkMatchEnd:()=>false,maybeAutoEndPlayerTurn:()=>false,setSelectedSkill:()=>{},setSelectedSkillVariant:()=>{},setMode:()=>{},render:()=>{},pushLog:()=>{}});
+ const result=controller.executeUtilitySkill(queen,enemy,drag);
+ assert.equal(result,true);
+ assert.equal(queen.acted,true);
+ assert.equal(enemy.hp,hp);
+ assert.equal(enemy.waterInteraction.state,'SINKING');
+
+ const water=globalThis.WaterInteractionEngine;
+ const swimmer={...enemy,waterInteraction:{...enemy.waterInteraction},effects:[{type:'BUFF',waterRules:{breathing:true}}]};
+ assert.equal(water.resolve(swimmer,enemyWater,{trigger:'TICK'}).damage,0);
+ assert.ok(water.resolve(enemy,enemyWater,{trigger:'TICK'}).damage>0);
+ assert.equal(water.forceSubmerge(queen,queenWater).applied,false);
+});

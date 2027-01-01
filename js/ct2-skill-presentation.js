@@ -73,3 +73,9 @@ Object.assign(globalThis.CT2SkillLocaleCatalog.ja.descriptions,{'以淨界斬反
     }
   });
 })();
+
+// CT2 giant octopus inspection translations (canonical skill descriptions).
+Object.assign(globalThis.CT2SkillLocaleCatalog.en.titles,{"觸手抽擊":"Tentacle Lash","觸手纏繞":"Tentacle Bind","下沉":"Submerge","噴墨":"Ink Cloud"});
+Object.assign(globalThis.CT2SkillLocaleCatalog.en.descriptions,{"以觸手直接打擊敵人。":"Strike an enemy directly with a tentacle.","命中後限制移動一回合，巨章死亡時解除。命中造成傷害時，無法移動，持續 1 回合。":"On dealing HP damage, immobilize the target for 1 round. Ends if the giant octopus dies.","潛水時將相鄰敵人拖入深水，後續依溺水規則結算。僅下潛時可施放。":"While diving, drag an adjacent enemy into deep water. Subsequent drowning follows normal drowning rules. Can only be cast while diving.","在相連水域掩護友軍兩回合，不隨風漂移。影響範圍：半徑 2 格。持續 2 回合。":"Protect allies in connected water within a 2-tile radius for 2 rounds. The ink does not drift with wind."});
+Object.assign(globalThis.CT2SkillLocaleCatalog.ja.titles,{"觸手抽擊":"触手打撃","觸手纏繞":"触手拘束","下沉":"引きずり込み","噴墨":"墨煙"});
+Object.assign(globalThis.CT2SkillLocaleCatalog.ja.descriptions,{"以觸手直接打擊敵人。":"触手で敵を直接打撃する。","命中後限制移動一回合，巨章死亡時解除。命中造成傷害時，無法移動，持續 1 回合。":"命中してHPダメージを与えると、対象を1ラウンド移動不能にする。巨大タコが倒されると解除。","潛水時將相鄰敵人拖入深水，後續依溺水規則結算。僅下潛時可施放。":"潜水中、隣接する敵を深水へ引きずり込む。その後は通常の溺水ルールに従う。潜水中のみ使用可能。","在相連水域掩護友軍兩回合，不隨風漂移。影響範圍：半徑 2 格。持續 2 回合。":"半径2マスのつながった水域にいる味方を2ラウンド隠す。墨は風で流されない。"});

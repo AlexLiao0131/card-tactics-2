@@ -1291,7 +1291,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const body=Number(globalThis.VerticalMobilityEngine?.bodyHeight?.(target)||2);
         const water=Number(globalThis.HydrologyEngine?.waterDepth?.(tile)||0);
         if(!target?.alive||target.team===attacker.team||!tile||water<body||
-           Math.abs(target.x-attacker.x)+Math.abs(target.y-attacker.y)>2||
+           TacticalEngine.distanceBetween(attacker,target)>2||
            !TacticalEngine.canTarget(map,attacker,target,skill,state().environmentState)||
            globalThis.WaterInteractionEngine?.activeWaterRules?.(target)?.preventSinking||
            target.character?.terrainTraits?.includes("AQUATIC")||
@@ -1352,11 +1352,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
       if(action.type==="SUBMERGE_ENEMY"){
         if(!target?.alive||target.team===attacker.team||
            String(attacker.verticalState?.mode||"")!=="DIVING"||
-           Math.abs(attacker.x-target.x)+Math.abs(attacker.y-target.y)!==1||
+           TacticalEngine.distanceBetween(attacker,target)!==1||
            !TacticalEngine.canTarget(map,attacker,target,skill,state().environmentState))
           return skillFailure(attacker,skill,"DRAG_REQUIRES_ADJACENT_TARGET",target);
         const waterRules=globalThis.WaterInteractionEngine?.activeWaterRules?.(target)||{};
-        if(target.character?.terrainTraits?.includes("AQUATIC")||waterRules.preventSinking)
+        if(target.character?.terrainTraits?.includes("AQUATIC")||waterRules.preventSinking||globalThis.VerticalMobilityEngine?.ignoresWaterInteraction?.(target))
           return skillFailure(attacker,skill,"TARGET_CANNOT_BE_SUBMERGED",target);
         if(!globalThis.WaterInteractionEngine?.forceSubmerge)
           return skillFailure(attacker,skill,"WATER_RUNTIME_UNAVAILABLE",target);
@@ -1368,12 +1368,13 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           const possible=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
             TacticalEngine.tile(map,target.x+dx,target.y+dy)).filter(next=>
             next&&HydrologyEngine.waterDepth(next)>=body&&
-            TacticalEngine.canOccupyTerrain(target,next)&&
-            !TacticalEngine.isBlockedByObject(map,next.x,next.y,target)&&
-            !units.some(u=>u.alive&&u.occupiesTile!==false&&u.id!==target.id&&
-              u.x===next.x&&u.y===next.y)).sort((a,b)=>
-            Math.abs(a.x-attacker.x)+Math.abs(a.y-attacker.y)-
-            (Math.abs(b.x-attacker.x)+Math.abs(b.y-attacker.y))||a.y-b.y||a.x-b.x);
+            TacticalEngine.occupiedCells(target,next).every(cell=>{
+              const t=TacticalEngine.tile(map,cell.x,cell.y);
+              return t&&HydrologyEngine.waterDepth(t)>=body&&TacticalEngine.canOccupyTerrain(target,t)&&
+                !TacticalEngine.isBlockedByObject(map,t.x,t.y,target)&&
+                !units.some(u=>u.id!==target.id&&TacticalEngine.occupiesCell(u,t.x,t.y));
+            })).sort((a,b)=>
+            TacticalEngine.distanceBetween(a,attacker)-TacticalEngine.distanceBetween(b,attacker)||a.y-b.y||a.x-b.x);
           const landing=possible[0];
           if(!landing||!ctx.applyForcedMovement)return skillFailure(attacker,skill,"NO_DEEP_WATER_LANDING",target);
           const resistance=globalThis.DisplacementEngine?.resistance?.(target);
@@ -1383,7 +1384,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
           globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
           const force=1+Math.max(0,Number(resistance?.value||0));
-          const moved=ctx.applyForcedMovement(landing,target,force,{name:"深潛拖拽",damage:0,type:"PULL",damageType:"WATER",resistAxes:{horizontal:true,vertical:true}});
+          const moved=ctx.applyForcedMovement(landing,target,force,{name:skill.name,damage:0,type:"PULL",damageType:"WATER",resistAxes:{horizontal:true,vertical:true}});
           if(!moved?.steps?.length||target.x!==landing.x||target.y!==landing.y){
             ctx.pushLog(`${skill.name}：敵人受到地形或碰撞阻擋，無法拉入深水。`,"BATTLE");
             return finishActiveSkill(attacker);
@@ -1681,7 +1682,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         return finishActiveSkill(attacker);
       }
       if(skill?.smokeField){
-        if(!ctx.canUseSkill(attacker,skill)||!ctx.sanctuaryTiles(center,skill.radius).length)return skillFailure(attacker,skill,"SMOKE_FIELD_INVALID",center);
+        if((skill.smokeField.waterOnly&&!globalThis.HydrologyEngine?.isWater(TacticalEngine.tile(map,attacker.x,attacker.y)))||!ctx.canUseSkill(attacker,skill)||!ctx.sanctuaryTiles(center,skill.radius).length)return skillFailure(attacker,skill,"SMOKE_FIELD_INVALID",center);
         if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",center);
         EffectEngine.breakStealth(attacker,"ACTION");EffectEngine.interruptChannel(attacker,"ACTION");
         globalThis.UnitAnimationEngine?.emitAction?.(attacker,center,skill,{targetKind:"SELF"});

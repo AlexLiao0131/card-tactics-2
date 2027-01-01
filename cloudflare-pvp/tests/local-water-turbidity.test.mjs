@@ -106,3 +106,19 @@ test('soil sphere stops on real wet footprint, rock fragments and snow remain di
  const after=r.surfaceTileInputs(state);assert.ok(r.changedSurfaceTileKeys(after).has('0,0'));
  assert.equal(r.changedSurfaceTileKeys(after,{geometryOnly:true}).size,0);
  });
+
+test('visible water ink darkens only local connected water, recolours without geometry upload and clears exactly',()=>{
+ const r=water(),tiles=[tile(0,0,0),tile(1,0,0),tile(2,0,0)],component={id:'ink-lake',group:'visible',tiles,sources:[]};
+ r.waterTiles({map:{tiles}});const mesh=r.buildSurface(component,{},null,resolved(tiles),lookup(tiles));
+ const clear=colorAt(mesh,0),far=colorAt(mesh,2*TILE_SIZE),positions=Array.from(mesh.getVerticesData('positions')),indices=mesh.indices.slice();
+ r.surfaceTileInputSignatures=r.surfaceTileInputs({map:{tiles}});
+ tiles[0].effects=['WATER_INK'];
+ const dirty=r.surfaceTileInputs({map:{tiles}});assert.ok(r.changedSurfaceTileKeys(dirty).has('0,0'));assert.equal(r.changedSurfaceTileKeys(dirty,{geometryOnly:true}).size,0);
+ r.resetWaterSeamRegistry();const animation=r.surfaceAnimations.get(component.id);
+ assert.equal(r.refreshSurfaceAttributes(component,resolved(tiles),{},mesh,animation,lookup(tiles)),true);
+ const ink=colorAt(mesh,0);assert.ok(ink[0]<clear[0]&&ink[1]<clear[1]&&ink[2]<clear[2]&&ink[3]>clear[3]);
+ assert.deepEqual(colorAt(mesh,2*TILE_SIZE),far);assert.deepEqual(mesh.uploads,['colors']);
+ assert.deepEqual(Array.from(mesh.getVerticesData('positions')),positions);assert.deepEqual(mesh.indices,indices);
+ tiles[0].effects=[];r.resetWaterSeamRegistry();assert.ok(r.refreshSurfaceAttributes(component,resolved(tiles),{},mesh,animation,lookup(tiles)));
+ assert.deepEqual(colorAt(mesh,0),clear);
+});

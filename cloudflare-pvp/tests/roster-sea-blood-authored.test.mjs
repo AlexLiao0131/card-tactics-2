@@ -8,7 +8,7 @@ const mapping={
  sea_merfolk_spearman:{sea_trident_thrust:'Melee_2H_Attack_Stab',sea_trident_throw:'CT2_Trident_Throw'},
  nereia:{nereia_trident_thrust:'CT2_Trident_Thrust',nereia_trident_throw:'CT2_Trident_Throw',nereia_deep_drag:'CT2_Nereia_Whirlpool_Raise_Release',nereia_ocean_song:'Ranged_Magic_Raise',nereia_whirlpool:'CT2_Nereia_Whirlpool_Raise_Release',nereia_water_bullet:'Ranged_Magic_Spellcasting',nereia_tsunami:'Ranged_Magic_Spellcasting'},
  seraphina:{seraphina_rending_claw:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_drain:'CT2_Seraphina_BloodRendingThrust',seraphina_blood_burst:'CT2_BloodBurst_Cast',seraphina_regeneration:'CT2_BloodRegen_Raise'},
- water_lurker:{water_tentacle:'TentacleReachCurl',claw:'TentacleReachCurl'}
+ water_lurker:{water_tentacle:'TentacleReachCurl',tentacle_lash:'TentacleLash',tentacle_bind:'TentacleBind',tentacle_sink:'TentacleSink',water_ink:'InkExpel'}
 };
 const pilot=new URL('../../assets/actors/pilot/',import.meta.url);
 for(const [actor,skills] of Object.entries(mapping)){
