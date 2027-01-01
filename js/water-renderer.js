@@ -1001,7 +1001,7 @@ export class WaterRenderer{
     // only provide sparse breaking spray after the crest starts to curl.
     // No foam strip, ground ribbon, or tube is used to draw the wave front.
     const root=new BABYLON.TransformNode(`rogue-wave-spray-${wave.token}`,this.scene),spray=[];
-    const capacity=Math.max(6,Math.min(wave.fullMap?8:18,Math.ceil((Number(wave.maxPerp-wave.minPerp)||0)/TILE_SIZE)+3));
+    const capacity=Math.max(6,Math.min(wave.fullMap?getSceneGraphicsProfile(this.scene).tsunamiSprayMax:18,Math.ceil((Number(wave.maxPerp-wave.minPerp)||0)/TILE_SIZE)+3));
     for(let i=0;i<capacity;i++){
       const droplet=BABYLON.MeshBuilder.CreateSphere(`rogue-wave-spray-${wave.token}-${i}`,{diameter:.07+(i%4)*.018,segments:4},this.scene);
       droplet.parent=root;droplet.material=this.rogueFoamMaterial;droplet.isPickable=false;droplet.visibility=0;droplet.metadata={phase:hash01(`${wave.token}:spray:${i}`)*Math.PI*2};

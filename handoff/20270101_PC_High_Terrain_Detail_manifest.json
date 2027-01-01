@@ -1,0 +1,52 @@
+{
+  "license": "CC0 via Poly Haven; previously verified source originals",
+  "assets": [
+    {
+      "kind": "grass",
+      "sourceCC0": "Poly Haven original archived 2026-12-31",
+      "sourceSHA256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "resolution": 512,
+      "encoding": "two 4-bit intensity levels per byte; gray=195+4*level",
+      "bytes": 131072,
+      "sha256": "307c817995893a30d57b98b02f9f6cfc01baea399c991ce113b29c7302f4bf5d"
+    },
+    {
+      "kind": "soil",
+      "sourceCC0": "Poly Haven original archived 2026-12-31",
+      "sourceSHA256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
+      "resolution": 512,
+      "encoding": "two 4-bit intensity levels per byte; gray=195+4*level",
+      "bytes": 131072,
+      "sha256": "1683bbfcf14a86c39d8ceb3c7cede9d85d7b6390ee39aef740846b57d7b8978b"
+    },
+    {
+      "kind": "rock",
+      "sourceCC0": "Poly Haven original archived 2026-12-31",
+      "sourceSHA256": "b3ea55a57b73f89de3ee43cc37f074b3a9fb8bca7301776139be0c5469564a11",
+      "resolution": 512,
+      "encoding": "two 4-bit intensity levels per byte; gray=195+4*level",
+      "bytes": 131072,
+      "sha256": "df27dab4d370f11f2d7613038a85f5a9b3949c2a73075b8225b08851615eb689"
+    },
+    {
+      "kind": "sand",
+      "sourceCC0": "Poly Haven original archived 2026-12-31",
+      "sourceSHA256": "e72144f9d7b81bdb7bbdb34222b53431738dcef79346dd89412d2abd541e4d30",
+      "resolution": 512,
+      "encoding": "two 4-bit intensity levels per byte; gray=195+4*level",
+      "bytes": 131072,
+      "sha256": "bd9ff19571584919968117fa4556ce0097e9a0c75671807a828ef995251c5a44"
+    },
+    {
+      "kind": "cliff",
+      "sourceCC0": "Poly Haven original archived 2026-12-31",
+      "sourceSHA256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+      "resolution": 512,
+      "encoding": "two 4-bit intensity levels per byte; gray=195+4*level",
+      "bytes": 131072,
+      "sha256": "9c25b107e3a0798253a624a2d2bc18cbc0e26135b654aa2508cda9dae20890b0"
+    }
+  ],
+  "sourceNormalizer": "Blender 5.2.2: box filter 512; original V3 neutral mean and contrast",
+  "performanceProfile": "original 128 detail, no external high pack requests"
+}

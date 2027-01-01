@@ -217,9 +217,41 @@ export class TerrainRenderer{
       pixels[offset]=pixels[offset+1]=pixels[offset+2]=value;pixels[offset+3]=255;
     }
     }
-    const texture=BABYLON.RawTexture.CreateRGBATexture(pixels,size,size,this.scene,true,false,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+    // Actual high-resolution source is optional, only for the selected high tier.
+    // Keep the original neutral detail resident as a synchronous fallback in the
+    // same texture allocation; no second material, texture slot or render pass.
+    const high=getSceneGraphicsProfile(this.scene).detailTextureSize===512&&
+      typeof document!=="undefined"&&typeof fetch==="function";
+    const outSize=high?512:size;
+    let bytes=pixels;
+    if(high){
+      bytes=new Uint8Array(outSize*outSize*4);
+      for(let y=0;y<outSize;y++)for(let x=0;x<outSize;x++){
+        const from=(Math.floor(y/4)*size+Math.floor(x/4))*4,to=(y*outSize+x)*4;
+        bytes[to]=bytes[to+1]=bytes[to+2]=pixels[from];bytes[to+3]=255;
+      }
+    }
+    const texture=BABYLON.RawTexture.CreateRGBATexture(bytes,outSize,outSize,this.scene,true,false,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
     texture.name=`terrain-detail-${kind}`;texture.wrapU=texture.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
     texture.anisotropicFilteringLevel=2;
+    this.detailTextureStatus??=Object.create(null);
+    this.detailTextureStatus[kind]=high?"loading":"base";
+    if(high){
+      const live=()=>!(typeof this.scene.isDisposed==="function"?this.scene.isDisposed():this.scene.isDisposed)&&!!texture.getInternalTexture?.();
+      fetch(new URL(`assets/terrain/detail-high/${kind}.bin`,document.baseURI))
+        .then(response=>{if(!response.ok)throw new Error(`terrain detail ${response.status}`);return response.arrayBuffer();})
+        .then(buffer=>{
+          if(!live())return;
+          const packed=new Uint8Array(buffer);
+          if(packed.length!==outSize*outSize/2)throw new Error("invalid terrain detail length");
+          const decoded=new Uint8Array(outSize*outSize*4);
+          for(let i=0;i<outSize*outSize;i++){
+            const v=195+(i&1?packed[i>>1]&15:packed[i>>1]>>4)*4,at=i*4;
+            decoded[at]=decoded[at+1]=decoded[at+2]=v;decoded[at+3]=255;
+          }
+          texture.update(decoded);this.detailTextureStatus[kind]="high";
+        }).catch(()=>{if(live())this.detailTextureStatus[kind]="fallback";});
+    }
     return texture;
   }
 
@@ -1305,7 +1337,8 @@ export class TerrainRenderer{
       materialInvalidation:{...this.colorInvalidationAudit},
       surfaceMaterial:surface?.material===this.palaceFloorMaterial?"PalaceStone":"MixMaterial",
       cliffMaterial:"CustomMaterial(StandardLighting+TriPlanar)",
-      detailTextureSize:128,
+      detailTextureSize:this.detailTextures?.[0]?.getSize?.()?.width??128,
+      detailTextureStatus:{...this.detailTextureStatus},
       grassBlades:this.grassBlades.length,
       grassClumpLimit:896,
       grassInvalidation:{...this.grassInvalidation},

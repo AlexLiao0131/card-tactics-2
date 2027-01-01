@@ -6,6 +6,7 @@
  * authoritative snapshot or a delivered official presentation event.
  */
 import {TILE_SIZE,ELEVATION_HEIGHT} from './coordinate-system.js';
+import {getSceneGraphicsProfile} from './graphics-profile.js';
 
 export const VFX_TILE=TILE_SIZE;
 export const VFX_TAU=Math.PI*2;
@@ -179,13 +180,15 @@ export class HeroCombatVfxBase{
 // One lazily allocated spell-particle budget per VfxManager scene, shared by
 // all recipe modules. Borrow the existing texture, never create or destroy it.
 export class SharedMagicParticlePool{
-  constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];}
+  constructor(scene,texture){this.scene=scene;this.texture=texture;this.slots=[];
+    const profile=getSceneGraphicsProfile(scene);this.maxSystems=profile.magicParticleSystems;this.capacity=profile.magicParticlesPerSystem;
+  }
   get available(){return !!(this.texture&&BABYLON.ParticleSystem);}
   start(recipe,point){
     if(!this.available||!recipe||!point)return null;
     let slot=this.slots.find(s=>!s.busy);
-    if(!slot&&this.slots.length<2){
-      const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.length,12,this.scene);
+    if(!slot&&this.slots.length<this.maxSystems){
+      const system=new BABYLON.ParticleSystem('magic-spell-sparkle-'+this.slots.length,this.capacity,this.scene);
       system.particleTexture=this.texture;system.emitRate=0;
       system.minEmitBox=new BABYLON.Vector3(-.15,-.10,-.15);
       system.maxEmitBox=new BABYLON.Vector3(.15,.10,.15);
@@ -204,7 +207,7 @@ export class SharedMagicParticlePool{
     s.color1=new BABYLON.Color4(r,g,b,.95);
     s.color2=new BABYLON.Color4(1,1,1,.94);
     s.colorDead=new BABYLON.Color4(r,g,b,0);
-    s.manualEmitCount=12;slot.busy=true;
+    s.manualEmitCount=this.capacity;slot.busy=true;
     s.start();return slot;
   }
   release(slot){
@@ -219,5 +222,5 @@ export class SharedMagicParticlePool{
     this.slots=[];
   }
   diagnostics(){return{particleSystems:this.slots.length,
-    activeParticleSystems:this.slots.filter(s=>s.busy).length,particleCapacity:this.slots.length*12}}
+    activeParticleSystems:this.slots.filter(s=>s.busy).length,particleCapacity:this.slots.length*this.capacity}}
 }

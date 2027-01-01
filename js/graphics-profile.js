@@ -1,7 +1,7 @@
 const KEY="ct2.graphics.profile.v1";
 const scenes=new WeakMap();
-const HIGH=Object.freeze({id:"high",roleTextureVariant:"original",shadowSize:2048,grassClumpBudget:896});
-const PERFORMANCE=Object.freeze({id:"performance",roleTextureVariant:"mobile",shadowSize:512,grassClumpBudget:448});
+const HIGH=Object.freeze({id:"high",roleTextureVariant:"original",shadowSize:2048,grassClumpBudget:896,magicParticleSystems:4,magicParticlesPerSystem:24,tsunamiSprayMax:18,detailTextureSize:512});
+const PERFORMANCE=Object.freeze({id:"performance",roleTextureVariant:"mobile",shadowSize:512,grassClumpBudget:448,magicParticleSystems:2,magicParticlesPerSystem:12,tsunamiSprayMax:8,detailTextureSize:128});
 const MOBILE_PERFORMANCE=Object.freeze({...PERFORMANCE,shadowSize:256});
 const valid=value=>value==="high"||value==="performance"?value:"auto";
 export function isMobileGraphicsDevice(nav=globalThis.navigator){

@@ -67,3 +67,13 @@ test('real observation wiring requires stable resident metrics and a quiet roste
  f.tick(300,17);assert.equal(b.scale,.85);
  f.scene.onDisposeObservable.fire();
 });
+
+test('existing user profile selection separates spectacle and detail budgets, not rules',()=>{
+ const pc=fixture(),phone=fixture(),explicit=fixture();
+ const config=(x,nav,pref)=>setSceneGraphicsProfile(x.scene,{nav:{userAgent:nav},storage:{getItem:()=>pref}});
+ const keys=x=>[x.detailTextureSize,x.magicParticleSystems,x.magicParticlesPerSystem,x.tsunamiSprayMax];
+ assert.deepEqual(keys(config(pc,'Desktop','auto')),[512,4,24,18]);
+ assert.deepEqual(keys(config(phone,'iPhone','auto')),[128,2,12,8]);
+ assert.deepEqual(keys(config(explicit,'iPhone','high')),[512,4,24,18]);
+ assert.equal(pc.scales.length,0);assert.equal(explicit.scales.length,0);assert.equal(phone.scales.length,1);
+});

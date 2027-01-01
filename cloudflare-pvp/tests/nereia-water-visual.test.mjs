@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {WaterRenderer} from '../../js/water-renderer.js';
+import {setSceneGraphicsProfile} from '../../js/graphics-profile.js';
 
 // Deterministic Babylon geometry contract without external CDN or GPU.
 // Does not pretend to be a mobile Safari / GPU visual acceptance test.
@@ -50,6 +51,7 @@ test('timed tsunami wave body is presented without touching hydrology and can be
 
 test('full-map crest uses one wall and at most eight spray meshes without CPU water-surface deformation',()=>{
  const fake={scene:{},tsunamiWallMaterial:{},rogueFoamMaterial:{},surfaceAnimations:new Map([['all',{tileKeys:new Set(['0,0'])}]]),rogueWaves:[],seenRogueWaveSequences:new Set(),waveTime:0};
+ setSceneGraphicsProfile(fake.scene,{nav:{userAgent:'Desktop'},storage:{getItem:()=> 'performance'}});
  fake.createTsunamiWallVisual=WaterRenderer.prototype.createTsunamiWallVisual.bind(fake);
  fake.createRogueWaveVisual=WaterRenderer.prototype.createRogueWaveVisual.bind(fake);
  const cells=Array.from({length:704},(_,i)=>({x:i%32,y:Math.floor(i/32)}));
@@ -57,6 +59,21 @@ test('full-map crest uses one wall and at most eight spray meshes without CPU wa
  WaterRenderer.prototype.syncRogueWaveEvents.call(fake,[event,event],{tiles:cells});
  assert.equal(fake.rogueWaves.length,1);const wave=fake.rogueWaves[0];
  assert.equal(wave.surfaceIds.size,0);assert.equal(wave.frontRows.size,32);assert.ok([...wave.frontRows.values()].every(row=>row.length===22));assert.ok(wave.visual.wall);assert.equal(wave.visual.spray.length,8);
+ assert.doesNotThrow(()=>WaterRenderer.prototype.updateRogueWaveVisual.call(fake,wave,1.4));
+ assert.equal(wave.visual.wall.enabled,true);
+ wave.visual.dispose();assert.equal(wave.visual.root.disposed,true);
+});
+
+test('high full-map crest restores up to eighteen spray meshes with the same canonical footprint',()=>{
+ const fake={scene:{},tsunamiWallMaterial:{},rogueFoamMaterial:{},surfaceAnimations:new Map([['all',{tileKeys:new Set(['0,0'])}]]),rogueWaves:[],seenRogueWaveSequences:new Set(),waveTime:0};
+ setSceneGraphicsProfile(fake.scene,{nav:{userAgent:'Desktop'},storage:{getItem:()=> 'high'}});
+ fake.createTsunamiWallVisual=WaterRenderer.prototype.createTsunamiWallVisual.bind(fake);
+ fake.createRogueWaveVisual=WaterRenderer.prototype.createRogueWaveVisual.bind(fake);
+ const cells=Array.from({length:704},(_,i)=>({x:i%32,y:Math.floor(i/32)}));
+ const event={type:'ROGUE_WAVE',sequence:1,source:'TSUNAMI',fullMap:true,cells,dx:1,dy:0,waveHeight:2.4,durationMs:2800};
+ WaterRenderer.prototype.syncRogueWaveEvents.call(fake,[event,event],{tiles:cells});
+ assert.equal(fake.rogueWaves.length,1);const wave=fake.rogueWaves[0];
+ assert.equal(wave.surfaceIds.size,0);assert.equal(wave.frontRows.size,32);assert.ok([...wave.frontRows.values()].every(row=>row.length===22));assert.ok(wave.visual.wall);assert.equal(wave.visual.spray.length,18);
  assert.doesNotThrow(()=>WaterRenderer.prototype.updateRogueWaveVisual.call(fake,wave,1.4));
  assert.equal(wave.visual.wall.enabled,true);
  wave.visual.dispose();assert.equal(wave.visual.root.disposed,true);

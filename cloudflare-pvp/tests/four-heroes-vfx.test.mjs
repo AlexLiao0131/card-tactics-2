@@ -35,7 +35,8 @@ const {AquaticMagicVfx}=await import(new URL('aquatic-magic-vfx.js',root));
 const {BladeStealthVfx}=await import(new URL('blade-stealth-vfx.js',root));
 const {BloodRitualVfx}=await import(new URL('blood-ritual-vfx.js',root));
 const {VfxManager,vfxRoutesForEvent}=await import(new URL('vfx-manager.js',root));
-const scene=()=>({onDisposeObservable:{addOnce(){}},materials:[],meshes:[]});
+const {setSceneGraphicsProfile}=await import(new URL('graphics-profile.js',root));
+const scene=(quality='performance')=>{const s={onDisposeObservable:{addOnce(){}},materials:[],meshes:[]};setSceneGraphicsProfile(s,{nav:{userAgent:'Desktop'},storage:{getItem:()=>quality}});return s;};
 const actor=(id='caster')=>({id,x:2,y:2,z:0,renderZ:0,alive:true,friendlyToViewer:true,stealthed:false,effects:[],characterId:id});
 const target=(id='target')=>({...actor(id),x:4,y:2,friendlyToViewer:false});
 const tile=(x,y)=>({x,y,elevation:0,terrain:'PLAIN',waterDepth:0});
@@ -330,6 +331,47 @@ test('four actual VFX modules share the same two particle slots; dark dispel, lu
   manager.updateFrame(castTime+620);
   assert.equal(records.length,2);assert.ok(records.every(p=>p.emitted===12));
   assert.equal(manager.diagnostics().particlePool.activeParticleSystems,2);
+  manager.updateFrame(castTime+1600);assert.equal(manager.diagnostics().particlePool.activeParticleSystems,0);
+  manager.dispose();assert.ok(records.every(p=>p.disposed&&p.disposeTexture===false));
+  assert.equal(JSON.stringify(world),before);
+ }finally{BABYLON.ParticleSystem=previousPS;BABYLON.Color4=previousColor4;}
+});
+
+test('high profile permits all four simultaneous spell bursts without changing authoritative events',()=>{
+ const previousPS=BABYLON.ParticleSystem,previousColor4=BABYLON.Color4,records=[];
+ class Particles{
+  static BLENDMODE_ADD=1;
+  constructor(name,capacity){Object.assign(this,{name,capacity});records.push(this);}
+  start(){this.emitted=this.manualEmitCount}
+  stop(){}
+  reset(){}
+  dispose(texture){this.disposed=true;this.disposeTexture=texture;}
+ }
+ BABYLON.ParticleSystem=Particles;BABYLON.Color4=class{constructor(r,g,b,a){Object.assign(this,{r,g,b,a})}};
+ try{
+  const manager=new VfxManager(scene('high'),{particleTexture:{width:48,height:48}}),world=snapshot(),before=JSON.stringify(world);
+  const actions=[event('angel_heal',301),event('darkelf_unbind',302),
+    event('beast_moon_prayer',303,{targetId:'caster',targetX:2,targetY:2}),
+    event('vampire_blood_sacrifice',304)];
+  manager.sync(world,actions);
+  const [holy,arcane,wild,blood]=['holy-ritual','arcane','wild-magic','blood-ritual'].map(name=>manager.get(name));
+  assert.equal(holy.particles,manager.particlePool);assert.equal(arcane.particles,manager.particlePool);
+  assert.equal(wild.particles,manager.particlePool);assert.equal(blood.particles,manager.particlePool);
+  assert.equal(holy.active[0].motes.length,0);
+  assert.equal(arcane.active[0].shards.length,0);
+  assert.equal(wild.active[0].kind,'PRAYER');
+  assert.ok(wild.active[0].prayerHalo&&!wild.active[0].beamShell);
+  assert.equal(blood.active[0].motes.length,1,'keep the visual blood transfer projectile');
+  assert.equal(VfxDatabase.routeSkill('darkelf_unbind')[0],'arcane');
+  assert.equal(VfxDatabase.routeSkill('beast_moon_prayer')[0],'wild-magic');
+  const uniqueColors=new Set(actions.map(e=>{
+    const route=VfxDatabase.routeSkill(e.skillId)[0];return JSON.stringify(VfxDatabase.particleRecipe(route,e.skillId).rgb);
+  }));
+  assert.equal(uniqueColors.size,4);
+  const castTime=Math.max(holy.active[0].started,arcane.active[0].start,wild.active[0].started,blood.active[0].started);
+  manager.updateFrame(castTime+620);
+  assert.equal(records.length,4);assert.ok(records.every(p=>p.emitted===24&&p.capacity===24));
+  assert.equal(manager.diagnostics().particlePool.activeParticleSystems,4);
   manager.updateFrame(castTime+1600);assert.equal(manager.diagnostics().particlePool.activeParticleSystems,0);
   manager.dispose();assert.ok(records.every(p=>p.disposed&&p.disposeTexture===false));
   assert.equal(JSON.stringify(world),before);
