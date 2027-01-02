@@ -14,10 +14,20 @@ def stamp(entry, release):
         raise ValueError("Expected exactly one root game entry script")
     return patched
 
+PUBLIC_ENTRIES = ("index.html", "index.zh.playtest.html", "index.en.playtest.html", "index.ja.playtest.html")
+
+def stamp_public_entries(site, release):
+    # Validate all entry contents first, so a missing or stale template cannot
+    # quietly publish one updated entry next to an incompatible localized shell.
+    entries = [(site / name, stamp((site / name).read_bytes(), release))
+               for name in PUBLIC_ENTRIES]
+    for path, content in entries:
+        path.write_bytes(content)
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", required=True, type=Path)
     parser.add_argument("--release", required=True)
     args = parser.parse_args()
-    index = args.site / "index.html"
-    index.write_bytes(stamp(index.read_bytes(), args.release))
+    stamp_public_entries(args.site, args.release)
