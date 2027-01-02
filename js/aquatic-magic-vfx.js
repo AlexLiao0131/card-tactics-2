@@ -13,7 +13,7 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     super(scene,{name:'aquatic-magic',maxActive:7,colors:{
       ocean:[[.13,.64,.92],.90],water:[[.42,.92,1],.88],foam:[[.85,.99,1],.82],
       shaft:[[.17,.39,.56],.87],trident:[[.86,.94,1],.94],
-      waveShell:[[.16,.66,.97],.30],waveRim:[[.70,.98,1],.99]
+      waveShell:[[.12,.54,.85],.36],waveRim:[[.33,.78,.98],.56],wardFoam:[[.58,.94,.99],.60]
     }});
     this.units=units;
     this.shieldTexture=null;
@@ -89,15 +89,16 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     const shell=this.mesh(root,'water-ward-ocean-shell','CreateSphere',
       {diameter:2.02,segments:20},'waveShell');
     shell.scaling.y=1.07;
-    const outer=this.ring(root,'water-ward-wave-equator',2.08,'waveRim',24);
-    const inner=this.ring(root,'water-ward-surf-meridian',2.08,'waveRim',24);
-    inner.rotation.x=Math.PI/2;
-    const cross=this.ring(root,'water-ward-second-meridian',2.08,'water',24);
-    cross.rotation.z=Math.PI/2;
-    const crest=this.ring(root,'water-ward-crest',1.12,'foam',20);
+    // A fluid membrane, not three mechanical meridians. The authored moving
+    // surface carries the water detail; two thin foam lines and four bubbles
+    // establish the silhouette and reduce the old per-unit mesh count.
+    const outer=this.mesh(root,'water-ward-wave-equator','CreateTorus',
+      {diameter:2.06,thickness:.027,tessellation:24},'waveRim');
+    const crest=this.mesh(root,'water-ward-crest','CreateTorus',
+      {diameter:1.12,thickness:.025,tessellation:20},'wardFoam');
     crest.position.y=.72;
-    const bubbles=Array.from({length:7},(_,i)=>this.orb(root,`water-ward-bubble-${i}`,.12,'foam'));
-    return {root,above:1.04,shell,outer,inner,cross,crest,bubbles};
+    const bubbles=Array.from({length:4},(_,i)=>this.orb(root,`water-ward-bubble-${i}`,.085,'wardFoam'));
+    return {root,above:1.04,shell,outer,crest,bubbles};
   }
   cast(kind,e,s,now){
     const fx=this.createEffect(kind,e,s,now,DURATION[kind]);
@@ -179,15 +180,16 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
     for(const fx of this.auras.values()){
     const p=(now%6800)/6800*VFX_TAU;
     fx.shell.visibility=.85+.13*Math.sin(p*2);
-    fx.outer.visibility=.92;fx.inner.visibility=.92;
-    fx.outer.rotation.y=p*.42;fx.inner.rotation.y=p*.61;
-    fx.cross.rotation.x=-p*.49;fx.cross.visibility=.80+.16*Math.cos(p*2);
+    fx.outer.visibility=.78+.12*Math.cos(p*2);
+    fx.outer.rotation.x=.10*Math.sin(p);
+    fx.outer.rotation.z=.09*Math.cos(p);
     fx.crest.rotation.y=p*.7;
-    fx.crest.visibility=.92;
+    fx.crest.position.y=.72+.08*Math.sin(p*2);
+    fx.crest.visibility=.82;
     fx.bubbles.forEach((bubble,i)=>{
       const a=p+i*VFX_TAU/fx.bubbles.length;
       bubble.position.set(.82*Math.cos(a),.66*Math.sin(a*.9),.82*Math.sin(a));
-      bubble.visibility=.72+.23*Math.sin(a*2);
+      bubble.visibility=.68+.20*Math.sin(a*2);
     });
   }}
 }

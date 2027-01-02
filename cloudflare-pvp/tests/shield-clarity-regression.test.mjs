@@ -89,8 +89,8 @@ test('Tsunami water shield: true SHIELD produces ocean-blue 3D bubble',()=>{
   const fx=new AquaticMagicVfx(scene());const w=world([player([water])]);
   assertVisualOnly(fx,w);const a=fx.auras.get('WATER_SHIELD:ally');
   assert.ok(a?.shell);assert.equal(a.shell.params.diameter,2.02);
-  assert.ok(a.shell.scaling.y>1);assert.ok(a.cross&&a.inner&&a.outer&&a.crest);
-  assert.equal(a.bubbles.length,7);assert.ok(fx.materials.waveRim.alpha>.9);
+  assert.ok(a.shell.scaling.y>1);assert.ok(a.outer&&a.crest);assert.equal(a.inner,undefined);assert.equal(a.cross,undefined);
+  assert.equal(a.bubbles.length,4);assert.ok(a.outer.params.thickness<.04);assert.ok(fx.materials.waveRim.alpha>.45&&fx.materials.waveRim.alpha<.7);
   assert.equal(fx.materials.waveShell.alphaMode,BABYLON.Engine.ALPHA_COMBINE);
   assert.notDeepEqual(fx.materials.waveShell.emissiveColor,undefined);
   assert.equal(a.shell.isPickable,false);fx.dispose();
