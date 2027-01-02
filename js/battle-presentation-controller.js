@@ -227,10 +227,9 @@ function create(ctx){
       .map(unit=>({x:unit.x,y:unit.y,cells:[{x:unit.x,y:unit.y}],source:"UNIT_TILE_LIGHT",sourceId:unit.id,
         intensity:unit.team===viewerTeam?.70:.45,color:unit.team===viewerTeam?[.57,.78,1]:[1,.70,.43],steady:true}));
     // Lighting is world presentation, not enemy intel. Mist scatter uses real optical transmission.
-    return[...environmentLights,...equipmentLightSources(s,visibility),...structureLights,...unitLights].map(light=>({
-      ...light,visible:true,
-      transmission:Math.max(0,...sourceObservers.map(observer=>TacticalEngine.lightTransmission(s.map,observer,light,s.environmentState)))
-    }));
+    const lights=[...environmentLights,...equipmentLightSources(s,visibility),...structureLights,...unitLights];
+    const transmissions=TacticalEngine.maxLightTransmissions(s.map,sourceObservers,lights,s.environmentState);
+    return lights.map((light,i)=>({...light,visible:true,transmission:transmissions[i]}));
   }
   function battleSnapshot(){
     const world=ctx.state();

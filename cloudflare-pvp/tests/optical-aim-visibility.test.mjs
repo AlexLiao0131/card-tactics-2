@@ -231,3 +231,31 @@ for(const seat of [0,1])test(`indexed footprint fallback uses canonical occupanc
  assert.equal(TacticalEngine.occupiesCell(enemy,7,7),false);
  assert.equal(cell(7,7).attackable,false);
 },seat));
+
+test('light projection reuses only per-call fog and reach while preserving independent rays',()=>{
+  const deck=Array(20).fill('imperial_swordsman_card');
+  const game=initializeCanonicalWorld({seed:20261221,mapSize:'XLARGE',decks:[deck,deck]});
+  game.randomState=5;
+  withCanonicalEngines(game,()=>{
+    const map=game.battlefield.map,state=EnvironmentEngine.create({weather:'FOG',timeOfDay:'NIGHT'});
+    const eyes=[2,5,9].map(x=>({x,y:4,character:{visionRange:x,passives:[]}}));
+    const lights=[2,4,6,10,21].map((x,i)=>({x,y:4,radius:i%2}));
+    const check=()=>{
+      const expected=lights.map(l=>Math.max(0,...eyes.map(o=>TacticalEngine.lightTransmission(map,o,l,state))));
+      assert.deepEqual(TacticalEngine.maxLightTransmissions(map,eyes,lights,state),expected);
+      return expected;
+    };
+    const initial=check();
+    state.effects.set('4,4',[{type:'SMOKE',intensity:3},{type:'STEAM'}]);
+    assert.notDeepEqual(check(),initial);
+    state.effects.clear();
+    state.climate.fog.intensity=0;
+    state.timeOfDay='DAY';
+    eyes[0].character.visionRange=30;
+    check();
+    map.tiles.find(t=>t.x===4&&t.y===4).terrain='WALL';
+    assert.equal(check()[1],0);
+    assert.deepEqual(TacticalEngine.maxLightTransmissions(map,[],lights,state),lights.map(()=>0));
+    assert.deepEqual(TacticalEngine.maxLightTransmissions(map,eyes,[],state),[]);
+  });
+});
