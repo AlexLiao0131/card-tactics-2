@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WaterRenderer} from '../../js/water-renderer.js';
+test('one exact input comparison serves physical clipping and diagnostic categories without altering dirty halo',()=>{
+ const w=Object.create(WaterRenderer.prototype);w.surfaceSignature='prior';
+ const a=Array(29).fill(null);a[0]=4;a[1]=4;a[3]=1;a[18]=['abc'];a[19]=[['q',1]];a[20]=.2;
+ w.surfaceTileInputSignatures=new Map([['4,4',JSON.stringify(a)]]);
+ const attribute=[...a];attribute[20]=.4;
+ let n=new Map([['4,4',JSON.stringify(attribute)]]);
+ let diff=w.surfaceInputDifferences(n);
+ assert.deepEqual([...diff.get('4,4').indices],[20]);assert.equal(diff.get('4,4').geometryChanged,false);
+ assert.equal(w.changedSurfaceTileKeys(n,{geometryOnly:true,differences:diff}).size,0);
+ assert.equal(w.changedSurfaceTileKeys(n).size,25);
+ assert.equal(w.surfaceInputChangeReasons(n,diff).other,1);
+ const physical=[...attribute];physical[19]=[['q',2]];
+ n=new Map([['4,4',JSON.stringify(physical)]]);
+ diff=w.surfaceInputDifferences(n);
+ assert.equal(diff.get('4,4').geometryChanged,true);
+ assert.equal(w.changedSurfaceTileKeys(n,{geometryOnly:true,differences:diff}).size,25);
+ assert.equal(w.surfaceInputChangeReasons(n,diff).qNetwork,1);
+ const same=new Map(w.surfaceTileInputSignatures);assert.equal(w.surfaceInputDifferences(same).size,0);
+ const lost=new Map();assert.equal(w.changedSurfaceTileKeys(lost,{geometryOnly:true}).size,25);
+});

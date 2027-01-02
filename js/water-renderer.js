@@ -3678,21 +3678,36 @@ export class WaterRenderer{
   // shoreline point; Q/D handoff can sample that neighbour once more.
   // A two-cell Chebyshev halo therefore conservatively includes every source
   // input, even across an irregular cliff or wet/dry boundary.
-  changedSurfaceTileKeys(next,{geometryOnly=false}={}){
+  // Compare the authoritative JSON-normalized fields once for both clipping
+  // invalidation and meaningful diagnostics. Simple values compare directly;
+  // compound arrays/objects keep the exact existing JSON byte comparison.
+  surfaceInputDifferences(next){
+    const prior=this.surfaceTileInputSignatures,changes=new Map(),attributesOnly=new Set([6,7,16,20,28]);
+    for(const [key,after] of next){
+      const before=prior.get(key);
+      if(before===after)continue;
+      if(before===undefined){changes.set(key,{added:true,geometryChanged:true,indices:new Set()});continue;}
+      const old=JSON.parse(before),current=JSON.parse(after),indices=new Set();
+      let geometryChanged=false;
+      for(let i=0;i<Math.max(old.length,current.length);i++){
+        const a=old[i],b=current[i];
+        if(a===b)continue;
+        if(a!==null&&b!==null&&typeof a==="object"&&typeof b==="object"&&JSON.stringify(a)===JSON.stringify(b))continue;
+        indices.add(i);
+        if(i<old.length&&!attributesOnly.has(i))geometryChanged=true;
+      }
+      changes.set(key,{added:false,geometryChanged,indices});
+    }
+    return changes;
+  }
+  changedSurfaceTileKeys(next,{geometryOnly=false,differences=null}={}){
     const changed=new Set(),previous=this.surfaceTileInputSignatures;
     // One exact snapshot dependency contract feeds two distinct consumers:
     // polygon clipping needs physical height/Q/terrain, while mesh attributes
     // also need flow direction, colour turbidity and visibility. Do not turn a
     // pure shader/visibility edit into a 25-tile waterline re-clipping job.
     // These are the indices in surfaceTileInputs(), NOT rounded simulations.
-    const attributesOnly=new Set([6,7,16,20,28]);
-    const affectsGeometry=(before,after)=>{
-      if(before===after)return false;
-      if(!geometryOnly||before===undefined)return true;
-      const old=JSON.parse(before),current=JSON.parse(after);
-      return old.some((value,i)=>!attributesOnly.has(i)&&
-        JSON.stringify(value)!==JSON.stringify(current[i]));
-    };
+    const geometryDifferences=geometryOnly?(differences||this.surfaceInputDifferences(next)):null;
     const mark=key=>{
       const [x,y]=key.split(",").map(Number);
       if(!Number.isFinite(x)||!Number.isFinite(y))return;
@@ -3702,7 +3717,7 @@ export class WaterRenderer{
         changed.add(keyOf(x+dx,y+dy));
     };
     for(const [key,signature] of next)
-      if(affectsGeometry(previous.get(key),signature))mark(key);
+      if(geometryOnly?geometryDifferences.get(key)?.geometryChanged:previous.get(key)!==signature)mark(key);
     for(const key of previous.keys())if(!next.has(key))mark(key);
     return changed;
   }
@@ -3737,25 +3752,22 @@ export class WaterRenderer{
   // Change categories are derived from the EXACT signatures already used
   // by the incremental resolver. These counters are observations only, not
   // extra invalidation rules or a second water-surface calculation.
-  surfaceInputChangeReasons(next){
+  surfaceInputChangeReasons(next,differences=null){
     const prior=this.surfaceTileInputSignatures;
     const reasons={initial:0,addedOrRemoved:0,waterStorage:0,qNetwork:0,
       publishedTerrain:0,publishedCliffs:0,visibility:0,other:0};
     if(!this.surfaceSignature){reasons.initial=next.size;return reasons;}
-    const compare=(a,b,indices)=>indices.some(i=>JSON.stringify(a[i])!==JSON.stringify(b[i]));
+    const compare=(change,indices)=>indices.some(i=>change.indices.has(i));
     const otherIndices=[0,1,2,9,10,11,12,13,14,15,20,21,22,23,24,25,26];
-    for(const [key,signature] of next){
-      const previous=prior.get(key);
-      if(previous===undefined){reasons.addedOrRemoved++;continue;}
-      if(previous===signature)continue;
-      const a=JSON.parse(previous),b=JSON.parse(signature);
+    for(const [key,change] of differences||this.surfaceInputDifferences(next)){
+      if(change.added){reasons.addedOrRemoved++;continue;}
       let accounted=false;
-      if(compare(a,b,[3,4])){reasons.waterStorage++;accounted=true;}
-      if(compare(a,b,[5,6,7,8,19])){reasons.qNetwork++;accounted=true;}
-      if(compare(a,b,[17])){reasons.publishedTerrain++;accounted=true;}
-      if(compare(a,b,[18])){reasons.publishedCliffs++;accounted=true;}
-      if(compare(a,b,[16])){reasons.visibility++;accounted=true;}
-      if(compare(a,b,otherIndices)){reasons.other++;accounted=true;}
+      if(compare(change,[3,4])){reasons.waterStorage++;accounted=true;}
+      if(compare(change,[5,6,7,8,19])){reasons.qNetwork++;accounted=true;}
+      if(compare(change,[17])){reasons.publishedTerrain++;accounted=true;}
+      if(compare(change,[18])){reasons.publishedCliffs++;accounted=true;}
+      if(compare(change,[16])){reasons.visibility++;accounted=true;}
+      if(compare(change,otherIndices)){reasons.other++;accounted=true;}
       if(!accounted)reasons.other++;
     }
     for(const key of prior.keys())if(!next.has(key))reasons.addedOrRemoved++;
@@ -4138,7 +4150,8 @@ export class WaterRenderer{
       const tiles=tilesOf(state),allMap=this.allByKey(state);
       const solveStart=performance.now();
       const nextTileInputs=this.surfaceTileInputs(state);
-      const inputReasons=this.surfaceInputChangeReasons(nextTileInputs);
+      const differences=this.surfaceSignature?this.surfaceInputDifferences(nextTileInputs):null;
+      const inputReasons=this.surfaceInputChangeReasons(nextTileInputs,differences);
       const previousPresentation=this.surfacePresentation;
       // The cache is valid only inside one continuously tracked presentation.
       // A reset/cleared scene must perform a complete first solve.
@@ -4147,7 +4160,7 @@ export class WaterRenderer{
       // The resolver only re-clips a polygon when real wet-footprint inputs
       // changed; flow directions, fog and turbidity update the existing mesh.
       const polygonDirtyKeys=this.surfaceSignature
-        ?this.changedSurfaceTileKeys(nextTileInputs,{geometryOnly:true}):dirtyKeys;
+        ?this.changedSurfaceTileKeys(nextTileInputs,{geometryOnly:true,differences}):dirtyKeys;
       const presentation=this.surfaceResolver.presentationWaterSurfaces(tiles,this.sheetFlowNetwork,
         (tile,x,z)=>this.waterLevelAtWorld(tile,x,z,allMap),
         {previous:previousPresentation,dirtyKeys:polygonDirtyKeys,previousNetwork:oldNetwork,canJoinStored:(a,b)=>this.continuousWaterEdge(a,b)});

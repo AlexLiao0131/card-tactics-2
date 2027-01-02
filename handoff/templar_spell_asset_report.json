@@ -5,7 +5,9 @@
     "newBytes": 2943512,
     "delta": 45456,
     "oldSHA256": "6cd1ba8146b96bc8aee03db6230e510840d0f4715f8837c70c81aa7752048292",
-    "newSHA256": "06f7a5569bcd6d1bc1c00ac1372a6bd9dcba5ab02147a6040cb567ebf9ee50a4",
+    "previousBeforeMeshConsolidationSHA256": "06f7a5569bcd6d1bc1c00ac1372a6bd9dcba5ab02147a6040cb567ebf9ee50a4",
+    "newSHA256": "5497c1fad1b2f30b9b2e8df14e62a045975fb6848d37d504836380d86ac46d67",
+    "meshConsolidation": {"originalPrimitives":29,"mergedPrimitives":14,"exactVertexSkinAnimationTextures":true},
     "jointCount": 65,
     "clips": [
       {
