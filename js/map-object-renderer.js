@@ -898,14 +898,16 @@ export class MapObjectRenderer{
     return neighborhood.join("|");
   }
 
-  staticBatchMembers(lightBindings=null){
+  staticBatchMembers(lightBindings=null,verifyOnly=false){
     const groups=new Map();
     for(const [owner,entry] of this.nodes){
       // The source foliage retains independent CPU deformation and per-object
       // transforms. It now joins row batches ONLY with other sway meshes so
       // static trunks never need per-frame GPU vertex uploads.
-      const sourceMeshes=[...(entry.model?.getChildMeshes?.()||[]),entry.detail].filter(Boolean);
-      for(const mesh of sourceMeshes){
+      const children=entry.model?.getChildMeshes?.()||[];
+      for(let i=0;i<=children.length;i++){
+        const mesh=i===children.length?entry.detail:children[i];
+        if(!mesh)continue;
         if(mesh.isDisposed?.()||mesh.material!==this.surfaceMaterial)continue;
         const indices=mesh.getIndices?.(),count=mesh.getTotalVertices?.()||0;
         if(!count||!indices?.length)continue;
@@ -917,16 +919,30 @@ export class MapObjectRenderer{
         // Reuse the exact local-light membership SELECTED by EnvironmentRenderer
         // for the source mesh. Mixing props with distinct light sets into one
         // Babylon mesh would exhaust maxSimultaneousLights and change firelight.
-        const lightNames=lightBindings?.get(mesh.uniqueId)||[];
-        const lightKey=JSON.stringify(lightNames);
+        const lightNames=lightBindings?.get(mesh.uniqueId);
+        const lightKey=lightNames?.length?JSON.stringify(lightNames):"[]";
         // One existing tactical-grid ROW is the spatial batch boundary.
         // Unlike one scene-wide giant mesh, unused rows can still be culled
         // by Babylon. No invented cell radius, shadow cutoff or chunk size.
         const windSway=!!mesh.metadata?.leafSway;
         const name=`ROW:${entry.gridRow??0}:${windSway?'WIND':'RIGID'}:${casts?'CAST':'CONTACT'}:${opacity}:${lightKey}`;
-        if(!groups.has(name))groups.set(name,{casts,opacity,lightNames,windSway,members:[]});
+        // A clean publication still needs exact source order and group keys.
+        // Use one cursor per existing batch, without building replacement members.
+        if(verifyOnly){
+          const batch=this.staticBatches.get(name),cursor=groups.get(batch)||0;
+          const member=batch?.members[cursor];
+          if(member?.mesh!==mesh||member.owner!==owner||mesh.isVisible!==false)return false;
+          groups.set(batch,cursor+1);
+          continue;
+        }
+        if(!groups.has(name))groups.set(name,{casts,opacity,lightNames:lightNames||[],windSway,members:[]});
         groups.get(name).members.push({owner,mesh,count,indices});
       }
+    }
+    if(verifyOnly){
+      if(groups.size!==this.staticBatches.size)return false;
+      for(const [batch,count] of groups)if(count!==batch.members.length)return false;
+      return true;
     }
     return groups;
   }
@@ -1014,6 +1030,10 @@ export class MapObjectRenderer{
   }
 
   syncStaticBatches(dirty,lightBindings=null){
+    if(!dirty.size&&this.staticBatches.size&&this.staticBatchMembers(lightBindings,true)){
+      this.staticBatchStats={...this.staticBatchStats,rebuilds:0,removed:0,refreshed:0};
+      return;
+    }
     const groups=this.staticBatchMembers(lightBindings),allNames=new Set([...groups.keys(),...this.staticBatches.keys()]);
     let refreshed=0,rebuilds=0,removed=0,sourceMeshes=0;
     const matches=(prior,group)=>prior&&group?.members.length&&prior.members.length===group.members.length&&

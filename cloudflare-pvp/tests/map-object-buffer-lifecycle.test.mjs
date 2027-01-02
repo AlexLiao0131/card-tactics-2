@@ -199,3 +199,51 @@ test('authored rock uses a closed, consistently wound solid within the original 
  const bounds=v[0].map((_,k)=>[Math.min(...v.map(x=>x[k])),Math.max(...v.map(x=>x[k]))]);
  assert.deepEqual(bounds,[[-.61,.61],[-.57,.57],[-.71,.71]]);
 });
+
+for(const retireFirst of [false,true])test('clean static rows verify light, opacity, order and disposal, retire first '+retireFirst,()=>{
+  const {r,entry,mesh,profile}=fixture();
+  r.retireObsoleteBatchesFirst=retireFirst;
+  r.tintModel(entry,profile);
+  mesh.uniqueId=1;mesh.indices=[0,1,2];mesh.material=r.surfaceMaterial;
+  entry.visibility=1;entry.gridRow=2;r.nodes.set('tree',entry);
+  const lights=new Map([[1,['a']]]),sync=()=>r.syncStaticBatches(new Map(),lights);
+  sync();
+  const first=[...r.staticBatches.values()][0];
+  let resets=0;
+  const clear=r.batchedSwayMembers.clear.bind(r.batchedSwayMembers);
+  r.batchedSwayMembers.clear=()=>{resets++;clear()};
+  sync();
+  assert.equal(resets,0);assert.equal(r.staticBatchStats.rebuilds,0);
+  assert.equal([...r.staticBatches.values()][0],first);
+  mesh.isVisible=true;sync();assert.equal(mesh.isVisible,false);
+  lights.set(1,['b']);sync();
+  assert.equal(first.mesh.disposed,true);
+  assert.deepEqual([...r.staticBatches.values()][0].mesh.metadata.localLightNames,['b']);
+  entry.visibility=.24;sync();
+  assert.equal([...r.staticBatches.values()][0].mesh.visibility,.24);
+  mesh.metadata.castShadow=false;sync();
+  assert.equal([...r.staticBatches.values()][0].mesh.metadata.castShadow,false);
+  const prior=[...r.staticBatches.values()][0];
+  mesh.dispose();sync();assert.equal(prior.mesh.disposed,true);
+  assert.equal(r.staticBatches.size,0);assert.equal(r.batchedSwayMembers.size,0);
+});
+
+test('a clean row with the same count still checks exact source order and owner',()=>{
+  const a=fixture(),b=fixture(),r=a.r;
+  for(const [index,f] of [a,b].entries()){
+    f.r.tintModel(f.entry,f.profile);
+    f.mesh.material=r.surfaceMaterial;f.mesh.indices=[0,1,2];f.mesh.uniqueId=index+1;
+    f.entry.gridRow=0;r.nodes.set(index,f.entry);
+  }
+  const sync=()=>r.syncStaticBatches(new Map());
+  sync();
+  const initial=[...r.staticBatches.values()][0];
+  r.nodes.delete(0);r.nodes.set(0,a.entry);sync();
+  assert.ok(initial.mesh.disposed);
+  const next=[...r.staticBatches.values()][0];
+  assert.equal(next.members[0].mesh,b.mesh);
+  assert.equal(next.members[1].mesh,a.mesh);
+  assert.equal(next.members[1].owner,0);
+  r.nodes.delete(0);sync();
+  assert.equal([...r.staticBatches.values()][0].members.length,1);
+});
