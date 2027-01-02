@@ -276,9 +276,10 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
   // Both the human card controller and autonomous opponents use the same
   // validated card payment/placement. Physical contact is owned exclusively
   // by EnvironmentEngine and BattleEnvironmentController.
-  function emitCardEffect(card,team,tile,affected=null){
-    globalThis.UnitAnimationEngine?.emitPresentation?.("CARD_EFFECT",{cardId:card.id,team,...(tile?{x:tile.x,y:tile.y}:{}),
+  function emitCardEffect(card,team,tile,affected=null,forceCheckpoint=null){
+    const receipt=globalThis.UnitAnimationEngine?.emitPresentation?.("CARD_EFFECT",{cardId:card.id,team,...(tile?{x:tile.x,y:tile.y}:{}),
       ...(card.effect?.moltenDepth&&affected?{cells:affected.map(({x,y})=>({x,y}))}:{})});
+    globalThis.UnitAnimationEngine?.bindForcedImpact?.(forceCheckpoint,receipt);return receipt;
   }
   function applyTrapCard({world,card,cardState=world?.cardState,team,pushLog}){
     if(card?.effect?.type!=="TRAP"||!world||!CardPhaseEngine.canPlay(cardState,card))return false;
@@ -507,10 +508,11 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
     const affected=AreaSpellMechanics.damageFootprint(s.map,center,effect,ctx.aoeTiles).filter(t=>effect.type!=="AREA_DAMAGE"||!magicBarrierBlocks(s.fieldState,s.round,t));
     if(!CardPhaseEngine.commit(s.cardState,card))return false;ctx.pushLog(`施放卡牌魔法「${card.name}」｜中心 (${center.x},${center.y})｜消耗 ${card.cost} 水晶。`,"SYSTEM");
     const defeatCredit=defeatCreditFor(card,s),presentation=effect.presentation||null;
+    const forceCheckpoint=globalThis.UnitAnimationEngine?.forceImpactCheckpoint?.();
     if(effect.type==="AREA_DAMAGE"){
       if(ctx.resolveAreaDamageSynchronously===true){
         const completed=resolveAreaDamageImmediate(card,center,effect,affected,s);
-        if(completed){emitCardEffect(card,TEAM.PLAYER,centerTile,affected);finishResolvedCard();}
+        if(completed){emitCardEffect(card,TEAM.PLAYER,centerTile,affected,forceCheckpoint);finishResolvedCard();}
         return completed;
       }
       const generation=++presentationGeneration;
@@ -580,7 +582,7 @@ import {sanctuaryFootprint,magicBarrierFootprint,magicBarrierBlocks,activateMagi
     }else if(effect.type==="WHIRLPOOL"){
       const events=EnvironmentEngine.createWhirlpool?.(s.environmentState,s.map,center.x,center.y,{duration:Number(effect.durationTurns||2),radius:Number(effect.radius||2),strength:Number(effect.strength||2.4),pullDistance:Number(effect.pullDistance||1),submergeTurns:Number(effect.submergeTurns||1),damage:Number(effect.damage||0)})||[];events.forEach(ctx.logEnvironmentEvent);ctx.resolveEnvironmentEvents?.(events,{reason:`${card.name} 水流牽引`});
     }
-    emitCardEffect(card,TEAM.PLAYER,centerTile);
+    emitCardEffect(card,TEAM.PLAYER,centerTile,null,forceCheckpoint);
     finishResolvedCard();return true;
   }
   function deployAt(tile){

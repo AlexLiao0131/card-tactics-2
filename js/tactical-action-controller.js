@@ -1307,8 +1307,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         // This is contact-based weight suppression, not a magic drowning hit.
         // No instant HP damage, independent of enemy armor.
         if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
-        const pressed=globalThis.WaterInteractionEngine.forceSubmerge(target,tile,{turns:1,impactDamage:0});
-        globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
+        const visual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
+        const pressed=globalThis.WaterInteractionEngine.forceSubmerge(target,tile,{turns:1,impactDamage:0,presentationContact:globalThis.UnitAnimationEngine?.contactLink?.(visual)});
         ctx.pushLog(pressed.applied?`${attacker.character.name} 壓住 ${target.character.name}，溺水將依環境回合結算。`:`${skill.name}：${pressed.reason||"水域壓制失敗"}`,"BATTLE",{units:[attacker,target]});
         return finishActiveSkill(attacker);
       }
@@ -1368,7 +1368,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(!globalThis.WaterInteractionEngine?.forceSubmerge)
           return skillFailure(attacker,skill,"WATER_RUNTIME_UNAVAILABLE",target);
         const body=Number(globalThis.VerticalMobilityEngine?.bodyHeight?.(target)||2);
-        let tile=TacticalEngine.tile(map,target.x,target.y);
+        let tile=TacticalEngine.tile(map,target.x,target.y),dragVisual=null;
         if(Number(HydrologyEngine.waterDepth(tile)||0)<body){
           // Shoreline grab: pull the enemy into an UNOCCUPIED adjacent deep
           // water cell using the existing official displacement/collision rules.
@@ -1389,9 +1389,9 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           // A collision can still defeat the defender. Commit the full action
           // BEFORE applying the official displacement, never give a free hit.
           if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
-          globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
+          dragVisual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
           const force=1+Math.max(0,Number(resistance?.value||0));
-          const moved=ctx.applyForcedMovement(landing,target,force,{name:skill.name,damage:0,type:"PULL",damageType:"WATER",resistAxes:{horizontal:true,vertical:true}});
+          const moved=ctx.applyForcedMovement(landing,target,force,{name:skill.name,damage:0,type:"PULL",damageType:"WATER",resistAxes:{horizontal:true,vertical:true},presentationContact:globalThis.UnitAnimationEngine?.contactLink?.(dragVisual)});
           if(!moved?.steps?.length||target.x!==landing.x||target.y!==landing.y){
             ctx.pushLog(`${skill.name}：敵人受到地形或碰撞阻擋，無法拉入深水。`,"BATTLE");
             return finishActiveSkill(attacker);
@@ -1400,11 +1400,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           tile=TacticalEngine.tile(map,target.x,target.y);
         }else{
           if(!ctx.consumeSkill(attacker,skill))return skillFailure(attacker,skill,"RESOURCE_OR_REQUIREMENT",target);
-          globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
+          dragVisual=globalThis.UnitAnimationEngine?.emitAction?.(attacker,target,skill,{targetKind:"UNIT"});
         }
         // Submersion changes posture without HP loss at contact; the regular
         // environmental clock owns subsequent drowning damage.
-        const result=WaterInteractionEngine.forceSubmerge(target,tile,{turns:1,impactDamage:0});
+        const result=WaterInteractionEngine.forceSubmerge(target,tile,{turns:1,impactDamage:0,presentationContact:globalThis.UnitAnimationEngine?.contactLink?.(dragVisual)});
         if(!result.applied){ctx.pushLog(`${skill.name}：目標未成功沉沒（${result.reason||"UNKNOWN"}）。`,"BATTLE");return finishActiveSkill(attacker);}
         ctx.pushLog(`${attacker.character.name} 將 ${target.character.name} 拉入水下，後續由真實水深與呼吸規則判定。`,"BATTLE",{units:[attacker,target]});
         return finishActiveSkill(attacker);
@@ -1774,6 +1774,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           alchemyAffinity:skill.materialCost?.affinity||'NONE',
           alchemyQuality:skill.materialCost?.quality||'NORMAL',
           alchemyVariant:skill.variantId||'NORMAL'}:{})});
+      const mapContact=globalThis.UnitAnimationEngine?.contactLink?.(mapActionVisual);
+      const applyMapForcedMovement=(source,target,distance,options={})=>
+        ctx.applyForcedMovement(source,target,distance,{...options,presentationContact:mapContact});
+      const resolveMapEnvironmentEvents=(events,options={})=>
+        ctx.resolveEnvironmentEvents?.(events,{...options,presentationContact:mapContact});
       if(skill.tsunamiWave){
         if(tsunamiFormation){
           // All five were validated before the first resource spend. All
@@ -1795,7 +1800,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           ...(tsunamiFormation?{fullMap:true,visualCells:tsunamiPlan.visualCells}:{}),
           dx:tsunamiPlan.dx,dy:tsunamiPlan.dy,shieldHp:tsunamiFormation?0:Math.max(0,Math.round(Number(attacker.character?.combat?.matk||0))),
           pushDistance:tsunamiFormation?skill.tsunamiWave.pushDistance:1,waveHeight:tsunamiFormation?skill.tsunamiWave.crestHeight:.8,durationMs:tsunamiFormation?2800:1600,contactProfile:"WAVE_VOLUME"};
-        ctx.resolveEnvironmentEvents?.([pulse],{reason:`${skill.name} 迎面巨浪`,defeatCredit});
+        resolveMapEnvironmentEvents([pulse],{reason:`${skill.name} 迎面巨浪`,defeatCredit});
         // Stage 2: deposit the original authored 1.25 rise as REAL water
         // volume along swept, traversable terrain, not a flat surface cap.
         const rise=Math.max(0,Number(skill.hydrologyFlood?.surfaceRise||0)),
@@ -1804,7 +1809,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,volume,events,{source:skill.id,clusterKeys:fireKeys})});
         EnvironmentEngine.resolveStandingWaterFire(map,environmentState,floodEvents,{source:skill.id});
         floodEvents.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(floodEvents,{reason:`${skill.name} 浪後淹水`,defeatCredit});
+        resolveMapEnvironmentEvents(floodEvents,{reason:`${skill.name} 浪後淹水`,defeatCredit});
         ctx.pushLog(`${attacker.character.name} 施放${skill.name}｜浪牆寬度 ${tsunamiPlan.width??skill.tsunamiWave.width}、沿地形推進 ${tsunamiPlan.cells.length} 格。`,"BATTLE",{units:[attacker]});
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
@@ -1820,8 +1825,8 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const affected=ctx.aoeTiles(center,Number(cardEffect.radius));
         const effect=AreaSpellMechanics.resolveAreaPush({map,environmentState,center,
           affected,effect:cardEffect,name:skill.name,unitAt:ctx.unitAt,
-          applyForcedMovement:ctx.applyForcedMovement,logEnvironmentEvent:ctx.logEnvironmentEvent,
-          resolveEnvironmentEvents:ctx.resolveEnvironmentEvents,pushLog:ctx.pushLog,defeatCredit});
+          applyForcedMovement:applyMapForcedMovement,logEnvironmentEvent:ctx.logEnvironmentEvent,
+          resolveEnvironmentEvents:resolveMapEnvironmentEvents,pushLog:ctx.pushLog,defeatCredit});
         ctx.pushLog(`${attacker.character.name} 施放${skill.name}｜與卡牌相同的 ${effect.affectedTiles} 格龍捲風｜接觸 ${effect.contacts} 名單位。`,"BATTLE");
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
@@ -1832,7 +1837,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           intercept:(tile,volume,events)=>EnvironmentEngine.exchangeWaterFire(map,environmentState,tile,volume,events,{source:skill.id,clusterKeys})});
         EnvironmentEngine.resolveStandingWaterFire(map,environmentState,events,{source:skill.id});
         events.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(events,{reason:`${skill.name} 水量轉移`,defeatCredit});
+        resolveMapEnvironmentEvents(events,{reason:`${skill.name} 水量轉移`,defeatCredit});
         ctx.pushLog(`${skill.name}｜轉移 Water Volume ${Number(events.find(e=>e.type==="WATER_TRANSFER_RESOLVED")?.transferredVolume||0).toFixed(2)}。`,"SYSTEM");
         UnitRuntimeEngine.endBloodTransaction(attacker);return finishActiveSkill(attacker);
       }
@@ -1845,7 +1850,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           sourceUnitId:attacker.id,onlyEnemies:skill.whirlpool.onlyEnemies===true,damage:0
         });
         events.forEach(ctx.logEnvironmentEvent);
-        ctx.resolveEnvironmentEvents?.(events,{reason:`${skill.name} 形成漩渦`,defeatCredit});
+        resolveMapEnvironmentEvents(events,{reason:`${skill.name} 形成漩渦`,defeatCredit});
         UnitRuntimeEngine.endBloodTransaction(attacker);
         return finishActiveSkill(attacker);
       }
@@ -2061,9 +2066,9 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           affected,forces:cardEffect.forces||[],logEnvironmentEvent:ctx.logEnvironmentEvent});
         AreaSpellMechanics.resolveShockwave({center,innerRadius:Number(skill.radius),
           shockwave:cardEffect.shockwave,aoeTiles:(p,r)=>ctx.aoeTiles(p,r).filter(t=>TacticalEngine.passageContact?.(map,attacker,t)!==false),unitAt:ctx.unitAt,
-          applyForcedMovement:ctx.applyForcedMovement,name:skill.name,pushLog:ctx.pushLog,
+          applyForcedMovement:applyMapForcedMovement,name:skill.name,pushLog:ctx.pushLog,
           defeatCredit:{unit:attacker,cause:skill}});
-        ctx.resolveEnvironmentEvents?.(meteorEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
+        resolveMapEnvironmentEvents(meteorEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
       }
       const environmentEvents=[];
       if(skill?.alchemyCast?.mode==='BASIC'&&skill.id==='alchemy_explosion'){
@@ -2086,7 +2091,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         if(skill.alchemyKnockback){
           for(const victim of state().units.filter(u=>u.alive&&u.team!==attacker.team&&
             affected.some(t=>TacticalEngine.occupiesCell(u,t.x,t.y)))){
-            ctx.applyForcedMovement(center,victim,Number(skill.alchemyKnockback),
+            applyMapForcedMovement(center,victim,Number(skill.alchemyKnockback),
               {name:skill.name,damage:0,damageType:'PHYSICAL',defeatCredit});
           }
         }
@@ -2115,7 +2120,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
         const resolved=floodEvents.find(event=>event.type==="FLOOD_AREA_RESOLVED"),wetCount=resolved?.tiles?.filter(tile=>Number(tile.waterDepth||0)>0).length||0;
         ctx.pushLog(`${skill.name}｜注入 Water Volume ${Number(resolved?.injectedVolume||0).toFixed(2)}｜${wetCount} 格形成／加深水域。`,"SYSTEM");
       }
-      ctx.resolveEnvironmentEvents?.(environmentEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
+      resolveMapEnvironmentEvents(environmentEvents,{reason:`${skill.name} 引發環境連鎖`,defeatCredit});
       const burnedUnitIds=new Set();
       affected.forEach(tile=>{
         if(!EnvironmentEngine.effectAt(environmentState,tile.x,tile.y).some(effect=>effect.type===EnvironmentEngine.EFFECT.BURNING))return;

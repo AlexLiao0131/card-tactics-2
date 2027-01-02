@@ -57,6 +57,8 @@ test('real Worker command spends exactly 30 MP per caster, commits all five, one
  assert.ok(w.mages.every((u,i)=>u.mana===before[i]-30&&u.acted&&u.waited&&u.moved));
  assert.ok(volume(w.map)>v);assert.ok(enemy.x>6||enemy.waterInteraction?.state);
  const events=UnitAnimationEngine.drain();assert.equal(events.filter(e=>e.type==='ROGUE_WAVE'&&e.fullMap).length,1);assert.equal(events.filter(e=>e.skillId===skill.id&&e.state==='CAST').length,5);
+ const wave=events.find(e=>e.type==='ROGUE_WAVE'&&e.fullMap),force=events.find(e=>e.unitId===enemy.id&&e.kind==='FORCED_MOVE'),caster=events.find(e=>e.unitId==='m0'&&e.state==='CAST');
+ assert.ok(force&&caster);assert.equal(force.waveContactSequence,wave.sequence);assert.equal(force.afterSequence,caster.sequence);assert.equal(force.waveSweep,undefined,'tsunami retains passive force, not rogue wave roll');
  w.g.lastPresentation={revision:7,events,visibleBefore:[w.mages.map(u=>u.id),[]]};
  for(const seat of [0,1]){
    const snap=projectCanonicalRendererSnapshot(w.g,seat,7);

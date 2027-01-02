@@ -301,6 +301,15 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
         }
         safe.push(copy);
       }
+      const cards=new Set(safe.filter(e=>e.type==='CARD_EFFECT').map(e=>e.sequence));
+      const waves=new Map(safe.filter(e=>e.type==='ROGUE_WAVE').map(e=>[e.sequence,e]));
+      for(const event of safe){
+        if(event.forceImpactSequence!=null&&!cards.has(event.forceImpactSequence))delete event.forceImpactSequence;
+        if(event.waveContactSequence!=null){
+          const wave=waves.get(event.waveContactSequence),origin=event.path?.[0];
+          if(!origin||!wave?.cells?.some(p=>p.x===origin.x&&p.y===origin.y))delete event.waveContactSequence;
+        }
+      }
       const sequences=new Set(safe.filter(e=>e.type==='UNIT_ANIMATION').map(e=>e.sequence));
       for(const event of safe)if(event.afterSequence!=null&&!sequences.has(event.afterSequence)){
         delete event.afterSequence;delete event.afterProgress;

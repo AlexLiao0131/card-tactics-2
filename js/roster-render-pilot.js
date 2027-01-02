@@ -1373,7 +1373,9 @@ export class RosterRenderPilot{
   // into e.g. a teleport, forced push, or aerial traversal. Procedural death
   // also keeps the body and the existing fall/sink/disposal, not a borrowed Die.
   const fallback=committed&&eligible&&(state==='WALK'||state==='DEATH')&&!k.groups.has(chosen);
-  if(fallback)chosen=selectMotion(k.spec,unit,'IDLE',{},k.gait);
+  // Passive displacement owns its reaction pose even after the final water-state snapshot changes.
+  // A submerged unit without an authored swim/hurt clip still uses the loaded neutral rig.
+  if(fallback)chosen=forced?(k.gait?.ready??k.spec.idle??selectMotion(k.spec,unit,'IDLE',{},k.gait)):selectMotion(k.spec,unit,'IDLE',{},k.gait);
   // Reuse the existing aquatic pose, not a silent ground loop. Authored
   // combat contacts and the non-humanoid waterline rig remain unchanged.
   const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke,swept=committed&&eligible&&isWaveSweep(event);

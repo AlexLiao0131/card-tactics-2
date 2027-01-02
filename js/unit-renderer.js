@@ -3187,6 +3187,9 @@ export class UnitRenderer{
 
   cardImpactLinks(events){
     const links=new Map();
+    const cardIds=new Set(events.filter(e=>e.type==="CARD_EFFECT").map(e=>e.sequence));
+    for(const e of events)if(Number.isSafeInteger(e.forceImpactSequence)&&cardIds.has(e.forceImpactSequence))
+      links.set(e,e.forceImpactSequence);
     const free=e=>e&&e.actionSequence==null&&e.afterSequence==null&&!e.skillId&&Number.isSafeInteger(e.sequence);
     const distance=(p,c)=>Math.abs(p.x-c.x)+Math.abs(p.y-c.y);
     const boundary=e=>e.type==="CARD_EFFECT"||e.state==="ATTACK"||e.state==="CAST";
@@ -3210,7 +3213,7 @@ export class UnitRenderer{
           distance(e.path[0],card)>effect.radius&&distance(e.path[0],card)<=outer){
           displaced.set(e.unitId,e);
         }else break;
-        links.set(e,card.sequence);
+        if(!links.has(e))links.set(e,card.sequence);
       }
       // A state delta has no spell id. Require the canonical matching pair,
       // position, damage and ordering. Never capture an unrelated bare float.
@@ -3287,8 +3290,9 @@ export class UnitRenderer{
     if(!queue.length)return null;
     const next=queue[0];
     if(next.cardImpactSequence!=null&&this.cardImpactPending?.(next.cardImpactSequence))return null;
-    if(next?.waveSweep===true&&isWaveSweep(next)&&Number.isSafeInteger(next.waveSequence)&&
-       this.waveContactReady?.(next.waveSequence,next.path[0])===false){
+    const waveContact=next?.waveContactSequence??(next?.waveSweep===true&&isWaveSweep(next)?next.waveSequence:null);
+    if(Number.isSafeInteger(waveContact)&&isForcedDisplacement(next)&&
+       this.waveContactReady?.(waveContact,next.path[0])===false){
       // Bounded renderer-local wait, not a gameplay lock. A stalled or
       // missing wave, reconnect or stale receipt can never hold this queue.
       next.waveWaitAt??=now;

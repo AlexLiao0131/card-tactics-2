@@ -78,16 +78,16 @@ test('real natural cardinal wave preserves identical committed damage and displa
  const walk=actorEvents.find(e=>e.kind==='FORCED_MOVE'),hurt=actorEvents.find(e=>e.state==='HURT');
  assert.deepEqual([before.x,before.y,before.hp],[8,10,240]);
  assert.deepEqual([after.x,after.y,after.hp],[8,11,171]);
- assert.equal(walk.duration,360);assert.equal(hurt.duration,240);
+ assert.equal(walk.duration,360);assert.equal(hurt,undefined,"wave roll is the entire reaction");assert.equal(actorEvents.filter(e=>e.kind==="FORCED_MOVE").length,1);
  assert.equal(walk.waveSweep,true);assert.equal(walk.waveSequence,hits[0].sequence);assert.equal(isWaveSweep(walk),true);
  assert.deepEqual(walk.path.map(p=>[p.x,p.y]),[[8,10],[8,11]]);
  const visible=afterSnapshot.presentation.battleEvents.find(e=>e.sequence===walk.sequence);
- assert.equal(visible.waveSequence,hits[0].sequence);
+ assert.equal(visible.waveSequence,hits[0].sequence);assert.equal(visible.waveContactSequence,hits[0].sequence);
  assert.ok(afterSnapshot.presentation.battleEvents.some(e=>e.type==='ROGUE_WAVE'&&e.sequence===walk.waveSequence));
  // Same receipt without its publicly available front falls back immediately.
  const priorEvents=g.lastPresentation.events;g.lastPresentation.events=priorEvents.filter(e=>e.type!=='ROGUE_WAVE');
  const noFront=projectCanonicalRendererSnapshot(g,0,revision).presentation.battleEvents.find(e=>e.sequence===walk.sequence);
- assert.equal(noFront.waveSweep,true);assert.ok(!('waveSequence' in noFront));g.lastPresentation.events=priorEvents;
+ assert.equal(noFront.waveSweep,true);assert.ok(!('waveSequence' in noFront));assert.ok(!('waveContactSequence' in noFront));g.lastPresentation.events=priorEvents;
  if(process.env.CT2_WAVE_FIXTURE_OUT)writeFileSync(process.env.CT2_WAVE_FIXTURE_OUT,JSON.stringify({seed:1234,deploy,controlledStart:pos,selected,id,before,after,beforeSnapshot,afterSnapshot,events,hits,actorEvents,continuation}));
 });
 
@@ -129,7 +129,7 @@ test('swept actor uses real path, original facing and single passive roll, not c
  assert.equal(end.facingMarker.root.position.z,11*TILE_SIZE);
  const side=e();r.applyWalk(side,{...unit,facing:'E'},{...event,facing:'E'},.5);
  assert.equal(facing,'E');assert.ok(Math.abs(side.root.rotation.z)>1);assert.ok(Math.abs(side.root.rotation.x)<1e-8);
- const regular=e();r.applyWalk(regular,unit,{...event,waveSweep:false},.5);assert.ok(Math.abs(regular.root.rotation.x)<.25);
+ const regular=e();r.applyWalk(regular,unit,{...event,waveSweep:false},.5);assert.ok(Math.abs(regular.root.rotation.x)>.25&&Math.abs(regular.root.rotation.x)<.6);assert.ok(regular.rosterPilot.forcePose);
  assert.notEqual(regular.rosterPilot.waterPose.mode,'WAVE_SWEEP');
 });
 test('modern loaded actor samples the existing ground ready frame rather than walk even after water landing',()=>{

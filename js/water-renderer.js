@@ -1174,8 +1174,17 @@ export class WaterRenderer{
   // Read the existing rendered front clock; no additional timer or guessed
   // event duration. If a wave was hidden/retired/unavailable, fail open.
   waveContactReady(sequence,origin){
-    const wave=this.rogueWaves?.find(w=>w.token===String(sequence)&&!w.tsunami&&!w.fullMap);
-    if(!wave||!wave.surfaceIds?.size||!origin||!wave.liquidCellKeys?.has(keyOf(origin.x,origin.y)))return true;
+    const wave=this.rogueWaves?.find(w=>w.token===String(sequence));
+    if(!wave||!origin)return true;
+    if(wave.tsunami||wave.fullMap){
+      if(!(wave.cellKeys?.has(keyOf(origin.x,origin.y))??wave.cells?.some(c=>c.key===keyOf(origin.x,origin.y))))return true;
+      const t=clamp((this.waveTime-wave.startedAt)/wave.duration,0,1);
+      const crest=wave.startAlong+(wave.endAlong-wave.startAlong)*smooth01(t);
+      const along=(origin.x*wave.dx+origin.y*wave.dz)*TILE_SIZE;
+      // Same rendered crest clock as updateRogueWaveVisual, not a new timer.
+      return t>=1||crest+TILE_SIZE*.10>=along;
+    }
+    if(!wave.surfaceIds?.size||!wave.liquidCellKeys?.has(keyOf(origin.x,origin.y)))return true;
     const t=clamp((this.waveTime-wave.startedAt)/wave.duration,0,1);
     const crest=wave.startAlong+(wave.endAlong-wave.startAlong)*smooth01(t);
     const along=(origin.x*wave.dx+origin.y*wave.dz)*TILE_SIZE;
@@ -1204,7 +1213,7 @@ export class WaterRenderer{
         return{key:keyOf(cell.x,cell.y),x,z,along:x*ux+z*uz,perp:x*px+z*pz,surfaceY};
       });
       const along=world.map(point=>point.along),perp=world.map(point=>point.perp),surfaces=world.map(point=>point.surfaceY).filter(Number.isFinite),surfaceY=surfaces.length?average(surfaces):0;
-      const wave={token,surfaceIds,cells:world,fullMap:event.fullMap===true,tsunami:String(event.source||"")==="TSUNAMI",dx:ux,dz:uz,startAlong:Math.min(...along)-TILE_SIZE*.75,endAlong:Math.max(...along)+TILE_SIZE*.75,minPerp:Math.min(...perp),maxPerp:Math.max(...perp),amplitude:ELEVATION_HEIGHT*clamp(event.waveHeight??.45,.25,event.fullMap===true?2.4:.90),duration:Math.max(.9,Number(event.durationMs||1600)/1000),startedAt:this.waveTime,surfaceY,phase:hash01(token)*Math.PI*2};
+      const wave={token,surfaceIds,cells:world,cellKeys,fullMap:event.fullMap===true,tsunami:String(event.source||"")==="TSUNAMI",dx:ux,dz:uz,startAlong:Math.min(...along)-TILE_SIZE*.75,endAlong:Math.max(...along)+TILE_SIZE*.75,minPerp:Math.min(...perp),maxPerp:Math.max(...perp),amplitude:ELEVATION_HEIGHT*clamp(event.waveHeight??.45,.25,event.fullMap===true?2.4:.90),duration:Math.max(.9,Number(event.durationMs||1600)/1000),startedAt:this.waveTime,surfaceY,phase:hash01(token)*Math.PI*2};
       if(!wave.tsunami&&!wave.fullMap)Object.assign(wave,{cellKeys,localFootprints:new Map(),liquidCellKeys:new Set()});
       if(wave.fullMap){
         wave.frontRows=new Map();

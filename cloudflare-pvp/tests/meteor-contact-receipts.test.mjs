@@ -33,7 +33,7 @@ test('meteor pre-card death, outer airborne path and landing, visible seats and 
   assert.ok(fatal.sequence<death.sequence&&death.sequence<a.sequence);
   assert.equal(map.get(fatal),a.sequence);assert.equal(map.get(death),a.sequence);
   const wave=batch.filter(e=>e.unitId==='outer');
-  assert.equal(wave.length,3);assert.equal(wave[0].path[0].x,8);
+  assert.equal(wave.length,2);assert.equal(wave[0].path[0].x,8);assert.equal(wave[0].kind,"AIRBORNE_FORCE");assert.equal(wave[1].kind,"DAMAGE");assert.ok(!wave.some(e=>e.state==="HURT"),"one passive force envelope, no duplicate reaction");
   for(const e of wave)assert.equal(map.get(e),a.sequence);
   for(const e of batch.filter(e=>e.unitId==='caster'&&(e.kind==='DAMAGE'||e.state==='HURT')))
    assert.equal(map.get(e),e.sequence<b.sequence?a.sequence:b.sequence);

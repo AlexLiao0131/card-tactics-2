@@ -301,7 +301,22 @@ export const UnitAnimationEngine=(()=>{
       ...(move?{afterSequence:move.sequence,afterProgress:1}:{}),...detail});
   }
 
-  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false,waveSweep=false,waveSequence=null,waveOriginMode=null,afterSequence=null,afterProgress=null}={}){
+  const forceImpactCheckpoint=()=>sequence;
+  function bindForcedImpact(checkpoint,impact){
+    if(!Number.isSafeInteger(checkpoint)||impact?.type!=="CARD_EFFECT"||
+       !Number.isSafeInteger(impact.sequence)||impact.sequence<=checkpoint)return 0;
+    const forces=new Map();
+    for(const e of queue)if(e.sequence>checkpoint&&e.sequence<impact.sequence&&e.type==="UNIT_ANIMATION"&&
+      e.state===STATE.WALK&&["FORCED_MOVE","AIRBORNE_FORCE","FALL"].includes(e.kind)&&e.path?.length>1&&
+      e.forceImpactSequence==null){
+      e.forceImpactSequence=impact.sequence;forces.set(e.unitId,e);
+    }
+    for(const e of queue)if(e.sequence>checkpoint&&e.sequence<impact.sequence&&forces.has(e.unitId)&&
+      (e.type==="UNIT_FLOAT_TEXT"&&e.kind==="DAMAGE"||e.state===STATE.DEATH&&
+       e.afterSequence===forces.get(e.unitId).sequence))e.forceImpactSequence=impact.sequence;
+    return forces.size;
+  }
+  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false,waveSweep=false,waveSequence=null,waveOriginMode=null,waveContactSequence=null,afterSequence=null,afterProgress=null}={}){
     if(!unit?.id)return null;
     const points=[];
     const push=point=>{
@@ -334,6 +349,7 @@ export const UnitAnimationEngine=(()=>{
     return emit(unit,STATE.WALK,{
       kind,shieldSupportId,shieldSupportFacing,
       ...(Number.isSafeInteger(afterSequence)?{afterSequence,afterProgress:Math.max(0,Math.min(1,Number(afterProgress??.5)))}:{}),
+      ...(Number.isSafeInteger(waveContactSequence)&&waveContactSequence>0?{waveContactSequence}:{}),
       ...(waveSweep===true&&kind==="FORCED_MOVE"&&Number.isSafeInteger(waveSequence)&&waveSequence>0?
         {waveSweep:true,waveSequence,waveOriginMode}:{}),
       ...(traversal?{traversal:true}:{}),
@@ -416,7 +432,12 @@ export const UnitAnimationEngine=(()=>{
         const markedHealing=Number(resolvedHealing.get(String(unit.id))||0);
         // Per-event DoT/healing can cancel in net HP; preserve both floats.
         const unknownDelta=hpDelta+markedDamage-markedHealing;
-        if(unknownDelta<0)emitFloat(unit,"DAMAGE",Math.round(-unknownDelta));
+        if(unknownDelta<0){
+          const f=emitFloat(unit,"DAMAGE",Math.round(-unknownDelta));
+          const force=queue.findLast(e=>String(e.unitId)===String(unit.id)&&e.state===STATE.WALK&&
+            ["FORCED_MOVE","AIRBORNE_FORCE","FALL"].includes(e.kind)&&Number.isSafeInteger(e.forceImpactSequence));
+          if(f&&force)f.forceImpactSequence=force.forceImpactSequence;
+        }
         else if(unknownDelta>0)emitFloat(unit,"HEAL",Math.round(unknownDelta));
         if(hpDelta<0||markedDamage>0){
           if(!queued(unit.id,STATE.HURT,STATE.DEATH)&&!queue.some(e=>String(e.unitId)===String(unit.id)&&e.state===STATE.WALK&&['FORCED_MOVE','AIRBORNE_FORCE','FALL'].includes(e.kind)))emitHit(unit,{damage:Math.max(0,-hpDelta),source:"STATE_DELTA"});
@@ -445,7 +466,7 @@ export const UnitAnimationEngine=(()=>{
 
   return Object.freeze({
     STATE,DEFAULTS,normalizeState,normalizeFacing,visualDefinition,skillState,
-    emit,emitPresentation,emitAction,describeAction,motionForSkill,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,transportCheckpoint,emitTransport,linkTransportOutcome,abnormalStatuses,statusIndicators,observe,drain,clear
+    emit,emitPresentation,emitAction,describeAction,motionForSkill,emitHit,emitResolvedHit,emitOutcome,contactLink,markDeathContact,emitDamageOverTime,emitHealingOverTime,emitDeath,emitMove,forceImpactCheckpoint,bindForcedImpact,transportCheckpoint,emitTransport,linkTransportOutcome,abnormalStatuses,statusIndicators,observe,drain,clear
   });
 })();
 

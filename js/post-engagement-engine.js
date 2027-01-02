@@ -42,9 +42,10 @@ export const PostEngagementEngine=(()=>{
     const wave=effect.presentationWave;
     UnitAnimationEngine.emitMove(target,{from:result.start,path,kind:Number(result.lift||0)>0?"AIRBORNE_FORCE":"FORCED_MOVE",duration,
       ...(presentationContact||{}),
+      ...(Number.isSafeInteger(wave?.sequence)&&result.steps?.length>0?{waveContactSequence:wave.sequence}:{}),
       // Only actual non-airborne wave contact carries the presentation link.
       // Collision chains construct their own effect and never inherit it.
-      ...(Number(result.lift||0)<=0&&result.steps?.length>0&&Number.isSafeInteger(wave?.sequence)?
+      ...(Number(result.lift||0)<=0&&result.steps?.length>0&&Number.isSafeInteger(wave?.sequence)&&wave.sweep!==false?
         {waveSweep:true,waveSequence:wave.sequence,waveOriginMode:wave.originMode}: {})});
     return result;
   }
