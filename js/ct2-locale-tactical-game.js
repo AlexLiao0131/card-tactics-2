@@ -11,7 +11,7 @@ import {beginPlayerRoundSequence,tickRoundStatusEffects} from './battle-round-se
 import {createBattleEngagementPlayback} from './battle-engagement-playback.js';
 import {AngelWingBarrierEngine} from './angel-wing-barrier-engine.js';
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import { bindSkillInspectionInput, releaseSkillIcons, BattleCommandMenuUI, battleCommandEntries, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker } from "./battle-command-menu-ui.js";
+import { bindSkillInspectionInput, releaseSkillIcons, BattleCommandMenuUI, battleCommandEntries, battleSkillStep, battleSkillFolders, renderBattleSkillFlow, renderBattleSkillVariants, renderBattleSkillAim, battleAreaAimLabel, battleItemMenuEntries, enchantmentRecipientGroups as groupEnchantRecipients, enchantRecipientMark, enchantWeaponIcon, createEnchantmentRecipientMarker, createCompactCharacterPortrait } from "./battle-command-menu-ui.js";
 import { magicBarrierProtectsUnit,createBattleAreaFieldEngine,createBattleAreaFieldState } from "./battle-area-field-engine.js";
 import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle-perception-engine.js";
 (()=>{
@@ -1548,13 +1548,8 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
         const header=addActionButton(label,()=>focusEnchantmentRecipient(target.id));
         header.dataset.enchantRecipient=String(target.id);
         header.style.cssText+=";text-align:left;border:1px solid #42566a;background:#132130;font-weight:bold;";
-        const portrait=globalThis.VisualDatabase?.characterHudPortrait?.(target.character?.id||target.characterId);
-        if(portrait){
-          const img=document.createElement("img");img.src=new URL(portrait,document.baseURI).href;
-          img.alt="";img.loading="lazy";
-          img.style.cssText="width:26px;height:26px;object-fit:cover;object-position:50% 17%;border-radius:5px;float:left;margin-right:7px;";
-          header.prepend(img);
-        }
+        const portrait=createCompactCharacterPortrait(target.character?.id||target.characterId);
+        if(portrait)header.prepend(portrait);
         for(const weapon of weapons){
           const btn=addActionButton(`　${enchantWeaponIcon(weapon.kind)} ${weapon.name}｜確認附魔`,()=>
             actionController.commitCandidateEnchantment(target.id,weapon.slot),false,pending.skill);

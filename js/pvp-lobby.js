@@ -745,7 +745,7 @@ export class PvpLobbyController {
         portrait.className='coop-party-portrait';
         image.alt='';image.decoding='async';image.hidden=true;
         image.addEventListener('error',()=>{image.hidden=true;});
-        image.addEventListener('load',()=>{image.hidden=false;});
+        image.addEventListener('load',()=>{globalThis.VisualDatabase?.applyHudPortraitCrop?.(image,row.portraitCharacterId);image.hidden=false;});
         swipe.className='coop-party-swipe';
         portrait.append(letter,image,swipe);
         number.className='coop-party-order';
@@ -764,8 +764,8 @@ export class PvpLobbyController {
       const name=present?.name||globalThis.CharacterDatabase?.get?.(unit.characterId)?.name||`隊員 ${seat+1}`;
       const characterId=unit.characterId||present?.characterId;
       const path=art?.characterHudPortrait?.(characterId)||null;
-      if(path!==row.portraitPath){
-        row.portraitPath=path;row.image.hidden=true;
+      if(path!==row.portraitPath||characterId!==row.portraitCharacterId){
+        row.portraitPath=path;row.portraitCharacterId=characterId;row.image.hidden=true;
         if(path)row.image.src=new URL(path,document.baseURI).href;
         else row.image.removeAttribute('src');
       }

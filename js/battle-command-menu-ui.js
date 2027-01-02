@@ -154,6 +154,18 @@ export const enchantWeaponIcon=kind=>({BOW:"🏹",POLEARM:"🔱",TRIDENT:"🔱",
 
 /** Same native numbered map marker used by local TacticalGame and PvP.
  * Pure DOM presentation. No new scene, renderer, calculation or game state. */
+export function createCompactCharacterPortrait(characterId){
+  const src=globalThis.VisualDatabase?.characterHudPortrait?.(characterId);
+  if(!src)return null;
+  const frame=document.createElement('span');frame.className='compact-character-portrait';
+  const image=document.createElement('img');image.alt='';image.loading='eager';image.decoding='async';
+  image.hidden=true;image.width=26;image.height=26;
+  image.onload=()=>{globalThis.VisualDatabase?.applyHudPortraitCrop?.(image,characterId);image.hidden=false;};
+  image.onerror=()=>{frame.hidden=true;};
+  frame.appendChild(image);image.src=new URL(src,document.baseURI).href;
+  return frame;
+}
+
 export function createEnchantmentRecipientMarker({self=false,identity=null,onSelect=()=>{}}={}){
   const marker=document.createElement('button');marker.type='button';
   marker.className='enchant-recipient-marker';
