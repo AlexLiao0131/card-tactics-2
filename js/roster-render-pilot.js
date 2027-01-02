@@ -1375,7 +1375,10 @@ export class RosterRenderPilot{
   const fallback=committed&&eligible&&(state==='WALK'||state==='DEATH')&&!k.groups.has(chosen);
   // Passive displacement owns its reaction pose even after the final water-state snapshot changes.
   // A submerged unit without an authored swim/hurt clip still uses the loaded neutral rig.
-  if(fallback)chosen=forced?(k.gait?.ready??k.spec.idle??selectMotion(k.spec,unit,'IDLE',{},k.gait)):selectMotion(k.spec,unit,'IDLE',{},k.gait);
+  if(fallback){
+   const neutral=selectMotion(k.spec,unit,'IDLE',{},k.gait);
+   chosen=forced&&!k.groups.has(neutral)?(k.gait?.ready??k.spec.idle??neutral):neutral;
+  }
   // Reuse the existing aquatic pose, not a silent ground loop. Authored
   // combat contacts and the non-humanoid waterline rig remain unchanged.
   const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke,swept=committed&&eligible&&isWaveSweep(event);
