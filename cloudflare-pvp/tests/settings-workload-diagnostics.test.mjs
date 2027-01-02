@@ -240,3 +240,34 @@ test('recognized float-array texture growth survives a reload without changing t
   assert.equal(next.resources.at(-1).resourceEstimate.textureArrayRGBA32FEstimate.bytes,0);
   assert.equal(next.osTerminationReason,null);
 });
+
+test('last terrain evidence survives renderer retirement and compact storage, without capturing when disabled',()=>{
+  const {api,win,report,data}=setup(true);
+  const frame={terrain:{material:'terrain-surface',effect:{ready:true}},haze:false,timeOfDay:'DAY',stageUniformCap:12};
+  let reads=0;
+  win.CardTacticsRenderer={captureTerrainLightingDiagnostics(){reads++;return frame;}};
+  const saved=api.preserveTerrainEvidence(win.CardTacticsRenderer,'BEFORE_OFFLINE_RENDERER_RETIRE');
+  assert.equal(saved.visual.timeOfDay,'DAY');assert.equal(reads,1);
+  win.CardTacticsRenderer=null;
+  assert.equal(api.preserveTerrainEvidence(null,'SETTINGS'),null);
+  assert.equal(report().lastTerrainEvidence.visual.terrain.material,'terrain-surface');
+  api.clear();
+  assert.equal(report().lastTerrainEvidence,null);
+  const off=setup(false);
+  assert.equal(off.api.preserveTerrainEvidence({captureTerrainLightingDiagnostics(){throw Error('disabled');}}),null);
+  assert.equal(off.report().lastTerrainEvidence,null);
+});
+
+test('compact quota fallback keeps last active terrain evidence without wiping other data',()=>{
+  const first=setup(true,null,null,null,4096);
+  first.data.set('user-deck','keep');
+  first.win.CardTacticsRenderer={captureTerrainLightingDiagnostics:()=>({terrain:{effect:{ready:false,error:'shader example'}},timeOfDay:'DAY',haze:false})};
+  first.api.preserveTerrainEvidence(first.win.CardTacticsRenderer,'BEFORE_OFFLINE_RENDERER_RETIRE');
+  first.win.CardTacticsRenderer=null;
+  first.api.push('ERROR',{message:'large observed error '.repeat(2000),round:17,phase:'PLAYER_TURN'});
+  const saved=JSON.parse(first.data.get('ct:diagnostics:session:v1'));
+  assert.equal(saved.storageMode,'compact');
+  assert.equal(saved.lastTerrainEvidence.visual.terrain.effect.ready,false);
+  assert.equal(first.data.get('user-deck'),'keep');
+  assert.equal(setup(true,null,null,first.data).report().previousSession.lastTerrainEvidence.visual.timeOfDay,'DAY');
+});

@@ -324,6 +324,7 @@ try{
     const counts={meshes:old.scene?.meshes?.length??null,
       materials:old.scene?.materials?.length??null,textures:old.engine?.getLoadedTexturesCache?.()?.length??null,
       skeletons:old.scene?.skeletons?.length??null};
+    diag?.preserveTerrainEvidence?.(old,"BEFORE_OFFLINE_RENDERER_RETIRE");
     diag?.push?.("OFFLINE_RENDERER_RETIRE_BEGIN",counts);
     old.presentationFrameSync=null;
     // Release official view references before scene/engine disposal. No game

@@ -100,3 +100,16 @@ test('mobile snapshots reuse only unchanged rigid shadows; wind, geometry, and m
   if(nav)Object.defineProperty(globalThis,'navigator',nav);else delete globalThis.navigator;
  }
 });
+
+test('terrain lighting evidence reads only existing effect state, colors, textures and lights',()=>{
+  const r=Object.assign(Object.create(BabylonRenderer.prototype),{
+    scene:{getMeshByName:()=>({isEnabled:()=>true,material:{name:'terrain-surface',maxSimultaneousLights:8,mixTexture1:{name:'mix',isReady:()=>true},getEffect:()=>({isReady:()=>false,getCompilationError:()=> 'failed'}),isReady(){throw Error('must not force shader compilation');}},_lightSources:[{name:'sun',intensity:.82,isEnabled:()=>true}]}),activeCamera:{position:{x:1,y:2,z:3}}},
+    lastState:{revision:17,presentation:{environment:{timeOfDay:'DAY',weather:'CLEAR'}}},terrain:{surfaceColors:new Float32Array([0,0,0,1,.5,.6,.7,1])},engine:{getCaps:()=>({maxUniformBuffersPerShaderStage:12}),_gl:{isContextLost:()=>false}},
+    shadowCache:{actualPasses:5},environment:{visibilityHazeMesh:null,lightFieldCells:12}
+  });
+  const visual=r.captureTerrainLightingDiagnostics();
+  assert.equal(visual.timeOfDay,'DAY');assert.equal(visual.terrain.effect.ready,false);
+  assert.equal(visual.terrain.effect.error,'failed');assert.equal(visual.terrain.colors.dark,1);
+  assert.equal(visual.terrain.colors.samples,2);assert.equal(visual.terrain.lights[0].name,'sun');
+  assert.equal(visual.stageUniformCap,12);assert.equal(visual.haze,false);
+});

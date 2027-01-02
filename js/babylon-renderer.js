@@ -1118,6 +1118,46 @@ export class BabylonRenderer{
 
   // Manual read-only capture: expensive geometry sampling runs ONLY when the
   // user explicitly observes a broken scene, never in the per-frame loop.
+  captureTerrainLightingDiagnostics(){
+    // Read only existing CPU state/compiled effects. Never force a shader
+    // compile, texture readback or extra render pass for diagnostic capture.
+    const mesh=this.scene?.getMeshByName?.("terrain-surface"),material=mesh?.material;
+    if(!mesh||!material)return null;
+    const env=this.lastState?.presentation?.environment||{},gl=this.engine?._gl;
+    const textures=[material.mixTexture1,material.diffuseTexture1,material.diffuseTexture2,material.diffuseTexture3,material.diffuseTexture4];
+    const rgb=this.terrain?.surfaceColors;
+    let samples=0,dark=0,min=1,max=0,invalid=0;
+    if(rgb?.length>=4){
+      const stride=Math.max(4,Math.ceil(rgb.length/64/4)*4);
+      for(let i=0;i+2<rgb.length;i+=stride){
+        const c=[rgb[i],rgb[i+1],rgb[i+2]];
+        if(!c.every(Number.isFinite)){invalid++;continue;}
+        const peak=Math.max(...c);samples++;min=Math.min(min,peak);max=Math.max(max,peak);
+        if(peak<.05)dark++;
+      }
+    }
+    const shadow=this.shadowGenerator?.getShadowMap?.();
+    const camera=this.scene?.activeCamera,vec=v=>v?[v.x,v.y,v.z]:null;
+    const effectInfo=effect=>({ready:effect?.isReady?.()??null,error:String(effect?.getCompilationError?.()||"").slice(0,360)||null});
+    return{
+      timeOfDay:env.timeOfDay??null,weather:env.weather??null,revision:this.lastState?.revision??null,
+      lighting:this.lightingState?{...this.lightingState}:null,
+      contextLost:gl?.isContextLost?.()??null,
+      stageUniformCap:this.engine?.getCaps?.()?.maxUniformBuffersPerShaderStage??null,
+      terrain:{enabled:mesh.isEnabled?.()??null,visible:mesh.isVisible!==false,
+        material:material.name??null,maxLights:material.maxSimultaneousLights??null,
+        effect:effectInfo(material.getEffect?.()),
+        subEffects:(mesh.subMeshes||[]).slice(0,6).map(sm=>effectInfo(sm.effect)),
+        textures:textures.map(t=>t?{name:String(t.name||"").slice(0,120),ready:t.isReady?.()??null}:null),
+        colors:{samples,dark,invalid,min:samples?min:null,max:samples?max:null},
+        lights:(mesh._lightSources||[]).slice(0,12).map(l=>({name:l.name,intensity:l.intensity,enabled:l.isEnabled?.()??null}))},
+      haze:!!this.environment?.visibilityHazeMesh,fieldCells:this.environment?.lightFieldCells??null,
+      shadow:{casters:shadow?.renderList?.length??null,dirty:this.shadowCache?.dirty??null,
+        actualPasses:this.shadowCache?.actualPasses??null,scheduled:this.shadowCache?.scheduled??null},
+      camera:{position:vec(camera?.position),target:vec(camera?.target),alpha:camera?.alpha??null,beta:camera?.beta??null}
+    };
+  }
+
   captureVisualDiagnostics(){
     const scene=this.scene,source=this.lastState,map=source?.map?.tiles||[];
     const meshInfo=mesh=>{
@@ -1160,6 +1200,7 @@ export class BabylonRenderer{
       scene:{meshes:scene.meshes.length,materials:scene.materials.length,
         textures:scene.textures.length,lights:scene.lights.length},
       terrain:meshInfo(terrain),
+      terrainLighting:this.captureTerrainLightingDiagnostics(),
       cliffs:meshInfo(scene.getMeshByName("terrain-cliffs")),
       lightField:{...meshInfo(field),litCells:this.environment?.lightFieldCells??null},
       visibilityHaze:{...meshInfo(haze),opticalSight:optical,visiblePublishedTiles:alive,
