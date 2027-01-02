@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {VisualSurfaceResolver} from '../../js/visual-surface-resolver.js';
-import {TILE_SIZE} from '../../js/coordinate-system.js';
+import {TILE_SIZE,ELEVATION_HEIGHT} from '../../js/coordinate-system.js';
 
 function floor(resolver,tile){
  const half=TILE_SIZE/2,x=tile.x*TILE_SIZE,z=tile.y*TILE_SIZE;
@@ -50,4 +50,26 @@ test('four measured ports leave dry corner gaps instead of filling a convex blan
  const corner=p=>Math.abs(p.x-TILE_SIZE)>.36*TILE_SIZE&&Math.abs(p.z-TILE_SIZE)>.36*TILE_SIZE;
  assert.ok(hubVerts.length>4&&!hubVerts.some(corner));
  assert.ok(areaOn(surface.polygons,hub)<TILE_SIZE**2/2);
+});
+
+test('a zero-width contact at a ridge is not a connected molten seam; real measured runoff bridges it',()=>{
+ const resolver=new VisualSurfaceResolver(),f={x:0,y:0,elevation:0,lavaDepth:.25,
+  lavaOutflows:[{x:1,y:0,volume:.12}]},t={x:1,y:0,elevation:0,lavaDepth:.25};
+ const h=TILE_SIZE/2,level=.25*ELEVATION_HEIGHT;
+ const ridge={x:h,y:level,z:0};
+ const a={x:-h,y:0,z:-h},b={x:h,y:level+h,z:-h},c={x:h,y:level+h,z:h},d={x:-h,y:0,z:h},m={x:0,y:0,z:0};
+ const e={x:3*h,y:0,z:-h},g={x:3*h,y:0,z:h},n={x:2*h,y:0,z:0};
+ resolver.registerRenderedSurfaceGeometry(f,{triangles:[[a,b,m],[b,ridge,m],[ridge,c,m],[c,d,m],[d,a,m]]});
+ resolver.registerRenderedSurfaceGeometry(t,{triangles:[[b,e,n],[e,g,n],[g,c,n],[c,ridge,n],[ridge,b,n]]});
+ const surfaces=resolver.moltenSurfaceGeometry([f,t]);
+ assert.ok(surfaces.polygons.length>0);
+ for(const p of surfaces.polygons){
+  const seam=p.points.filter(v=>Math.abs(v.x-h)<1e-6);
+  assert.ok(seam.every(v=>Math.abs(v.z)<1e-6));
+ }
+ assert.ok(surfaces.runoff.length>0,'point contact requires a real transport corridor');
+ assert.ok(surfaces.runoff.every(p=>p.tile===f||p.tile===t));
+ assert.ok(surfaces.runoff.flatMap(p=>p.points).every(p=>p.waterY>=p.y));
+ f.lavaOutflows=[];
+ assert.equal(resolver.moltenSurfaceGeometry([f,t]).runoff.length,0);
 });

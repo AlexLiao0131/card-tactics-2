@@ -3928,26 +3928,83 @@ export class WaterRenderer{
     const material=programmable?new BABYLON.CustomMaterial("molten-rock",this.scene):
       new BABYLON.StandardMaterial("molten-rock",this.scene);
     material.diffuseColor=BABYLON.Color3.White();
-    material.emissiveColor=new BABYLON.Color3(.15,.025,.007);
-    material.specularColor=new BABYLON.Color3(.10,.035,.009);
+    material.emissiveColor=new BABYLON.Color3(.055,.009,.002);
+    material.specularColor=new BABYLON.Color3(.055,.033,.02);
     material.backFaceCulling=false;
     if(programmable){
+      // One small original, periodic crust texture, shared by the entire
+      // volcano. RGBA stores a cellular vein distance, rock variation and
+      // fine grain; no external image, new material pass or extra meshes.
+      const size=256,cells=17,data=new Uint8Array(size*size*4);
+      const fract=n=>n-Math.floor(n),mod=n=>(n%cells+cells)%cells;
+      const hash=(x,y,seed)=>fract(Math.sin(mod(x)*127.1+mod(y)*311.7+seed*74.7)*43758.5453);
+      const nodes=[];
+      for(let y=0;y<cells;y++)for(let x=0;x<cells;x++)
+        nodes.push([.12+.76*hash(x,y,1),.12+.76*hash(x,y,2),hash(x,y,3)]);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        // Bake the periodic distortion once, not in every shaded fragment.
+        const px=x/size,py=y/size,angle=Math.PI*2;
+        const u=(px+.021*Math.sin(angle*(6*py+3*px)))*cells;
+        const v=(py+.021*Math.sin(angle*(7*px-5*py)))*cells;
+        const ix=Math.floor(u),iy=Math.floor(v);
+        let first=Infinity,second=Infinity,tone=0;
+        for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+          const cx=ix+dx,cy=iy+dy,n=nodes[mod(cy)*cells+mod(cx)];
+          const d=(cx+n[0]-u)**2+(cy+n[1]-v)**2;
+          if(d<first){second=first;first=d;tone=n[2];}else if(d<second)second=d;
+        }
+        const e=Math.min(1,(Math.sqrt(second)-Math.sqrt(first))*2.6);
+        const grain=.5+.25*Math.sin(x*Math.PI*2/size*31+y*Math.PI*2/size*17)+
+          .25*Math.sin(x*Math.PI*2/size*19-y*Math.PI*2/size*23);
+        const i=(y*size+x)*4;
+        data[i]=Math.round(e*255);data[i+1]=Math.round(tone*255);
+        data[i+2]=Math.round(grain*255);
+        const thermal=.5+.25*Math.sin(x*Math.PI*2/size*3+y*Math.PI*2/size*2)+.25*Math.sin(x*Math.PI*2/size*2-y*Math.PI*2/size*3);
+        data[i+3]=Math.round(thermal*255);
+      }
+      const texture=BABYLON.RawTexture.CreateRGBATexture(data,size,size,this.scene,true,false,
+        BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+      texture.wrapU=texture.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
       material.AddAttribute("lavaCurrent");
       material.AddUniform("lavaTime","float",0);
-      material.Vertex_Definitions("attribute vec3 lavaCurrent; varying vec3 vLavaCurrent;");
+      material.AddUniform("lavaCrustMap","sampler2D",texture);
+      material.Vertex_Definitions("attribute vec4 lavaCurrent; varying vec4 vLavaCurrent;");
       material.Vertex_MainEnd("vLavaCurrent=lavaCurrent;");
-      material.Fragment_Definitions("varying vec3 vLavaCurrent;");
+      material.Fragment_Definitions("varying vec4 vLavaCurrent; float lavaVein; float lavaBright;");
       material.Fragment_Custom_Diffuse(`
-        vec2 p=vPositionW.xz - vLavaCurrent.xy * lavaTime * .52;
-        p.y+=vPositionW.y * vLavaCurrent.z * 1.7;
-        if(vLavaCurrent.z>.5)p.y+=lavaTime*.62;
-        float fold=sin(p.x*3.9+p.y*2.0+sin(p.y*2.7)*1.3);
-        float crust=sin(p.y*7.3+sin(p.x*3.0)*1.4)*sin(p.x*5.1-p.y*1.5);
-        float braid=smoothstep(.12,.92,.53*fold+.47*crust);
-        baseColor.rgb=mix(baseColor.rgb*vec3(.32,.38,.7),
-          min(vec3(1.0),baseColor.rgb*vec3(1.5,2.7,2.0)),braid);
+        // Anchor the cooling rock in world space; moving heat follows the
+        // measured flow without sliding the whole surface across tile seams.
+        vec2 p=vPositionW.xz*.11;
+        p.y+=vPositionW.y*vLavaCurrent.z*.23;
+        // Rock distortion is already baked into the periodic texture.
+        vec4 crust=texture2D(lavaCrustMap,p);
+        float flowSpeed=length(vLavaCurrent.xy);
+        vec2 heatDirection=flowSpeed>0.0001?vLavaCurrent.xy/flowSpeed:vec2(.56,.83);
+        float pulse=.82+.18*sin(dot(vPositionW.xz,heatDirection)*2.9-
+          (.12+min(flowSpeed,1.5)*.75)*lavaTime+
+          crust.g*3.1+vPositionW.y*vLavaCurrent.z*2.3);
+        float heat=clamp(vLavaCurrent.w,0.,1.);
+        float hotPool=smoothstep(.48,.86,crust.a)*smoothstep(.36,.84,heat);
+        float width=mix(.16,.51,heat)*(.72+.48*crust.g)+hotPool*.20;
+        lavaVein=clamp((1.0-smoothstep(width*.12,width,crust.r+(.5-crust.b)*.08))*pulse+hotPool*(.25+.35*crust.g),0.,1.);
+        lavaBright=1.0-smoothstep(.025,width*.48,crust.r);
+        float rock=(.48+.28*crust.g+.24*crust.b);
+        baseColor.rgb*=mix(vec3(.42,.65,1.1)*rock,
+          vec3(1.35,2.9,2.3),lavaVein);
       `);
-      material.onBindObservable.add(()=>material.getEffect?.()?.setFloat("lavaTime",this.waveTime%1800));
+      material.Fragment_Before_FragColor(`
+        // Basalt remains lit by the scene. Only incandescent fissures emit;
+        // shallows and fog retain their existing depth/visibility attenuation.
+        float lavaEmissionHeat=clamp(vLavaCurrent.w,0.,1.);
+        vec3 hot=mix(vec3(.95,.19,.025),vec3(1.,.72,.18),lavaBright*lavaEmissionHeat);
+        color.rgb=mix(color.rgb,hot,lavaVein*(.46+.48*lavaEmissionHeat)*visibility);
+      `);
+      material.onBindObservable.add(()=>{
+        const effect=material.getEffect?.();
+        effect?.setFloat("lavaTime",this.waveTime%1800);
+        effect?.setTexture("lavaCrustMap",texture);
+      });
+      material.onDisposeObservable.add(()=>texture.dispose());
     }
     return material;
   }
@@ -3972,7 +4029,7 @@ export class WaterRenderer{
         positions.push(p.x,p.waterY+SURFACE_OFFSET,p.z);
         const heat=clamp(p.depth/.9,0,1);
         colors.push((.54+.45*heat)*fog,(.063+.22*heat)*fog,(.02+.027*heat)*fog,1);
-        current.push(flow.x,flow.z,isFall?1:0);
+        current.push(flow.x,flow.z,isFall?1:0,(.35+.65*heat)*fog);
       }
       const cell=stored?{x:tile.x,y:tile.y}:null;
       for(let i=1;i<points.length-1;i++){
@@ -3991,7 +4048,7 @@ export class WaterRenderer{
     const vertices=new BABYLON.VertexData();
     Object.assign(vertices,{positions,indices,normals,colors});
     vertices.applyToMesh(mesh,true);
-    mesh.setVerticesData("lavaCurrent",current,true,3);
+    mesh.setVerticesData("lavaCurrent",current,true,4);
     mesh.material=this.moltenMaterial??=this.makeMoltenMaterial();
     mesh.useVertexColors=true;mesh.isPickable=false;
     mesh.metadata={kind:"molten-rock",wetPolygons:polygons.length,cascadeSegments:falls.length,runoffPolygons:runoff.length,wetTiles:key.length,faceCells};

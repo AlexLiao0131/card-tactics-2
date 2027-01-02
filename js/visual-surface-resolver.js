@@ -475,9 +475,32 @@ export class VisualSurfaceResolver{
         const dx=to.x-from.x,dz=to.y-from.y;
         if(Math.abs(dx)+Math.abs(dz)!==1)continue;
         const axis=dx?"x":"z",seam=(dx?from.x+dx*.5:from.y+dz*.5)*TILE_SIZE;
-        const atSeam=tile=>wetByTile.get(keyOf(tile.x,tile.y))?.some(p=>
-          p.points.some(v=>Math.abs(v[axis]-seam)<EPSILON));
-        if(atSeam(from)&&atSeam(to))continue;
+        // A single vertex (or two disjoint wetted intervals) is not a
+        // connected liquid surface. Require a continuous seam with actual
+        // overlapping width and matching free-surface elevation.
+        const lateral=dx?"z":"x",seamTolerance=TILE_SIZE*1e-6;
+        const spans=tile=>{
+          const result=[];
+          for(const {points} of wetByTile.get(keyOf(tile.x,tile.y))||[]){
+            for(let i=0;i<points.length;i++){
+              let a=points[i],b=points[(i+1)%points.length];
+              if(Math.abs(a[axis]-seam)>seamTolerance||Math.abs(b[axis]-seam)>seamTolerance)continue;
+              if(a[lateral]>b[lateral])[a,b]=[b,a];
+              if(b[lateral]-a[lateral]>seamTolerance)result.push({a,b});
+            }
+          }
+          return result;
+        };
+        const heightAt=(span,t)=>span.a.waterY+(span.b.waterY-span.a.waterY)*
+          (t-span.a[lateral])/(span.b[lateral]-span.a[lateral]);
+        const fromSpans=spans(from),toSpans=spans(to);
+        const connected=fromSpans.some(a=>toSpans.some(b=>{
+          const low=Math.max(a.a[lateral],b.a[lateral]),high=Math.min(a.b[lateral],b.b[lateral]);
+          if(high-low<=seamTolerance)return false;
+          const middle=(low+high)*.5;
+          return Math.abs(heightAt(a,middle)-heightAt(b,middle))<=seamTolerance;
+        }));
+        if(connected)continue;
         const fraction=Math.min(1,Math.sqrt(q/Math.max(q,Number(from.lavaDepth)+Number(to.lavaDepth))));
         const corridor=this.transportSurfaceFootprint({from,to,edgeDischarge:fraction,totalDischarge:1},{start:0,end:1});
         const depth=Math.min(Number(from.lavaDepth),Number(to.lavaDepth),q);
