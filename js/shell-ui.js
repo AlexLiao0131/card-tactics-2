@@ -1,6 +1,6 @@
 import {scheduleOfflineOpeningWarm} from "./offline-opening-native-warm.js";
 import {VOLCANO} from "./map-database.js";
-import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20270102-compact-engagement";
+import {UnitHudOverlay} from "./unit-hud-overlay.js?v=20270102-authored-portrait-focus";
 const $=id=>document.getElementById(id);
 import {observeSkillIcons,releaseSkillIcons,itemIconMarkup} from "./battle-command-menu-ui.js";
 
