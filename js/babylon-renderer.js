@@ -989,13 +989,17 @@ export class BabylonRenderer{
     publish("units",()=>this.units.sync(state,presentationEvents));
     publish("vfxManager",()=>this.vfxManager.sync(state,presentationEvents));
     publish("environment",()=>this.environment.sync(state,presentationEvents));
+    let cascadeBatchChanged=false;
+    publish("waterCascadeBatches",()=>{
+      cascadeBatchChanged=this.water.syncCascadeRenderBatch?.(this.environment.cascadeSourceLightBindings)===true;
+    });
     publish("mapObjectBatches",()=>{
       // Physical light selection happens once on original prop geometry,
       // before batching. Keep that same exact membership on merged meshes.
       const bindings=this.environment.staticSourceLightBindings;
       if(!batchTrace){
         this.mapObjects.syncStaticBatches(this.mapObjects.pendingBatchDirty||new Map(),bindings);
-        if(this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
+        if(cascadeBatchChanged||this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
           this.environment.syncSpatialLightMembership();
         return;
       }
@@ -1021,7 +1025,7 @@ export class BabylonRenderer{
       const at=performance.now();let complete=false;
       try{
         this.mapObjects.syncStaticBatches(this.mapObjects.pendingBatchDirty||new Map(),bindings);
-        if(this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
+        if(cascadeBatchChanged||this.mapObjects.staticBatchStats.rebuilds||this.mapObjects.staticBatchStats.removed)
           this.environment.syncSpatialLightMembership();
         complete=true;
       }finally{

@@ -1351,7 +1351,7 @@ export class EnvironmentRenderer{
     const sharedLights=this.scene.lights.filter(light=>!localSet.has(light)&&
       !light.isDisposed?.()&&light.isEnabled?.()!==false);
     const memberships=new Map(lights.map(light=>[light,[]]));
-    const staticSourceLightBindings=new Map();
+    const staticSourceLightBindings=new Map(),cascadeSourceLightBindings=new Map();
     const records={cliffSourcesAvailable:0,cliffSourcesAssigned:0,
       receivers:0,limitedReceivers:0,sharedLightSlots:sharedLights.length,
       eligiblePairs:0,candidatePairs:0,lightImpactEvaluations:0,
@@ -1400,11 +1400,11 @@ export class EnvironmentRenderer{
       return distance<range?(1-distance/range)*Number(light.metadata?.baseIntensity??light.intensity??0):0;
     };
     for(const mesh of this.scene.meshes||[]){
-      const staticSource=mesh.metadata?.staticBatchSource===true;
-      if(mesh.isDisposed?.()||(!staticSource&&mesh.isVisible===false)||mesh.isEnabled?.()===false||
+      const staticSource=mesh.metadata?.staticBatchSource===true,cascadeSource=mesh.metadata?.cascadeBatchSource===true;
+      if(mesh.isDisposed?.()||(!staticSource&&!cascadeSource&&mesh.isVisible===false)||mesh.isEnabled?.()===false||
         mesh.material?.disableLighting===true||mesh.metadata?.kind==="environment-light-field"||
         mesh.name==="terrain-surface"||!mesh.material)continue;
-      if(mesh.metadata?.kind==="map-object-static-batch"){
+      if(mesh.metadata?.kind==="map-object-static-batch"||mesh.metadata?.kind==="water-cascade-batch"||mesh.metadata?.kind==="water-cascade-foam-batch"){
         const ids=new Set(mesh.metadata.localLightNames||[]);
         for(const light of lights)if(ids.has(light.name))memberships.get(light).push(mesh);
         records.receivers++;continue;
@@ -1428,8 +1428,10 @@ export class EnvironmentRenderer{
       if(ranked.length>capacity)records.limitedReceivers++;
       ranked.sort((a,b)=>b.strength-a.strength||a.light.name.localeCompare(b.light.name));
       const selected=ranked.slice(0,capacity);
-      if(staticSource){
-        staticSourceLightBindings.set(mesh.uniqueId,selected.map(entry=>entry.light.name).sort());
+      if(staticSource||cascadeSource){
+        const names=selected.map(entry=>entry.light.name).sort();
+        if(staticSource)staticSourceLightBindings.set(mesh.uniqueId,names);
+        if(cascadeSource)cascadeSourceLightBindings.set(mesh.uniqueId,names);
         if(mesh.isVisible===false)continue;
       }
       for(const entry of selected)memberships.get(entry.light).push(mesh);
@@ -1449,6 +1451,7 @@ export class EnvironmentRenderer{
       if(!light.isEnabled())light.setEnabled(true);
     }
     this.staticSourceLightBindings=staticSourceLightBindings;
+    this.cascadeSourceLightBindings=cascadeSourceLightBindings;
     this.lightMembershipDiagnostics=records;
   }
 

@@ -128,6 +128,7 @@ export class WaterRenderer{
     this.surfaceMeshes=new Map();
     this.surfaceAnimations=new Map();
     this.cascades=new Map();
+    this.cascadeRenderBatch=null;
     this.runoffs=new Map();
     this.sourceFootprints=new Map();
     // Derived, read-only topology for the current hydrology snapshot. Not a
@@ -306,6 +307,7 @@ export class WaterRenderer{
           }
         }
       }
+      this.updateCascadeRenderBatch();
     });
   }
 
@@ -634,6 +636,23 @@ export class WaterRenderer{
     return m;
   }
 
+  createCascadeImpactRing(name,options){
+    const pool=this.cascadeImpactGeometries??=new Map();
+    const key=JSON.stringify([options.diameter,options.thickness,options.tessellation]);
+    const geometry=pool.get(key);
+    if(geometry&&geometry.isDisposed?.()!==true&&geometry.meshes?.length&&typeof geometry.applyToMesh==='function'&&typeof BABYLON.Mesh==='function'){
+      const mesh=new BABYLON.Mesh(name,this.scene);geometry.applyToMesh(mesh);return mesh;
+    }
+    const mesh=BABYLON.MeshBuilder.CreateTorus(name,options,this.scene);
+    if(mesh.geometry)pool.set(key,mesh.geometry);
+    return mesh;
+  }
+
+  pruneCascadeImpactGeometry(){
+    for(const [key,g] of this.cascadeImpactGeometries??[])
+      if(!g?.meshes?.length||g.isDisposed?.()===true)this.cascadeImpactGeometries.delete(key);
+  }
+
   makeCascadeMaterial(){
     const texture=new BABYLON.DynamicTexture("cascade-flow-texture",{width:96,height:256},this.scene,true);
     texture.hasAlpha=true;
@@ -730,11 +749,13 @@ export class WaterRenderer{
   allByKey(state){return new Map(tilesOf(state).map(tile=>[keyOf(tile.x,tile.y),tile]));}
 
   disposeMap(map){
+    if(map===this.cascades)this.clearCascadeRenderBatch();
     for(const value of map.values()){
       if(value?.root)value.root.dispose();
       else value?.dispose?.();
     }
     map.clear();
+    if(map===this.cascades)this.pruneCascadeImpactGeometry();
   }
 
   disposeSurfaceMeshes(){
@@ -3607,17 +3628,23 @@ export class WaterRenderer{
     const mesh=new BABYLON.Mesh(`cascade-${edge.id}`,this.scene),data=new BABYLON.VertexData();
     data.positions=positions;data.indices=indices;data.normals=normals;data.uvs=uvs;data.applyToMesh(mesh,false);
     mesh.material=this.cascadeMaterial;mesh.alphaIndex=SURFACE_RENDER_ORDER.CASCADE;mesh.isPickable=false;mesh.visibility=edge.tile.fogged?.16:1;
-    mesh.metadata={kind:"water-cascade",drop:edge.drop,flowSpeed:edge.speed,flowVolume:edge.flowVolume,transportVolume:edge.transportVolume,edgeDischarge:edge.edgeDischarge,hydraulicPower:edge.hydraulicPower,renderedCliffGeometry:true,exactCliffFace:true,exactWaterPolygonCliffIntersection:true,spillIntervals:spans.map(span=>({start:span.start,end:span.end})),wetSpans:spans.length,weldedBoundarySeams:true,sharedWaterGeometryRegistry:true,actualRenderedRockFaces:true,matchingRockFaceTriangulation:true,parallelFaceClearance:SURFACE_OFFSET,seamConnectors,receiverWet:edge.receiverWet,hydrologyEdgeReason:edge.hydrologyEdgeReason,storedWaterOvertopping:edge.storedWaterOvertopping===true};
+    mesh.metadata={kind:"water-cascade",cascadeBatchSource:true,drop:edge.drop,flowSpeed:edge.speed,flowVolume:edge.flowVolume,transportVolume:edge.transportVolume,edgeDischarge:edge.edgeDischarge,hydraulicPower:edge.hydraulicPower,renderedCliffGeometry:true,exactCliffFace:true,exactWaterPolygonCliffIntersection:true,spillIntervals:spans.map(span=>({start:span.start,end:span.end})),wetSpans:spans.length,weldedBoundarySeams:true,sharedWaterGeometryRegistry:true,actualRenderedRockFaces:true,matchingRockFaceTriangulation:true,parallelFaceClearance:SURFACE_OFFSET,seamConnectors,receiverWet:edge.receiverWet,hydrologyEdgeReason:edge.hydrologyEdgeReason,storedWaterOvertopping:edge.storedWaterOvertopping===true};
 
     const root=new BABYLON.TransformNode(`cascade-root-${edge.id}`,this.scene);mesh.parent=root;
     const impact=Math.max(0,Number(edge.hydraulicPower||0)),impactScale=clamp(Math.sqrt(impact+.01),.32,1.45),impacts=[];
     for(const group of impactGroups){
       const count=Math.max(1,group.points.length),center=group.points.reduce((acc,point)=>({x:acc.x+point.x/count,y:acc.y+point.y/count,z:acc.z+point.z/count}),{x:0,y:0,z:0});
-      const foam=BABYLON.MeshBuilder.CreateTorus(`cascade-foam-${edge.id}-${group.spanIndex}`,{diameter:TILE_SIZE*(.30+.22*impactScale),thickness:.026+.018*Math.min(1,impactScale),tessellation:20},this.scene);
+      const foamOptions={diameter:TILE_SIZE*(.30+.22*impactScale),thickness:.026+.018*Math.min(1,impactScale),tessellation:20};
+      const foam=this.createCascadeImpactRing(`cascade-foam-${edge.id}-${group.spanIndex}`,foamOptions);
+      foam.cascadeBatchGeometryKey=JSON.stringify([foamOptions.diameter,foamOptions.thickness,foamOptions.tessellation]);
+      foam.metadata={...(foam.metadata||{}),cascadeBatchSource:true};
       foam.material=this.foamMaterial;foam.alphaIndex=SURFACE_RENDER_ORDER.FOAM;foam.isPickable=false;foam.position.set(center.x,center.y+.020,center.z);foam.visibility=mesh.visibility;foam.parent=root;
       const ripples=[];
       for(let i=0;i<2;i++){
-        const ripple=BABYLON.MeshBuilder.CreateTorus(`cascade-ripple-${i}-${edge.id}-${group.spanIndex}`,{diameter:TILE_SIZE*(.28+.12*i+.16*impactScale),thickness:.020,tessellation:18},this.scene);
+        const rippleOptions={diameter:TILE_SIZE*(.28+.12*i+.16*impactScale),thickness:.020,tessellation:18};
+        const ripple=this.createCascadeImpactRing(`cascade-ripple-${i}-${edge.id}-${group.spanIndex}`,rippleOptions);
+        ripple.cascadeBatchGeometryKey=JSON.stringify([rippleOptions.diameter,rippleOptions.thickness,rippleOptions.tessellation]);
+        ripple.metadata={...(ripple.metadata||{}),cascadeBatchSource:true};
         ripple.material=this.foamMaterial;ripple.alphaIndex=SURFACE_RENDER_ORDER.FOAM;ripple.isPickable=false;ripple.position.set(center.x+dir.dx*TILE_SIZE*.035,center.y+.012+i*.002,center.z+dir.dy*TILE_SIZE*.035);ripple.visibility=0;ripple.parent=root;ripples.push(ripple);
       }
       impacts.push({foam,ripples,center});
@@ -3625,6 +3652,131 @@ export class WaterRenderer{
     return{root,mesh,impacts,impactScale,geometryImpactScale:impactScale,foamWidthRatio:1,foamThicknessRatio:1,rippleWidthRatios:[1,1],baseVisibility:mesh.visibility,phase:(edge.tile.x*13+edge.tile.y*7)%17};
   }
 
+
+
+  // Render-only batching of the existing cliff curtains and original torus
+  // impacts. The edge map, authored vertices and independent animation state
+  // remain authoritative; no water volume, tier, texture or tessellation changes.
+  clearCascadeRenderBatch(){
+    const batch=this.cascadeRenderBatch;
+    this.cascadeRenderBatch=null;
+    if(!batch)return;
+    for(const {mesh,visible} of batch.sources)if(!mesh.isDisposed?.())mesh.isVisible=visible;
+    for(const mesh of batch.owned)if(!mesh.isDisposed?.())mesh.dispose(false,false);
+  }
+
+  syncCascadeRenderBatch(lightBindings){
+    const hadBatch=!!this.cascadeRenderBatch;
+    const caps=this.scene?.getEngine?.()?.getCaps?.();
+    if(!this.scene?.activeCamera||!caps?.instancedArrays||!BABYLON.Mesh?.prototype?.thinInstanceSetBuffer||!(lightBindings instanceof Map)){
+      this.clearCascadeRenderBatch();return hadBatch;
+    }
+    const entries=[...this.cascades.values()];
+    // The existing EnvironmentRenderer is the only local-light authority.
+    // A source receiving ANY local light stays in its original exact draw path.
+    // An unlit batch advertises no local lights, so its larger bounds cannot
+    // steal light slots from individual waterfalls. Shared sky lights stay.
+    const unlit=m=>lightBindings.has(m.uniqueId)&&lightBindings.get(m.uniqueId).length===0;
+    const curtains=entries.map(e=>e.mesh).filter(unlit);
+    const eligibleRings=entries.flatMap(e=>(e.impacts||[]).flatMap(z=>[z.foam,...z.ripples]))
+      .filter(m=>unlit(m)&&m.cascadeBatchGeometryKey&&m.geometry?.copy);
+    const groups=new Map();
+    for(const m of eligibleRings){const key=m.cascadeBatchGeometryKey;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);}
+    for(const [key,members] of groups)if(members.length<2)groups.delete(key);
+    const rings=[...groups.values()].flat();
+    // Avoid adding geometry, attributes and uploads for singletons or light
+    // sources. The measured heavy-field threshold is applied to actual savings.
+    if(eligibleRings.length<100||rings.length-groups.size<30||curtains.length<30){
+      this.clearCascadeRenderBatch();return hadBatch;
+    }
+    const old=this.cascadeRenderBatch;
+    if(old&&old.curtains.length===curtains.length&&old.rings.length===rings.length&&
+      old.curtains.every((mesh,i)=>mesh===curtains[i])&&old.rings.every((mesh,i)=>mesh===rings[i])){
+      this.updateCascadeRenderBatch();return false;
+    }
+    this.clearCascadeRenderBatch();
+    const batch={curtains,rings,sources:[...curtains,...rings].map(mesh=>({mesh,visible:mesh.isVisible})),owned:[],groups:[],cameraKey:null};
+    this.cascadeRenderBatch=batch;
+    try{
+      const rows=[];let vertexCount=0,indexCount=0;
+      for(const m of curtains){
+        const p=m.getVerticesData(BABYLON.VertexBuffer.PositionKind),n=m.getVerticesData(BABYLON.VertexBuffer.NormalKind),
+          uv=m.getVerticesData(BABYLON.VertexBuffer.UVKind),idx=m.getIndices();
+        if(!p||!n||!uv||!idx)throw Error("missing cascade source vertex data");
+        const start=vertexCount;vertexCount+=p.length/3;indexCount+=idx.length;
+        rows.push({m,p,n,uv,idx,start,alpha:null,order:rows.length});
+      }
+      if(vertexCount>65535&&!caps.uintIndices)throw Error("cascade batch requires uint indices");
+      const positions=new Float32Array(vertexCount*3),normals=new Float32Array(vertexCount*3),uvs=new Float32Array(vertexCount*2),
+        colors=new Float32Array(vertexCount*4),indices=new (vertexCount>65535?Uint32Array:Uint16Array)(indexCount);
+      for(const row of rows){
+        const {m,p,n,uv,start}=row,w=m.computeWorldMatrix(true).m,invT=m.getWorldMatrix().clone().invert().transpose().m;
+        for(let i=0;i<p.length/3;i++){
+          const j=i*3,k=(start+i)*3,x=p[j],y=p[j+1],z=p[j+2];
+          positions[k]=w[0]*x+w[4]*y+w[8]*z+w[12];positions[k+1]=w[1]*x+w[5]*y+w[9]*z+w[13];positions[k+2]=w[2]*x+w[6]*y+w[10]*z+w[14];
+          const nx=n[j],ny=n[j+1],nz=n[j+2],X=invT[0]*nx+invT[4]*ny+invT[8]*nz,Y=invT[1]*nx+invT[5]*ny+invT[9]*nz,Z=invT[2]*nx+invT[6]*ny+invT[10]*nz,len=Math.hypot(X,Y,Z)||1;
+          normals[k]=X/len;normals[k+1]=Y/len;normals[k+2]=Z/len;uvs[(start+i)*2]=uv[i*2];uvs[(start+i)*2+1]=uv[i*2+1];
+          colors.fill(1,(start+i)*4,(start+i)*4+4);
+        }
+      }
+      let at=0;for(const row of rows)for(const idx of row.idx)indices[at++]=idx+row.start;
+      const mesh=new BABYLON.Mesh("water-cascade-curtain-batch",this.scene);batch.owned.push(mesh);
+      const data=new BABYLON.VertexData();Object.assign(data,{positions,normals,uvs,colors,indices});data.applyToMesh(mesh,true);
+      mesh.material=this.cascadeMaterial;mesh.alphaIndex=SURFACE_RENDER_ORDER.CASCADE;mesh.isPickable=false;mesh.useVertexColors=true;mesh.hasVertexAlpha=true;
+      mesh.metadata={kind:"water-cascade-batch",logicalEdges:curtains.length,localLightNames:[]};batch.curtain={mesh,rows,colors,indices};
+      for(const members of groups.values()){
+        const item=new BABYLON.Mesh("water-cascade-foam-batch-"+batch.groups.length,this.scene);batch.owned.push(item);
+        members[0].geometry.copy(item.name+"-geometry").applyToMesh(item);
+        item.material=this.foamMaterial;item.alphaIndex=SURFACE_RENDER_ORDER.FOAM;item.isPickable=false;item.useVertexColors=true;item.hasVertexAlpha=true;
+        item.metadata={kind:"water-cascade-foam-batch",logicalRings:members.length,localLightNames:[]};
+        const matrix=new Float32Array(members.length*16),color=new Float32Array(members.length*4);
+        item.thinInstanceSetBuffer("matrix",matrix,16,false);item.thinInstanceSetBuffer("color",color,4,false);
+        batch.groups.push({mesh:item,members,matrix,color});
+      }
+      for(const {mesh:source} of batch.sources)source.isVisible=false;
+      this.updateCascadeRenderBatch();
+      return true;
+    }catch(error){
+      this.clearCascadeRenderBatch();
+      globalThis.CardTacticsDiagnostics?.recordError?.("water.cascadeBatch",String(error));
+      return hadBatch;
+    }
+  }
+
+  updateCascadeRenderBatch(){
+    const batch=this.cascadeRenderBatch,cam=this.scene?.activeCamera;
+    if(!batch||!cam)return;
+    try{
+      cam.getViewMatrix(true);const cp=cam.globalPosition??cam.position;
+      if(!cp)return;
+      const cameraKey=[cp.x,cp.y,cp.z].join(",");
+      const c=batch.curtain;
+      if(c){
+        let alphaChanged=false;
+        for(const row of c.rows){
+          const a=row.m.visibility??1;if(a===row.alpha)continue;row.alpha=a;alphaChanged=true;
+          for(let i=0;i<row.p.length/3;i++)c.colors[(row.start+i)*4+3]=a;
+        }
+        if(alphaChanged)c.mesh.updateVerticesData(BABYLON.VertexBuffer.ColorKind,c.colors,false,false);
+        if(cameraKey!==batch.cameraKey){
+          const rows=c.rows.map(row=>({row,d:BABYLON.Vector3.DistanceSquared(row.m.getBoundingInfo().boundingSphere.centerWorld,cp)}))
+            .sort((a,b)=>b.d-a.d||a.row.order-b.row.order);
+          let at=0;for(const {row} of rows)for(const idx of row.idx)c.indices[at++]=idx+row.start;
+          c.mesh.updateIndices(c.indices);
+        }
+      }
+      for(const e of batch.groups){
+        const sorted=e.members.map((m,i)=>{const w=m.computeWorldMatrix(true);return{m,i,w,d:BABYLON.Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld,cp)};})
+          .sort((a,b)=>b.d-a.d||a.i-b.i);
+        for(let i=0;i<sorted.length;i++){const {m,w}=sorted[i];e.matrix.set(w.m,i*16);const j=i*4;e.color[j]=e.color[j+1]=e.color[j+2]=1;e.color[j+3]=m.visibility??1;}
+        e.mesh.thinInstanceBufferUpdated("matrix");e.mesh.thinInstanceBufferUpdated("color");e.mesh.thinInstanceRefreshBoundingInfo(false);
+      }
+      batch.cameraKey=cameraKey;
+    }catch(error){
+      this.clearCascadeRenderBatch();
+      globalThis.CardTacticsDiagnostics?.recordError?.("water.cascadeBatch",String(error));
+    }
+  }
 
   // Exact input dependency snapshots for the ONE VisualSurfaceResolver solve.
   // This is a presentation cache, not a copy of Hydrology's D/Q state.
@@ -4413,6 +4565,7 @@ export class WaterRenderer{
     const retainedCascades=new Set([...unchangedCascades]
       .filter(id=>previousCascades.has(id)));
     this.cascadeMeshUpdate={reused:retainedCascades.size,built:0,disposed:0};
+    if(previousCascades.size!==retainedCascades.size)this.clearCascadeRenderBatch();
     for(const [id,entry] of previousCascades){
       if(retainedCascades.has(id))continue;
       entry.root.dispose();
@@ -4462,6 +4615,7 @@ export class WaterRenderer{
       const built=this.buildCascade(edge,state);
       if(built){this.cascades.set(edge.id,built);this.cascadeMeshUpdate.built++;}
     }
+    this.pruneCascadeImpactGeometry();
     globalThis.CardTacticsDiagnostics?.recordPerf?.("waterSync.cascadeMeshes",performance.now()-cascadeBuildStart);
     globalThis.CardTacticsDiagnostics?.recordPerf?.("waterSync.cascades",performance.now()-cascadeStart);
     const runoffStart=performance.now();
@@ -4975,6 +5129,7 @@ export class WaterRenderer{
       sideMeshes:0,
       cascades:this.cascades.size,
       cascadeMeshUpdate:this.cascadeMeshUpdate,
+      cascadeRenderBatch:this.cascadeRenderBatch?{curtains:this.cascadeRenderBatch.curtains.length,rings:this.cascadeRenderBatch.rings.length,groups:this.cascadeRenderBatch.groups.length,geometryPool:this.cascadeImpactGeometries?.size??0}:null,
       waterfallGeometryLookup:"PUBLISHED_DQ_POLYGON_SPATIAL_INDEX",
       cascadeSignatureScope:"EXACT_LOCAL_PUBLISHED_GEOMETRY_MEMOIZED",
       surfaceRunoffs:this.runoffs.size,
