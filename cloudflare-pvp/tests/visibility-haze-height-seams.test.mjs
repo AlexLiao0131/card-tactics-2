@@ -102,3 +102,15 @@ test('optical haze welds coplanar shared samples, splits physical steps and upda
  assert.ok(b.buffers.position.every(Number.isFinite));
  for(let i=b.metadata.topIndexCount;i<b.metadata.fullIndexCount;i+=3){const v=b.metadata.fullIndices.slice(i,i+3).map(k=>b.buffers.position.slice(k*3,k*3+3));const xz=new Set(v.map(p=>p[0]+':'+p[2]));assert.equal(xz.size,2,'only vertical exact shared edge');}
 });
+
+test('expired night veil is disposed even if an unrelated surface rebuild fails at clear dawn',()=>{
+ let disposed=0;
+ const env=Object.assign(Object.create(EnvironmentRenderer.prototype),{
+  lastState:{map:{id:'same'},round:8,presentation:{environment:{timeOfDay:'NIGHT',weather:'CLEAR'}}},
+  visibilityHazeMesh:{dispose(){disposed++}},visibilityHazeSamples:[{}],
+  syncAtmosphere(){},syncSurfaceLayers(){throw Error('simulated unrelated surface failure')}
+ });
+ const dawn={map:{id:'same'},round:9,presentation:{environment:{timeOfDay:'DAY',weather:'CLEAR'}}};
+ assert.throws(()=>env.sync(dawn),/simulated unrelated/);
+ assert.equal(disposed,1);assert.equal(env.visibilityHazeMesh,null);
+});

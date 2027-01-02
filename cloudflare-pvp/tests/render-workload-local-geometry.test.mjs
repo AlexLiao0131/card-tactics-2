@@ -113,3 +113,25 @@ test('terrain lighting evidence reads only existing effect state, colors, textur
   assert.equal(visual.terrain.colors.samples,2);assert.equal(visual.terrain.lights[0].name,'sun');
   assert.equal(visual.stageUniformCap,12);assert.equal(visual.haze,false);
 });
+
+test('clear dawn retains sunlight independent of the authoritative zero daytime moon exposure',()=>{
+ const old=globalThis.BABYLON;
+ class Color3{constructor(r,g,b){Object.assign(this,{r,g,b})}scale(n){return new Color3(this.r*n,this.g*n,this.b*n)}}
+ globalThis.BABYLON={Color3};
+ try{
+  const r=Object.assign(Object.create(BabylonRenderer.prototype),{scene:{},hemi:{},sun:{},fill:{},shadowGenerator:{setDarkness(){}},visualDayNightBlend:0,visualDayNightTarget:0});
+  const sync=(timeOfDay,exposure,blend,weather='CLEAR')=>{
+   r.visualDayNightBlend=blend;r.visualDayNightTarget=timeOfDay==='DAY'?0:1;
+   r.syncLighting({presentation:{environment:{timeOfDay,weather,moonlight:'PARTIAL',moonExposure:exposure}}});
+   return r.sun.intensity;
+  };
+  assert.equal(sync('DAY',0,0),.82);
+  assert.equal(sync('DAY',0,0,'HEAVY_RAIN'),.28);
+  const night=sync('NIGHT',.5,1);
+  assert.ok(Math.abs(night-.1*(.3+1.25*.5))<1e-12);
+  assert.ok(Math.abs(sync('DAY',0,.5)-(.82+night)/2)<1e-12);
+  assert.equal(sync('DAY',0,0),.82);
+  assert.ok(Math.abs(sync('NIGHT',0,1)-.03)<1e-12);
+  assert.equal(sync('DAY',0,0),.82);
+ }finally{globalThis.BABYLON=old}
+});

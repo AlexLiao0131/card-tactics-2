@@ -271,3 +271,18 @@ test('compact quota fallback keeps last active terrain evidence without wiping o
   assert.equal(first.data.get('user-deck'),'keep');
   assert.equal(setup(true,null,null,first.data).report().previousSession.lastTerrainEvidence.visual.timeOfDay,'DAY');
 });
+
+test('automatic terrain lighting records settled rounds and anomalies, bounded and opt-in',()=>{
+ const {api,report}=setup(true);
+ let frame={terrain:{material:'terrain-surface'},timeOfDay:'NIGHT',weather:'CLEAR',haze:true,lighting:{sunIntensity:.03,transitioning:false},flags:[]};
+ const renderer={captureTerrainLightingDiagnostics:()=>frame};
+ assert.ok(api.observeTerrainLighting(renderer,8));assert.equal(api.observeTerrainLighting(renderer,8),null);
+ frame={...frame,timeOfDay:'DAY',haze:true,flags:['DAY_CLEAR_HAZE_REMAINS'],lighting:{sunIntensity:.246,transitioning:false}};
+ assert.ok(api.observeTerrainLighting(renderer,9));assert.equal(report().terrainLightingHistory.at(-1).flags[0],'DAY_CLEAR_HAZE_REMAINS');
+ frame={...frame,haze:false,flags:[],lighting:{sunIntensity:.82,transitioning:false}};
+ for(let n=10;n<50;n++)api.observeTerrainLighting(renderer,n);
+ assert.equal(report().terrainLightingHistory.length,24);
+ assert.equal(report().lastTerrainEvidence.visual.lighting.sunIntensity,.82);
+ api.clear();assert.equal(report().terrainLightingHistory.length,0);
+ const off=setup(false);assert.equal(off.api.observeTerrainLighting(renderer,9),null);
+});

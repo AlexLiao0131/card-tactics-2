@@ -19,7 +19,8 @@ let previousSession=null,previousStatus="",recoveredIncident=null,lifecycle="ACT
 // Compact, durable history survives the 320-event rolling window. These are
 // observations of the ONE battle state, never another simulation or game state.
 const roundHistory=[],perfPeaks=Object.create(null),spikeNotifiedAt=Object.create(null);
-let lastEvidence=null,lastTerrainEvidence=null,lastWaterSeamWarningKey="";
+let lastEvidence=null,lastTerrainEvidence=null,lastWaterSeamWarningKey="",lastTerrainCheckKey="";
+const terrainLightingHistory=[];
 const tileAnnotations=[];
 const hydrologyBalanceHistory=[];
 // Separate bounded rings survive noisy climate and ordinary event history.
@@ -440,7 +441,7 @@ function compactEvidence(record){
     performance:Object.fromEntries(durableMetrics.filter(k=>checkpoint.performance?.[k]).map(k=>[k,checkpoint.performance[k]]))
   }:null;
   return {schema:record.schema,sessionId:record.sessionId,status:record.status,startedAt:record.startedAt,updatedAt:record.updatedAt,
-    lifecycle:record.lifecycle,navigationType:record.navigationType??null,storageMode:"compact",checkpoint:slim,lastTerrainEvidence:record.lastTerrainEvidence??null,
+    lifecycle:record.lifecycle,navigationType:record.navigationType??null,storageMode:"compact",checkpoint:slim,lastTerrainEvidence:record.lastTerrainEvidence??null,terrainLightingHistory:(record.terrainLightingHistory||[]).slice(-12),
     events:(record.events||[]).slice(-16).map(trimmedEvent),roundHistory:(record.roundHistory||[]).slice(-3),
     perfPeaks:Object.fromEntries(durableMetrics.filter(k=>record.perfPeaks?.[k]).map(k=>[k,record.perfPeaks[k]]))};
 }
@@ -461,7 +462,7 @@ function store(force=false){
   lastStoredAt=ms;
   const record={schema:2,sessionId,startedAt:new Date(Date.now()-(performance.now()-started)).toISOString(),
     updatedAt:now(),lifecycle,navigationType:performance.getEntriesByType?.("navigation")?.[0]?.type??null,checkpoint:lastCheckpoint,events:events.slice(-SAVED_MAX),pvpCommandRejections,
-    roundHistory,perfPeaks,lastEvidence,lastTerrainEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,gpu:gpuSnapshot()};
+    roundHistory,perfPeaks,lastEvidence,lastTerrainEvidence,terrainLightingHistory,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,gpu:gpuSnapshot()};
   return persistSessionEvidence(STORE_KEY,record);
 }
 function recordPerf(name,elapsed){
@@ -832,6 +833,24 @@ function preserveTerrainEvidence(renderer=window.CardTacticsRenderer,label="BEFO
     return lastTerrainEvidence;
   }catch(_){return null;}
 }
+function observeTerrainLighting(renderer,round){
+  if(!enabled||!renderer)return null;
+  try{
+    const visual=renderer.captureTerrainLightingDiagnostics?.();
+    if(!visual?.terrain)return null;
+    const flags=visual.flags||[],settled=visual.lighting?.transitioning!==true;
+    if(!settled&&!flags.length)return null;
+    const key=JSON.stringify([round,visual.timeOfDay,visual.weather,settled,flags]);
+    if(key===lastTerrainCheckKey)return null;
+    lastTerrainCheckKey=key;
+    lastTerrainEvidence={at:now(),label:"AUTOMATIC_TERRAIN_LIGHTING",round,visual};
+    terrainLightingHistory.push({at:lastTerrainEvidence.at,round,timeOfDay:visual.timeOfDay,weather:visual.weather,
+      sun:visual.lighting?.sunIntensity??null,haze:visual.haze,flags,contextLost:visual.contextLost,
+      material:visual.terrain.material,shadowPasses:visual.shadow?.actualPasses??null});
+    if(terrainLightingHistory.length>24)terrainLightingHistory.shift();
+    return terrainLightingHistory.at(-1);
+  }catch(_){return null;}
+}
 function capture(label="MANUAL_VISUAL"){
   if(!enabled)return null;
   try{
@@ -878,6 +897,8 @@ function sample(){
     }
     lastWater=water;lastCheckpoint=sample;
     recordBattleResources(sample,window.CardTacticsRenderer);
+    // Existing five-second checkpoint; no new timer or GPU pass.
+    if(window.CardTacticsRenderer?.canvas?.parentElement?.classList?.contains("active"))observeTerrainLighting(window.CardTacticsRenderer,sample.round);
     // Bounded samples use the existing five-second checkpoint. No extra timer.
     if(window.CardTacticsRenderer?.canvas?.parentElement?.classList?.contains("active")){
       const v=window.CardTacticsRenderer,w=workloadSnapshot();
@@ -929,7 +950,7 @@ function report(){
   const data={generatedAt:now(),userAgent:navigator.userAgent,enabled,sessionId,
     uptimeSeconds:Math.round((performance.now()-started)/1000),fps,
     runtime:runtime(),renderer:renderer(),memory:memory(),resourceEstimateScope:"Game estimates only: ready recognized 2D textures, separate base-level RGBA32F array payloads (legacy 2D unknown counts may include these), and known geometry payloads; not Safari RAM or VRAM. Excludes waiting/unknown formats, targets, browser/driver overhead, image-decode working memory, and JS heap.",gpu:gpuSnapshot(),performance:perfSnapshot(),checkpoint:lastCheckpoint,
-    roundHistory,perfPeaks,lastEvidence,lastTerrainEvidence,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
+    roundHistory,perfPeaks,lastEvidence,lastTerrainEvidence,terrainLightingHistory,tileAnnotations,hydrologyBalanceHistory,targetingHistory,perceptionHistory,battleHistory,battlePresentationHistory,workload:workloadSnapshot(),workloadHistory,
     battleLog:{count:window.CardTacticsRuntime?.getBattleLog?.()?.entries?.length??null,max:window.BattleLog?.MAX_ENTRIES??null},
     presentation:audit(),storageWarning:storageWarning||null,diagnosticStorageMode:compactSessionStorage?"compact":"full",
     previousSession:previousSession?{status:previousStatus,...previousSession}:null,
@@ -948,7 +969,7 @@ function clear(){resetWorkload();targetingHistory.length=0;perceptionHistory.len
   for(const key of Object.keys(perfCounters))delete perfCounters[key];
   for(const key of Object.keys(perfPeaks))delete perfPeaks[key];
   for(const key of Object.keys(spikeNotifiedAt))delete spikeNotifiedAt[key];
-  lastEvidence=null;lastTerrainEvidence=null;lastWaterSeamWarningKey="";previousSession=null;previousStatus="";recoveredIncident=null;
+  lastEvidence=null;lastTerrainEvidence=null;lastWaterSeamWarningKey="";lastTerrainCheckKey="";terrainLightingHistory.length=0;previousSession=null;previousStatus="";recoveredIncident=null;
   lastCheckpoint=null;lastWater=null;lastClimateKey="";lastSampleAt=0;lastSavedWaterLog=0;
   if(gpuProbe){gpuProbe.samples=0;gpuProbe.lastMs=null;gpuProbe.maxMs=null;gpuProbe.sumMs=0;gpuProbe.disjointCount=0;gpuProbe.timeoutCount=0;gpuProbe.failureCount=0;}
   compactSessionStorage=false;storageWarning="";crashWindow=null;crashPrevious=null;crashIncident=null;removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);
@@ -981,7 +1002,7 @@ function mount(){
   // BattleUI owns the single LOG button; Diagnostics capture stays in Settings.
   const toggle=box.querySelector("#diagnosticsToggle"),summary=box.querySelector("#diagnosticsSummary"),timeline=box.querySelector("#diagnosticsTimeline"),copyBtn=box.querySelector("#diagnosticsCopy");
   toggle.checked=enabled;
-  toggle.onchange=()=>{enabled=toggle.checked;if(enabled)workloadSince=performance.now();writeStorage(PREF_KEY,enabled?"1":"0");if(enabled){push("DIAGNOSTICS",{enabled});sample();store(true);}else {removeStorage(STORE_KEY);removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);crashWindow=null;crashPrevious=null;crashIncident=null;lastTerrainEvidence=null;}refresh();};
+  toggle.onchange=()=>{enabled=toggle.checked;if(enabled)workloadSince=performance.now();writeStorage(PREF_KEY,enabled?"1":"0");if(enabled){push("DIAGNOSTICS",{enabled});sample();store(true);}else {removeStorage(STORE_KEY);removeStorage(CRASH_NOW);removeStorage(CRASH_PRIOR);crashWindow=null;crashPrevious=null;crashIncident=null;lastTerrainEvidence=null;lastTerrainCheckKey="";terrainLightingHistory.length=0;}refresh();};
   box.querySelector("#diagnosticsClear").onclick=()=>{clear();refresh();};
   box.querySelector("#diagnosticsCapture").onclick=()=>{
     const evidence=capture("SETTINGS_VISUAL");
@@ -1027,6 +1048,6 @@ function mount(){
   refresh();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount);else mount();
-window.CardTacticsDiagnostics={push,crashStep,setRelease,resourceBoundary,recordMapBatchTrace,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,preserveTerrainEvidence,clear,isEnabled:()=>enabled};
+window.CardTacticsDiagnostics={push,crashStep,setRelease,resourceBoundary,recordMapBatchTrace,gameAction,recordTargeting,recordPerception,recordBattleLog,recordBattleRecord,recordOnlineBattleLog,recordBattlePresentation,recordPerf,recordFrameWindow,recordGeometryCommit,recordHydrologyWork,recordHydrologyBalance,recordTileAnnotation,report,copy,capture,preserveTerrainEvidence,observeTerrainLighting,clear,isEnabled:()=>enabled};
 if(enabled){writeCrashWindow();push("SESSION_START",{previousStatus:previousStatus||null});sample();store(true);}
 })();

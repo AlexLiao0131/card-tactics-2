@@ -568,7 +568,7 @@ export class BabylonRenderer{
     this.skyState={weather,ash,volcanicPhase,moonlight,timeOfDay:targetTimeOfDay,visualDayNightBlend:blend,transitioning:Math.abs(blend-this.visualDayNightTarget)>.001,cloudCoverage:cloud,stars,horizonStop:.58,cloudsAboveHorizonOnly:true,lowerAtmosphere:true,textureYCorrected:true};
   }
 
-  lightingProfile(weather,blend,moonlight="PARTIAL"){
+  lightingProfile(weather,blend,moonlight="PARTIAL",moonExposure=null){
     const day=LIGHTING_PROFILES.DAY[weather]||LIGHTING_PROFILES.DAY.CLEAR;
     const night=LIGHTING_PROFILES.NIGHT[weather]||LIGHTING_PROFILES.NIGHT.CLEAR;
     const phase=String(moonlight||"PARTIAL").toUpperCase();
@@ -577,8 +577,9 @@ export class BabylonRenderer{
     // TacticalEngine LOS limits *perception*, not physical light production;
     // EnvironmentRenderer darkens only the unseen region of that same scene.
     const diffuseFactor=phase==="FULL"?1.50:phase==="NONE"?1.24:1.38;
+    const exposureFactor=Number.isFinite(moonExposure)?.30+1.25*Math.max(0,Math.min(1,moonExposure)):1;
     const nightLit={...night,
-      sunIntensity:night.sunIntensity*factor,
+      sunIntensity:night.sunIntensity*factor*exposureFactor,
       hemiIntensity:night.hemiIntensity*diffuseFactor,
       fillIntensity:night.fillIntensity*diffuseFactor,
       ambientScale:night.ambientScale*(phase==="NONE"?1.12:phase==="FULL"?1.28:1.20)};
@@ -602,7 +603,12 @@ export class BabylonRenderer{
     // presentation interpolates between the already-defined DAY/NIGHT profiles.
     const moonlight=String(environment.moonlight||"PARTIAL").toUpperCase();
     const indoors=environment.volcanicInterior===true;
-    const profile=this.lightingProfile(weather,indoors?1:blend,indoors?"NONE":moonlight);
+    // DAY exposure is zero because the moon is not visible, not because
+    // sunlight is attenuated. Preserve the night exposure through dawn.
+    if(environment.timeOfDay==="NIGHT"&&Number.isFinite(environment.moonExposure)){
+      this.visualNightMoonExposure=environment.moonExposure;
+    }
+    const profile=this.lightingProfile(weather,indoors?1:blend,indoors?"NONE":moonlight,this.visualNightMoonExposure??null);
     if(indoors){profile.sunIntensity=0;profile.hemiIntensity*=.82;profile.fillIntensity*=1.12;}
     if(weather==="VOLCANIC"){
       profile.sunIntensity*=1-.32*ash;
@@ -610,13 +616,6 @@ export class BabylonRenderer{
       // The surrounding ember light is independent of the moon. Ash
       // diffuses it; it must not drive the only night light toward zero.
       profile.fillIntensity+=ash*.18+blend*.14;
-    }
-    const visibleMoon=Number(environment.moonExposure);
-    if(Number.isFinite(visibleMoon)){
-      // Moon light scales continuously with phase and sky transmission;
-      // the original day/night light owners and weather base remain intact.
-      const transmitted=Math.max(0,Math.min(1,visibleMoon));
-      profile.sunIntensity*=.30+1.25*transmitted;
     }
     const color=value=>new BABYLON.Color3(...value);
 
@@ -1138,20 +1137,33 @@ export class BabylonRenderer{
     }
     const shadow=this.shadowGenerator?.getShadowMap?.();
     const camera=this.scene?.activeCamera,vec=v=>v?[v.x,v.y,v.z]:null;
+    const lighting=this.lightingState,flags=[],haze=!!this.environment?.visibilityHazeMesh;
+    if(env.timeOfDay==="DAY"&&!env.volcanicInterior&&!env.volcanicAtmosphere&&env.weather==="CLEAR"&&!(Number(env.fogIntensity)>0)){
+      if(haze)flags.push("DAY_CLEAR_HAZE_REMAINS");
+      if(lighting&&!lighting.transitioning&&Number.isFinite(this.sun?.intensity)){
+        const expected=this.lightingProfile("CLEAR",0).sunIntensity;
+        if(this.sun.intensity<expected*.99)flags.push("DAY_SUN_BELOW_PROFILE");
+      }
+    }
+    if(gl?.isContextLost?.())flags.push("WEBGL_CONTEXT_LOST");
+    if(samples&&dark/samples>.5)flags.push("MAJORITY_DARK_TERRAIN_VERTEX_COLORS");
+    if(invalid)flags.push("INVALID_TERRAIN_VERTEX_COLORS");
     const effectInfo=effect=>({ready:effect?.isReady?.()??null,error:String(effect?.getCompilationError?.()||"").slice(0,360)||null});
+    const effect=effectInfo(material.getEffect?.()),subEffects=(mesh.subMeshes||[]).slice(0,6).map(sm=>effectInfo(sm.effect));
+    if([effect,...subEffects].some(e=>e.error))flags.push("TERRAIN_SHADER_ERROR");
+    const textureStates=textures.map(t=>t?{name:String(t.name||"").slice(0,120),ready:t.isReady?.()??null}:null);
+    if(textureStates.some(t=>t?.ready===false))flags.push("TERRAIN_TEXTURE_NOT_READY");
     return{
       timeOfDay:env.timeOfDay??null,weather:env.weather??null,revision:this.lastState?.revision??null,
-      lighting:this.lightingState?{...this.lightingState}:null,
+      lighting:lighting?{...lighting}:null,flags,moonExposure:env.moonExposure??null,
       contextLost:gl?.isContextLost?.()??null,
       stageUniformCap:this.engine?.getCaps?.()?.maxUniformBuffersPerShaderStage??null,
       terrain:{enabled:mesh.isEnabled?.()??null,visible:mesh.isVisible!==false,
         material:material.name??null,maxLights:material.maxSimultaneousLights??null,
-        effect:effectInfo(material.getEffect?.()),
-        subEffects:(mesh.subMeshes||[]).slice(0,6).map(sm=>effectInfo(sm.effect)),
-        textures:textures.map(t=>t?{name:String(t.name||"").slice(0,120),ready:t.isReady?.()??null}:null),
+        effect,subEffects,textures:textureStates,
         colors:{samples,dark,invalid,min:samples?min:null,max:samples?max:null},
         lights:(mesh._lightSources||[]).slice(0,12).map(l=>({name:l.name,intensity:l.intensity,enabled:l.isEnabled?.()??null}))},
-      haze:!!this.environment?.visibilityHazeMesh,fieldCells:this.environment?.lightFieldCells??null,
+      haze,fieldCells:this.environment?.lightFieldCells??null,
       shadow:{casters:shadow?.renderList?.length??null,dirty:this.shadowCache?.dirty??null,
         actualPasses:this.shadowCache?.actualPasses??null,scheduled:this.shadowCache?.scheduled??null},
       camera:{position:vec(camera?.position),target:vec(camera?.target),alpha:camera?.alpha??null,beta:camera?.beta??null}

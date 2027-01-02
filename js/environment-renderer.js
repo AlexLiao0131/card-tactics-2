@@ -2824,6 +2824,9 @@ export class EnvironmentRenderer{
     const previousState=this.lastState;
     if(previousState?.map?.id!==state?.map?.id||Number(state?.round||0)<Number(previousState?.round||0)){this.clearMassFlows();this.massFlowTokens.clear();this.clearCardEffectPulses();this.clearMagicFieldDomes();this.clearMeteorBursts();this.seenPresentationSequences.clear();}
     this.lastState=state;
+    // Retire an expired optical veil before any unrelated surface rebuild
+    // can fail. Night and weather haze continue using the original path.
+    if(this.visibilityHazeMesh&&!this.visibilityHazeProfile(state))this.disposeVisibilityHaze();
     this.timedEnvironmentSync("atmosphere",()=>this.syncAtmosphere(state));
     this.timedEnvironmentSync("surfaceLayers",()=>this.syncSurfaceLayers(state));
     this.timedEnvironmentSync("visibilityHaze",()=>this.syncVisibilityHaze(state));
