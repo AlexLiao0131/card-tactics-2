@@ -845,7 +845,7 @@ function observeTerrainLighting(renderer,round){
     lastTerrainCheckKey=key;
     lastTerrainEvidence={at:now(),label:"AUTOMATIC_TERRAIN_LIGHTING",round,visual};
     terrainLightingHistory.push({at:lastTerrainEvidence.at,round,timeOfDay:visual.timeOfDay,weather:visual.weather,
-      sun:visual.lighting?.sunIntensity??null,haze:visual.haze,flags,contextLost:visual.contextLost,
+      sun:visual.lighting?.sunIntensity??null,haze:visual.haze,hazeMeshCount:visual.hazeMeshCount??null,orphanHazeCount:visual.orphanHazeCount??null,flags,contextLost:visual.contextLost,
       material:visual.terrain.material,shadowPasses:visual.shadow?.actualPasses??null});
     if(terrainLightingHistory.length>24)terrainLightingHistory.shift();
     return terrainLightingHistory.at(-1);

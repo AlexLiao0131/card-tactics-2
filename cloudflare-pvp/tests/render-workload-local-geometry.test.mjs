@@ -135,3 +135,15 @@ test('clear dawn retains sunlight independent of the authoritative zero daytime 
   assert.equal(sync('DAY',0,0),.82);
  }finally{globalThis.BABYLON=old}
 });
+
+test('terrain diagnostics detects orphan haze even if the main handle was already cleared',()=>{
+ const owned={name:'weather-visibility-haze',isDisposed:()=>false},orphan={name:owned.name,isDisposed:()=>false},retired={name:owned.name,isDisposed:()=>true};
+ const r=Object.assign(Object.create(BabylonRenderer.prototype),{scene:{meshes:[owned,orphan,retired],getMeshByName:()=>({material:{name:'terrain-surface'}})},environment:{visibilityHazeMesh:owned},lastState:{presentation:{environment:{weather:'FOG',timeOfDay:'DAY'}}}});
+ let v=r.captureTerrainLightingDiagnostics();
+ assert.equal(v.hazeMeshCount,2);assert.equal(v.orphanHazeCount,1);
+ assert.ok(v.flags.includes('ORPHAN_VISIBILITY_HAZE'));assert.ok(v.flags.includes('MULTIPLE_VISIBILITY_HAZE_MESHES'));
+ r.scene.meshes=[orphan,retired];r.environment.visibilityHazeMesh=null;r.lastState.presentation.environment.weather='CLEAR';
+ v=r.captureTerrainLightingDiagnostics();assert.equal(v.haze,false);assert.equal(v.hazeMeshCount,1);assert.equal(v.orphanHazeCount,1);
+ assert.ok(v.flags.includes('DAY_CLEAR_HAZE_REMAINS'));
+ r.scene.meshes=[retired];v=r.captureTerrainLightingDiagnostics();assert.equal(v.hazeMeshCount,0);assert.equal(v.orphanHazeCount,0);assert.deepEqual(v.flags,[]);
+});

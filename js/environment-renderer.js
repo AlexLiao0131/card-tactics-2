@@ -2697,6 +2697,7 @@ export class EnvironmentRenderer{
       reusable.getTotalVertices()===positions.length/3&&
       reusable.metadata?.fullIndexCount===indices.length;
     const mesh=canReuse?reusable:new BABYLON.Mesh("weather-visibility-haze",this.scene);
+    try{
     let visibleTriangles=canReuse?reusable.metadata.visibleTriangles:0;
     let skippedTriangles=canReuse?reusable.metadata.skippedTriangles:0;
     if(canReuse){
@@ -2720,7 +2721,6 @@ export class EnvironmentRenderer{
       skippedTriangles=coverage.skippedTriangles;
       this.visibilityHazeMetrics.meshBuilds++;
     }
-    this.visibilityHazeSamples=samples;
     mesh.material=this.visibilityHazeMaterial;
     mesh.alphaIndex=SURFACE_RENDER_ORDER.OPTICAL_HAZE;
     mesh.useVertexColors=true;mesh.hasVertexAlpha=true;mesh.isPickable=false;
@@ -2735,7 +2735,13 @@ export class EnvironmentRenderer{
       maxBoundaryHeightConflict:maxHeightConflict,
       gameplayVisibilityOwner:"TacticalEngine"
     };
+    this.visibilityHazeSamples=samples;
     return mesh;
+    }catch(error){
+      // A failed replacement must not introduce a second live optical mesh.
+      if(!canReuse)mesh.dispose(false,false);
+      throw error;
+    }
   }
 
   syncVisibilityHaze(state){
@@ -2744,12 +2750,23 @@ export class EnvironmentRenderer{
       const visible=tile.atmosphericVisible===true?"1":"0";
       return profile?.emberScatter?`${visible}:${tile.visionBlocked?0:tile.volcanicRadiance||0};`:visible;
     }).join("");
-    if(signature!==this.visibilityHazeSignature){
+    if(signature!==this.visibilityHazeSignature||(profile&&!this.visibilityHazeMesh)){
       const layout=(state?.map?.tiles||[]).map(tile=>`${tile.x},${tile.y}`).join("|");
       if(!profile||layout!==this.visibilityHazeTopologySignature){
         this.disposeVisibilityHaze();
       }
-      if(profile)this.visibilityHazeMesh=this.buildVisibilityHaze(state,profile,this.visibilityHazeMesh);
+      if(profile){
+        const previous=this.visibilityHazeMesh;
+        const replacement=this.buildVisibilityHaze(state,profile,previous);
+        // Own exactly one optical veil. Geometry/topology changes can require
+        // a new Babylon mesh; retire its predecessor without disposing the
+        // shared material. Otherwise old NIGHT geometry remains over DAY.
+        this.visibilityHazeMesh=replacement;
+        if(previous&&previous!==replacement&&!previous.isDisposed?.()){
+          previous.dispose(false,false);
+          this.visibilityHazeMetrics.meshRetirements=(this.visibilityHazeMetrics.meshRetirements||0)+1;
+        }
+      }
       this.visibilityHazeTopologySignature=profile?layout:"";
       this.visibilityHazeSignature=signature;
       this.visibilityHazeSightSignature=sightSignature;

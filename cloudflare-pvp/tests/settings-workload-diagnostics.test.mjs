@@ -277,8 +277,8 @@ test('automatic terrain lighting records settled rounds and anomalies, bounded a
  let frame={terrain:{material:'terrain-surface'},timeOfDay:'NIGHT',weather:'CLEAR',haze:true,lighting:{sunIntensity:.03,transitioning:false},flags:[]};
  const renderer={captureTerrainLightingDiagnostics:()=>frame};
  assert.ok(api.observeTerrainLighting(renderer,8));assert.equal(api.observeTerrainLighting(renderer,8),null);
- frame={...frame,timeOfDay:'DAY',haze:true,flags:['DAY_CLEAR_HAZE_REMAINS'],lighting:{sunIntensity:.246,transitioning:false}};
- assert.ok(api.observeTerrainLighting(renderer,9));assert.equal(report().terrainLightingHistory.at(-1).flags[0],'DAY_CLEAR_HAZE_REMAINS');
+ frame={...frame,timeOfDay:'DAY',haze:true,hazeMeshCount:3,orphanHazeCount:2,flags:['DAY_CLEAR_HAZE_REMAINS'],lighting:{sunIntensity:.246,transitioning:false}};
+ assert.ok(api.observeTerrainLighting(renderer,9));assert.equal(report().terrainLightingHistory.at(-1).flags[0],'DAY_CLEAR_HAZE_REMAINS');assert.equal(report().terrainLightingHistory.at(-1).hazeMeshCount,3);assert.equal(report().terrainLightingHistory.at(-1).orphanHazeCount,2);
  frame={...frame,haze:false,flags:[],lighting:{sunIntensity:.82,transitioning:false}};
  for(let n=10;n<50;n++)api.observeTerrainLighting(renderer,n);
  assert.equal(report().terrainLightingHistory.length,24);

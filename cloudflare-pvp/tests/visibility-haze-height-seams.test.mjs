@@ -114,3 +114,32 @@ test('expired night veil is disposed even if an unrelated surface rebuild fails 
  assert.throws(()=>env.sync(dawn),/simulated unrelated/);
  assert.equal(disposed,1);assert.equal(env.visibilityHazeMesh,null);
 });
+
+test('changing optical seam topology retires the prior mesh and clear dawn leaves no veil',()=>{
+ const scene={meshes:[]};
+ class Mesh{
+  constructor(name,scene){this.name=name;this.scene=scene;this.buffers={};this.indices=[];this.disposed=false;scene.meshes.push(this);}
+  setIndices(v){this.indices=Array.from(v);}
+  setVerticesData(k,v){this.buffers[k]=Array.from(v);}
+  updateVerticesData(k,v){this.setVerticesData(k,v);}
+  getVerticesData(k){return this.buffers[k];}
+  getTotalVertices(){return this.buffers.position.length/3;}
+  refreshBoundingInfo(){}
+  isDisposed(){return this.disposed;}
+  dispose(){this.disposed=true;this.scene.meshes=this.scene.meshes.filter(m=>m!==this);}
+ }
+ let failUpload=false;class VertexData{applyToMesh(m){if(failUpload)throw Error('upload failed');m.indices=Array.from(this.indices);m.setVerticesData('position',this.positions);m.setVerticesData('color',this.colors);}}
+ globalThis.BABYLON={Mesh,VertexData,VertexBuffer:{PositionKind:'position',ColorKind:'color'}};
+ const env=Object.assign(Object.create(EnvironmentRenderer.prototype),{scene,surfaceResolver:{keyOf:(x,y)=>x+','+y,waterSurfaceOf:()=>null},visibilityHazeMaterial:{},visibilityHazeMetrics:{meshBuilds:0,geometryUpdates:0},surfaceLayerAmount:()=>0,
+ surfaceHeightPatch:tile=>Array.from({length:4},(_,row)=>Array.from({length:4},(_,col)=>({x:2*tile.x-1+col*2/3,z:2*tile.y-1+row*2/3,height:tile.elevation,ox:col/3-.5,oz:row/3-.5})))});
+ const state=(heights,timeOfDay='NIGHT',weather='CLEAR')=>({presentation:{environment:{timeOfDay,weather,moonlight:'NONE'}},map:{tiles:heights.map((h,x)=>({x,y:0,elevation:h,atmosphericVisible:false}))}});
+ const count=()=>scene.meshes.filter(m=>m.name==='weather-visibility-haze').length;
+ env.syncVisibilityHaze(state([0,0,0]));const flat=env.visibilityHazeMesh;assert.equal(count(),1);
+ failUpload=true;assert.throws(()=>env.syncVisibilityHaze(state([0,0,4])),/upload failed/);assert.equal(env.visibilityHazeMesh,flat);assert.equal(count(),1);failUpload=false;
+ env.syncVisibilityHaze(state([0,0,4]));const cliff=env.visibilityHazeMesh;assert.notEqual(flat,cliff);
+ assert.equal(flat.isDisposed(),true,'prior veil retired');assert.equal(count(),1,'one optical veil after topology growth');
+ env.syncVisibilityHaze(state([0,4,4]));assert.equal(env.visibilityHazeMesh,cliff);assert.equal(count(),1,'same mesh reused');
+ env.syncVisibilityHaze(state([0,0,0],'NIGHT','BLIZZARD'));assert.equal(cliff.isDisposed(),true);assert.equal(count(),1);
+ env.syncVisibilityHaze(state([0,0,0],'DAY','FOG'));assert.equal(count(),1,'legitimate daytime fog stays');
+ env.syncVisibilityHaze(state([0,0,0],'DAY','CLEAR'));assert.equal(env.visibilityHazeMesh,null);assert.equal(count(),0,'clear dawn has no veil');
+});

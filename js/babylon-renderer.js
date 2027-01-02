@@ -1137,9 +1137,19 @@ export class BabylonRenderer{
     }
     const shadow=this.shadowGenerator?.getShadowMap?.();
     const camera=this.scene?.activeCamera,vec=v=>v?[v.x,v.y,v.z]:null;
-    const lighting=this.lightingState,flags=[],haze=!!this.environment?.visibilityHazeMesh;
+    const lighting=this.lightingState,flags=[],ownedHaze=this.environment?.visibilityHazeMesh,haze=!!ownedHaze;
+    // Compare scene membership against the renderer's one owned veil, not
+    // only its latest handle. Old topology meshes can otherwise overlap it.
+    let hazeMeshCount=0,orphanHazeCount=0;
+    for(const candidate of this.scene?.meshes||[]){
+      if(candidate.name!=="weather-visibility-haze"||candidate.isDisposed?.())continue;
+      hazeMeshCount++;
+      if(candidate!==ownedHaze)orphanHazeCount++;
+    }
+    if(orphanHazeCount>0)flags.push("ORPHAN_VISIBILITY_HAZE");
+    if(hazeMeshCount>1)flags.push("MULTIPLE_VISIBILITY_HAZE_MESHES");
     if(env.timeOfDay==="DAY"&&!env.volcanicInterior&&!env.volcanicAtmosphere&&env.weather==="CLEAR"&&!(Number(env.fogIntensity)>0)){
-      if(haze)flags.push("DAY_CLEAR_HAZE_REMAINS");
+      if(haze||hazeMeshCount>0)flags.push("DAY_CLEAR_HAZE_REMAINS");
       if(lighting&&!lighting.transitioning&&Number.isFinite(this.sun?.intensity)){
         const expected=this.lightingProfile("CLEAR",0).sunIntensity;
         if(this.sun.intensity<expected*.99)flags.push("DAY_SUN_BELOW_PROFILE");
@@ -1163,7 +1173,7 @@ export class BabylonRenderer{
         effect,subEffects,textures:textureStates,
         colors:{samples,dark,invalid,min:samples?min:null,max:samples?max:null},
         lights:(mesh._lightSources||[]).slice(0,12).map(l=>({name:l.name,intensity:l.intensity,enabled:l.isEnabled?.()??null}))},
-      haze,fieldCells:this.environment?.lightFieldCells??null,
+      haze,hazeMeshCount,orphanHazeCount,fieldCells:this.environment?.lightFieldCells??null,
       shadow:{casters:shadow?.renderList?.length??null,dirty:this.shadowCache?.dirty??null,
         actualPasses:this.shadowCache?.actualPasses??null,scheduled:this.shadowCache?.scheduled??null},
       camera:{position:vec(camera?.position),target:vec(camera?.target),alpha:camera?.alpha??null,beta:camera?.beta??null}
