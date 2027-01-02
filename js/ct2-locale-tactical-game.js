@@ -1101,6 +1101,14 @@ import {createBattlePerceptionEngine,createBattlePerceptionState} from "./battle
       if(selectedSkill?.terrainTargeting===true&&mapTargetTiles(selected,selectedSkill).includes(tile)){
         executeMapSkill(selected,tile,selectedSkill);return;
       }
+      // Explain a rejected click only for an already identified target, never
+      // disclose the presence of an unobserved stealth unit.
+      if(unit?.team!==selected.team&&unit?.alive&&selectedSkill&&targetType(selectedSkill)==="SINGLE"&&
+        EffectEngine.isStealthed(unit)&&TacticalEngine.teamCanIdentifyUnit(currentWorld(),selected.team,unit,environmentState)){
+        let stealthBlocked=false;
+        const sees=TacticalEngine.canSee(map,selected,unit,environmentState,reason=>{if(reason==="STEALTH_NOT_REVEALED")stealthBlocked=true;});
+        if(!sees&&stealthBlocked){pushLog(`${selected.character.name} 尚未偵測到這個隱蔽目標，無法直接攻擊。`,"SYSTEM",{viewerTeam:TEAM.PLAYER});render();return;}
+      }
     }
     // A legal new anchor can overlap the actor’s current multi-cell footprint.
     if(selected&&!selected.acted&&mode==="command"&&!selected.moved&&(!unit||unit.id===selected.id)&&reachable.has(tile.x+","+tile.y)){commandPanelCollapsed=true;const path=TacticalEngine.pathTo(map,units,selected,tile.x,tile.y);beginPendingMove(selected);const moveResult=traverseUnitPath(selected,path,{kind:"UNIT"});selected.moved=true;if(!moveResult.completed)commitPendingMove(selected);pushLog(`${selected.character.name} ${moveResult.completed?"移動完成，可在其他行動前取消移動":"移動途中受到環境影響而中斷"}。`,"DETAIL",{units:[selected]});render();return;}

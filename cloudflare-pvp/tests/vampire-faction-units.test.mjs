@@ -11,7 +11,7 @@ import {UnitRuntimeEngine} from '../../js/unit-runtime-engine.js';
 import {SkillDatabase} from '../../js/skill-database.js';
 import {TacticalEngine} from '../../js/tactical-engine.js';
 import {VerticalMobilityEngine} from '../../js/vertical-mobility-engine.js';
-import {EffectEngine} from '../../js/effect-engine.js';
+import {EffectEngine,createEffectEngine} from '../../js/effect-engine.js';
 import {createBattleResolution} from '../../js/battle-resolution.js';
 import {VisualDatabase} from '../../js/visual-database.js';
 import {resolveActor,MODEL_ROUTES,GROUND_GAIT,selectMotion} from '../../js/roster-battle-routes.js';
@@ -215,4 +215,33 @@ test('XL 40 ordinary units plus hero across night transitions, derived status is
  hero.alive=false;hero.hp=0;UnitRuntimeEngine.syncLiveRoster([...units,hero],map);
  assert.ok(units.every((u,i)=>u.character.attributes.str===base[i].attrs.str));
  console.log('XL 40+1 conditional lifecycle 16 transitions ms',Math.round(performance.now()-start));
+});
+
+test('nightshade detection ends the authored concealment globally; a second adjacent ally can attack normally',()=>{
+ const map=flat(),a=add(map,'assassin','E','vampire_assassin',4,4),spot=add(map,'spot','P','imperial_swordsman',3,4),other=add(map,'other','P','imperial_swordsman',5,4),far=add(map,'far','P','imperial_swordsman',8,4),units=[a,spot,other,far],old=globalThis.EffectEngine;
+ let draws=0;const E=createEffectEngine({random:()=>{draws++;return 0;}});globalThis.EffectEngine=E;
+ try{
+  E.syncConditionalPassives(units,{timeOfDay:'NIGHT'},{map});assert.equal(draws,1,'already-adjacent observer is checked when night begins');assert.equal(E.isStealthed(a),false);assert.equal(E.directTargetAllowed(other,a),true);
+  const skill=SkillDatabase.get('slash');assert.ok(skill);assert.equal(TacticalEngine.canTarget(map,other,a,skill,{timeOfDay:'NIGHT'}),true);assert.equal(TacticalEngine.canTarget(map,far,a,skill,{timeOfDay:'NIGHT'}),false,'no range bypass');
+  E.syncConditionalPassives(units,{timeOfDay:'NIGHT'},{map});assert.equal(draws,1,'no repeated RNG or immediate rearm after detection');
+ }finally{globalThis.EffectEngine=old;}
+});
+test('failed nightshade contact remains concealed without a repeated same-contact roll; dawn clears it',()=>{
+ const map=flat(),a=add(map,'assassin','E','vampire_assassin',4,4),spot=add(map,'spot','P','imperial_swordsman',3,4),units=[a,spot];let calls=0;const E=createEffectEngine({random:()=>{calls++;return .99;}});
+ E.syncConditionalPassives(units,{timeOfDay:'NIGHT'},{map});assert.equal(calls,1);assert.equal(E.isStealthed(a),true);assert.equal(E.directTargetAllowed(spot,a),false);
+ E.syncConditionalPassives(units,{timeOfDay:'NIGHT'},{map});E.resolveProximityReveal(spot,units);assert.equal(calls,1);assert.equal(E.isStealthed(a),true);
+ E.syncConditionalPassives(units,{timeOfDay:'DAY'},{map});assert.equal(E.isStealthed(a),false);
+});
+test('old save with confirmed spotted nightshade is immediately revealed, without extra dice rolls',()=>{
+ const map=flat(),a=add(map,'assassin','E','vampire_assassin',4,4),spot=add(map,'spot','P','imperial_swordsman',3,4),other=add(map,'other','P','imperial_swordsman',5,4),units=[a,spot,other];let calls=0;const E=createEffectEngine({random:()=>{calls++;return .99;}});
+ E.applyStealth(a,{id:'VAMPIRE_NIGHT_STEALTH',detectionRange:1});a._nightStealthArmed=true;const e=a.effects.find(x=>x.id==='VAMPIRE_NIGHT_STEALTH');e.detectedBy=['spot'];e.checkedBy=['spot'];
+ E.syncConditionalPassives(units,{timeOfDay:'NIGHT'},{map});assert.equal(calls,0);assert.equal(E.isStealthed(a),false);assert.equal(E.directTargetAllowed(other,a),true);
+});
+test('ordinary stealth retains observer-specific detection and does not globally break',()=>{
+ const map=flat(),a=add(map,'thief','E','imperial_swordsman',4,4),spot=add(map,'spot','P','imperial_swordsman',3,4),other=add(map,'other','P','imperial_swordsman',5,4);const E=createEffectEngine({random:()=>0});
+ E.applyStealth(a,{id:'STEALTH',detectionRange:1});E.resolveProximityReveal(spot,[a,spot]);assert.equal(E.isStealthed(a),true);assert.equal(E.directTargetAllowed(spot,a),true);assert.equal(E.directTargetAllowed(other,a),false);
+});
+test('Worker canonical effect scope also reveals the nightshade for the other legal attacker',()=>{
+ const {g,map}=setup();g.units.length=0;const a=add(map,'assassin','E','vampire_assassin',4,4),spot=add(map,'spot','P','imperial_swordsman',3,4),other=add(map,'other','P','imperial_swordsman',5,4);g.units.push(a,spot,other);g.randomState=1972;g.environmentState={...g.environmentState,timeOfDay:'NIGHT'};
+ withCanonicalEngines(g,({effect})=>{effect.syncConditionalPassives(g.units,g.environmentState,{map});assert.equal(effect.isStealthed(a),false);assert.equal(TacticalEngine.canTarget(map,other,a,SkillDatabase.get('slash'),g.environmentState),true);});
 });

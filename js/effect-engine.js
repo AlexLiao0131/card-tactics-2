@@ -881,12 +881,25 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
           }
           continue;
         }
+        const existing=state(unit).find(e=>e.id===statusId&&e.type==="STEALTH");
+        // Migrate a previously observed nightshade effect loaded from an older
+        // match. A confirmed spot already occurred; do not reroll or re-arm it.
+        if(rule.revealOnDetect===true&&existing&&existing.revealOnDetect!==true){
+          existing.revealOnDetect=true;
+          unit._nightStealthArmed=true;
+          if(existing.detectedBy?.length)removeEffectById(unit,statusId);
+          else resolveProximityReveal(unit,units);
+          changed++;continue;
+        }
         const rearm=rearmTeam!=null&&unit.team===rearmTeam;
         if(!unit._nightStealthArmed||rearm){
           unit._nightStealthArmed=true;
           // Do not stack with a pre-existing stealth status.
           if(!state(unit).some(effect=>effect.type==="STEALTH")){
-            applyStealth(unit,{id:statusId,detectionRange:Math.max(0,Number(rule.detectionRange??1))});
+            applyStealth(unit,{id:statusId,detectionRange:Math.max(0,Number(rule.detectionRange??1)),revealOnDetect:rule.revealOnDetect===true});
+            // An enemy already standing adjacent when night begins or stealth
+            // re-arms gets the same once-per-contact check as movement.
+            resolveProximityReveal(unit,units);
             changed++;
           }
         }
@@ -924,13 +937,13 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     return syncTerrainStealth(unit,map,units);
   }
   function isStealthed(unit){return state(unit).some(e=>e.type==="STEALTH");}
-  function applyStealth(unit,{id="STEALTH",detectionRange=1,source=null}={}){return addEffect(unit,{id,type:"STEALTH",classification:"POSITIVE",detectionRange},source);}
+  function applyStealth(unit,{id="STEALTH",detectionRange=1,source=null,revealOnDetect=false}={}){return addEffect(unit,{id,type:"STEALTH",classification:"POSITIVE",detectionRange,...(revealOnDetect?{revealOnDetect:true}:{})},source);}
   function breakStealth(unit,reason="ACTION"){
     if(!unit?.effects)return false;if(reason==="ACTION"&&SkillDatabase.passiveList(unit.character?.passives||[]).some(p=>p.terrainStealth))unit._terrainStealthSpent=true;const before=unit.effects.length;unit.effects=unit.effects.filter(e=>e.type!=="STEALTH");if(before!==unit.effects.length){syncModifiers(unit);return true}return false;
   }
-  // Stealth is a persistent effect. A spotted contact is scoped to one
-  // observer, never broadcast to that observer's team or converted into an
-  // effect removal. The existing effect list owns encounter checks and spots.
+  // Ordinary stealth is observer-scoped. An explicitly authored revealOnDetect
+  // effect instead ends after a successful contact. The same existing effect
+  // list owns both policies: no separate targeting or faction engine.
   function stealthDistance(a,b){return Math.abs(Number(a?.x)-Number(b?.x))+Math.abs(Number(a?.y)-Number(b?.y));}
   function detectionRange(observer,stealth){
     const senseRange=state(observer).reduce((n,e)=>Math.max(n,Math.max(0,Number(e?.revealStealthRange||0))),0);
@@ -963,7 +976,11 @@ export function createEffectEngine({random=()=>Math.random(),sanctuaryProtects=n
     if(stealth.checkedBy.includes(id))return false;
     stealth.checkedBy.push(id);
     if(random()*100>=stealthDetectionChance(observer,target,stealth))return false;
-    stealth.detectedBy.push(id);
+    if(stealth.revealOnDetect===true){
+      // An authored reveal-on-detection effect ends on successful contact.
+      // Subsequent attacks still pass standard range, vertical and LOS gates.
+      removeEffectById(target,stealth.id);
+    }else stealth.detectedBy.push(id);
     return true;
   }
   function resolveProximityReveal(mover,units=[]){
