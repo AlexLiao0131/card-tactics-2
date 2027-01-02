@@ -1,0 +1,31 @@
+{
+  "source": "MAGICALxSPIRAL/Texture/WaterForm1.png",
+  "source_sha256": "e8bf11e5704d1e441a0fda99311057fbf0f169a5cfd4c29b9aff4d82128bc004",
+  "author": "BrokenDesk",
+  "license": "CC0 (Effekseer official contributor listing; previously verified source package)",
+  "source_page": "https://effekseer.github.io/en/contributes/MAGICALxSPIRAL/index.html",
+  "license_page": "https://effekseer.github.io/en/contribute.html",
+  "operation": "High retains exact RGB source pixels; mobile Lanczos resize; lossless WebP outputs validated against decoded source",
+  "outputs": [
+    {
+      "profile": "high",
+      "path": "assets/vfx/source/water-ward-high.webp",
+      "dimensions": [
+        256,
+        256
+      ],
+      "bytes": 105474,
+      "sha256": "33c307405cd73ef92fda89e58dbff4d208796966ad8697a850bfa908fa7096c0"
+    },
+    {
+      "profile": "performance",
+      "path": "assets/vfx/source/water-ward-performance.webp",
+      "dimensions": [
+        128,
+        128
+      ],
+      "bytes": 26728,
+      "sha256": "d4462f8d017f29c2786484504b2bf7f67bd9451036cc242eda2413e2934403ad"
+    }
+  ]
+}

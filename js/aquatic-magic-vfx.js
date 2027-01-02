@@ -4,6 +4,7 @@
  */
 import {HeroCombatVfxBase,VFX_TAU,vfxClamp,vfxSmooth,vfxLerp,vfxVec} from './hero-combat-vfx-common.js';
 import {VfxDatabase} from './vfx-database.js';
+import {getSceneGraphicsProfile} from './graphics-profile.js';
 const MODULE='aquatic-magic',IDS=VfxDatabase.skillIds(MODULE);
 const WATER_SHIELD_ID=VfxDatabase.statusId(MODULE,'WATER_SHIELD');
 const DURATION={THRUST:670,THROW:850,BULLET:920,WHIRLPOOL:900,TSUNAMI:1040,DRAG:850};
@@ -15,6 +16,7 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
       waveShell:[[.16,.66,.97],.30],waveRim:[[.70,.98,1],.99]
     }});
     this.units=units;
+    this.shieldTexture=null;
     // A sphere rendered with additive blending is almost invisible against
     // water or a bright sky; combine a translucent fill with emissive edges.
     if(BABYLON.Engine?.ALPHA_COMBINE!==undefined)
@@ -40,7 +42,33 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
       }
     }
     this.pruneStatuses(wanted);
+    if(this.auras.size)this.ensureShieldTexture();
+    else this.releaseShieldTexture();
   }
+  ensureShieldTexture(){
+    if(this.shieldTexture||typeof BABYLON.Texture!=='function')return;
+    // A single scene-owned water pattern for all visible shield recipients.
+    // Use the official CC0 author texture; no extra mesh, emitter, or atlas.
+    // Keep the existing bubble visible until the texture has actually loaded.
+    const profile=getSceneGraphicsProfile(this.scene).id==='high'?'high':'performance';
+    const url=new URL(`../assets/vfx/source/water-ward-${profile}.webp`,import.meta.url).href;
+    try{
+      const texture=new BABYLON.Texture(url,this.scene,false,false,BABYLON.Texture.TRILINEAR_SAMPLINGMODE);
+      texture.name='aquatic-shared-water-ward-pattern';
+      texture.wrapU=texture.wrapV=BABYLON.Texture.WRAP_ADDRESSMODE;
+      texture.uScale=1.5;texture.vScale=1;
+      this.shieldTexture=texture;
+    }catch(_error){/* Keep the established untextured shield on load failure. */}
+  }
+  releaseShieldTexture(){
+    if(!this.shieldTexture)return;
+    if(this.materials.waveShell.emissiveTexture===this.shieldTexture)
+      this.materials.waveShell.emissiveTexture=null;
+    this.shieldTexture.dispose?.();
+    this.shieldTexture=null;
+  }
+  clear(){super.clear();this.releaseShieldTexture();}
+
   makeTrident(root,kind){
     const shaft=this.mesh(root,`${kind}-staff`,'CreateCylinder',
       {height:1.12,diameter:.06,tessellation:7},'shaft');shaft.rotation.x=Math.PI/2;
@@ -141,7 +169,14 @@ export class AquaticMagicVfx extends HeroCombatVfxBase{
       });
     }
   }
-  updateAuras(now){for(const fx of this.auras.values()){
+  updateAuras(now){
+    const texture=this.shieldTexture;
+    if(texture?.isReady?.()){
+      if(this.materials.waveShell.emissiveTexture!==texture)this.materials.waveShell.emissiveTexture=texture;
+      texture.uOffset=(now*.00012)%1;
+      texture.vOffset=(now*.00005)%1;
+    }
+    for(const fx of this.auras.values()){
     const p=(now%6800)/6800*VFX_TAU;
     fx.shell.visibility=.85+.13*Math.sin(p*2);
     fx.outer.visibility=.92;fx.inner.visibility=.92;

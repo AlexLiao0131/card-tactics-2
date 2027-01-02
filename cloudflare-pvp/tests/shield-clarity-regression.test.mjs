@@ -127,3 +127,31 @@ test('Saint overheal is NOT Templar invulnerability (no cosmetic conflation)',()
   assert.equal(fx.auras.has('OVERHEAL:ally'),true);
   fx.dispose();
 });
+
+test('Tsunami water ward loads one shared authored pattern only for actual shields, and releases it',()=>{
+ const old=BABYLON.Texture;
+ const created=[];
+ class Texture{
+  static TRILINEAR_SAMPLINGMODE=3;static WRAP_ADDRESSMODE=1;
+  constructor(url){this.url=url;this.ready=false;this.disposed=false;created.push(this)}
+  isReady(){return this.ready}
+  dispose(){this.disposed=true}
+ }
+ BABYLON.Texture=Texture;
+ try{
+  const fx=new AquaticMagicVfx(scene());
+  fx.sync(world([player()]));assert.equal(created.length,0);
+  fx.sync(world([player([water],'ally'),player([water],'ally2',3,3)]));
+  assert.equal(created.length,1);assert.equal(fx.auras.size,2);
+  assert.match(created[0].url,/water-ward-high\.webp$/);
+  fx.updateFrame(1000);assert.equal(fx.materials.waveShell.emissiveTexture,undefined,'old bubble remains while loading');
+  created[0].ready=true;fx.updateFrame(1200);
+  assert.equal(fx.materials.waveShell.emissiveTexture,created[0]);assert.ok(created[0].uOffset>0);
+  assert.equal(fx.auras.get('WATER_SHIELD:ally').shell.material,fx.auras.get('WATER_SHIELD:ally2').shell.material);
+  fx.sync(world([player([water],'ally2',3,3)]));assert.equal(created[0].disposed,false);
+  fx.sync(world([player()]));assert.equal(created[0].disposed,true);assert.equal(fx.shieldTexture,null);
+  assert.equal(fx.materials.waveShell.emissiveTexture,null);
+  fx.sync(world([player([water])]));assert.equal(created.length,2);fx.clear();assert.ok(created[1].disposed);
+  fx.dispose();
+ }finally{BABYLON.Texture=old;}
+});
