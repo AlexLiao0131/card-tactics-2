@@ -20,6 +20,32 @@ export class GridPicker{
   constructor(scene,canvas,{getMoltenMesh=()=>null,getTerrainMeshes=()=>null}={}){
     this.scene=scene;this.canvas=canvas;
     this.getMoltenMesh=getMoltenMesh;this.getTerrainMeshes=getTerrainMeshes;this.hitMeshes=new Map();this.unitHits=new Map();
+    this.pickOnlyMeshes=new WeakSet();
+    // Babylon's public render candidate provider is independent of scene.pick.
+    // These owned, zero-visibility boxes have no render work; keep the exact
+    // meshes, geometry, world matrices and ray metadata in the scene for picks.
+    const previous=scene.getActiveMeshCandidates;
+    if(typeof previous==="function"){
+      const view={data:[],length:0},owned=this.pickOnlyMeshes;
+      const renderCandidates=()=>{
+        const source=previous.call(scene);
+        let n=0;
+        for(let i=0;i<source.length;i++){
+          const mesh=source.data[i];
+          // A visible debug proxy or a mesh with intersection actions must
+          // follow Babylon's ordinary active-evaluation path.
+          if(mesh.visibility===0&&owned.has(mesh)&&!mesh.actionManager)continue;
+          view.data[n++]=mesh;
+        }
+        view.data.length=n;view.length=n;
+        return view;
+      };
+      scene.getActiveMeshCandidates=renderCandidates;
+      scene.onDisposeObservable?.addOnce?.(()=>{
+        if(scene.getActiveMeshCandidates===renderCandidates)scene.getActiveMeshCandidates=previous;
+        view.data.length=0;view.length=0;
+      });
+    }
   }
 
   makePickProxy(registry,name,options){
@@ -31,9 +57,12 @@ export class GridPicker{
     if(prototype&&!prototype.isDisposed?.()&&typeof geometry?.applyToMesh==="function"&&typeof BABYLON.Mesh==="function"){
       const mesh=new BABYLON.Mesh(name,this.scene);
       geometry.applyToMesh(mesh);
+      this.pickOnlyMeshes.add(mesh);
       return mesh;
     }
-    return BABYLON.MeshBuilder.CreateBox(name,options,this.scene);
+    const mesh=BABYLON.MeshBuilder.CreateBox(name,options,this.scene);
+    this.pickOnlyMeshes.add(mesh);
+    return mesh;
   }
 
   pickCurrent(x=this.scene.pointerX,y=this.scene.pointerY){
