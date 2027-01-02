@@ -1422,11 +1422,12 @@ export const EnvironmentEngine=(()=>{
   }
   function tick(state){for(const [k,list] of [...state.effects.entries()]){const next=[];for(const effect of list){if(effect.duration==null){next.push(effect);continue;}const updated={...effect,duration:effect.duration-1};if(updated.duration>0)next.push(updated);}if(next.length)state.effects.set(k,next);else state.effects.delete(k);}}
   function lightSources(state){const out=[];for(const list of state.effects.values())for(const effect of list)if(effect.lightRadius>0)out.push({x:effect.x,y:effect.y,radius:effect.lightRadius,source:effect.type});return out;}
-  function illuminationBonus(state,x,y){
+  function illuminationBonus(state,x,y,sources=null){
     let bonus=0;
-    for(const light of lightSources(state)){
+    for(const light of sources??lightSources(state)){
       const distance=Math.abs(light.x-x)+Math.abs(light.y-y);
       if(distance<=light.radius)bonus=Math.max(bonus,Math.min(2,light.radius-distance+1));
+      if(bonus===2)return bonus;
     }
     return bonus;
   }
@@ -1439,6 +1440,8 @@ export const EnvironmentEngine=(()=>{
     if(intensity>=.45)return{blocked:true,dark:true,reason:"SMOKE",intensity};return{blocked:false,dark:true,reason:"SMOKE",intensity};}
     return null;
   }
+  // Atmospheric darkness changes visibility range but never blocks a ray.
+  function localVisionBlocked(state,x,y){return !!effectVisionModifier(effectAt(state,x,y))?.blocked;}
   function visionModifier(state,x,y){
     const local=effectVisionModifier(effectAt(state,x,y));
     if(local)return local;
@@ -1456,6 +1459,6 @@ export const EnvironmentEngine=(()=>{
     return range;
   }
 
-  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,NATURAL_TYPHOON_WEIGHT,naturalWeather,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,naturalWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,effectVisionModifier,visionModifier,visionRange};
+  return{ELEMENT,FORCE,EFFECT,HAZARD,fireHeatReserve,rainAmount,addSteam,ELECTRIC_CONDUCTION,WEATHER,PRECIPITATION,CLIMATE_CHANNEL,WIND_DIRECTION,WIND_VECTORS,WIND_LABEL,WIND_SCALE,WIND_LEVELS,WEATHER_RULES,WEATHER_TURNS,MOONLIGHT,MOON_PHASES,MOON_PHASE_INTERVAL,normalizeMoonlight,moonPhaseState,moonExposure,setMoonPhase,moonPrayerPreview,prayMoon,DAY_NIGHT_INTERVAL,NATURAL_WEATHER_INTERVAL,NATURAL_TYPHOON_WEIGHT,naturalWeather,HYDROLOGY,create,setTimeOfDay,setMoonlight,setWeather,setClimateChannel,largeFireKeys,exchangeWaterFire,resolveStandingWaterFire,resolveMoltenWaterContact,waterImpact,applyClimatePreset,climateFromWeather,climateSnapshot,legacyWeather,initializeVolcano,normalizeWind,naturalWind,windDirection,windVector,windTier,windVisualStrength,windLabel,windAt,localWindAt,setWind,precipitationAt,fogAt,thunderAt,isFog,hasThunder,isRain,isSnow,isBlizzard,advanceEnvironmentTurn,advanceTornadoes,advanceWhirlpools,planTsunami,gasWindOffset,gasDriftCell,syncSkillSmoke,advanceSmoke,spreadFire,waterComponents,waterWindProfile,windDrivenWaterEvents,whirlpoolFootprint,createWhirlpool,lightningRisk,rollWeatherEvent,environmentAt,effectAt,isBurning,isBoiling,isConductive,conductivePropagation,conductiveRegion,conductThunder,elevation,waterDepth,fillCapacity,addWater,removeWater,deformTerrain,apply,createTornado,createTrap,triggerTrap,pathInteraction,applySulfurEndTurn,tick,lightSources,illuminationBonus,isLit,effectVisionModifier,localVisionBlocked,visionModifier,visionRange};
 })();
 globalThis.EnvironmentEngine=EnvironmentEngine;

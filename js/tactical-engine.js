@@ -571,7 +571,10 @@ export const TacticalEngine=(()=>{
     return gap<=attackVerticalReach(u,s)+1e-9;
   }
   function lineCells(from,to){const cells=[],dx=to.x-from.x,dy=to.y-from.y,steps=Math.max(Math.abs(dx),Math.abs(dy));if(steps<=1)return cells;const seen=new Set();for(let i=1;i<steps;i++){const x=Math.round(from.x+dx*i/steps),y=Math.round(from.y+dy*i/steps),k=K(x,y);if(k!==K(from.x,from.y)&&k!==K(to.x,to.y)&&!seen.has(k)){seen.add(k);cells.push({x,y,t:i/steps})}}return cells;}
-  function visionBlocked(environmentState,x,y){return !!(environmentState&&globalThis.EnvironmentEngine?.visionModifier?.(environmentState,x,y)?.blocked)}
+  function visionBlocked(environmentState,x,y){
+    if(!environmentState)return false;const engine=globalThis.EnvironmentEngine;
+    return engine?.localVisionBlocked?engine.localVisionBlocked(environmentState,x,y):!!engine?.visionModifier?.(environmentState,x,y)?.blocked;
+  }
   function hasLocalOpticalOccluders(environmentState){
     const effects=environmentState?.effects;
     return !!effects?.values&&[...effects.values()].some(list=>(list||[]).some(e=>e?.type==="SMOKE"||e?.type==="STEAM"||e?.type==="SKILL_SMOKE"||e?.type==="SULFUR_GAS"));
@@ -724,8 +727,8 @@ export const TacticalEngine=(()=>{
     }
     return Math.round(radiance*1000)/1000;
   }
-  function sightIllumination(m,environmentState,target){
-    const fire=Number(globalThis.EnvironmentEngine?.illuminationBonus?.(environmentState,target.x,target.y)||0);
+  function sightIllumination(m,environmentState,target,sources=null){
+    const fire=Number(globalThis.EnvironmentEngine?.illuminationBonus?.(environmentState,target.x,target.y,sources)||0);
     const lava=environmentState?.timeOfDay==="NIGHT"?
       Math.round(volcanicRadianceAt(m,target)*VOLCANO.nightLight.maxSightBonus):0;
     return Math.max(fire,lava);
@@ -819,6 +822,9 @@ export const TacticalEngine=(()=>{
   // come from the SAME existing rules, not an approximate second FOV engine.
   function createSightQuery(m,environmentState){
     const profiles=new Map(),blockers=new Map(),illumination=new Map();
+    // The environment is read-only for this synchronous query. Lazily gather
+    // light sources once, instead of walking all effect cells per target.
+    let lightSources=null;
     const profile=observer=>{
       if(!profiles.has(observer))profiles.set(observer,{
         personal:effectiveVisionRange(observer,environmentState),environment:rawEnvironmentVisionRange(environmentState,observer),
@@ -833,7 +839,10 @@ export const TacticalEngine=(()=>{
       const key=K(x,y);if(!blockers.has(key))blockers.set(key,visionBlocked(environmentState,x,y));return blockers.get(key);
     },illumination:target=>{
       const key=K(target.x,target.y);
-      if(!illumination.has(key))illumination.set(key,sightIllumination(m,environmentState,target));
+      if(!illumination.has(key)){
+        if(lightSources===null&&environmentState&&globalThis.EnvironmentEngine?.lightSources)lightSources=EnvironmentEngine.lightSources(environmentState);
+        illumination.set(key,sightIllumination(m,environmentState,target,lightSources));
+      }
       return illumination.get(key);
     }};
   }
@@ -862,7 +871,9 @@ export const TacticalEngine=(()=>{
     const distance=D(observer,target);if(distance<=LOCAL_AWARENESS_RANGE)return true;
     const senseRange=query?query.profile(observer).sense:environmentIgnoringSenseRange(observer);
     if(senseRange>0&&distance<=senseRange)return true;
-    const personalLimit=query?query.profile(observer).personal:effectiveVisionRange(observer,environmentState),environmentLimit=environmentVisionLimit(environmentState,target,observer,query,m),limit=Math.min(personalLimit,environmentLimit);if(Number.isFinite(limit)&&distance>limit)return reject(trace,"VISION_DISTANCE",trace?{distance,personalLimit,environmentLimit}:undefined);
+    const personalLimit=query?query.profile(observer).personal:effectiveVisionRange(observer,environmentState);
+    if(!trace&&Number.isFinite(personalLimit)&&distance>personalLimit)return false;
+    const environmentLimit=environmentVisionLimit(environmentState,target,observer,query,m),limit=Math.min(personalLimit,environmentLimit);if(Number.isFinite(limit)&&distance>limit)return reject(trace,"VISION_DISTANCE",trace?{distance,personalLimit,environmentLimit}:undefined);
     const blocked=query?query.blocked:(x,y)=>visionBlocked(environmentState,x,y);
     if(blocked(observer.x,observer.y)||blocked(target.x,target.y))return reject(trace,"OPTICAL_ENDPOINT_BLOCKED",trace?{sourceOptical:globalThis.EnvironmentEngine?.visionModifier?.(environmentState,observer.x,observer.y),targetOptical:globalThis.EnvironmentEngine?.visionModifier?.(environmentState,target.x,target.y)}:undefined);
     const start=elevation(tile(m,observer.x,observer.y))+1,end=opticalTargetZ??(elevation(tile(m,target.x,target.y))+1);
@@ -909,7 +920,7 @@ export const TacticalEngine=(()=>{
   // Team visibility is checked only against current positions. No LAST_SEEN data.
   function teamCanSee(m,units,team,target,environmentState=null,world=null){
     if(!m||!target)return false;
-    return observersCanSee(m,teamObservers(units,team,world),target,environmentState);
+    return observersCanSee(m,teamObservers(units,team,world),target,environmentState,createSightQuery(m,environmentState));
   }
   // Build the FOV field once from the actual team and all its formal sources.
   function teamVisibleCells(world,team,environmentState=world?.environmentState,candidates=null){

@@ -84,3 +84,33 @@ test('water comparison handles reordered keys, ignored gaps and equal-size subst
  assert.equal(sameWaterVisualInput(a,extra),false);
  assert.equal(sameWaterVisualInput(extra,a),false);
 });
+
+
+test('snapshot-local optical light inventory preserves exact blocking, illumination and team LOS across weather and mutation',()=>fixture(w=>{
+ const environments=['CLEAR','FOG','RAIN','HEAVY_RAIN','THUNDERSTORM','SNOW','BLIZZARD'];
+ for(const weather of environments)for(const timeOfDay of ['DAY','NIGHT']){
+  const env=EnvironmentEngine.create({weather,timeOfDay});w.environmentState=env;
+  for(const [i,t] of w.map.tiles.entries()){
+   const effects=[];
+   if(i%7===0)effects.push({type:'BURNING',x:t.x,y:t.y,lightRadius:3,duration:2});
+   if(i%11===0)effects.push({type:'SMOKE',x:t.x,y:t.y,intensity:.6});
+   if(i%13===0)effects.push({type:'STEAM',x:t.x,y:t.y});
+   if(i%17===0)effects.push({type:'SULFUR_GAS',x:t.x,y:t.y});
+   if(effects.length)env.effects.set(`${t.x},${t.y}`,effects);
+  }
+  const verify=()=>{
+   const lights=EnvironmentEngine.lightSources(env);
+   for(const t of w.map.tiles){
+    assert.equal(EnvironmentEngine.localVisionBlocked(env,t.x,t.y),!!EnvironmentEngine.visionModifier(env,t.x,t.y)?.blocked);
+    assert.equal(EnvironmentEngine.illuminationBonus(env,t.x,t.y,lights),EnvironmentEngine.illuminationBonus(env,t.x,t.y));
+   }
+   for(const team of ['P','E']){
+    const observers=[...w.units.filter(u=>u.alive&&u.team===team),...TacticalEngine.teamVisionSources(w,team)];
+    const direct=t=>observers.some(u=>TacticalEngine.canSee(w.map,u,t,env));
+    assert.deepEqual(TacticalEngine.teamVisibleCells(w,team),new Set(w.map.tiles.filter(direct).map(t=>`${t.x},${t.y}`)));
+    for(const t of w.map.tiles)assert.equal(TacticalEngine.teamCanSee(w.map,w.units,team,t,env,w),direct(t));
+   }
+  };
+  verify();env.effects.clear();w.map.tiles[12].elevation+=1;verify();w.map.tiles[12].elevation-=1;
+ }
+}));
