@@ -95,3 +95,36 @@ test('ambient PCM joins the end to the next consecutive head sample',async()=>{
 test('versioned imports within one browser document share the mixer',async()=>{
  const first=await import('../../js/audio-manager.js?audio-test-one');const second=await import('../../js/audio-manager.js?audio-test-two');assert.equal(first.AudioManager,second.AudioManager);
 });
+
+test('BGM streams original media through existing gains and releases it when muted, without a full decode',async()=>{
+ const stream=[],decoded=[],fetched=[],disposed=[];
+ const ctx={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),resume(){this.state='running';return Promise.resolve();},decodeAudioData:async b=>{decoded.push(b);return b;},createMediaElementSource:media=>({media,connect(){},disconnect(){disposed.push('node');}}),createBufferSource(){return{connect(){},disconnect(){},start(){},stop(){this.onended?.()}}}};
+ const mediaFactory=()=>({duration:65.5,loop:false,src:'',play(){stream.push(this.src);return Promise.resolve();},pause(){disposed.push('pause')},removeAttribute(key){if(key==='src')this.src=''},load(){disposed.push('load')}});
+ const a=createAudioManager({root,random:()=>0,storage:()=>null,contextFactory:()=>ctx,mediaFactory,fetcher:async u=>{fetched.push(u.pathname);return {ok:true,json:async()=>catalog,arrayBuffer:async()=>u.pathname};}});
+ await a.unlock();a.setScreen('battleScreen');await settle();await settle();
+ assert.equal(stream.length,1);assert.match(stream[0],/bgm_battle_01.mp3$/);assert.equal(decoded.length,0);
+ assert.ok(!fetched.some(p=>p.endsWith('.mp3')));
+ assert.equal(a.diagnostics().memory.streamingVoices,1);assert.equal(a.diagnostics().memory.uniqueDecodedBytes,0);
+ a.setBgmEnabled(false);assert.equal(a.diagnostics().voices,0);assert.deepEqual(disposed,['pause','load','node']);
+});
+
+test('long ambient keeps only active processed PCM; stopped sound and short cache budget are bounded',async()=>{
+ const makeBuffer=(channels,length,sampleRate)=>{const samples=Array.from({length:channels},()=>new Float32Array(length));return {numberOfChannels:channels,length,sampleRate,duration:length/sampleRate,getChannelData:i=>samples[i]};};
+ const long=makeBuffer(1,2400000,48000),short=makeBuffer(1,1600,48000);let decodes=0;
+ const ctx={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),resume(){this.state='running';return Promise.resolve();},decodeAudioData:async b=>{decodes++;return b.includes('ambient_river')?long:short;},createBuffer:makeBuffer,createBufferSource(){return{connect(){},disconnect(){},start(){},stop(){this.onended?.();}};}};
+ const a=createAudioManager({root,random:()=>0,storage:()=>null,contextFactory:()=>ctx,fetcher:async u=>({ok:true,json:async()=>catalog,arrayBuffer:async()=>u.pathname})});
+ a.setBgmEnabled(false);await a.unlock();a.setScreen('battleScreen');const s=state();s.map.tiles=[{atmosphericVisible:true,river:true,waterDepth:1}];a.sync(s);await settle();await settle();
+ const active=a.diagnostics().memory;
+ assert.equal(active.cacheBytes,0);assert.equal(active.activeBytes,(2400000-12000)*4);assert.equal(active.uniqueDecodedBytes,active.activeBytes);
+ a.setAmbientEnabled(false);assert.equal(a.diagnostics().memory.uniqueDecodedBytes,0);
+ await a.playSe('slash');const cache=a.diagnostics().memory;assert.equal(cache.cacheBytes,6400);assert.equal(cache.uniqueDecodedBytes,6400);assert.ok(cache.cacheBytes<=cache.cacheLimitBytes);assert.equal(decodes,2);
+});
+
+test('blocked native media playback uses the original buffered BGM without caching a long PCM copy',async()=>{
+ const played=[],stops=[];const buffer={numberOfChannels:2,length:3200000,sampleRate:48000,duration:3200000/48000};
+ const ctx={state:'suspended',destination:{},createGain:()=>({gain:{value:0},connect(){},disconnect(){}}),resume(){this.state='running';return Promise.resolve();},decodeAudioData:async()=>buffer,createMediaElementSource:()=>({connect(){},disconnect(){stops.push('node')}}),createBufferSource(){return{connect(){},disconnect(){},start(){played.push(this.buffer)},stop(){this.onended?.()}};}};
+ const a=createAudioManager({root,storage:()=>null,contextFactory:()=>ctx,mediaFactory:()=>({play:()=>Promise.reject(Error('NotAllowedError')),pause(){stops.push('pause')},removeAttribute(){},load(){}}),fetcher:async()=>({ok:true,json:async()=>catalog,arrayBuffer:async()=>new ArrayBuffer(1)})});
+ await a.unlock();a.setScreen('battleScreen');await settle();await settle();
+ assert.equal(played.length,1);assert.equal(a.diagnostics().memory.activeBytes,25600000);assert.equal(a.diagnostics().memory.cacheBytes,0);
+ assert.deepEqual(stops,['pause','node']);a.setBgmEnabled(false);assert.equal(a.diagnostics().memory.uniqueDecodedBytes,0);
+});

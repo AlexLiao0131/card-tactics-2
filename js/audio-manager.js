@@ -9,6 +9,7 @@ const WEATHER=Object.freeze({RAIN:'ambient_rain',HEAVY_RAIN:'ambient_heavy_rain'
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
 // Presentation constants only; not simulation parameters.
 const AMBIENT_FADE=.25, LOOP_SEAM=.25;
+const DECODED_CACHE_BYTES=8*1024*1024, DECODED_CACHE_LIMIT=64;
 const BUSES=['bgm','se','ambient','riverAmbient','fireAmbient'];
 const groupOf=b=>b==='riverAmbient'||b==='fireAmbient'?'ambient':b;
 const uid=v=>String(v??'');
@@ -51,7 +52,7 @@ export function stepSound(tile,unit){
   if(tile.material==='SAND')return 'step_sand';
   return 'step_dirt';
 }
-export function createAudioManager({root=ROOT,random=Math.random,clock=()=>performance.now(),fetcher=(...args)=>fetch(...args),contextFactory=()=>{const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C?new C():null;},storage=()=>globalThis.localStorage}={}){
+export function createAudioManager({root=ROOT,random=Math.random,clock=()=>performance.now(),fetcher=(...args)=>fetch(...args),contextFactory=()=>{const C=globalThis.AudioContext||globalThis.webkitAudioContext;return C?new C():null;},storage=()=>globalThis.localStorage,mediaFactory=()=>typeof globalThis.Audio==='function'?new globalThis.Audio():null}={}){
   const settings={master:true,masterVolume:1,bgm:true,se:true,ambient:true,bgmVolume:.55,seVolume:.7,ambientVolume:.35};
   const storageKey='ct2-audio-settings-v1';
   let storageError=null;
@@ -59,7 +60,7 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
   let context=null,master=null,gains={},catalog=null,catalogPromise=null,unlocked=false,sceneActive=false,epoch=0,sceneKey=null,snapshot=null,lastPhase=null,lastRound=null;
   let bgmCategory=null,ambientCategory=null,riverCategory=null,fireCategory=null;
   const buffers=new Map(),voices=new Set(),loops=new Map(),seen=new Set(),pending=new Map(),actionMap=new Map(),played=new Set(),lastCategory=new Map();
-  const trace=[],controls=new Map(),busEpoch=new Map(),loopBuffers=new WeakMap(),assets=new Map();
+  const trace=[],controls=new Map(),busEpoch=new Map(),loopBuffers=new WeakMap(),seamReady=new WeakSet(),assets=new Map(),streamFallbackPaths=new Set();
   let boundDocument=null;
   function record(type,detail={}){trace.push({atMs:Math.round(clock()),phase:lastPhase,type,...detail});if(trace.length>100)trace.shift();}
   const persist=()=>{try{storage()?.setItem(storageKey,JSON.stringify(settings));storageError=null;}catch(e){storageError=String(e?.name||e);record('storage-error',{error:storageError});}};
@@ -82,7 +83,7 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
   function diagnostics(){
     const graph=Object.fromEntries(BUSES.map(bus=>[bus,{setting:volume(bus),gain:gains[bus]?.gain.value??null,effective:volume(bus)*masterVolume()*.75,actual:gains[bus]&&master?gains[bus].gain.value*master.gain.value:null}]));
     const dom=Object.fromEntries([...controls].map(([key,node])=>[key,key.endsWith('Volume')?Number(node.value)/100:node.checked]));
-    const active=[...voices].map(v=>({category:v.category,path:v.path,bus:v.bus,loop:v.loop,retiring:!!v.retiring,sourceGain:v.gain?.gain.value??null,duration:v.source?.buffer?.duration??null}));
+    const active=[...voices].map(v=>({category:v.category,path:v.path,bus:v.bus,loop:v.loop,retiring:!!v.retiring,sourceGain:v.gain?.gain.value??null,duration:v.media?.duration??v.source?.buffer?.duration??null,streamed:!!v.media}));
     const issues=[];
     for(const [key,value] of Object.entries(dom))if(Math.abs(Number(value)-Number(settings[key]))>.005)issues.push('CONTROL_MISMATCH:'+key);
     for(const [bus,g] of Object.entries(graph))if(g.actual!==null&&Math.abs(g.actual-g.effective)>.001)issues.push('GAIN_MISMATCH:'+bus);
@@ -91,7 +92,11 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
     if(boundDocument&&globalThis.AudioManager!==api)issues.push('OTHER_AUDIO_MANAGER');
     const externalMedia=boundDocument?[...boundDocument.querySelectorAll('audio,video')].filter(el=>!el.paused&&!el.muted&&el.volume>0).map(el=>({tag:el.tagName,volume:el.volume,muted:el.muted})):[];
     if(externalMedia.length)issues.push('ACTIVE_MEDIA_OUTSIDE_MIXER');
-    return {revision:'audio-diagnostic-20261203',unlocked,contextState:context?.state??null,visibility:boundDocument?.visibilityState??null,sceneActive,phase:lastPhase,round:lastRound,settings:{...settings},controls:dom,masterGain:master?.gain.value??null,graph,voices:voices.size,active,pending:pending.size,catalog:!!catalog,buffers:buffers.size,loops:[...loops].map(([bus,v])=>({bus,category:v.category,started:!!v.voice})),assets:[...assets].map(([path,info])=>({path,...info})),externalMedia,issues,recent:trace.slice()};
+    const cached=new Set([...buffers.values()].map(v=>v.buffer).filter(Boolean));
+    const activeBuffers=new Set([...voices].map(v=>v.source?.buffer).filter(Boolean));
+    const resident=new Set([...cached,...activeBuffers]);
+    const memory={cacheBytes:[...cached].reduce((n,b)=>n+decodedBytes(b),0),activeBytes:[...activeBuffers].reduce((n,b)=>n+decodedBytes(b),0),uniqueDecodedBytes:[...resident].reduce((n,b)=>n+decodedBytes(b),0),streamingVoices:[...voices].filter(v=>v.media).length,cacheLimitBytes:DECODED_CACHE_BYTES};
+    return {revision:'audio-diagnostic-20270102-stream',memory,unlocked,contextState:context?.state??null,visibility:boundDocument?.visibilityState??null,sceneActive,phase:lastPhase,round:lastRound,settings:{...settings},controls:dom,masterGain:master?.gain.value??null,graph,voices:voices.size,active,pending:pending.size,catalog:!!catalog,buffers:buffers.size,loops:[...loops].map(([bus,v])=>({bus,category:v.category,started:!!v.voice})),assets:[...assets].map(([path,info])=>({path,...info})),externalMedia,issues,recent:trace.slice()};
   }
   function loadCatalog(){
     if(!catalogPromise)catalogPromise=Promise.resolve().then(()=>fetcher(new URL('catalog.json',root))).then(r=>{if(!r.ok)throw Error('AUDIO_CATALOG');return r.json();}).then(data=>catalog=data.categories||{}).catch(()=>{catalogPromise=null;return null;});
@@ -103,22 +108,80 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
       await context.resume();unlocked=context.state==='running';if(unlocked){apply();loadCatalog();refreshLoops();}return unlocked;
     }catch{return false;}
   }
+  function decodedBytes(b){
+    return Math.max(0,Number(b?.length||0)*Number(b?.numberOfChannels||0)*4);
+  }
+  function pruneBuffers(){
+    let bytes=[...buffers.values()].reduce((n,v)=>n+v.bytes,0);
+    while(buffers.size>DECODED_CACHE_LIMIT||bytes>DECODED_CACHE_BYTES){
+      const [path,rec]=buffers.entries().next().value;
+      buffers.delete(path);bytes-=rec.bytes;
+    }
+  }
+  function rememberDecoded(path,rec,buffer){
+    if(buffers.get(path)!==rec)return;
+    rec.buffer=buffer;rec.bytes=decodedBytes(buffer);
+    // Long streamed/fallback media must never evict the whole fast SE cache.
+    if(rec.bytes>DECODED_CACHE_BYTES){buffers.delete(path);return;}
+    pruneBuffers();
+  }
   function bufferFor(path){
-    if(!buffers.has(path)){
-      const task=Promise.resolve().then(()=>fetcher(new URL(path,root))).then(r=>{if(!r.ok)throw Error('AUDIO_ASSET');return r.arrayBuffer();}).then(b=>context.decodeAudioData(b)).then(b=>{if(b){assets.set(path,{duration:b.duration??null,sampleRate:b.sampleRate??null});if(assets.size>64)assets.delete(assets.keys().next().value);}return b;}).catch(e=>{record('asset-error',{path,error:String(e?.message||e)});return null;});
-      buffers.set(path,task);if(buffers.size>64)buffers.delete(buffers.keys().next().value);
-    }return buffers.get(path);
+    let rec=buffers.get(path);
+    if(rec){buffers.delete(path);buffers.set(path,rec);return rec.promise;}
+    rec={buffer:null,bytes:0,promise:null};
+    const task=Promise.resolve().then(()=>fetcher(new URL(path,root))).then(r=>{if(!r.ok)throw Error('AUDIO_ASSET');return r.arrayBuffer();}).then(b=>context.decodeAudioData(b)).then(b=>{
+      if(b){assets.set(path,{duration:b.duration??null,sampleRate:b.sampleRate??null,decodedBytes:decodedBytes(b)});if(assets.size>64)assets.delete(assets.keys().next().value);rememberDecoded(path,rec,b);}
+      else if(buffers.get(path)===rec)buffers.delete(path);
+      return b;
+    }).catch(e=>{if(buffers.get(path)===rec)buffers.delete(path);record('asset-error',{path,error:String(e?.message||e)});return null;});
+    rec.promise=task;buffers.set(path,rec);pruneBuffers();return task;
+  }
+  function releaseVoice(v){
+    if(!voices.delete(v))return;
+    if(v.media){
+      try{v.media.pause();v.media.onended=null;v.media.onerror=null;v.media.removeAttribute('src');v.media.load();}catch{}
+    }else{
+      try{v.source.onended=null;v.source.buffer=null;}catch{}
+    }
+    try{v.source.disconnect();v.gain.disconnect();}catch{}
   }
   function stopVoice(v,fade=false){
     if(!voices.has(v))return;
-    if(fade&&!v.retiring&&context?.state==='running'&&typeof v.gain?.gain?.linearRampToValueAtTime==='function'){
+    if(fade&&!v.media&&!v.retiring&&context?.state==='running'&&typeof v.gain?.gain?.linearRampToValueAtTime==='function'){
       try{const t=context.currentTime;v.retiring=true;v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(v.gain.gain.value,t);v.gain.gain.linearRampToValueAtTime(0,t+AMBIENT_FADE);v.source.stop(t+AMBIENT_FADE);return;}catch{}
     }
-    try{v.source.stop();}catch{}try{v.source.disconnect();v.gain.disconnect();}catch{}voices.delete(v);
+    if(!v.media){try{v.source.stop();}catch{}}
+    releaseVoice(v);
+  }
+  async function streamBgm(path,category,bus,level,current){
+    if(typeof context?.createMediaElementSource!=='function'||streamFallbackPaths.has(path))return null;
+    let v=null,media=null;
+    try{
+      media=mediaFactory();if(!media)return null;
+      media.preload='metadata';media.loop=true;media.src=new URL(path,root).href;
+      const source=context.createMediaElementSource(media),gain=context.createGain();
+      gain.gain.value=clamp(level);source.connect(gain);gain.connect(gains[bus]);
+      v={source,gain,media,bus,loop:true,category,path};voices.add(v);
+      media.onended=()=>releaseVoice(v);
+      media.onerror=()=>{
+        if(!voices.has(v))return;
+        streamFallbackPaths.add(path);record('stream-error',{path});
+        const retry=current()&&loops.get(bus)?.voice===v;releaseVoice(v);
+        if(retry){loops.delete(bus);refreshLoops();}
+      };
+      if(!current()){stopVoice(v);return null;}
+      apply();await media.play();
+      if(!current()||!voices.has(v)){stopVoice(v);return null;}
+      assets.set(path,{duration:Number.isFinite(media.duration)?media.duration:null,streamed:true,decodedBytes:0});
+      record('start',{category,bus,path,loop:true,streamed:true,gain:volume(bus)*masterVolume()*.75});return v;
+    }catch(e){
+      if(v)stopVoice(v);else if(media)try{media.pause();media.removeAttribute('src');media.load();}catch{}
+      streamFallbackPaths.add(path);record('stream-fallback',{path,error:String(e?.message||e)});return null;
+    }
   }
   function stopLoop(bus,fade=false){const item=loops.get(bus);loops.delete(bus);if(item?.voice){record('loop-stop',{bus,category:item.category,fade});stopVoice(item.voice,fade);}}
   function loopBuffer(buffer,path){
-    if(!buffer||typeof buffer.getChannelData!=='function'||typeof context.createBuffer!=='function')return buffer;
+    if(!buffer||typeof buffer.getChannelData!=='function'||typeof context.createBuffer!=='function'||seamReady.has(buffer))return buffer;
     if(loopBuffers.has(buffer))return loopBuffers.get(buffer);
     const n=buffer.length,fade=Math.min(Math.floor(buffer.sampleRate*LOOP_SEAM),Math.floor(n/4));
     if(fade<2)return buffer;
@@ -131,7 +194,11 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
         for(let i=0;i<fade;i++){const w=i/(fade-1)*Math.PI/2;dst[middle+i]=src[n-fade+i]*Math.cos(w)+src[i]*Math.sin(w);}
         if(ch===0){const step=Math.max(1,Math.floor(buffer.sampleRate*.05));let quiet=0;for(let i=0;i<n;i+=step){let sum=0;const count=Math.min(step,n-i);for(let j=0;j<count;j++)sum+=src[i+j]*src[i+j];quiet=Math.sqrt(sum/count)<.001?quiet+count:0;longestQuiet=Math.max(longestQuiet,quiet/buffer.sampleRate);}}
       }
-      loopBuffers.set(buffer,out);assets.set(path,{...assets.get(path),loopDuration:out.duration,sourceQuietSeconds:Math.round(longestQuiet*1000)/1000,crossfadeSeconds:fade/buffer.sampleRate});return out;
+      loopBuffers.set(buffer,out);seamReady.add(out);
+      // Keep at most one cached PCM copy. A long active ambient loop owns its
+      // processed buffer directly; the original is no longer retained.
+      const rec=buffers.get(path);if(rec?.buffer===buffer){rec.promise=Promise.resolve(out);rememberDecoded(path,rec,out);}
+      assets.set(path,{...assets.get(path),loopDuration:out.duration,loopDecodedBytes:decodedBytes(out),sourceQuietSeconds:Math.round(longestQuiet*1000)/1000,crossfadeSeconds:fade/buffer.sampleRate});return out;
     }catch(e){record('loop-seam-error',{path,error:String(e?.message||e)});return buffer;}
   }
   async function play(category,{bus='se',loop=false,level=1,valid=()=>true}={}){
@@ -145,6 +212,9 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
     const paths=db[category];if(!Array.isArray(paths)||!paths.length)return reject('missing-category');
     const path=paths[Math.min(paths.length-1,Math.floor(random()*paths.length))];
     if(typeof path!=='string'||!/^[-a-z0-9_/.]+\.(mp3|ogg|wav|m4a)$/.test(path)||path.includes('..')||path.startsWith('/'))return reject('invalid-path');
+    // HTML media streams the unmodified BGM through the SAME WebAudio mixer.
+    // Safari autoplay/unsupported media falls back to the previous decode path.
+    if(bus==='bgm'&&loop){const streamed=await streamBgm(path,category,bus,level,current);if(streamed)return streamed;if(!current())return reject('stale-or-muted');}
     const decoded=await bufferFor(path);if(!decoded)return reject('missing-asset');
     if(!current()||(!loop&&clock()-begin>1000))return reject('stale-or-muted');
     if(!loop){
@@ -158,7 +228,7 @@ export function createAudioManager({root=ROOT,random=Math.random,clock=()=>perfo
       source.buffer=loop&&groupOf(bus)==='ambient'?loopBuffer(decoded,path):decoded;source.loop=loop;gain.gain.value=clamp(level);
       if(loop&&groupOf(bus)==='ambient'&&typeof gain.gain.linearRampToValueAtTime==='function'){const t=context.currentTime;gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(clamp(level),t+AMBIENT_FADE);}
       source.connect(gain);gain.connect(gains[bus]);v={source,gain,bus,loop,category,path};voices.add(v);
-      source.onended=()=>{voices.delete(v);try{source.disconnect();gain.disconnect();}catch{}};
+      source.onended=()=>releaseVoice(v);
       if(!current()){stopVoice(v);return reject('stale-or-muted');}
       apply();source.start();record('start',{category,bus,path,loop,gain:volume(bus)*masterVolume()*.75});return v;
     }catch(e){if(v)stopVoice(v);record('play-error',{category,bus,error:String(e?.message||e)});return false;}
