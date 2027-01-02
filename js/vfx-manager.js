@@ -384,18 +384,24 @@ export class VfxManager{
       this.particlePool.syncDecodedSource(retain);
       if(!this.particlePool.atlas&&first)this.particlePool.prepare(first);
     }
-    const groups=new Map([...this.instances].map(([key])=>[key,[]]));
-    const pendingKeys=new Map([...this.instances].map(([key])=>[key,new Set()]));
+    // Empty revisions still refresh all auras. Allocate queues only for routed receipts.
+    let groups;
     const revision=snapshot?.presentation?.battleEventRevision??snapshot?.revision??round;
     for(const event of Array.isArray(events)?events:[]){
       for(const module of vfxRoutesForEvent(event)){
-        if(!groups.has(module))continue;
+        if(!this.instances.has(module))continue;
         const keys=this.seen.get(module);
         const key=Number.isSafeInteger(event.sequence)
           ?`${mapId}:${revision}:${event.type}:${event.sequence}:${event.unitId??''}:${event.skillId??''}`:null;
-        if(key&&(keys.has(key)||pendingKeys.get(module).has(key)))continue;
-        if(key)pendingKeys.get(module).add(key);
-        groups.get(module).push({event,key});
+        let pending=groups?.get(module);
+        if(key&&(keys.has(key)||pending?.keys.has(key)))continue;
+        if(!pending){
+          groups??=new Map();
+          pending={events:[],keys:new Set()};
+          groups.set(module,pending);
+        }
+        if(key)pending.keys.add(key);
+        pending.events.push(event);
       }
     }
     const druidActions=(Array.isArray(events)?events:[]).filter(event=>
@@ -410,12 +416,12 @@ export class VfxManager{
     const actions=new Map((Array.isArray(events)?events:[]).filter(e=>e?.type==='UNIT_ANIMATION'&&['ATTACK','CAST'].includes(e.state)&&Number.isSafeInteger(e.sequence)).map(e=>[e.sequence,e]));
     const failures=[];
     for(const [module,handler] of this.instances){
-      const pending=groups.get(module);
+      const pending=groups?.get(module);
       try{
-        handler.sync(snapshot,pending.map(item=>item.event),{actions,receipts:events});
+        handler.sync(snapshot,pending?.events??[],{actions,receipts:events});
         this.errors.delete(module);
         const keys=this.seen.get(module);
-        for(const {key} of pending)if(key)keys.add(key);
+        if(pending)for(const key of pending.keys)keys.add(key);
         while(keys.size>512)keys.delete(keys.values().next().value);
       }catch(error){
         const msg=String(error?.message||error);
