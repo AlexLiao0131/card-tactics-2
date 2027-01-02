@@ -1,0 +1,190 @@
+{
+  "policy": "relative chroma and stronger contrast from existing CC0 source, palette means retained, existing texture owner and GPU RGBA8 format/dimensions unchanged",
+  "records": [
+    {
+      "kind": "grass",
+      "size": 128,
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0-1.0",
+      "source_sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "packed_bytes": 17152,
+      "old_mean": 233.0,
+      "mean_rgb": [
+        233.024658203125,
+        233.01092529296875,
+        233.03460693359375
+      ],
+      "old_luma_std": 10.68356990814209,
+      "new_luma_std": 14.612059102617335,
+      "chroma_std": 6.377564907073975,
+      "sha256": "97d2b6f9fac0bbbd3148acc7aa763bf571de0c4bbc11e1e52fded5f57b88f0fd"
+    },
+    {
+      "kind": "grass",
+      "size": 512,
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0-1.0",
+      "source_sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a",
+      "packed_bytes": 262912,
+      "old_mean": 232.99984741210938,
+      "mean_rgb": [
+        233.04173278808594,
+        233.03271484375,
+        233.08071899414062
+      ],
+      "old_luma_std": 10.552729606628418,
+      "new_luma_std": 15.355186559735147,
+      "chroma_std": 8.675600051879883,
+      "sha256": "4ae3c8f9b3b3d04f2568862f4b84e7aa0efc62baef6f939416632009fce5bbcd",
+      "path": "assets/terrain/detail-high/grass-color-v1.bin"
+    },
+    {
+      "kind": "soil",
+      "size": 128,
+      "source": "https://polyhaven.com/a/forrest_ground_01",
+      "license": "CC0-1.0",
+      "source_sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
+      "packed_bytes": 17152,
+      "old_mean": 232.00048828125,
+      "mean_rgb": [
+        232.05108642578125,
+        231.93927001953125,
+        232.02728271484375
+      ],
+      "old_luma_std": 11.753199577331543,
+      "new_luma_std": 15.78629588994475,
+      "chroma_std": 5.173073768615723,
+      "sha256": "6b1115d0027a97ad6516660bc1029f173ee4dcdc7a638baf3b36ae7d771857b7"
+    },
+    {
+      "kind": "soil",
+      "size": 512,
+      "source": "https://polyhaven.com/a/forrest_ground_01",
+      "license": "CC0-1.0",
+      "source_sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
+      "packed_bytes": 262912,
+      "old_mean": 232.0,
+      "mean_rgb": [
+        232.05807495117188,
+        231.96632385253906,
+        232.0710906982422
+      ],
+      "old_luma_std": 11.924925804138184,
+      "new_luma_std": 17.155027236154655,
+      "chroma_std": 6.848994255065918,
+      "sha256": "54149af33aef2623873b914e9bd1d9ebd470fda10956a00458d81beaa162f991",
+      "path": "assets/terrain/detail-high/soil-color-v1.bin"
+    },
+    {
+      "kind": "rock",
+      "size": 128,
+      "source": "https://polyhaven.com/a/rock_ground_02",
+      "license": "CC0-1.0",
+      "source_sha256": "b3ea55a57b73f89de3ee43cc37f074b3a9fb8bca7301776139be0c5469564a11",
+      "packed_bytes": 17152,
+      "old_mean": 236.0,
+      "mean_rgb": [
+        236.01312255859375,
+        236.02996826171875,
+        236.0335693359375
+      ],
+      "old_luma_std": 11.118853569030762,
+      "new_luma_std": 14.841865183727808,
+      "chroma_std": 1.5258064270019531,
+      "sha256": "e4f99b4015c06986a20b9464deb4b0ec4a47b9e50e4305cb1dfb1002d58414e7"
+    },
+    {
+      "kind": "rock",
+      "size": 512,
+      "source": "https://polyhaven.com/a/rock_ground_02",
+      "license": "CC0-1.0",
+      "source_sha256": "b3ea55a57b73f89de3ee43cc37f074b3a9fb8bca7301776139be0c5469564a11",
+      "packed_bytes": 262912,
+      "old_mean": 235.99996948242188,
+      "mean_rgb": [
+        236.0246124267578,
+        235.9482879638672,
+        236.12078857421875
+      ],
+      "old_luma_std": 11.652681350708008,
+      "new_luma_std": 17.359040861749975,
+      "chroma_std": 2.1706528663635254,
+      "sha256": "8b03beda24106df9aa9f975a445c4474d31b35ad24f5d3842806c981ee29ed4a",
+      "path": "assets/terrain/detail-high/rock-color-v1.bin"
+    },
+    {
+      "kind": "sand",
+      "size": 128,
+      "source": "https://polyhaven.com/a/sand_03",
+      "license": "CC0-1.0",
+      "source_sha256": "e72144f9d7b81bdb7bbdb34222b53431738dcef79346dd89412d2abd541e4d30",
+      "packed_bytes": 17152,
+      "old_mean": 238.0,
+      "mean_rgb": [
+        238.0325927734375,
+        238.04364013671875,
+        238.04119873046875
+      ],
+      "old_luma_std": 9.660446166992188,
+      "new_luma_std": 12.669813709282513,
+      "chroma_std": 0.7200650572776794,
+      "sha256": "2862d43f9733f076158c1708555780626c9d4ca28ca2a399e46e4cfd08c2a5e7"
+    },
+    {
+      "kind": "sand",
+      "size": 512,
+      "source": "https://polyhaven.com/a/sand_03",
+      "license": "CC0-1.0",
+      "source_sha256": "e72144f9d7b81bdb7bbdb34222b53431738dcef79346dd89412d2abd541e4d30",
+      "packed_bytes": 262912,
+      "old_mean": 238.00048828125,
+      "mean_rgb": [
+        238.0072021484375,
+        237.99127197265625,
+        238.11294555664062
+      ],
+      "old_luma_std": 9.50798225402832,
+      "new_luma_std": 14.176359888625477,
+      "chroma_std": 0.7213932871818542,
+      "sha256": "c12a888586f5e347eafe146cb6bdefd27b2a867e1d9efd230e78c796fa8907ab",
+      "path": "assets/terrain/detail-high/sand-color-v1.bin"
+    },
+    {
+      "kind": "cliff",
+      "size": 128,
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "source_sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+      "packed_bytes": 17152,
+      "old_mean": 230.0,
+      "mean_rgb": [
+        230.0078125,
+        230.01715087890625,
+        230.0186767578125
+      ],
+      "old_luma_std": 13.09982681274414,
+      "new_luma_std": 17.52233058954104,
+      "chroma_std": 1.5469454526901245,
+      "sha256": "39214207ee222fcdbbac45d7c6e4219797d9ae923127d9afe16ea429cfdfb21a"
+    },
+    {
+      "kind": "cliff",
+      "size": 512,
+      "source": "https://polyhaven.com/a/aerial_grass_rock",
+      "license": "CC0-1.0",
+      "source_sha256": "57b8041bfe0d0f01430e4dbaad45e7ddddf0a9fc97317f90dbc51f7b0d9e1b5d",
+      "packed_bytes": 262912,
+      "old_mean": 230.00009155273438,
+      "mean_rgb": [
+        229.98794555664062,
+        230.03109741210938,
+        229.9644775390625
+      ],
+      "old_luma_std": 12.724973678588867,
+      "new_luma_std": 18.32974916299147,
+      "chroma_std": 1.7988940477371216,
+      "sha256": "31beb69e56421779b763216d1ad8e71980d496e8ae3ed2662727f303621290c7",
+      "path": "assets/terrain/detail-high/cliff-color-v1.bin"
+    }
+  ]
+}
