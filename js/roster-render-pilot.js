@@ -1150,11 +1150,24 @@ export class RosterRenderPilot{
    if(!mapped.every(name=>groups.has(name))||!geometry.length)throw new Error('Missing clip or model geometry');
    if(spec.heldObject&&[spec.heldObject.idle,spec.heldObject.walk,...Object.values(spec.heldObject.skills||{})].some(name=>!groups.get(name)?.targetedAnimations?.some(a=>a.target?.name?.endsWith('-'+spec.heldObject.socket))))throw new Error('Missing held-object motion socket');
    const body=visibleGeometry.filter(m=>!/war_maul|gear-axe|centaur_axe_weapon|claw|bow|shield|sword/i.test(m.name));
-   for(const m of geometry){m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};}
-   const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
-   const measured=max.y-min.y;
-   if(!Number.isFinite(measured)||measured<.25||measured>12)throw new Error('GLB bounds invalid');
-   const [ht,floor]=integrated?INTEGRATED_NATIVE_FRAME[id]:[measured,min.y];
+   // Animated clones can inherit a template's pose-dependent bounding box.
+   // Measure the first ordinary actor from authored, unskinned vertices and
+   // keep only its scalar bind-space extent per variant/template generation.
+   // The native and special waterline routes retain their existing contract.
+   const bindKey=!native&&!integrated&&!spec.waterlineMesh&&!unit.monsterId&&entry.kind!=='AQUATIC_MONSTER'&&geometry.every(m=>typeof m.refreshBoundingInfo==='function')?id:null;
+   const bindCache=bindKey&&marker.cacheRec?(marker.cacheRec.bindSpaceExtents??=new Map()):null;
+   let bindExtent=bindCache?.get(bindKey);
+   for(const m of geometry){
+    if(bindCache&&!bindExtent)m.refreshBoundingInfo(false,false);
+    m.computeWorldMatrix(true);m.isPickable=false;m.metadata={kind:'unit-part',unitId:unit.id,rosterPilot:true,castShadow:false};
+   }
+   if(!bindExtent){
+    const {min,max}=BABYLON.Mesh.MinMax(body.length?body:geometry);
+    const measured=max.y-min.y;
+    if(!Number.isFinite(measured)||measured<.25||measured>12)throw new Error('GLB bounds invalid');
+    bindExtent=[measured,min.y];if(bindCache)bindCache.set(bindKey,bindExtent);
+   }
+   const [ht,floor]=integrated?INTEGRATED_NATIVE_FRAME[id]:bindExtent;
    // Preserve the existing entry height and ground point, independent of GLB export dimensions.
    marker.scale=(entry.height||ht)/ht;marker.ground=floor*marker.scale;
    if(spec.waterlineMesh){

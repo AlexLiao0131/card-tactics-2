@@ -7,7 +7,11 @@
     "oldSHA256": "6cd1ba8146b96bc8aee03db6230e510840d0f4715f8837c70c81aa7752048292",
     "previousBeforeMeshConsolidationSHA256": "06f7a5569bcd6d1bc1c00ac1372a6bd9dcba5ab02147a6040cb567ebf9ee50a4",
     "newSHA256": "5497c1fad1b2f30b9b2e8df14e62a045975fb6848d37d504836380d86ac46d67",
-    "meshConsolidation": {"originalPrimitives":29,"mergedPrimitives":14,"exactVertexSkinAnimationTextures":true},
+    "meshConsolidation": {
+      "originalPrimitives": 29,
+      "mergedPrimitives": 14,
+      "exactVertexSkinAnimationTextures": true
+    },
     "jointCount": 65,
     "clips": [
       {
@@ -3428,7 +3432,7 @@
     "newBytes": 1661200,
     "delta": 45384,
     "oldSHA256": "b73e48724193c1044a85ada4aa89eed3dad0a2e6fe49a74dab955c397f953f17",
-    "newSHA256": "1c2439986b8e515de9b0393cd3b75277ddcf049a940c7d91bf00b843876646e8",
+    "newSHA256": "ef9a1085b332ac1c143883c3253470b548c439a4cf7743c3830f71063cff1ef5",
     "jointCount": 65,
     "clips": [
       {
@@ -6841,7 +6845,14 @@
           }
         ]
       }
-    ]
+    ],
+    "previousBeforeMeshConsolidationSHA256": "1c2439986b8e515de9b0393cd3b75277ddcf049a940c7d91bf00b843876646e8",
+    "meshConsolidation": {
+      "originalPrimitives": 29,
+      "mergedPrimitives": 14,
+      "exactVertexSkinAnimationTextures": true,
+      "consolidatedBytes": 1445068
+    }
   },
   {
     "file": "church_templar_hero-mobile512-rgba.glb",
@@ -6849,7 +6860,7 @@
     "newBytes": 1610888,
     "delta": 45380,
     "oldSHA256": "1370e307ff8bb9f20c4edfacf23d08aca0e1f177842a5119384f1daa88f62c46",
-    "newSHA256": "d695479acd7fbbe8465722a6b88b678f99b9e5cc9588629d639aba7e15be8e38",
+    "newSHA256": "802fc50f0c90294dac8a7993db6a196427a9242b1109533d016d2150fb0ebbce",
     "jointCount": 65,
     "clips": [
       {
@@ -10262,7 +10273,14 @@
           }
         ]
       }
-    ]
+    ],
+    "previousBeforeMeshConsolidationSHA256": "d695479acd7fbbe8465722a6b88b678f99b9e5cc9588629d639aba7e15be8e38",
+    "meshConsolidation": {
+      "originalPrimitives": 29,
+      "mergedPrimitives": 14,
+      "exactVertexSkinAnimationTextures": true,
+      "consolidatedBytes": 1394760
+    }
   },
   {
     "file": "church_templar_hero-uastc.glb",
@@ -13691,7 +13709,7 @@
     "newBytes": 2933704,
     "delta": 22780,
     "oldSHA256": "479bf547966ee7077a93dcbc3fd53cabb117062f1c8c7a9eb537913ca064599c",
-    "newSHA256": "693ffd21668799b5773fe6a6ebd59927be81681ceab81bfdeed606c1b1a0a337",
+    "newSHA256": "da576bff56f377668a72ed3b29074bb5f2ec6e4d0cb5cd36feb5d8ee488420a7",
     "jointCount": 65,
     "clips": [
       {
@@ -15399,7 +15417,14 @@
           }
         ]
       }
-    ]
+    ],
+    "previousBeforeMeshConsolidationSHA256": "693ffd21668799b5773fe6a6ebd59927be81681ceab81bfdeed606c1b1a0a337",
+    "meshConsolidation": {
+      "originalPrimitives": 39,
+      "mergedPrimitives": 37,
+      "exactVertexSkinAnimationTextures": true,
+      "consolidatedBytes": 2643768
+    }
   },
   {
     "file": "church_templar-mobile512.glb",
