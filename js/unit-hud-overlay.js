@@ -251,7 +251,7 @@ export class UnitHudOverlay{
     const fallback=createElement("span","unit-hud-portrait-fallback");
     fallback.textContent="◆";
     image.hidden=true;
-    image.onload=()=>{image.hidden=false;fallback.hidden=true;hud.portraitFailed=false;};
+    image.onload=()=>{globalThis.VisualDatabase?.applyHudPortraitCrop?.(image,hud.portraitCharacterId);image.hidden=false;fallback.hidden=true;hud.portraitFailed=false;};
     image.onerror=()=>{image.hidden=true;fallback.hidden=false;hud.portraitFailed=true;};
     portrait.append(image,fallback);
     const details=createElement("div","unit-hud-details");
@@ -304,9 +304,10 @@ export class UnitHudOverlay{
     const resources=unit.resources||{},resourceKey=JSON.stringify(Object.entries(resources).map(([id,r])=>[id,r.value,r.max,!!r.berserk,r.label]));
     const materials=unit.materials||{},materialKey=Object.entries(materials).filter(([,n])=>Number(n)>0)
       .sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>`${k}:${v}`).join('|');
-    const picture=globalThis.VisualDatabase?.characterHudPortrait?.(unit.characterId||unit.character?.id)||null;
-    if(hud.portraitPath!==picture){
-      hud.portraitPath=picture;
+    const portraitCharacterId=unit.characterId||unit.character?.id;
+    const picture=globalThis.VisualDatabase?.characterHudPortrait?.(portraitCharacterId)||null;
+    if(hud.portraitPath!==picture||hud.portraitCharacterId!==portraitCharacterId){
+      hud.portraitPath=picture;hud.portraitCharacterId=portraitCharacterId;
       // Hidden unit inspectors must not start hidden lazy image requests.
       // The shown inspector requests only the HUD-sized artwork explicitly.
       hud.image.hidden=true;hud.fallback.hidden=false;

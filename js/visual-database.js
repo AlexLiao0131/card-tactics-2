@@ -1188,6 +1188,99 @@ export const VisualDatabase=(()=>{
       (Object.hasOwn(factionScenes,card.faction)?factionScenes[card.faction]:null);
     return scene?cardSceneRoot+scene:null;
   }
+  // Source-art-reviewed focus points in normalized source coordinates (x, y, square width fraction).
+  // All current registered character images, including the campaign SVG busts.
+  const HUD_PORTRAIT_FOCUS=Object.freeze({
+    "beast_centaur_archer":[0.37,0.26,0.32],
+    "beast_centaur_axe":[0.46,0.24,0.32],
+    "beast_foxkin":[0.41,0.24,0.4],
+    "beast_boarkin":[0.54,0.25,0.44],
+    "beast_catkin":[0.63,0.15,0.35],
+    "beast_moon_priest":[0.51,0.21,0.35],
+    "beast_lion_king":[0.48,0.17,0.43],
+    "beast_wolfkin":[0.58,0.15,0.34],
+    "demon_imp":[0.61,0.27,0.34],
+    "demon_warrior":[0.53,0.2,0.33],
+    "demon_hellhound":[0.69,0.47,0.48],
+    "demon_succubus":[0.49,0.18,0.32],
+    "viola":[0.54,0.14,0.29],
+    "felguard":[0.39,0.16,0.29],
+    "alchemist":[0.51,0.15,0.33],
+    "safiya":[0.51,0.18,0.31],
+    "magda":[0.48,0.09,0.31],
+    "livia":[0.49,0.09,0.3],
+    "leon":[0.53,0.09,0.29],
+    "kahn":[0.49,0.08,0.28],
+    "cassandra":[0.53,0.11,0.3],
+    "darkelf_oathblade":[0.54,0.17,0.3],
+    "darkelf_wayfarer":[0.48,0.16,0.32],
+    "darkelf_hexarcher":[0.46,0.14,0.3],
+    "darkelf_veilweaver":[0.47,0.14,0.3],
+    "darkelf_bondbreaker":[0.47,0.16,0.28],
+    "imperial_swordsman":[0.57,0.14,0.32],
+    "imperial_spearman":[0.48,0.19,0.29],
+    "imperial_archer":[0.49,0.13,0.32],
+    "imperial_heavy_guard":[0.49,0.16,0.32],
+    "imperial_hammer":[0.64,0.22,0.34],
+    "imperial_mage":[0.46,0.14,0.31],
+    "imperial_cavalry":[0.46,0.22,0.31],
+    "avreshi":[0.51,0.08,0.31],
+    "reina":[0.53,0.09,0.28],
+    "elf_shapeshifter":[0.51,0.25,0.35],
+    "elf_ranger":[0.56,0.14,0.3],
+    "elf_guard":[0.51,0.13,0.31],
+    "elf_priest":[0.53,0.16,0.29],
+    "ophi":[0.49,0.1,0.32],
+    "ophi_eagle":[0.59,0.25,0.44],
+    "colin":[0.5,0.09,0.28],
+    "church_apprentice":[0.47,0.13,0.31],
+    "church_heavy_knight":[0.46,0.24,0.31],
+    "church_templar":[0.39,0.2,0.32],
+    "church_bishop":[0.48,0.14,0.32],
+    "church_templar_hero":[0.56,0.09,0.29],
+    "church_saint":[0.53,0.14,0.31],
+    "vampire_swordsman":[0.49,0.14,0.3],
+    "vampire_assassin":[0.72,0.17,0.34],
+    "vampire_gargoyle":[0.28,0.33,0.38],
+    "vampire_blood_mage":[0.45,0.19,0.31],
+    "seraphina":[0.56,0.1,0.29],
+    "sea_merfolk_spearman":[0.55,0.17,0.35],
+    "sea_crab_guard":[0.56,0.52,0.52],
+    "sea_siren":[0.39,0.17,0.34],
+    "sea_tide_mage":[0.64,0.27,0.44],
+    "nereia":[0.58,0.11,0.32],
+    "cat_thief_hero":[0.54,0.1,0.32],
+    "angel_penitent":[0.53,0.18,0.35],
+    "angel_judicator":[0.56,0.26,0.3],
+    "angel_sentinel":[0.43,0.3,0.31],
+    "angel_soulkeeper":[0.49,0.2,0.35],
+    "angel_archer_hero":[0.54,0.07,0.31],
+    "velsa":[0.56,0.1,0.31],
+    "campaign_gate_commander":[0.5,0.42,0.76],
+    "campaign_captive":[0.5,0.42,0.76],
+    "campaign_road_civilian":[0.5,0.42,0.76],
+    "campaign_seda":[0.5,0.42,0.76],
+    "campaign_deran":[0.5,0.42,0.76],
+    "campaign_road_sword_blocker":[0.5,0.42,0.76],
+    "campaign_road_bow_blocker":[0.5,0.42,0.76],
+    "imperial_spearman_test":[0.5,0.42,0.76]
+  });
+  function hudPortraitCrop(characterId,width,height){
+    const focus=Object.hasOwn(HUD_PORTRAIT_FOCUS,characterId)?HUD_PORTRAIT_FOCUS[characterId]:null;
+    if(!focus||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return null;
+    const [x,y,fraction]=focus,side=Math.min(width*fraction,width,height);
+    const left=Math.max(0,Math.min(width-side,x*width-side/2));
+    const top=Math.max(0,Math.min(height-side,y*height-side/2));
+    return {width:100*width/side,height:100*height/side,left:-100*left/side,top:-100*top/side};
+  }
+  function applyHudPortraitCrop(image,characterId){
+    const crop=hudPortraitCrop(characterId,image?.naturalWidth,image?.naturalHeight);
+    if(!image?.style)return false;
+    if(!crop){image.removeAttribute?.('data-portrait-crop');return false;}
+    for(const [key,value] of Object.entries(crop))image.style.setProperty('--portrait-'+key,value+'%');
+    image.setAttribute('data-portrait-crop','');
+    return true;
+  }
   function characterHudPortrait(characterId){
     if(!characterId)return null;
     // Confirm identity against the card catalog, then use the same registered
@@ -1217,7 +1310,7 @@ export const VisualDatabase=(()=>{
 
   return{
     group,get,asset,presentation,register,
-    character,characterBattle,characterHudPortrait,characterCardArt,characterCardScenery,campaignSpeakerArt,artworkUrl,originalArtworkFor,skillIcon,itemIcon,card,terrainMaterial,object,effect,animation
+    character,characterBattle,characterHudPortrait,hudPortraitCrop,applyHudPortraitCrop,characterCardArt,characterCardScenery,campaignSpeakerArt,artworkUrl,originalArtworkFor,skillIcon,itemIcon,card,terrainMaterial,object,effect,animation
   };
 })();
 

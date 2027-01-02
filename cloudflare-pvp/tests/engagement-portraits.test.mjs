@@ -95,15 +95,36 @@ test('seat-private projection can carry only a visible characterId',()=>{
 test('compact portrait stylesheet invalidates old browser cache in every battle entry',()=>{
   for(const entry of ['index.html','index.zh.playtest.html','index.en.playtest.html','index.ja.playtest.html','battletestindex.html']){
     const html=readFileSync(new URL('../../'+entry,import.meta.url),'utf8');
-    assert.match(html,/unit-hud\.css\?v=20270102-compact-engagement/);
+    assert.match(html,/unit-hud\.css\?v=20270102-authored-portrait-focus/);
     assert.doesNotMatch(html,/unit-hud\.css\?v=20261205-crystal-pendant/);
   }
   const css=readFileSync(new URL('../../css/unit-hud.css',import.meta.url),'utf8');
-  assert.match(css,/\.engagement-portrait\{width:36px;height:36px;[^}]*overflow:hidden/);
+  assert.match(css,/\.engagement-portrait\{position:relative;width:36px;height:36px;[^}]*overflow:hidden/);
   const h=offline([unit('a','PLAYER'),unit('b','ENEMY')]);
   for(const ring of [h.left,h.right]){
     const img=ring.children[1];
     assert.equal(img.width,30);
     assert.equal(img.height,30);
   }
+});
+
+test('all registered HUD portraits share bounded square crop metadata',async()=>{
+  const {CHARACTERS}=await import('../../js/character-database.js');
+  await import('../../js/card-database.js');
+  const {VisualDatabase}=await import('../../js/visual-database.js');
+  const registered=Object.keys(CHARACTERS).filter(id=>VisualDatabase.characterHudPortrait(id));
+  assert.equal(registered.length,73);
+  for(const id of registered){
+    for(const [width,height] of [[128,192],[192,128],[84,96],[1024,1536]]){
+      const crop=VisualDatabase.hudPortraitCrop(id,width,height);
+      assert.ok(crop,id);
+      assert.ok(crop.width>=100&&crop.height>=100&&crop.left<=0&&crop.top<=0,id);
+      assert.ok(crop.width+crop.left>=100-1e-8&&crop.height+crop.top>=100-1e-8,id);
+      assert.ok(Math.abs(crop.width/width-crop.height/height)<1e-8,id);
+    }
+  }
+  assert.equal(VisualDatabase.hudPortraitCrop('not-registered',128,192),null);
+  const img={naturalWidth:128,naturalHeight:192,style:{setProperty(k,v){this[k]=v;}},setAttribute(k,v){this[k]=v;}};
+  assert.ok(VisualDatabase.applyHudPortraitCrop(img,'vampire_assassin'));
+  assert.ok(img.style['--portrait-left'].startsWith('-'));
 });
