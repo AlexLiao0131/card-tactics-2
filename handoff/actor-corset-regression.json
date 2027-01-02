@@ -1,0 +1,1021 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "file": "velsa-mobile512-rgba.glb",
+      "node": "雕線酒紫皮束腰",
+      "material": null,
+      "forbidLiveNodes": [
+        "leather corset",
+        "gold-thread bodice stitching"
+      ],
+      "primitives": [
+        {
+          "material": "雕線酒紫皮束腰的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "velsa-mobile512.glb",
+      "node": "雕線酒紫皮束腰",
+      "material": null,
+      "forbidLiveNodes": [
+        "leather corset",
+        "gold-thread bodice stitching"
+      ],
+      "primitives": [
+        {
+          "material": "雕線酒紫皮束腰的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "velsa-uastc.glb",
+      "node": "雕線酒紫皮束腰",
+      "material": null,
+      "forbidLiveNodes": [
+        "leather corset",
+        "gold-thread bodice stitching"
+      ],
+      "primitives": [
+        {
+          "material": "雕線酒紫皮束腰的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "velsa.glb",
+      "node": "雕線酒紫皮束腰",
+      "material": null,
+      "forbidLiveNodes": [
+        "leather corset",
+        "gold-thread bodice stitching"
+      ],
+      "primitives": [
+        {
+          "material": "雕線酒紫皮束腰的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        },
+        {
+          "material": "雕線酒紫皮束腰的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "217fc41d5384c6acba579190345c47a1f92f6961f95d125ea456d2ec96614174",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.14203600585460663,
+            1.0935159921646118,
+            -0.11163800209760666
+          ],
+          "max": [
+            0.14203600585460663,
+            1.257964015007019,
+            0.14192000031471252
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "safiya-mobile512-rgba.glb",
+      "node": "舞服低腰金絲繫帶",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "舞服低腰金絲繫帶的滾邊",
+          "vertices": 1068,
+          "triangles": 390,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "3085075724d1a83f5fcf6904ba9d672fe2e729e0f129fcad0e1a9debe7f0dd85",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶",
+          "vertices": 1068,
+          "triangles": 1472,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶的接縫",
+          "vertices": 1068,
+          "triangles": 64,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "safiya-mobile512.glb",
+      "node": "舞服低腰金絲繫帶",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "舞服低腰金絲繫帶的滾邊",
+          "vertices": 1068,
+          "triangles": 390,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "3085075724d1a83f5fcf6904ba9d672fe2e729e0f129fcad0e1a9debe7f0dd85",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶",
+          "vertices": 1068,
+          "triangles": 1472,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶的接縫",
+          "vertices": 1068,
+          "triangles": 64,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "safiya-uastc.glb",
+      "node": "舞服低腰金絲繫帶",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "舞服低腰金絲繫帶的滾邊",
+          "vertices": 1068,
+          "triangles": 390,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "3085075724d1a83f5fcf6904ba9d672fe2e729e0f129fcad0e1a9debe7f0dd85",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶",
+          "vertices": 1068,
+          "triangles": 1472,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶的接縫",
+          "vertices": 1068,
+          "triangles": 64,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "safiya.glb",
+      "node": "舞服低腰金絲繫帶",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "舞服低腰金絲繫帶的滾邊",
+          "vertices": 1068,
+          "triangles": 390,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "3085075724d1a83f5fcf6904ba9d672fe2e729e0f129fcad0e1a9debe7f0dd85",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶",
+          "vertices": 1068,
+          "triangles": 1472,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        },
+        {
+          "material": "舞服低腰金絲繫帶的接縫",
+          "vertices": 1068,
+          "triangles": 64,
+          "positionHash": "b042600f6917268e6b2dc23338a33dbb7e8e7a4d5c8724daae17f53468469d7d",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.1425040066242218,
+            1.0978020429611206,
+            -0.12250000238418579
+          ],
+          "max": [
+            0.1425040066242218,
+            1.1962809562683105,
+            0.14037400484085083
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "seraphina-mobile512-rgba.glb",
+      "node": "黑紅短腰封",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "黑紅短腰封的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "seraphina-mobile512.glb",
+      "node": "黑紅短腰封",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "黑紅短腰封的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "seraphina-uastc.glb",
+      "node": "黑紅短腰封",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "黑紅短腰封的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "seraphina.glb",
+      "node": "黑紅短腰封",
+      "material": null,
+      "forbidLiveNodes": [
+        "tailored corset",
+        "brocade bodice top"
+      ],
+      "primitives": [
+        {
+          "material": "黑紅短腰封的滾邊",
+          "vertices": 1088,
+          "triangles": 400,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "88727ebf3d8fbfa4aa4176cfa3f34a935c16f6ec1d0823554020780eab55e529",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封",
+          "vertices": 1088,
+          "triangles": 1472,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "e12f684ad51139012fb102234b96c9ab9ff01111dc26c658b9b5c8d5bae588b3",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        },
+        {
+          "material": "黑紅短腰封的接縫",
+          "vertices": 1088,
+          "triangles": 64,
+          "positionHash": "45850c6c03cbfcbb3b4e4f57ae85721c7188a106b9d4dd9fdea3be2ec7f1df91",
+          "indexHash": "a70aa73ef341830409f338bcbb6fbaa8b97f5efbfbdfc1bfdad25bde96d83d45",
+          "min": [
+            -0.13190799951553345,
+            1.11313796043396,
+            -0.10931199789047241
+          ],
+          "max": [
+            0.13190799951553345,
+            1.2708790302276611,
+            0.12768399715423584
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "alchemist-mobile512-rgba.glb",
+      "node": "dress_tailored_brown_corset",
+      "material": null,
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "dress_tailored_brown_corset",
+          "vertices": 1022,
+          "triangles": 1872,
+          "positionHash": "c8c35078491ec430cf601b970ff28b2934e545de3c9cd4f781e7c4b33fe93322",
+          "indexHash": "abc04032b96accb324c8c6ea247c265f0d4797c438513303cbacd45c4bb4312d",
+          "min": [
+            -0.19499999284744263,
+            1.0205999612808228,
+            -0.1899999976158142
+          ],
+          "max": [
+            0.19499999284744263,
+            1.2791999578475952,
+            0.19200000166893005
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "alchemist-mobile512.glb",
+      "node": "dress_tailored_brown_corset",
+      "material": null,
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "dress_tailored_brown_corset",
+          "vertices": 1022,
+          "triangles": 1872,
+          "positionHash": "c8c35078491ec430cf601b970ff28b2934e545de3c9cd4f781e7c4b33fe93322",
+          "indexHash": "abc04032b96accb324c8c6ea247c265f0d4797c438513303cbacd45c4bb4312d",
+          "min": [
+            -0.19499999284744263,
+            1.0205999612808228,
+            -0.1899999976158142
+          ],
+          "max": [
+            0.19499999284744263,
+            1.2791999578475952,
+            0.19200000166893005
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "alchemist-uastc.glb",
+      "node": "dress_tailored_brown_corset",
+      "material": null,
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "dress_tailored_brown_corset",
+          "vertices": 1022,
+          "triangles": 1872,
+          "positionHash": "c8c35078491ec430cf601b970ff28b2934e545de3c9cd4f781e7c4b33fe93322",
+          "indexHash": "abc04032b96accb324c8c6ea247c265f0d4797c438513303cbacd45c4bb4312d",
+          "min": [
+            -0.19499999284744263,
+            1.0205999612808228,
+            -0.1899999976158142
+          ],
+          "max": [
+            0.19499999284744263,
+            1.2791999578475952,
+            0.19200000166893005
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "alchemist.glb",
+      "node": "dress_tailored_brown_corset",
+      "material": null,
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "dress_tailored_brown_corset",
+          "vertices": 1022,
+          "triangles": 1872,
+          "positionHash": "c8c35078491ec430cf601b970ff28b2934e545de3c9cd4f781e7c4b33fe93322",
+          "indexHash": "abc04032b96accb324c8c6ea247c265f0d4797c438513303cbacd45c4bb4312d",
+          "min": [
+            -0.19499999284744263,
+            1.0205999612808228,
+            -0.1899999976158142
+          ],
+          "max": [
+            0.19499999284744263,
+            1.2791999578475952,
+            0.19200000166893005
+          ]
+        }
+      ],
+      "sourceStatus": "existing_official_geometry"
+    },
+    {
+      "file": "demon_succubus-mobile512-rgba.glb",
+      "node": "Velvet Enchantress",
+      "material": "Garnet velvet",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Garnet velvet",
+          "vertices": 640,
+          "triangles": 1108,
+          "positionHash": "27bf43c7aa8c8c93e894b0bd678fb2b8f6f627e639fdb98b88edd6e575b9518d",
+          "indexHash": "c3a93a82103b352d3666fcac1ffa23056e04192087b6ca58169e9c16c741a323",
+          "min": [
+            -0.4355440139770508,
+            0.2340179979801178,
+            -0.5587469935417175
+          ],
+          "max": [
+            0.35343000292778015,
+            1.3910000324249268,
+            0.15549999475479126
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    },
+    {
+      "file": "demon_succubus-mobile512.glb",
+      "node": "Velvet Enchantress",
+      "material": "Garnet velvet",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Garnet velvet",
+          "vertices": 640,
+          "triangles": 1108,
+          "positionHash": "27bf43c7aa8c8c93e894b0bd678fb2b8f6f627e639fdb98b88edd6e575b9518d",
+          "indexHash": "c3a93a82103b352d3666fcac1ffa23056e04192087b6ca58169e9c16c741a323",
+          "min": [
+            -0.4355440139770508,
+            0.2340179979801178,
+            -0.5587469935417175
+          ],
+          "max": [
+            0.35343000292778015,
+            1.3910000324249268,
+            0.15549999475479126
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    },
+    {
+      "file": "demon_succubus.glb",
+      "node": "Velvet Enchantress",
+      "material": "Garnet velvet",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Garnet velvet",
+          "vertices": 640,
+          "triangles": 1108,
+          "positionHash": "27bf43c7aa8c8c93e894b0bd678fb2b8f6f627e639fdb98b88edd6e575b9518d",
+          "indexHash": "c3a93a82103b352d3666fcac1ffa23056e04192087b6ca58169e9c16c741a323",
+          "min": [
+            -0.4355440139770508,
+            0.2340179979801178,
+            -0.5587469935417175
+          ],
+          "max": [
+            0.35343000292778015,
+            1.3910000324249268,
+            0.15549999475479126
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    },
+    {
+      "file": "demon_succubus-mobile512-rgba.glb",
+      "node": "Velvet Enchantress",
+      "material": "Chased brass",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Chased brass",
+          "vertices": 532,
+          "triangles": 720,
+          "positionHash": "5ac15f689c357a73360b69a84aac89793234ee4d98310beff333378119692df9",
+          "indexHash": "8fd373c56148c5acf7a81b1ee427725a9d5540115a29ddd95cf2d82ff2577ec3",
+          "min": [
+            -0.3070000112056732,
+            0.6949999928474426,
+            -0.18619999289512634
+          ],
+          "max": [
+            0.3070000112056732,
+            1.5160000324249268,
+            0.15159299969673157
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    },
+    {
+      "file": "demon_succubus-mobile512.glb",
+      "node": "Velvet Enchantress",
+      "material": "Chased brass",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Chased brass",
+          "vertices": 532,
+          "triangles": 720,
+          "positionHash": "5ac15f689c357a73360b69a84aac89793234ee4d98310beff333378119692df9",
+          "indexHash": "8fd373c56148c5acf7a81b1ee427725a9d5540115a29ddd95cf2d82ff2577ec3",
+          "min": [
+            -0.3070000112056732,
+            0.6949999928474426,
+            -0.18619999289512634
+          ],
+          "max": [
+            0.3070000112056732,
+            1.5160000324249268,
+            0.15159299969673157
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    },
+    {
+      "file": "demon_succubus.glb",
+      "node": "Velvet Enchantress",
+      "material": "Chased brass",
+      "forbidLiveNodes": [],
+      "primitives": [
+        {
+          "material": "Chased brass",
+          "vertices": 532,
+          "triangles": 720,
+          "positionHash": "5ac15f689c357a73360b69a84aac89793234ee4d98310beff333378119692df9",
+          "indexHash": "8fd373c56148c5acf7a81b1ee427725a9d5540115a29ddd95cf2d82ff2577ec3",
+          "min": [
+            -0.3070000112056732,
+            0.6949999928474426,
+            -0.18619999289512634
+          ],
+          "max": [
+            0.3070000112056732,
+            1.5160000324249268,
+            0.15159299969673157
+          ]
+        }
+      ],
+      "sourceStatus": "qa_visual_accepted"
+    }
+  ]
+}
