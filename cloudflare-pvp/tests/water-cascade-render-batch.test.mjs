@@ -78,3 +78,53 @@ test('unsupported instancing capability always restores original sources rather 
  assert.equal(renderer.syncCascadeRenderBatch(new Map()),true);
  assert.equal(renderer.cascadeRenderBatch,null);assert.equal(source.isVisible,true);assert.equal(disposed,1);
 });
+
+
+test('cascade render batches preserve exact local-light membership and rebuild when the binding changes',()=>{
+ const prior=globalThis.BABYLON;
+ const idMatrix={m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],clone(){return this;},invert(){return this;},transpose(){return this;}};
+ class Mesh {
+  constructor(name){this.name=name;this.isVisible=true;}
+  thinInstanceSetBuffer(){}
+  isDisposed(){return this.disposed===true;}
+  dispose(){this.disposed=true;}
+ }
+ class VertexData {applyToMesh(m){m.data=this;}}
+ globalThis.BABYLON={Mesh,VertexData,VertexBuffer:{PositionKind:'p',NormalKind:'n',UVKind:'uv'}};
+ try{
+  const renderer=Object.assign(Object.create(WaterRenderer.prototype),{
+   scene:{activeCamera:{},getEngine:()=>({getCaps:()=>({instancedArrays:true,uintIndices:true})})},
+   cascades:new Map(),cascadeMaterial:{},foamMaterial:{},updateCascadeRenderBatch(){}
+  });
+  let id=0;
+  const create=(shape)=>({
+   uniqueId:++id,isVisible:true,cascadeBatchGeometryKey:shape,
+   geometry:{copy:()=>({applyToMesh(){}})},getVerticesData(k){return k==='uv'?[0,0,1,0,0,1]:k==='n'?[0,1,0,0,1,0,0,1,0]:[0,0,0,1,0,0,0,0,1];},getIndices:()=>[0,1,2],
+   computeWorldMatrix:()=>idMatrix,getWorldMatrix:()=>idMatrix,isDisposed:()=>false
+  });
+  const bindings=new Map(),original=[];
+  for(let i=0;i<50;i++){
+   const mesh=create(),foam=create('foam'),r1=create('rippleA'),r2=create(i===0?'unique-singleton':'rippleB');
+   const sources=[mesh,foam,r1,r2];const names=i<25?['local-a']:['local-b'];
+   for(const m of sources){bindings.set(m.uniqueId,names);original.push(m);}
+   renderer.cascades.set(i,{mesh,impacts:[{foam,ripples:[r1,r2]}]});
+  }
+  assert.equal(renderer.syncCascadeRenderBatch(bindings),true);
+  const first=renderer.cascadeRenderBatch;
+  assert.equal(first.curtainGroups.length,2);assert.equal(first.groups.length,6);
+  assert.equal(first.rings.length,149);assert.equal(first.curtains.length,50);
+  assert.equal(original.filter(m=>m.isVisible).length,1);
+  const verify=batch=>{
+   for(const c of batch.curtainGroups)for(const row of c.rows)assert.deepEqual(c.mesh.metadata.localLightNames,bindings.get(row.m.uniqueId));
+   for(const g of batch.groups)for(const m of g.members)assert.deepEqual(g.mesh.metadata.localLightNames,bindings.get(m.uniqueId));
+  };
+  verify(first);
+  assert.equal(renderer.syncCascadeRenderBatch(bindings),false);assert.equal(renderer.cascadeRenderBatch,first);
+  // Same mesh identity/order, different bound light: must not retain old group.
+  for(const m of original.slice(0,20))bindings.set(m.uniqueId,['local-c']);
+  assert.equal(renderer.syncCascadeRenderBatch(bindings),true);
+  assert.notEqual(renderer.cascadeRenderBatch,first);assert(first.owned.every(m=>m.isDisposed()));
+  verify(renderer.cascadeRenderBatch);assert.equal(renderer.cascadeRenderBatch.curtainGroups.length,3);
+  renderer.clearCascadeRenderBatch();assert(original.every(m=>m.isVisible));assert.equal(renderer.cascadeRenderBatch,null);
+ }finally{globalThis.BABYLON=prior;}
+});

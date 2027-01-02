@@ -3672,34 +3672,44 @@ export class WaterRenderer{
       this.clearCascadeRenderBatch();return hadBatch;
     }
     const entries=[...this.cascades.values()];
-    // The existing EnvironmentRenderer is the only local-light authority.
-    // A source receiving ANY local light stays in its original exact draw path.
-    // An unlit batch advertises no local lights, so its larger bounds cannot
-    // steal light slots from individual waterfalls. Shared sky lights stay.
-    const unlit=m=>lightBindings.has(m.uniqueId)&&lightBindings.get(m.uniqueId).length===0;
-    const curtains=entries.map(e=>e.mesh).filter(unlit);
-    const eligibleRings=entries.flatMap(e=>(e.impacts||[]).flatMap(z=>[z.foam,...z.ripples]))
-      .filter(m=>unlit(m)&&m.cascadeBatchGeometryKey&&m.geometry?.copy);
-    const groups=new Map();
-    for(const m of eligibleRings){const key=m.cascadeBatchGeometryKey;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);}
-    for(const [key,members] of groups)if(members.length<2)groups.delete(key);
-    const rings=[...groups.values()].flat();
-    // Avoid adding geometry, attributes and uploads for singletons or light
-    // sources. The measured heavy-field threshold is applied to actual savings.
-    if(eligibleRings.length<100||rings.length-groups.size<30||curtains.length<30){
+    // EnvironmentRenderer selects exact local-light membership on original
+    // logical geometry. Merge only identical membership sets (as static prop
+    // batching already does). Larger batch bounds never select extra lights.
+    const curtainPlans=new Map(),ringPlans=new Map();
+    const add=(plans,m,shape)=>{
+      if(!lightBindings.has(m.uniqueId))return;
+      const lights=lightBindings.get(m.uniqueId);
+      if(!Array.isArray(lights))return;
+      const key=JSON.stringify([shape,lights]);
+      if(!plans.has(key))plans.set(key,{key,lights,members:[]});
+      plans.get(key).members.push(m);
+    };
+    for(const e of entries){
+      add(curtainPlans,e.mesh,null);
+      for(const impact of e.impacts||[])for(const m of [impact.foam,...impact.ripples])
+        if(m.cascadeBatchGeometryKey&&m.geometry?.copy)add(ringPlans,m,m.cascadeBatchGeometryKey);
+    }
+    for(const plans of [curtainPlans,ringPlans])for(const [key,plan] of plans)
+      if(plan.members.length<2)plans.delete(key);
+    const curtains=[...curtainPlans.values()].flatMap(p=>p.members),rings=[...ringPlans.values()].flatMap(p=>p.members);
+    // Only build when actual draw savings justify extra batch resources.
+    if(rings.length-ringPlans.size<30||curtains.length-curtainPlans.size<15){
       this.clearCascadeRenderBatch();return hadBatch;
     }
+    const membership=[...curtainPlans.values(),...ringPlans.values()].map(p=>[p.key,p.members.map(m=>m.uniqueId)]);
+    const planKey=JSON.stringify(membership);
     const old=this.cascadeRenderBatch;
-    if(old&&old.curtains.length===curtains.length&&old.rings.length===rings.length&&
+    if(old&&old.planKey===planKey&&old.curtains.length===curtains.length&&old.rings.length===rings.length&&
       old.curtains.every((mesh,i)=>mesh===curtains[i])&&old.rings.every((mesh,i)=>mesh===rings[i])){
       this.updateCascadeRenderBatch();return false;
     }
     this.clearCascadeRenderBatch();
-    const batch={curtains,rings,sources:[...curtains,...rings].map(mesh=>({mesh,visible:mesh.isVisible})),owned:[],groups:[],cameraKey:null};
+    const batch={curtains,rings,planKey,sources:[...curtains,...rings].map(mesh=>({mesh,visible:mesh.isVisible})),owned:[],groups:[],curtainGroups:[],cameraKey:null};
     this.cascadeRenderBatch=batch;
     try{
+      for(const plan of curtainPlans.values()){
       const rows=[];let vertexCount=0,indexCount=0;
-      for(const m of curtains){
+      for(const m of plan.members){
         const p=m.getVerticesData(BABYLON.VertexBuffer.PositionKind),n=m.getVerticesData(BABYLON.VertexBuffer.NormalKind),
           uv=m.getVerticesData(BABYLON.VertexBuffer.UVKind),idx=m.getIndices();
         if(!p||!n||!uv||!idx)throw Error("missing cascade source vertex data");
@@ -3720,15 +3730,17 @@ export class WaterRenderer{
         }
       }
       let at=0;for(const row of rows)for(const idx of row.idx)indices[at++]=idx+row.start;
-      const mesh=new BABYLON.Mesh("water-cascade-curtain-batch",this.scene);batch.owned.push(mesh);
+      const mesh=new BABYLON.Mesh("water-cascade-curtain-batch-"+batch.curtainGroups.length,this.scene);batch.owned.push(mesh);
       const data=new BABYLON.VertexData();Object.assign(data,{positions,normals,uvs,colors,indices});data.applyToMesh(mesh,true);
       mesh.material=this.cascadeMaterial;mesh.alphaIndex=SURFACE_RENDER_ORDER.CASCADE;mesh.isPickable=false;mesh.useVertexColors=true;mesh.hasVertexAlpha=true;
-      mesh.metadata={kind:"water-cascade-batch",logicalEdges:curtains.length,localLightNames:[]};batch.curtain={mesh,rows,colors,indices};
-      for(const members of groups.values()){
+      mesh.metadata={kind:"water-cascade-batch",logicalEdges:plan.members.length,localLightNames:plan.lights};batch.curtainGroups.push({mesh,rows,colors,indices});
+      }
+      for(const plan of ringPlans.values()){
+        const members=plan.members;
         const item=new BABYLON.Mesh("water-cascade-foam-batch-"+batch.groups.length,this.scene);batch.owned.push(item);
         members[0].geometry.copy(item.name+"-geometry").applyToMesh(item);
         item.material=this.foamMaterial;item.alphaIndex=SURFACE_RENDER_ORDER.FOAM;item.isPickable=false;item.useVertexColors=true;item.hasVertexAlpha=true;
-        item.metadata={kind:"water-cascade-foam-batch",logicalRings:members.length,localLightNames:[]};
+        item.metadata={kind:"water-cascade-foam-batch",logicalRings:members.length,localLightNames:plan.lights};
         const matrix=new Float32Array(members.length*16),color=new Float32Array(members.length*4);
         item.thinInstanceSetBuffer("matrix",matrix,16,false);item.thinInstanceSetBuffer("color",color,4,false);
         batch.groups.push({mesh:item,members,matrix,color});
@@ -3750,8 +3762,7 @@ export class WaterRenderer{
       cam.getViewMatrix(true);const cp=cam.globalPosition??cam.position;
       if(!cp)return;
       const cameraKey=[cp.x,cp.y,cp.z].join(",");
-      const c=batch.curtain;
-      if(c){
+      for(const c of batch.curtainGroups){
         let alphaChanged=false;
         for(const row of c.rows){
           const a=row.m.visibility??1;if(a===row.alpha)continue;row.alpha=a;alphaChanged=true;
