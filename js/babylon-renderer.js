@@ -181,6 +181,10 @@ export class BabylonRenderer{
     this.engine=new BABYLON.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true});
     publishWebGLUniformBufferStageCap(this.engine);
     this.scene=new BABYLON.Scene(this.engine);
+    // The tactical DOM input controller explicitly raycasts GridPicker when
+    // needed. Hover/drag/rotate must not trigger a second Babylon scene-wide
+    // pointer-move scan on every event (official scene optimization).
+    this.scene.skipPointerMovePicking=true;
     this.graphicsProfile=setSceneGraphicsProfile(this.scene);
     if(this.graphicsProfile.id==="performance"&&isMobileGraphicsDevice())attachMobileBoneTextures(this.scene,BABYLON);
     this.scene.clearColor=new BABYLON.Color4(.035,.055,.08,1);

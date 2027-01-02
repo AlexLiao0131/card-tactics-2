@@ -166,3 +166,24 @@ test('ink remains on authoritative wet polygons, not a second rectangular field 
  r.sync({map:{tiles:[mixed]}});assert.equal(r.fields.get('control').parts.length,1);
  r.sync({map:{tiles:[tile]}});assert.equal(r.fields.size,0);
 });
+test('middle drag and two-finger twist rotate continuously rather than selecting or snapping ninety degrees',()=>{
+ const save={window:globalThis.window,document:globalThis.document,CustomEvent:globalThis.CustomEvent};
+ const node={addEventListener(){},removeEventListener(){},dispatchEvent(){}};
+ globalThis.window=node;globalThis.document=node;globalThis.CustomEvent=class{constructor(type){this.type=type}};
+ const canvas={...node,style:{},getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture(){},releasePointerCapture(){}};
+ let rotation=0,zoom=1,picks=0;
+ const ctl=new BattleInputController(canvas,{camera:{rotateByRadians:d=>rotation+=d,getViewState:()=>({zoom}),setZoom:v=>zoom=v,panByPixels(){},emitView(){}},picker:{pickCurrent:()=>({x:1,y:1})},onTilePicked:()=>picks++});
+ const ev=(x,y,id=1,type='touch',button=0)=>({clientX:x,clientY:y,pointerId:id,pointerType:type,isPrimary:id===1,button,preventDefault(){}});
+ try{
+  ctl.onPointerDown(ev(20,20,1,'mouse',1));ctl.onPointerMove(ev(44,20,1,'mouse',1));
+  assert.ok(Math.abs(rotation-Math.PI/15)<1e-9,'24 px produces 12 degrees immediately');
+  ctl.onPointerUp(ev(44,20,1,'mouse',1));assert.equal(picks,0);
+  rotation=0;ctl.onPointerDown(ev(0,0));ctl.onPointerDown(ev(100,0,2));
+  ctl.onPointerMove(ev(100*Math.cos(Math.PI/6),100*Math.sin(Math.PI/6),2));
+  assert.ok(Math.abs(rotation-Math.PI/6)<1e-8);assert.equal(zoom,1);
+  ctl.onPointerMove(ev(150*Math.cos(Math.PI/4),150*Math.sin(Math.PI/4),2));
+  assert.ok(Math.abs(rotation-Math.PI/4)<1e-8);assert.ok(Math.abs(zoom-1.5)<1e-8);
+  ctl.onPointerUp(ev(106,106,2));ctl.onPointerUp(ev(0,0));assert.equal(picks,0);
+  ctl.onPointerDown(ev(10,10));ctl.onPointerUp(ev(10,10));assert.equal(picks,1);
+ }finally{ctl.dispose();Object.assign(globalThis,save);}
+});

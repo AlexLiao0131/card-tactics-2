@@ -223,10 +223,20 @@ export class BattleCamera{
     this.applyVisualOffset();
   }
 
-  rotate(delta=1){
+  // Continuous angles stay within the existing single camera owner. A
+  // gesture changes only alpha, not terrain, water, game state or radius.
+  rotateByRadians(delta){
+    const angle=Number(delta);
+    if(!Number.isFinite(angle)||Math.abs(angle)<1e-8)return false;
     this.cancelEngagementFocus("MANUAL_ROTATE");
-    this.quarterTurns=((this.quarterTurns+Number(delta||0))%4+4)%4;
-    this.apply();
+    this.quarterTurns=((this.quarterTurns+angle/(Math.PI/2))%4+4)%4;
+    this.camera.alpha=BASE_ALPHA+this.quarterTurns*Math.PI/2;
+    return true;
+  }
+
+  rotate(delta=1){
+    // Keep the existing left/right buttons as one exact quarter turn.
+    this.rotateByRadians(Number(delta||0)*Math.PI/2);
     this.emitView();
     return this.quarterTurns;
   }

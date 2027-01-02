@@ -188,3 +188,15 @@ test('connected rain D updates reclip the whole affected shore body and match cl
  const next=initial.map(t=>({...t}));next[1].waterDepth=.29;next[1].waterSurfaceZ=.29;const dirty=new Set(['0,0']);
  const updated=resolver.presentationWaterSurfaces(next,network,head,{previous,dirtyKeys:dirty,previousNetwork:network}),clean=resolver.presentationWaterSurfaces(next,network,head);assert.ok(dirty.has('1,0'));assert.deepEqual([...updated.values()].map(x=>[x.key,x.polygons,x.conservativeGroupVolume]),[...clean.values()].map(x=>[x.key,x.polygons,x.conservativeGroupVolume]));assert.ok(Math.abs(updated.get('0,0').conservativeGroupVolume-(.29+.19)*TILE_SIZE*TILE_SIZE*ELEVATION_HEIGHT)<1e-6);
 });
+test('per-publication water neighborhood reuse preserves every exact sample and invalidates on new D/Q inputs',()=>{
+ const tiles=[];for(let y=0;y<8;y++)for(let x=0;x<8;x++)tiles.push(tile(x,y,0,{waterSurfaceZ:.5+((x*7+y*11)%9)*.1}));
+ const by=lookup(tiles),r=water();r.renderableWaterKeys=new Set(tiles.map(key));r.continuousWaterEdge=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)===1&&((a.x+a.y+b.x+b.y)%5!==0);
+ r.levelSamples=new Map();r.levelNeighborhoods=null;
+ const points=[];for(const t of tiles)for(let j=0;j<25;j++)points.push([t,(t.x-.5+j%5/4)*TILE_SIZE,(t.y-.5+Math.floor(j/5)/4)*TILE_SIZE]);
+ const baseline=points.map(p=>r.waterLevelAtWorld(...p,by));
+ r.levelSamples=new Map();r.levelNeighborhoods=new Map();
+ const candidate=points.map(p=>r.waterLevelAtWorld(...p,by));
+ assert.deepEqual(candidate,baseline);assert.ok(r.levelNeighborhoods.size<points.length);
+ tiles[0].waterSurfaceZ=4;r.levelSamples=new Map();r.levelNeighborhoods=new Map();
+ assert.equal(r.waterLevelAtWorld(tiles[0],0,0,by),4);
+});

@@ -1,8 +1,7 @@
 const TAP_SLOP={mouse:6,pen:8,touch:12};
-const MOUSE_ROTATE_STEP=56;
-const TOUCH_ROTATE_STEP=Math.PI/4;
+const MOUSE_ROTATE_RAD_PER_PX=Math.PI/360;
 const TOUCH_PINCH_INTENT_PX=14;
-const TOUCH_ROTATE_INTENT=Math.PI/18;
+const TOUCH_ROTATE_INTENT=Math.PI/30;
 const HUD_HOLD_MS=420;
 const pointerTypeOf=event=>TAP_SLOP[event.pointerType]?event.pointerType:"mouse";
 const normalizeAngle=value=>Math.atan2(Math.sin(value),Math.cos(value));
@@ -37,7 +36,7 @@ export class BattleInputController{
       this.holdTimer=null;
       const pointer=this.pointers.get(id);
       if(!pointer||pointer.moved||this.pointers.size!==1||this.gesture?.type!=="PAN")return;
-      const tile=this.picker.pickCurrent();
+      const tile=this.pickAt({clientX:pointer.x,clientY:pointer.y});
       if(!tile)return;
       pointer.moved=true;
       this.holdActive=true;
@@ -82,7 +81,7 @@ export class BattleInputController{
       this.pointers.set(event.pointerId,{x:event.clientX,y:event.clientY,startX:event.clientX,startY:event.clientY,type:pointerTypeOf(event),moved:false,button:event.button});
       try{this.canvas.setPointerCapture?.(event.pointerId)}catch(_){}
       if(this.pointers.size>=2){this.clearHold();this.beginMultiTouch();}
-      else if(rotatePointer)this.gesture={type:"ROTATE_MOUSE",id:event.pointerId,lastX:event.clientX,accumulatedX:0};
+      else if(rotatePointer)this.gesture={type:"ROTATE_MOUSE",id:event.pointerId,lastX:event.clientX};
       else{
         const aim=this.getAreaAim(),tile=aim?this.pickAt(event):null;
         const inside=!!(aim?.center&&tile&&aim.contains(tile.x,tile.y));
@@ -104,37 +103,27 @@ export class BattleInputController{
         if(!multiGestureType(this.gesture))this.beginMultiTouch();
         const metrics=this.multiTouchMetrics();if(!metrics)return;
         [...this.pointers.values()].forEach(p=>p.moved=true);
-        if(this.gesture.type==="MULTI_PENDING"){
-          const pinchDelta=Math.abs(metrics.distance-this.gesture.startDistance);
-          const rotateDelta=Math.abs(normalizeAngle(metrics.angle-this.gesture.startAngle));
-          if(pinchDelta<TOUCH_PINCH_INTENT_PX&&rotateDelta<TOUCH_ROTATE_INTENT)return;
-          if(rotateDelta>=TOUCH_ROTATE_INTENT&&rotateDelta*180/Math.PI>=pinchDelta*.7)this.gesture={...this.gesture,type:"ROTATE_TOUCH",lastAngle:metrics.angle,accumulatedAngle:0};
-          else this.gesture={...this.gesture,type:"PINCH"};
+        const g=this.gesture, pinchDelta=Math.abs(metrics.distance-g.startDistance);
+        const twistDelta=normalizeAngle(metrics.angle-g.startAngle);
+        if(g.type==="MULTI_PENDING"&&pinchDelta<TOUCH_PINCH_INTENT_PX&&Math.abs(twistDelta)<TOUCH_ROTATE_INTENT)return;
+        // Intent is latched independently: ordinary pinch never rotates from
+        // tiny finger jitter, but a deliberate twist can continue while zooming.
+        if(!g.pinchActive&&pinchDelta>=TOUCH_PINCH_INTENT_PX)g.pinchActive=true;
+        if(!g.rotateActive&&Math.abs(twistDelta)>=TOUCH_ROTATE_INTENT){
+          g.rotateActive=true;g.lastAngle=g.startAngle;g.type="ROTATE_TOUCH";
+        }else if(g.type==="MULTI_PENDING")g.type=g.rotateActive?"ROTATE_TOUCH":"PINCH";
+        if(g.rotateActive){
+          const angleDelta=normalizeAngle(metrics.angle-g.lastAngle);
+          g.lastAngle=metrics.angle;
+          this.camera.rotateByRadians(angleDelta);
         }
-        if(this.gesture.type==="PINCH"){
-          this.camera.setZoom(this.gesture.startZoom*metrics.distance/Math.max(1,this.gesture.startDistance));return;
-        }
-        if(this.gesture.type==="ROTATE_TOUCH"){
-          const angleDelta=normalizeAngle(metrics.angle-this.gesture.lastAngle);
-          this.gesture.lastAngle=metrics.angle;
-          this.gesture.accumulatedAngle+=angleDelta;
-          while(Math.abs(this.gesture.accumulatedAngle)>=TOUCH_ROTATE_STEP){
-            const direction=this.gesture.accumulatedAngle>0?1:-1;
-            this.camera.rotate(direction);
-            this.gesture.accumulatedAngle-=direction*TOUCH_ROTATE_STEP;
-          }
-          return;
-        }
+        if(g.pinchActive)this.camera.setZoom(g.startZoom*metrics.distance/Math.max(1,g.startDistance));
+        return;
       }
       if(this.gesture?.type==="ROTATE_MOUSE"&&this.gesture.id===event.pointerId){
         const dx=event.clientX-this.gesture.lastX;
         this.gesture.lastX=event.clientX;
-        this.gesture.accumulatedX+=dx;
-        while(Math.abs(this.gesture.accumulatedX)>=MOUSE_ROTATE_STEP){
-          const direction=this.gesture.accumulatedX>0?1:-1;
-          this.camera.rotate(direction);
-          this.gesture.accumulatedX-=direction*MOUSE_ROTATE_STEP;
-        }
+        this.camera.rotateByRadians(dx*MOUSE_ROTATE_RAD_PER_PX);
         return;
       }
       if(this.gesture?.type==="AIM"&&this.gesture.id===event.pointerId){
@@ -160,6 +149,7 @@ export class BattleInputController{
       }
       this.pointers.delete(event.pointerId);
       try{this.canvas.releasePointerCapture?.(event.pointerId)}catch(_){}
+      if(wasRotate||wasMulti)this.camera.emitView?.();
       if(this.pointers.size===1){this.resumeSinglePointerPan();return;}
       this.gesture=null;
       if(wasMulti||wasRotate||pointer.moved||consumed)return;
@@ -167,7 +157,7 @@ export class BattleInputController{
         if(!this.getAreaAim()||wasAim)return; // tap inside existing frame keeps its center
         const tile=this.pickAt(event);if(tile)this.onTilePicked(tile.x,tile.y,{aimOnly:true});return;
       }
-      const tile=this.picker.pickCurrent();
+      const tile=this.pickAt(event);
       if(tile)this.onTilePicked(tile.x,tile.y);
     };
     this.onPointerCancel=event=>{
@@ -247,7 +237,7 @@ export class BattleInputController{
     this.clearHold();
     const metrics=this.multiTouchMetrics();if(!metrics)return;
     [...this.pointers.values()].forEach(p=>p.moved=true);
-    this.gesture={type:"MULTI_PENDING",startDistance:metrics.distance,startZoom:this.camera.getViewState().zoom,startAngle:metrics.angle,lastAngle:metrics.angle,accumulatedAngle:0};
+    this.gesture={type:"MULTI_PENDING",startDistance:metrics.distance,startZoom:this.camera.getViewState().zoom,startAngle:metrics.angle,lastAngle:metrics.angle,rotateActive:false,pinchActive:false};
   }
   resumeSinglePointerPan(){
     const entry=[...this.pointers.entries()][0];if(!entry){this.gesture=null;return;}

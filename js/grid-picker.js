@@ -1,5 +1,16 @@
 import { TILE_SIZE,ELEVATION_HEIGHT } from "./coordinate-system.js";
 
+// Pick proxies are static between snapshots, so retain exact world matrices
+// and update only when an authoritative position or footprint changes.
+function updatePickProxy(mesh,x,y,z,sx=1,sy=1,sz=1){
+  const p=mesh.position,s=mesh.scaling;
+  const move=p.x!==x||p.y!==y||p.z!==z,scale=s.x!==sx||s.y!==sy||s.z!==sz;
+  if(!move&&!scale&&mesh.isWorldMatrixFrozen===true)return;
+  if(move||scale)mesh.unfreezeWorldMatrix?.();
+  if(move)p.set(x,y,z);
+  if(scale)s.set(sx,sy,sz);
+  mesh.freezeWorldMatrix?.();
+}
 const keyOf=tile=>`${tile.x},${tile.y}`;
 const surfaceOf=tile=>tile.waterSurfaceZ==null
   ?Number(tile.elevation||0)
@@ -71,7 +82,7 @@ export class GridPicker{
         this.hitMeshes.set(key,mesh);
       }
       mesh.metadata.x=tile.x;mesh.metadata.y=tile.y;
-      mesh.position.set(tile.x*TILE_SIZE,surfaceOf(tile)*ELEVATION_HEIGHT+.0175,tile.y*TILE_SIZE);
+      updatePickProxy(mesh,tile.x*TILE_SIZE,surfaceOf(tile)*ELEVATION_HEIGHT+.0175,tile.y*TILE_SIZE);
     }
     for(const[key,mesh]of this.hitMeshes){if(alive.has(key))continue;mesh.dispose();this.hitMeshes.delete(key);}
 
@@ -96,10 +107,9 @@ export class GridPicker{
       mesh.metadata.x=unit.x;mesh.metadata.y=unit.y;
       mesh.metadata.friendlyCoveredPawn=unit.friendlyToViewer===true&&unit.verticalMode!=="FLYING"&&covered.has(keyOf(unit));
       if(mesh.metadata.friendlyCoveredPawn)this.openPassagePawnCount++;
-      mesh.scaling.set(width, height, depth);
-      mesh.position.set((Number(unit.x)+(width-1)/2)*TILE_SIZE,
+      updatePickProxy(mesh,(Number(unit.x)+(width-1)/2)*TILE_SIZE,
         Number(unit.renderZ??unit.z??0)*ELEVATION_HEIGHT+height*.5,
-        (Number(unit.y)+(depth-1)/2)*TILE_SIZE);
+        (Number(unit.y)+(depth-1)/2)*TILE_SIZE,width,height,depth);
     }
     for(const[id,mesh]of this.unitHits){if(visible.has(id))continue;mesh.dispose();this.unitHits.delete(id);}
   }

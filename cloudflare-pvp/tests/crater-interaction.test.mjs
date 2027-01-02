@@ -133,3 +133,12 @@ test('the original engagement focus still centers on the actors at their real el
   assert.deepEqual([x,+y.toFixed(5),z],[6,2.4,6]);
  }finally{globalThis.BABYLON=previous;}
 });
+
+test('continuous camera rotation preserves original camera owner and fractional angle',async()=>{
+ const {BattleCamera}=await import('../../js/battle-camera.js');
+ const cam=Object.assign(Object.create(BattleCamera.prototype),{quarterTurns:2,camera:{alpha:3*Math.PI/4},emitView(){}});
+ assert.equal(cam.rotateByRadians(Math.PI/6),true);
+ assert.ok(Math.abs(cam.camera.alpha-11*Math.PI/12)<1e-10);
+ assert.ok(Math.abs(cam.getViewState().rotation-7/3)<1e-10);
+ cam.rotate(-1);assert.ok(Math.abs(cam.camera.alpha-5*Math.PI/12)<1e-10);
+});

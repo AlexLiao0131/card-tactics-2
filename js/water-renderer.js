@@ -1353,31 +1353,38 @@ export class WaterRenderer{
     if(samples?.has(sampleKey))return samples.get(sampleKey);
     const gx=Number(x)/TILE_SIZE,gz=Number(z)/TILE_SIZE;
     const xs=[Math.floor(gx),Math.ceil(gx)],zs=[Math.floor(gz),Math.ceil(gz)];
-    const local=new Map();
-    for(const cy of zs)for(const cx of xs){
-      const candidate=allMap.get(keyOf(cx,cy));
-      if(candidate&&this.isRenderableWater(candidate))local.set(keyOf(cx,cy),candidate);
-    }
-    local.set(keyOf(tile.x,tile.y),tile);
-
-    // Only blend hydrologically continuous water. A cascade/cliff is a hard
-    // discontinuity, so its upper and lower free surfaces never get averaged.
-    const reachable=new Map(),queue=[tile];
-    while(queue.length){
-      const current=queue.shift(),k=keyOf(current.x,current.y);
-      if(reachable.has(k))continue;reachable.set(k,current);
-      for(const dir of DIRS){
-        const next=local.get(keyOf(current.x+dir.dx,current.y+dir.dy));
-        if(next&&!reachable.has(keyOf(next.x,next.y))&&this.continuousWaterEdge(current,next))queue.push(next);
+    // All samples in the same exact floor/ceil neighborhood share the
+    // same reachable D/Q tile identities. Only bilinear weights change.
+    // Reuse that tiny BFS for this immutable snapshot, not the water level;
+    // the exact unrounded sample cache and arithmetic order stay intact.
+    const neighborhoods=this.levelNeighborhoods;
+    const neighborhoodKey=neighborhoods?`${tile.x},${tile.y}:${xs[0]},${xs[1]}:${zs[0]},${zs[1]}`:null;
+    let members=neighborhoods?.get(neighborhoodKey);
+    if(!members){
+      const local=new Map();
+      for(const cy of zs)for(const cx of xs){
+        const candidate=allMap.get(keyOf(cx,cy));
+        if(candidate&&this.isRenderableWater(candidate))local.set(keyOf(cx,cy),candidate);
       }
+      local.set(keyOf(tile.x,tile.y),tile);
+      const reachable=new Map(),queue=[tile];
+      for(let i=0;i<queue.length;i++){
+        const current=queue[i],k=keyOf(current.x,current.y);
+        if(reachable.has(k))continue;reachable.set(k,current);
+        for(const dir of DIRS){
+          const next=local.get(keyOf(current.x+dir.dx,current.y+dir.dy));
+          if(next&&!reachable.has(keyOf(next.x,next.y))&&this.continuousWaterEdge(current,next))queue.push(next);
+        }
+      }
+      members=[...reachable.values()].map(current=>({x:Number(current.x),y:Number(current.y),level:visualSurface(current)}));
+      neighborhoods?.set(neighborhoodKey,members);
     }
-
     let weighted=0,total=0;
-    for(const current of reachable.values()){
-      const wx=Math.max(0,1-Math.abs(gx-Number(current.x)));
-      const wz=Math.max(0,1-Math.abs(gz-Number(current.y)));
+    for(const current of members){
+      const wx=Math.max(0,1-Math.abs(gx-current.x));
+      const wz=Math.max(0,1-Math.abs(gz-current.y));
       const w=wx*wz;if(w<=EPSILON)continue;
-      weighted+=visualSurface(current)*w;total+=w;
+      weighted+=current.level*w;total+=w;
     }
     const level=total>EPSILON?weighted/total:visualSurface(tile);
     if(samples)samples.set(sampleKey,level);
@@ -4095,6 +4102,7 @@ export class WaterRenderer{
     // A sync consumes one BattlePresentation snapshot. Never carry cached water
     // heights into the next snapshot, even if a tile retains the same ID.
     this.levelSamples=new Map();
+    this.levelNeighborhoods=new Map();
     this.waterEdgeContinuity=new Map();
     this.waterEdgeContinuityStats={hits:0,misses:0};
     this.surfaceResolver.beginPublishedSurfaceSampling();
