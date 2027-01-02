@@ -112,3 +112,22 @@ for(const mobile of [true,false])test('30 deployment, summon, fog and death cycl
  assert.equal(counts.instances,counts.stopped);
  assert.equal(counts.peak,1);
 });
+
+test('desktop settled zero-user templates get bounded fog leases, preserving live and warming owners',async()=>{
+ const {pilot}=fixture(false);const released=[];
+ const fake=(id,users,settled,fogIdleAt)=>({users,settled,fogIdleAt,promise:Promise.resolve({dispose:()=>released.push(id)})});
+ const now=performance.now();
+ const a=fake('ancient_treant',0,true,now-400),b=fake('imperial_heavy_guard',0,true,now-300),cc=fake('colin',0,true,now-200);
+ const v=fake('imperial_swordsman',1,true,now-10000),warm=fake('viola',0,true,now-10000),pending=fake('demon_warrior',0,false,now-10000);
+ pilot.cache=new Map([['ancient_treant',a],['imperial_heavy_guard',b],['colin',cc],['imperial_swordsman',v],['viola',warm],['demon_warrior',pending]]);
+ pilot.warming={id:'viola',rec:warm};pilot.pruneMobileFog(now);
+ await Promise.resolve();
+ assert.deepEqual(released,['ancient_treant']);
+ assert.equal(pilot.cache.size,5);
+ b.users=1;b.fogIdleAt=null;pilot.pruneMobileFog(now+8001);await Promise.resolve();
+ assert.deepEqual(released,['ancient_treant','colin']);
+ assert.ok(pilot.cache.has('imperial_heavy_guard')&&pilot.cache.has('imperial_swordsman')&&pilot.cache.has('viola')&&pilot.cache.has('demon_warrior'));
+ pending.settled=true;pilot.pruneMobileFog(now+8001);await Promise.resolve();
+ assert.deepEqual(released,['ancient_treant','colin','demon_warrior']);
+ clearTimeout(pilot.fogExpiryTimer);
+});

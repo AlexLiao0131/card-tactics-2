@@ -13,6 +13,9 @@ const base = new URL('../assets/actors/pilot/',import.meta.url);
 let loaderReady,meshoptReady;
 // Short fog/reveal reuse window for mobile. Never evict visible users or card warmups.
 const MOBILE_FOG_IDLE_LIMIT=2,MOBILE_FOG_IDLE_MS=4000;
+// A desktop original-texture GLB is much larger than its mobile variant.
+// Keep a short, bounded visibility-reuse lease, not ten unowned templates.
+const DESKTOP_FOG_IDLE_LIMIT=2,DESKTOP_FOG_IDLE_MS=8000;
 function useMobileFogCache(nav=globalThis.navigator){
  return /Android|iPhone|iPad|iPod/i.test(nav?.userAgent??'')||
   /Mac/i.test(nav?.platform??'')&&(nav?.maxTouchPoints??0)>1;
@@ -787,22 +790,24 @@ export class RosterRenderPilot{
   return true;
  }
  pruneMobileFog(now=performance.now()){
-  if(!this.mobileFogCache||this.closed)return;
+  if(this.closed)return;
   clearTimeout(this.fogExpiryTimer);this.fogExpiryTimer=null;
-  if(this.graphicsProfile?.id==='performance'){
+  if(this.mobileFogCache&&this.graphicsProfile?.id==='performance'){
    // Completed, unused templates need no mobile GPU lease.
    // In-flight generations can still be joined by a new visible consumer.
    for(const [id,rec] of this.cache)
     if(rec.fogIdleAt!=null&&rec.settled)this.retireTemplate(id,rec);
    return;
   }
-  const idle=[...this.cache].filter(([,rec])=>rec.users===0&&rec!==this.warming?.rec&&rec.fogIdleAt!=null);
+  const limit=this.mobileFogCache?MOBILE_FOG_IDLE_LIMIT:DESKTOP_FOG_IDLE_LIMIT;
+  const expiry=this.mobileFogCache?MOBILE_FOG_IDLE_MS:DESKTOP_FOG_IDLE_MS;
+  const idle=[...this.cache].filter(([,rec])=>rec.users===0&&rec!==this.warming?.rec&&rec.fogIdleAt!=null&&(this.mobileFogCache||rec.settled));
   idle.sort((a,b)=>a[1].fogIdleAt-b[1].fogIdleAt);
-  while(idle.length&&(idle.length>MOBILE_FOG_IDLE_LIMIT||now-idle[0][1].fogIdleAt>=MOBILE_FOG_IDLE_MS)){
+  while(idle.length&&(idle.length>limit||now-idle[0][1].fogIdleAt>=expiry)){
    this.retireTemplate(...idle.shift());
   }
   if(idle.length)this.fogExpiryTimer=setTimeout(()=>this.pruneMobileFog(),
-   Math.max(1,Math.ceil(idle[0][1].fogIdleAt+MOBILE_FOG_IDLE_MS-now)));
+   Math.max(1,Math.ceil(idle[0][1].fogIdleAt+expiry-now)));
  }
  prune(){
   if(this.enabled&&this.mobileFogCache&&getSceneMobileRenderBudget(this.scene)?.maxConcurrentLoads===1){
@@ -989,8 +994,10 @@ export class RosterRenderPilot{
     const pending=rec;
     const settle=()=>{
      pending.settled=true;
-     if(!this.closed&&this.graphicsProfile?.id==='performance'&&pending.fogIdleAt!=null)
-      this.retireTemplate(id,pending);
+     if(!this.closed&&pending.fogIdleAt!=null){
+      if(this.mobileFogCache&&this.graphicsProfile?.id==='performance')this.retireTemplate(id,pending);
+      else if(!this.mobileFogCache)this.pruneMobileFog();
+     }
     };
     rec.promise=rec.promise.then(asset=>{settle();return asset;}).catch(error=>{
      settle();
@@ -1415,13 +1422,14 @@ export class RosterRenderPilot{
   // Water-capable rigs are eligible on land only when no procedural water
   // pose was just restored. The first frame out of water samples fully.
   // Do not idle-hold special, flying, transporting, preview or active rigs.
-  const cheapIdle=!!budget&&state==='IDLE'&&!active&&!event?.preview&&eligible&&
+  const quietIdle=state==='IDLE'&&!active&&!event?.preview&&eligible&&
    !k.native&&!hadWaterPose&&!k.integratedSupport&&!k.blend&&!shieldSupport&&
    !k.spec.mobility&&!k.spec.flightCycleMs&&entry.kind!=='AQUATIC_MONSTER'&&
    (!waterMode||['GROUND','GROUNDED','LAND'].includes(waterMode))&&
    !(this.owner?.animationQueues?.get(unit.id)?.length);
+  const cheapIdle=!!budget&&quietIdle;
   const sourcePoint=entry.root.position;
-  if(cheapIdle){
+  if(quietIdle){
    const rotation=entry.root.rotation,scale=k.scale*entry.baseScale;
    let writes=writeIdleVector(k.slot.position,sourcePoint.x,sourcePoint.y-(k.ground*entry.baseScale+(entry.kind==='CAPSULE'?entry.height/2:0)),sourcePoint.z);
    writes+=writeIdleVector(k.slot.rotation,rotation.x,rotation.y+(k.gaitYaw??0),rotation.z);
@@ -1449,7 +1457,7 @@ export class RosterRenderPilot{
   }else k.slot.scaling.setAll(k.scale*entry.baseScale);
   }
   const opacity=k.source[0]?.visibility??entry.visualOpacity??1;
-  for(const mesh of k.geometry)if(!cheapIdle||mesh.visibility!==opacity)mesh.visibility=opacity;
+  for(const mesh of k.geometry)if(!quietIdle||mesh.visibility!==opacity)mesh.visibility=opacity;
   const p=Math.min(1,Math.max(0,progress));
   let phase=authoredMobility===k.spec.mobility?.support&&shieldSupport?Math.max(0,Math.min(1,(now-shieldSupport.startedAt)/shieldSupport.duration)):sampleMotionPhase(k.spec,state,event,p,unit);
   if(k.spec.flightCycleMs&&chosen===k.spec.fly)phase=(now%k.spec.flightCycleMs)/k.spec.flightCycleMs;
@@ -1601,9 +1609,8 @@ export class RosterRenderPilot{
    rec.users--;k.cacheRec=null;
    // Death releases immediately; a visibility-only removal can briefly reuse its template.
    if(retireUnused)this.retireTemplate(k.id,rec);
-   else if(this.mobileFogCache&&rec.users===0&&(deleted||this.graphicsProfile?.id==='performance'))rec.fogIdleAt=performance.now();
+   else if(rec.users===0&&(deleted||this.graphicsProfile?.id==='performance'))rec.fogIdleAt=performance.now();
    this.prune();this.pruneMobileFog();
   }
  }
 }
-

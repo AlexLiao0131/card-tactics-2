@@ -16,3 +16,14 @@ test('first grounded frame after water overlay restores and fully samples',()=>{
 test('queued actions and committed attack are not quantized',()=>{const a=actor();a.p.owner.animationQueues.set(a.unit.id,[{}]);a.go('IDLE',.14);assert.equal(a.k.lastPhase,.14);a.p.owner.animationQueues.delete(a.unit.id);a.go('ATTACK',.1,{skillId:'known'});assert.equal(a.k.lastPhase,.1);assert.equal(a.frames.at(-1)[0],'attack');assert.equal(a.p.idleSampleRequests??0,0);a.f.dispose()});
 test('flying and special mobility rigs retain full sampling',()=>{const a=actor();a.k.spec.fly='idle';a.unit.verticalMode='FLYING';a.go('IDLE',.14);assert.equal(a.k.lastPhase,.14);a.unit.verticalMode='LAND';a.k.spec.mobility={};a.go('IDLE',.17);assert.equal(a.k.lastPhase,.17);assert.equal(a.p.idleSampleRequests??0,0);a.f.dispose()});
 test('actual high-quality scene without a mobile budget never holds idle samples',()=>{const a=actor(false);a.f.dispose();a.go('IDLE',.1);a.go('IDLE',.14);assert.equal(a.frames.length,2);assert.equal(a.k.lastPhase,.14);assert.equal(a.p.idleSampleRequests??0,0)});
+
+test('desktop reuses exact unchanged transforms without skipping a single authored animation sample',()=>{
+ const a=actor(false);a.f.dispose();
+ a.go('IDLE',.1);const skipped=a.p.idleTransformWritesSkipped??0;
+ a.go('IDLE',.14);
+ assert.equal(a.frames.length,2);assert.equal(a.k.lastPhase,.14);
+ assert.equal(a.p.idleTransformWritesSkipped-skipped,3);
+ a.entry.root.position.set(5,2,7);a.entry.root.rotation.set(0,2,0);a.entry.baseScale=1.1;
+ a.go('IDLE',.2);assert.deepEqual([a.k.slot.position.x,a.k.slot.position.y,a.k.slot.position.z],[5,2,7]);
+ assert.equal(a.k.slot.rotation.y,2);assert.equal(a.k.slot.scaling.x,1.1);
+});

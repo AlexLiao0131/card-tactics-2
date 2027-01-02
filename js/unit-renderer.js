@@ -466,7 +466,8 @@ export class UnitRenderer{
     // the canonical form and movement always belong to UnitRuntimeEngine.
     this.formMorphs=new Map();
     this.formMorphReceipts=new Set();
-    this.animationDebug=true;
+    // Production uses authored motion durations; debug timing is explicit opt-in.
+    this.animationDebug=false;
     this.figureMaterials=new Map();
     // Own the immutable per-appearance mesh layouts in the existing renderer.
     // Each unit keeps its own animated pivots and GPU meshes; identical figures
@@ -783,14 +784,20 @@ export class UnitRenderer{
   }
 
   updateAnimationBadge(entry,unit,state){
-    const badge=entry?.animationBadge;
-    if(!badge)return;
+    if(!entry)return;
     const pending=entry.deployModelPending===true;
-    // Use the existing billboard and world position; this flag is visual only.
+    // Loaded units do not retain a debug-only canvas/texture/material.
+    // Deployment load notices remain visible independently of debug mode.
     const show=pending||this.animationDebug&&(state!=="IDLE"||unit?.selected===true);
+    if(!show){
+      if(entry.animationBadge&&!this.animationDebug){
+        entry.animationBadge.dispose();entry.animationBadge=null;
+      }else entry.animationBadge?.root?.setEnabled(false);
+      return;
+    }
+    const badge=entry.animationBadge??=this.createAnimationBadge(unit);
     badge.plane.scaling.x=pending?1.65:1;
-    badge.root.setEnabled(show);
-    if(!show)return;
+    badge.root.setEnabled(true);
 
     this.drawAnimationBadge(badge,pending?String(unit.name||'…'):state);
     const extra=entry.kind==="CAPSULE"
@@ -3043,7 +3050,7 @@ export class UnitRenderer{
             :kind==='AQUATIC_MONSTER'?(this.aquaticMonsterRig??=new AquaticMonsterRig(this.scene,this)).build(unit)
             :this.createCapsule(unit,definition);
     const facingMarker=this.createFacingMarker(unit);
-    const animationBadge=this.createAnimationBadge(unit);
+    const animationBadge=null;
     const verticalCue=this.createVerticalCue(unit);
     const entry={
       ...visual,signature,facingMarker,animationBadge,verticalCue,definition,lastUnit:{...unit},baseScale:1,
@@ -4959,7 +4966,7 @@ export class UnitRenderer{
   setAnimationDebug(value){
     this.animationDebug=!!value;
     if(!this.animationDebug){
-      for(const entry of this.entries.values())entry.animationBadge?.root?.setEnabled(false);
+      for(const entry of this.entries.values()){if(entry.deployModelPending!==true&&entry.animationBadge){entry.animationBadge.dispose();entry.animationBadge=null;}}
     }
     return this.animationDebug;
   }

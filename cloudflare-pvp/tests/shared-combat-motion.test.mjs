@@ -136,3 +136,30 @@ test('Colin integrated stance holds actual shield pose while canonical effect ex
  assert.equal(selectMotion(spec,u,'CAST',e),'TowerShield');
  assert.equal(sampleMotionPhase(spec,'CAST',e,1),.94);
 });
+
+test('authored action durations remain exact unless debug timing is explicitly enabled',()=>{
+ const r=renderer();
+ for(const [state,duration] of [['WALK',180],['ATTACK',240],['CAST',520],['HURT',200]]){
+  assert.equal(r.debugDuration({state,duration}),duration);
+  r.setAnimationDebug(true);
+  assert.ok(r.debugDuration({state,duration})>duration);
+  assert.equal(r.debugDuration({state,duration,preview:true}),duration);
+  r.entries=new Map();r.setAnimationDebug(false);
+ }
+});
+
+test('production only allocates loading notice when needed and releases it after model ready',()=>{
+ const r=renderer(),entry={root:node(),height:1.6,kind:'FIGURE',animationBadge:null};
+ let created=0,disposed=0,shown=false,text='';
+ r.entries=new Map([['a',entry]]);
+ r.createAnimationBadge=()=>{created++;return {plane:node(),root:{position:vec(),setEnabled:v=>shown=v},dispose:()=>disposed++,texture:{drawText:t=>text=t}}};
+ r.updateAnimationBadge(entry,a,'ATTACK');assert.equal(created,0);
+ entry.deployModelPending=true;r.updateAnimationBadge(entry,{...a,name:'A'},'IDLE');
+ assert.equal(created,1);assert.equal(shown,true);assert.equal(text,'A');
+ r.setAnimationDebug(false);assert.equal(disposed,0,'pending notice stays intact');
+ entry.deployModelPending=false;r.updateAnimationBadge(entry,a,'ATTACK');
+ assert.equal(disposed,1);assert.equal(entry.animationBadge,null);
+ r.setAnimationDebug(true);r.updateAnimationBadge(entry,a,'ATTACK');
+ assert.equal(created,2);assert.equal(text,'ATTACK');
+ r.setAnimationDebug(false);assert.equal(disposed,2);assert.equal(entry.animationBadge,null);
+});
