@@ -2003,11 +2003,11 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
           if(occupant.hp<=0&&occupant.alive){occupant.alive=false;ctx.handleDefeated(occupant,attacker,skill);}
           else if(hpLoss>0){
             globalThis.UnitAnimationEngine?.emitHit?.(occupant,
-              {sourceId:attacker.id,skillId:skill.id,damage:hpLoss});
+              {sourceId:attacker.id,skillId:skill.id,damage:hpLoss,...(globalThis.UnitAnimationEngine?.contactLink?.(mapActionVisual)||{})});
             for(const effect of skill.areaDamage.applyPostEffects?(skill.postEffects||[]):[]){
               if(!["KNOCKBACK","PULL"].includes(effect.type)||!occupant.alive)continue;
               const source=TacticalEngine.targetContactCells(occupant,attacker)[0]||attacker;
-              const move=PostEngagementEngine.forcedMove({map,units:state().units,source,target:occupant,effect});
+              const move=PostEngagementEngine.forcedMove({map,units:state().units,source,target:occupant,effect,presentationContact:globalThis.UnitAnimationEngine?.contactLink?.(mapActionVisual)});
               ctx.logPostEffect?.({source:attacker,target:occupant,effect,result:move});
               if(move.defeated)ctx.handleDefeated(occupant,attacker,skill);
             }
@@ -2021,7 +2021,7 @@ import {AreaSpellMechanics} from "./area-spell-mechanics.js";
               const effect={type:'KNOCKBACK',distance,lift,
                 resistAxes:{horizontal:false,vertical:true}};
               const move=PostEngagementEngine.forcedMove({map,units:state().units,
-                source:attacker,target:occupant,effect});
+                source:attacker,target:occupant,effect,presentationContact:globalThis.UnitAnimationEngine?.contactLink?.(mapActionVisual)});
               ctx.logPostEffect?.({source:attacker,target:occupant,effect,result:move});
               UnitRuntimeEngine.onRageForcedLanding(attacker,occupant,move);
               if(move.defeated)ctx.handleDefeated(occupant,attacker,skill);

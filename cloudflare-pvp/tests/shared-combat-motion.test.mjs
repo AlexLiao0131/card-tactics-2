@@ -163,3 +163,51 @@ test('production only allocates loading notice when needed and releases it after
  assert.equal(created,2);assert.equal(text,'ATTACK');
  r.setAnimationDebug(false);assert.equal(disposed,2);assert.equal(entry.animationBadge,null);
 });
+
+test('committed forced movement holds visible victim at hit origin until contact, then follows path once',()=>{
+ Anim.clear();
+ const attacker={...a,x:0,y:1},victim={...b,x:2,y:1};
+ const strike=Anim.emit(attacker,'ATTACK',{duration:400,targetId:'b'});
+ Anim.emitHit(victim,{duration:100,...Anim.contactLink(strike)});
+ const end={...victim,x:4};
+ const motion=Anim.emitMove(end,{from:victim,path:[{x:3,y:1,z:0},end],kind:'FORCED_MOVE',duration:400,...Anim.contactLink(strike)});
+ const r=renderer(),entry={kind:'FIGURE',root:node(),facingMarker:{root:node()},figureParts:{leftArm:node(),rightArm:node(),leftLeg:node(),rightLeg:node()},basePosition:vec(),baseMarkerPosition:vec(),lastUnit:victim,definition:{},signature:'stable',baseScale:1};
+ entry.root.position.set(2,0,1);entry.facingMarker.root.position.set(2,0,1);
+ Object.assign(r,{entries:new Map([['b',entry]]),groundHealthTarget:null,formMorphs:new Map(),
+  battleVisual:()=>({}),visualSignature:()=>'stable',syncGroundMarkerSurface(){},applyFacing(){},setVisibility(){},
+  syncGroundMarker(){},updateVerticalCue(){},syncNightReadability(){},retireInvisibleEntries(){},
+  positionFor:(_,p)=>({x:p.x,y:p.z,z:p.y}),markerPositionFor:p=>({x:p.x,y:p.z,z:p.y}),
+  resetPose(e){e.root.position.copyFrom(e.basePosition);e.facingMarker.root.position.copyFrom(e.baseMarkerPosition);e.root.rotation.x=0;e.root.rotation.z=0;},
+  animationDefinition:()=>({}),setBillboardAsset(){},applyDrawnSword(){},
+  applyProcedural(e,u,state,progress,now,event){if(state==='WALK')this.applyWalk(e,u,event,progress)},
+  applyColinShieldPose:()=>null,syncShieldPassengers(){},syncShieldStepContact(){},refreshGroundMarker(){},updateFormMorphs(){},updateAnimationBadge(){}});
+ const attackerEntry={...entry,root:node(),facingMarker:{root:node()},basePosition:vec(),baseMarkerPosition:vec(),lastUnit:attacker,figureParts:{}};r.entries.set('a',attackerEntry);
+ r.enqueueEvents(Anim.drain(),new Set(['a','b']),new Set(['a','b']));r.animationQueues.delete('a');
+ r.activeAnimations.set('a',{event:strike,startedAt:0,duration:400});
+ r.sync({units:[attacker,end]},[]);assert.equal(entry.basePosition.x,4);assert.equal(entry.root.position.x,2,'sync must not snap to final position');
+ r.updateFrame(0);assert.equal(entry.root.position.x,2);
+ r.updateFrame(199);assert.equal(entry.root.position.x,2,'await actual hit');
+ r.updateFrame(200);assert.equal(r.activeAnimations.get('b').event.state,'HURT');assert.equal(entry.root.position.x,2);
+ r.updateFrame(300);assert.equal(r.activeAnimations.get('b').event.sequence,motion.sequence);assert.equal(entry.root.position.x,2);
+ r.updateFrame(500);assert.equal(entry.root.position.x,3);assert.notEqual(entry.figureParts.leftArm.rotation.z,0);
+ r.updateFrame(699);assert.ok(entry.root.position.x>3.9&&entry.root.position.x<4);
+ r.updateFrame(700);assert.equal(entry.root.position.x,4);assert.equal(r.animationQueues.has('b'),false);
+});
+test('state observation does not append a second hit or inferred movement after an actual forced receipt',()=>{
+ Anim.clear();const before={...b,x:2,y:1,z:0,hp:100};Anim.observe({units:[before]});
+ const after={...before,x:4,hp:70};
+ Anim.emitMove(after,{from:before,path:[after],kind:'AIRBORNE_FORCE',duration:400});
+ Anim.observe({units:[after]});const e=Anim.drain().filter(e=>e.type==='UNIT_ANIMATION');
+ assert.equal(e.length,1);assert.equal(e[0].kind,'AIRBORNE_FORCE');assert.deepEqual(e[0].path.map(p=>p.x),[2,4]);Anim.clear();
+});
+
+
+test('lethal forced displacement retains the committed path ahead of its own landing death',()=>{
+ Anim.clear();const before={...b,x:2,y:1,z:0,hp:30,alive:true};const after={...before,x:4,hp:0,alive:false};
+ const move=Anim.emitMove(after,{from:before,path:[{x:3,y:1,z:3},after],kind:'AIRBORNE_FORCE',duration:400});
+ const death=Anim.emitDeath(after);
+ assert.equal(death.afterSequence,move.sequence);assert.equal(death.afterProgress,1);
+ const r=renderer();r.enqueueEvents(Anim.drain(),new Set(),new Set(['b']));assert.deepEqual(r.animationQueues.get('b').map(e=>e.state),['WALK','DEATH']);
+ assert.equal(r.startNext('b',0).event.sequence,move.sequence);r.activeAnimations.delete('b');
+ assert.equal(r.startNext('b',400).event.sequence,death.sequence);
+});

@@ -2,7 +2,7 @@ import {getSceneGraphicsProfile,getSceneMobileRenderBudget,mobileIdlePhase} from
 import { shareRosterTemplateGeometry } from '../assets/actors/native/native-resource-lifetime.mjs';
 import { ELEVATION_HEIGHT,TILE_SIZE } from "./coordinate-system.js";
 // Local battle-test opt-in only. Owns skinned presentation, never gameplay.
-import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,heldObjectMotion,isWaveSweep,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
+import { GROUND_GAIT,MODEL_ROUTES,isCommittedCombatMotion,idleEffectMotion,idleEffectLoopPhase,mobilityMotion,motionBeat,resolveActor,sampleMotionPhase,heldObjectMotion,isWaveSweep,isForcedDisplacement,selectMotion,rosterAssetId,rosterVariantMeshHidden } from "./roster-battle-routes.js";
 import {bindIntegratedColin} from "./roster-integrated-colin.js";
 import { NATIVE_ROUTES,nativeBattleRoute,loadNativeActor } from "./roster-native-factories.js";
 const BAKED_NATIVE_IDS=new Set(['livia','reina','ophi','leon','kahn','colin']);
@@ -475,11 +475,22 @@ for(const role of ['hound','mount']){
  joints.push([role+':head','head']);
  fourLegWaterJoints[role]=joints;
 }
-function bindWaterRig(marker,groups,unitId){
+// Exact joint aliases observed in the shipped standard, creature, bird,
+ // Rigify and articulated prop skeletons. Unknown rigs keep root reaction
+ // only; never substitute a different model or invent a skeleton.
+const forceJointAliases=[
+ [['upperarm_l','arm_l','def-upper_arm.l','wing_arm_l','flipper_l','front_upper_l','fore_thigh_l','leg_f_l'],'leftArmX','leftArmZ'],
+ [['upperarm_r','arm_r','def-upper_arm.r','wing_arm_r','flipper_r','front_upper_r','fore_thigh_r','leg_f_r'],'rightArmX','rightArmZ'],
+ [['thigh_l','def-thigh.l','hind_upper_l','hind_thigh_l','leg_b_l'],'leftLegX'],
+ [['thigh_r','def-thigh.r','hind_upper_r','hind_thigh_r','leg_b_r'],'rightLegX'],
+ [['head','def-spine.006'],'headX'],[['spine_03','chest','def-spine.003'],null,'bodyZ'],
+ ...Array.from({length:8},(_,i)=>[['arm_'+(i+1)+'_1'],i%2?'rightArmX':'leftArmX',i%2?'rightArmZ':'leftArmZ'])
+];
+function bindWaterRig(marker,groups,unitId,force=false){
  const B=BABYLON,prefix='roster-'+unitId+'-';
  const ready=groups.get(marker.gait?.ready??marker.spec.idle);
  const nodes=new Map();
- if(marker.native||marker.integrated||marker.spec.quadrupedWater){
+ if(force||marker.native||marker.integrated||marker.spec.quadrupedWater){
   // Only nodes referenced by the final meshes' *live* skin palettes.
   // Native outfits can link separate or shared skeletons.
   for(const mesh of marker.slot.getChildMeshes(false)){
@@ -487,12 +498,13 @@ function bindWaterRig(marker,groups,unitId){
    for(const bone of mesh.skeleton?.bones??[]){
     const node=bone.getTransformNode?.();
     if(!node)continue;
-    const name=(marker.integrated?bone.name.replace(/^ct2-\w+-\d+-/,''):bone.name).toLowerCase();
+    const name=(marker.integrated?bone.name.replace(/^ct2-\w+-\d+-/,''):bone.name).replace(prefix,'').toLowerCase();
     if(!nodes.has(name))nodes.set(name,new Set());
     nodes.get(name).add(node);
    }
   }
- }else{
+ }
+ if(!nodes.size){
   if(!ready?.targetedAnimations)return null;
   for(const item of ready.targetedAnimations){
    const node=item.target;
@@ -504,18 +516,19 @@ function bindWaterRig(marker,groups,unitId){
  }
  const slotInv=marker.slot.computeWorldMatrix(true).clone().invert();
  const bound=[],quad=marker.spec.quadrupedWater;
- for(const [name,x,z] of quad?fourLegWaterJoints[quad]:waterJoints){
-  const match=nodes.get(name);
-  if(!match?.size||!marker.native&&!marker.integrated&&match.size!==1)return null;
+ for(const [name,x,z] of quad?fourLegWaterJoints[quad]:force?forceJointAliases:waterJoints){
+  const match=Array.isArray(name)?name.map(n=>nodes.get(n)).find(set=>set?.size):nodes.get(name);
+  if(!match?.size||!force&&!marker.native&&!marker.integrated&&match.size!==1){if(force)continue;return null;}
   for(const node of match){
-   if(!node.rotationQuaternion||!node.parent?.computeWorldMatrix)return null;
+   if(!node.rotationQuaternion||!node.parent?.computeWorldMatrix){if(force)continue;return null;}
    const basis=node.parent.computeWorldMatrix(true).multiply(slotInv);
    basis.setTranslationFromFloats(0,0,0);
    const determinant=basis.determinant();
-   if(!Number.isFinite(determinant)||Math.abs(determinant)<1e-6)return null;
+   if(!Number.isFinite(determinant)||Math.abs(determinant)<1e-6){if(force)continue;return null;}
    bound.push({node,x,z,basis,inverse:basis.clone().invert(),prior:B.Quaternion.Identity()});
   }
  }
+ if(force&&bound.length<2)return null;
  return {bound,delta:B.Matrix.Identity(),temp:B.Matrix.Identity(),local:B.Matrix.Identity(),rotation:B.Quaternion.Identity(),
   out:B.Quaternion.Identity(),stroke:quad?{}:null,applied:false};
 }
@@ -1328,9 +1341,12 @@ export class RosterRenderPilot{
   const k=entry.rosterPilot;if(k?.status!=='loaded')return;
   const hadWaterPose=k.waterRig?.applied===true;
   restoreWaterRig(k.waterRig);
+  if(k.forceRig!==k.waterRig)restoreWaterRig(k.forceRig);
+  const forced=isForcedDisplacement(event)&&!isWaveSweep(event);
   const authoredMobility=mobilityMotion(k.spec,unit,state,event,Boolean(shieldSupport));
   const heldMotion=heldObjectMotion(k.spec,unit,state,event);
-  const name=heldMotion??authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
+  const name=forced?selectMotion(k.spec,unit,state,event,k.gait):heldMotion??authoredMobility??selectMotion(k.spec,unit,state,event,k.gait);
+  const authoredForce=forced&&k.groups.has(name);
   const committed=event?.type==='UNIT_ANIMATION'&&event.state===state&&event.unitId===unit?.id&&
     Number.isSafeInteger(event.sequence)&&event.sequence>0&&!event.preview;
   const shieldMotion=['SHIELD_BOAT','SHIELD_SNOW_SLED','SHIELD_ICE_SLED'].includes(event?.kind)||
@@ -1362,7 +1378,7 @@ export class RosterRenderPilot{
   // combat contacts and the non-humanoid waterline rig remain unchanged.
   const waterMode=unit?.verticalMode,quad=k.waterRig?.stroke,swept=committed&&eligible&&isWaveSweep(event);
   if(swept)chosen=k.gait?.ready??k.spec.idle??chosen;
-  const aquatic=!swept&&k.waterRig&&eligible&&['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
+  const aquatic=!forced&&!swept&&k.waterRig&&eligible&&['SWIMMING','DIVING','SINKING'].includes(waterMode)&&
    (state==='IDLE'||state==='WALK'||state==='DEATH'||defense&&(quad||k.waterPose.mode)&&!k.groups.has(name));
   if(aquatic)chosen=k.gait?.ready??k.spec.idle;
   // If the GLB arrives during an unsupported action, make its first appearance
@@ -1464,7 +1480,7 @@ export class RosterRenderPilot{
   const idleLoop=state==='IDLE'?idleEffectMotion(k.spec,unit):null;
   const loopPhase=idleEffectLoopPhase(idleLoop,chosen,k,now);
   if(loopPhase!=null)phase=loopPhase;
-  if(swept||aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH')phase=0;
+  if(swept||aquatic||neutralIntegrated||neutralMobile||fallback&&state==='DEATH'||forced&&!authoredForce)phase=0;
   // Keep the previous swimming pose during the short waterline recoil.
   if(holdingPrevious||state==='HURT'&&chosen===k.spec.hurt&&chosen===k.spec.swim)phase=k.lastPhase??0;
   if(state==='WALK'&&!fallback&&chosen===k.gait?.walk){
@@ -1521,7 +1537,12 @@ export class RosterRenderPilot{
    if(needsSample)clip.goToFrame(sampleFrame);
    k.sampledClip=stableSample?clip:null;k.sampledFrame=stableSample?sampleFrame:null;
   }
-  if(swept&&k.waterRig&&k.waterPose?.mode==='WAVE_SWEEP'){
+  if(forced&&!authoredForce&&k.forcePose){
+   // Reuse the same existing quaternion pose sampler for a passive force,
+   // attaching lazily only if this loaded actor has no authored hurt clip.
+   if(k.forceRig===undefined){try{k.forceRig=k.waterRig||bindWaterRig(k,k.groups,unit.id,true);}catch{k.forceRig=null;}}
+   if(k.forceRig)sampleWaterRig(k.forceRig,k.forcePose,(k.gaitYaw??k.nativeWalkYaw)===Math.PI);
+  }else if(swept&&k.waterRig&&k.waterPose?.mode==='WAVE_SWEEP'){
    sampleWaterRig(k.waterRig,k.waterPose,(k.gaitYaw??k.nativeWalkYaw)===Math.PI);
   }else if(aquatic){
    const backwards=(k.gaitYaw??k.nativeWalkYaw)===Math.PI;
@@ -1577,7 +1598,7 @@ export class RosterRenderPilot{
   // Preserve bowReleaseSample (a copied point for an already committed shot).
   k.show=false;k.active=null;k.activeTicket=null;k.clipName=null;
   k.sampledClip=null;k.sampledFrame=null;k.groups=null;k.geometry=null;
-  k.stepNodes=null;k.blend=null;k.waterRig=null;k.waterPose=null;
+  k.stepNodes=null;k.blend=null;k.waterRig=null;k.waterPose=null;k.forceRig=null;k.forcePose=null;
   k.integratedSupport=null;k.integratedBowSocket=null;k.deferredLegacyOwned=null;
   k.source=null;
   if(deleted)k.status='disposed';

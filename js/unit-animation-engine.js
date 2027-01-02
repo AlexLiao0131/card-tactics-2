@@ -292,10 +292,16 @@ export const UnitAnimationEngine=(()=>{
         Number(resolvedDamage.get(String(unit.id))||0)+Number(resolvedHealing.get(String(unit.id))||0));
       if(residual>0)emitFloat(previous,"DAMAGE",Math.round(residual),{afterDeath:true});
     }
-    return emit(unit,STATE.DEATH,{duration:durationFor(unit,STATE.DEATH,detail),...detail});
+    // A fatal fall/collision still owns its already committed flight path.
+    // Link death only to the exact last matching displacement receipt.
+    const move=[...queue].reverse().find(e=>e.unitId===unit.id&&e.state===STATE.WALK&&
+      ['FORCED_MOVE','AIRBORNE_FORCE','FALL'].includes(e.kind)&&e.path?.length>1&&
+      e.path.at(-1).x===Number(unit.x)&&e.path.at(-1).y===Number(unit.y)&&e.path.at(-1).z===Number(unit.z));
+    return emit(unit,STATE.DEATH,{duration:durationFor(unit,STATE.DEATH,detail),
+      ...(move?{afterSequence:move.sequence,afterProgress:1}:{}),...detail});
   }
 
-  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false,waveSweep=false,waveSequence=null,waveOriginMode=null}={}){
+  function emitMove(unit,{from=null,path=[],kind="UNIT",duration=null,shieldSupportId=null,shieldSupportFacing=null,arcHeight=null,traversal=false,waveSweep=false,waveSequence=null,waveOriginMode=null,afterSequence=null,afterProgress=null}={}){
     if(!unit?.id)return null;
     const points=[];
     const push=point=>{
@@ -327,6 +333,7 @@ export const UnitAnimationEngine=(()=>{
     }
     return emit(unit,STATE.WALK,{
       kind,shieldSupportId,shieldSupportFacing,
+      ...(Number.isSafeInteger(afterSequence)?{afterSequence,afterProgress:Math.max(0,Math.min(1,Number(afterProgress??.5)))}:{}),
       ...(waveSweep===true&&kind==="FORCED_MOVE"&&Number.isSafeInteger(waveSequence)&&waveSequence>0?
         {waveSweep:true,waveSequence,waveOriginMode}:{}),
       ...(traversal?{traversal:true}:{}),
@@ -412,7 +419,7 @@ export const UnitAnimationEngine=(()=>{
         if(unknownDelta<0)emitFloat(unit,"DAMAGE",Math.round(-unknownDelta));
         else if(unknownDelta>0)emitFloat(unit,"HEAL",Math.round(unknownDelta));
         if(hpDelta<0||markedDamage>0){
-          if(!queued(unit.id,STATE.HURT,STATE.DEATH))emitHit(unit,{damage:Math.max(0,-hpDelta),source:"STATE_DELTA"});
+          if(!queued(unit.id,STATE.HURT,STATE.DEATH)&&!queue.some(e=>String(e.unitId)===String(unit.id)&&e.state===STATE.WALK&&['FORCED_MOVE','AIRBORNE_FORCE','FALL'].includes(e.kind)))emitHit(unit,{damage:Math.max(0,-hpDelta),source:"STATE_DELTA"});
         }
         const former=new Set(abnormalStatuses(previous).map(effect=>effect.id));
         for(const effect of abnormalStatuses(unit)){

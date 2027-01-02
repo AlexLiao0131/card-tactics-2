@@ -271,8 +271,8 @@ export function createBattleResolution({random=()=>Math.random()}={}){
     const armor=c.armor||globalThis.EquipmentDatabase?.get?.(c.armorId);
     return String(armor?.type||'NONE').toUpperCase()==='HEAVY';
   }
-  function postQueue(results){const q=[];for(const entry of results){if(!entry.result?.hit)continue;
-      for(const effect of entry.skill?.postEffects||[])q.push({actionId:entry.id,role:entry.role,source:entry.actor,target:entry.target,skill:entry.skill,effect});
+  function postQueue(results,presentationContacts){const q=[];for(const entry of results){if(!entry.result?.hit)continue;
+      for(const effect of entry.skill?.postEffects||[])q.push({actionId:entry.id,role:entry.role,source:entry.actor,target:entry.target,skill:entry.skill,effect,presentationContact:presentationContacts?.get(entry)});
       // Giant uppercut also launches HEAVY armor targets: the same Starfall
       // horizontal throw travels through the official displacement engine,
       // while the existing heavy-armor DEF_DOWN status remains independent.
@@ -280,7 +280,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       if(entry.skill?.giantUppercut===true&&entry.target?.alive){
         const profile=globalThis.ResourceEngine?.RESOURCE_PROFILES?.rage;
         q.push({actionId:entry.id,role:entry.role,source:entry.actor,target:entry.target,
-          skill:entry.skill,effect:{type:'KNOCKBACK',
+          skill:entry.skill,presentationContact:presentationContacts?.get(entry),effect:{type:'KNOCKBACK',
             distance:Number(profile?.shockwavePushDistance||0),
             lift:Number(profile?.uppercutLift||0),
             resistAxes:{horizontal:false,vertical:true}}});
@@ -484,7 +484,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
       TacticalEngine.canTarget(c.map,primary.actor,unit,{...primarySkill,target:"ALLY"},c.environmentState||null)):[];
     const primaryRedirect=primaryFriends.length?
       primaryFriends[Math.min(primaryFriends.length-1,Math.floor(random()*primaryFriends.length))]:null;
-    const queue=buildQueue(c).filter(a=>!primaryRedirect||a.role!=="COUNTER"),results=[];
+    const queue=buildQueue(c).filter(a=>!primaryRedirect||a.role!=="COUNTER"),results=[],presentationContacts=new Map();
     if(c.skill?.danceSequence){
       // The initial contact precedes the ONE counter window; future sword contacts never reopen it.
       const primaryIndex=queue.findIndex(a=>a.role==="INITIATOR");
@@ -1091,6 +1091,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
           const amount=mark?skill.manaBurn.analyzed:skill.manaBurn.normal;
           e.manaBurned=globalThis.UnitRuntimeEngine?.drainMana?.(action.target,amount)||0;
         }
+        if(contactVisualEvent)presentationContacts.set(e,globalThis.UnitAnimationEngine?.contactLink?.(contactVisualEvent,hitIndex,hitCount));
         results.push(e);hooks.onAction?.(e);
         if(c.skill?.danceSequence&&action.target.id===c.originalTarget.id){
           const reward=globalThis.ResourceEngine?.RESOURCE_PROFILES?.reputation||{};
@@ -1188,7 +1189,7 @@ export function createBattleResolution({random=()=>Math.random()}={}){
         if(counterIndex>=0)queue.splice(counterIndex,1);
       }
     }
-    const pq=postQueue(results),post=globalThis.PostEngagementEngine?PostEngagementEngine.process({map:c.map,units:c.units,queue:pq},{
+    const pq=postQueue(results,presentationContacts),post=globalThis.PostEngagementEngine?PostEngagementEngine.process({map:c.map,units:c.units,queue:pq},{
       onEffect:hooks.onPostEffect,
       onDefeated:(defeated,source,effect)=>{
         // The fall/knockback belongs to the triggering skill, including the

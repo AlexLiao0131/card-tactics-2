@@ -329,6 +329,9 @@ export function isWaveSweep(event){
  return event?.type==='UNIT_ANIMATION'&&event.state==='WALK'&&event.kind==='FORCED_MOVE'&&
   event.waveSweep===true&&!event.preview&&Array.isArray(event.path)&&event.path.length>=2;
 }
+export function isForcedDisplacement(event){
+ return event?.state==='WALK'&&['FORCED_MOVE','AIRBORNE_FORCE','FALL'].includes(event.kind)&&Array.isArray(event.path)&&event.path.length>1;
+}
 export function selectMotion(spec,unit,state,event={},gait=null){
  const held=heldObjectMotion(spec,unit,state,event);
  if(held)return held;
@@ -344,6 +347,7 @@ export function selectMotion(spec,unit,state,event={},gait=null){
   return idleEffectMotion(spec,unit)?.clip??spec.idle??gait?.ready??null;
  }
  if(state==='WALK'){
+  if(isForcedDisplacement(event)&&!isWaveSweep(event))return spec.hurt??null;
   if(event.motion||(!['UNIT','STATE_DELTA',null,undefined].includes(event.kind)&&!spec.walkKinds?.includes(event.kind)))return null;
   if(vertical==='FLYING')return spec.fly??null;
   if(['DIVING','SWIMMING'].includes(vertical))return spec.swim??null;

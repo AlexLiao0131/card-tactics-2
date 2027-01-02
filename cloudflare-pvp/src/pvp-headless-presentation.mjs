@@ -266,9 +266,14 @@ export function projectCanonicalRendererSnapshot(game,seat,revision=0){
         // Never reproduce actions first discovered after they happened.
         if(event.type==='UNIT_ANIMATION'&&event.state!=='DEATH'&&!visible.has(event.unitId)){
           const death=deaths.get(event.unitId);
-          if(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
+          const fatalForce=death&&death.afterSequence===event.sequence&&event.state==='WALK'&&
+            ['FORCED_MOVE','AIRBORNE_FORCE','FALL'].includes(event.kind)&&event.path?.length>1&&
+            event.path.at(-1).x===death.x&&event.path.at(-1).y===death.y;
+          // The generic path visibility gate below still rejects enemy
+          // waypoints not visible to this seat; no secret route is exposed.
+          if(!fatalForce&&(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
             !['ATTACK','CAST','PARRY','BLOCK','DODGE','HURT'].includes(event.state)||event.path||
-            (event.targetId&&!previous.has(event.targetId)))continue;
+            (event.targetId&&!previous.has(event.targetId))))continue;
         }
         const copy={...event};
         if(copy.waveSweep===true){

@@ -1,6 +1,6 @@
 import { RosterRenderPilot, SCENE_OVERLAY_ROLE } from "./roster-render-pilot.js";
 import { TILE_SIZE,ELEVATION_HEIGHT,UNIT_VISUAL_HEIGHT } from "./coordinate-system.js";
-import {motionBeat,isWaveSweep} from "./roster-battle-routes.js";
+import {motionBeat,isWaveSweep,isForcedDisplacement} from "./roster-battle-routes.js";
 
 const DEFAULT_BATTLE_VISUAL=Object.freeze({kind:"CAPSULE"});
 const FACING_ANGLE=Object.freeze({S:0,E:Math.PI/2,N:Math.PI,W:-Math.PI/2});
@@ -3251,7 +3251,9 @@ export class UnitRenderer{
         const death=deaths.get(id);
         const carried=event.kind==='TRANSPORT_PASSENGER'&&death&&event.sequence<=death.afterSequence&&
           previouslyRenderedIds.has(String(event.transportCarrierId))&&visibleIds.has(String(event.transportCarrierId));
-        if(!carried&&(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
+        const fatalForce=death&&death.afterSequence===event.sequence&&isForcedDisplacement(event)&&
+          event.path.at(-1).x===death.x&&event.path.at(-1).y===death.y;
+        if(!carried&&!fatalForce&&(!death||event.sequence>=death.sequence||event.x!==death.x||event.y!==death.y||
           !["ATTACK","CAST","PARRY","BLOCK","DODGE","HURT"].includes(event.state)||event.path||
           (event.targetId&&!previouslyRenderedIds.has(String(event.targetId)))))continue;
       }
@@ -3982,7 +3984,7 @@ export class UnitRenderer{
     // actual destination height. The ground marker stays on the ground.
     if(leap)entry.root.position.y+=Math.sin(Math.PI*clamp01(progress))*
       Math.max(0,Number(event.arcHeight??.9))*ELEVATION_HEIGHT;
-    const facing=backstep||swept?(event.facing||unit.facing):facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
+    const facing=backstep||swept||isForcedDisplacement(event)?(event.facing||unit.facing):facingFromDelta(Number(b.x)-Number(a.x),Number(b.y)-Number(a.y),event.facing||unit.facing);
     this.applyFacing(entry,unit,entry.definition,facing,"WALK");
     if(swept&&entry.kind!=='AQUATIC_MONSTER'){
       // Passive loss of footing: one impulse and recovery, never cyclic gait.
@@ -4059,31 +4061,31 @@ export class UnitRenderer{
       return;
     }
 
-    const forcedKind=String(event?.kind||"").toUpperCase();
-    if(forcedKind==="FORCED_MOVE"||forcedKind==="FALL"||Number(b.z)<Number(a.z)&&Number(a.x)===Number(b.x)&&Number(a.y)===Number(b.y)){
-      const parts=entry.figureParts||{},p=Math.sin(Math.PI*clamp01(local));
-      entry.root.rotation.x+=p*.20;
-      if(parts.leftArm)parts.leftArm.rotation.z+=p*.25;
-      if(parts.rightArm)parts.rightArm.rotation.z-=p*.25;
-      if(parts.leftLeg)parts.leftLeg.rotation.x+=p*.24;
-      if(parts.rightLeg)parts.rightLeg.rotation.x-=p*.24;
-      return;
-    }
-    if(forcedKind==="AIRBORNE_FORCE"){
-      // The committed physical path owns displacement; not every victim
-      // should make several identical full revolutions in mid-air.
-      entry.root.rotation.z=Math.sin(progress*Math.PI)*.48;
-      if(entry.plane)entry.plane.rotation.z=Math.sin(progress*Math.PI*4)*.16;
-      if(entry.kind==="FIGURE"){
-        const parts=entry.figureParts||{},flail=Math.sin(progress*Math.PI*6);
-        if(parts.leftArm)parts.leftArm.rotation.x+=.85+flail*.34;
-        if(parts.rightArm)parts.rightArm.rotation.x-=.75+flail*.30;
-        if(parts.leftLeg)parts.leftLeg.rotation.x+=flail*.40;
-        if(parts.rightLeg)parts.rightLeg.rotation.x-=flail*.40;
-        if(parts.cape)parts.cape.rotation.x+=.30+Math.sin(progress*Math.PI*5)*.20;
-        if(parts.braid)parts.braid.rotation.x+=.38+Math.sin(progress*Math.PI*5.7)*.25;
-        if(parts.tail){parts.tail.rotation.y+=Math.sin(progress*Math.PI*7)*.45;parts.tail.rotation.z+=Math.cos(progress*Math.PI*6)*.28;}
-      }
+    if(isForcedDisplacement(event)||Number(b.z)<Number(a.z)&&Number(a.x)===Number(b.x)&&Number(a.y)===Number(b.y)){
+      // One involuntary displacement has one reaction envelope, not a new
+      // walking cycle for every cell. Facing and committed path stay intact.
+      const air=event.kind==="AIRBORNE_FORCE",force=Math.pow(Math.sin(Math.PI*t),.75);
+      const first=points[0],last=points.at(-1),f=FACING_VECTOR[normalizeFacing(facing)];
+      const dx=last.x-first.x,dz=last.y-first.y,length=Math.hypot(dx,dz);
+      const forward=length>1e-6?(dx*f.x+dz*f.z)/length:-.60;
+      const side=length>1e-6?(dx*f.z-dz*f.x)/length:0;
+      entry.root.rotation.x+=force*forward*(air?.82:.48);
+      entry.root.rotation.z-=force*side*(air?.92:.55);
+      const flail=air?Math.sin(t*Math.PI*3)*.25*force:0;
+      const pose={leftArmX:-.48*force-flail,rightArmX:-.32*force+flail,
+        leftArmZ:.63*force,rightArmZ:-.55*force,leftLegX:.50*force+flail,rightLegX:-.33*force-flail,
+        headX:-.15*force,bodyZ:.10*force,fl:-.38*force,fr:-.30*force,hl:.48*force,hr:.35*force,
+        fll:.18*force,frr:.14*force,hll:-.15*force,hrr:-.12*force,head:-.15*force};
+      if(entry.rosterPilot)entry.rosterPilot.forcePose=pose;
+      const p=entry.figureParts||{};
+      if(p.leftArm){p.leftArm.rotation.x+=pose.leftArmX;p.leftArm.rotation.z+=pose.leftArmZ;}
+      if(p.rightArm){p.rightArm.rotation.x+=pose.rightArmX;p.rightArm.rotation.z+=pose.rightArmZ;}
+      if(p.leftLeg)p.leftLeg.rotation.x+=pose.leftLegX;
+      if(p.rightLeg)p.rightLeg.rotation.x+=pose.rightLegX;
+      if(p.head)p.head.rotation.x+=pose.headX;
+      if(p.body)p.body.rotation.z+=pose.bodyZ;
+      for(const [id,n] of [['front-l','fl'],['front-r','fr'],['rear-l','hl'],['rear-r','hr']])
+        if(entry.quadParts?.[id])entry.quadParts[id].rotation.x+=pose[n];
       return;
     }
 
@@ -4718,9 +4720,12 @@ export class UnitRenderer{
       const waveWaiting=waitingEvent?.waveSweep===true&&isWaveSweep(waitingEvent);
       if(waveWaiting&&waitingEvent.waveOriginMode)unit={...unit,verticalMode:waitingEvent.waveOriginMode};
       if(entry.rosterPilot?.waterRig)entry.rosterPilot.waterPose.mode=null;
+      if(entry.rosterPilot)entry.rosterPilot.forcePose=null;
       this.resetPose(entry,unit);
-      if(waveWaiting){
-        const origin=waitingEvent.path[0];
+      const waitingOrigin=waitingEvent&&(isForcedDisplacement(waitingEvent)?waitingEvent.path[0]:
+        waitingEvent.state!=='WALK'&&[waitingEvent.x,waitingEvent.y,waitingEvent.z].every(Number.isFinite)?waitingEvent:null);
+      if(waitingOrigin){
+        const origin=waitingOrigin;
         entry.root.position.copyFrom(this.positionFor(entry,origin));
         entry.facingMarker.root.position.copyFrom(this.markerPositionFor(origin,entry));
       }
@@ -4874,6 +4879,16 @@ export class UnitRenderer{
       }
       events=events.filter(e=>e?.kind!=='TRANSPORT_PASSENGER'||!blocked.has(e.transportGroup));
     }
+    // For a lethal force preserve only the already identified body's path.
+    // In local mode (unfiltered receipt drain), never replay undisclosed
+    // enemy waypoints behind fog. Worker uses the same visibility contract.
+    const fatalPaths=new Set(events.filter(e=>e?.type==="UNIT_ANIMATION"&&e.state==="DEATH"&&Number.isSafeInteger(e.afterSequence)).map(e=>e.afterSequence));
+    if(fatalPaths.size){
+      const known=new Set((state?.map?.tiles||[]).filter(t=>t.atmosphericVisible===true).map(t=>t.x+','+t.y));
+      events=events.filter(e=>!fatalPaths.has(e.sequence)||!isForcedDisplacement(e)||
+        this.entries.get(String(e.unitId))?.lastUnit?.friendlyToViewer===true||
+        e.path.every(p=>known.has(p.x+','+p.y)));
+    }
     this.enqueueEvents(events,visible,previouslyRendered);
     // Purge pending and active animations for disappeared units, including
     // units that never had a mesh. Preserve only visible deaths in progress.
@@ -4925,7 +4940,7 @@ export class UnitRenderer{
         for(const marker of entry.facingMarker?.meshes||[])marker.visibility=Math.max(.85,verticalOpacity);
       entry.basePosition.copyFrom(this.positionFor(entry,unit));
       entry.baseMarkerPosition.copyFrom(this.markerPositionFor(unit,entry));
-      if(!this.activeAnimations.has(unit.id)){
+      if(!this.activeAnimations.has(unit.id)&&!(this.animationQueues.get(String(unit.id))?.length)){
         entry.root.position.copyFrom(entry.basePosition);
         entry.facingMarker.root.position.copyFrom(entry.baseMarkerPosition);
       }
