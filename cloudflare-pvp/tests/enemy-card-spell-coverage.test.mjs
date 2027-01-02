@@ -24,7 +24,7 @@ function fixture(){
  const p=attach(w,'p','kahn',2,3,'P'),e=attach(w,'e','imperial_swordsman',5,3,'E');
  return {w,m,p,e};
 }
-async function run(w,cardId,{expectCast=true,budget=null,graveyard=[],playerHand=null,random=()=>0,skills=()=>[]}={}){
+async function run(w,cardId,{expectCast=true,budget=null,graveyard=[],playerHand=null,random=()=>0,skills=()=>[],afterDecision=null}={}){
  const card=CardDatabase.get(cardId),cp=CardPhaseEngine.create({deck:[],startingCrystals:budget??card.cost});
  cp.zones.hand=[cardId];cp.zones.graveyard=[...graveyard];cp.mulliganDone=true;cp.mulliganAvailable=false;
  w.enemyCardState=cp;if(playerHand)w.cardState.zones.hand=[...playerHand];
@@ -33,6 +33,13 @@ async function run(w,cardId,{expectCast=true,budget=null,graveyard=[],playerHand
  const env={window:browser,globalThis:{...globalThis,CardPhaseController:ctrl,EffectEngine:globalThis.EffectEngine,ClimateEngine:globalThis.ClimateEngine,HydrologyEngine:globalThis.HydrologyEngine,CardTacticsDiagnostics:{isEnabled:()=>false}},
  TacticalEngine:T,CardPhaseEngine,CardDatabase,DeploymentEngine:globalThis.DeploymentEngine,EnvironmentEngine:E,performance:{now:()=>0},
  setTimeout:f=>{timers.set(++serial,f);return serial;},clearTimeout:id=>timers.delete(id)};
+ // Schedule the mutation after the current synchronous tile scan and
+ // before the asynchronous selection resumes. No change to engine behavior.
+ if(afterDecision)env.globalThis.CardPhaseController={...ctrl,canTargetTile(...args){
+  const legal=ctrl.canTargetTile(...args);
+  if(legal&&afterDecision){queueMicrotask(afterDecision);afterDecision=null;}
+  return legal;
+ }};
  vm.runInNewContext(src,env);
  const ctx={TEAM:{PLAYER:'P',ENEMY:'E'},PHASE:{ENEMY:'ENEMY'},state:()=>w,setPhase:p=>w.phase=p,
  clearSelection:()=>{},clearEnemyReaction:()=>{},pushLog:m=>logs.push(m),setEnemyView:v=>views.push(v),render:()=>{},emitState:()=>{},
@@ -206,4 +213,36 @@ test('continuity AI reserves barrier then protects two threatened allies',async(
  await run(w,'magic_field_card');
  assert.equal(w.fieldState.magicBarriers.length,1);
  assert.equal(w.fieldState.magicBarriers[0].team,'E');
+});
+test('AI rechecks dispel targets and judgement visibility before paying for a queued choice',async()=>{
+ const {w,e,p,m}=fixture();
+ e.effects=[{id:'SNARE',type:'BUFF',classification:'NEGATIVE',remaining:2}];
+ await run(w,'church_dispel_card',{budget:2,expectCast:false});
+ assert.equal(e.effects.length,1);
+ let changes=0;
+ await run(w,'church_dispel_card',{expectCast:false,afterDecision:()=>{changes++;e.effects=[];}});
+ assert.equal(changes,1);
+ await run(w,'church_judgement_card',{expectCast:false,afterDecision:()=>{
+   changes++;p.effects=[{id:'STEALTH',type:'STEALTH',detectionRange:1}];
+ }});
+ assert.equal(changes,2);
+ p.effects=[];
+ for(const t of m.tiles)if(t.x===3){t.terrain='WALL';t.elevation=10;}
+ await run(w,'church_judgement_card',{expectCast:false});
+});
+test('AI judgement resolves both relations once and reports a lethal contact',async()=>{
+ const {w,e,p}=fixture();p.x=4;p.hp=1;e.hp-=30;
+ const {defeated}=await run(w,'church_judgement_card');
+ assert.equal(e.hp,e.character.combat.hp);
+ assert.equal(p.alive,false);
+ assert.deepEqual(defeated,[p.id]);
+});
+test('AI hand theft transfers one generated card without inheriting its summoner',async()=>{
+ const {w}=fixture();
+ w.cardState.generatedCardOwners={felguard_card:['ownerA','ownerB']};
+ const {cp}=await run(w,'steal_hand_card',{playerHand:['felguard_card','felguard_card'],random:()=>0});
+ assert.deepEqual(w.cardState.generatedCardOwners.felguard_card,['ownerB']);
+ assert.deepEqual(cp.generatedCardOwners.felguard_card,[null]);
+ assert.deepEqual(w.cardState.zones.hand,['felguard_card']);
+ assert.deepEqual(cp.zones.hand,['felguard_card']);
 });

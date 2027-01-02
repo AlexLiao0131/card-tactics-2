@@ -419,3 +419,33 @@ test('browser field success log is exactly once and confined to the actual caste
   assert.equal(successes[0].scope.public,undefined);
  }
 });
+test('second-seat Church cards recheck stale dispel and apply both judgement relations once',()=>{
+ const {g}=fixture();
+ resolveCanonicalPlayerCommand(g,{type:'END_CARD_PHASE'},0);
+ resolveCanonicalPlayerCommand(g,{type:'END_TACTICAL_PHASE'},0);
+ const map=g.battlefield.map;
+ map.objects=[];g.units.length=0;
+ for(const t of map.tiles)Object.assign(t,{terrain:'PLAIN',elevation:0,waterDepth:0,waterSurfaceZ:null});
+ const [ally,foe]=withCanonicalEngines(g,e=>['E','P'].map((team,i)=>e.unitRuntime.create({
+  id:'area-'+i,team,characterId:'imperial_swordsman',x:3+i,y:3,map
+ })));
+ g.units.push(ally,foe);
+ const hand=g.cards[1],dispel='church_dispel_card',judgement='church_judgement_card';
+ hand.crystals=8;hand.zones.hand=[dispel,judgement];
+ const target=cardId=>resolveCanonicalPlayerCommand(g,{type:'PLAY_TARGET_CARD',cardId,x:3,y:3},1);
+ const other=structuredClone(g.cards[0]);
+ ally.effects=[{type:'BUFF',classification:'NEGATIVE',id:'TEST_SLOW',remaining:1}];
+ assert.ok(target(dispel).accepted);
+ assert.equal(ally.effects.length,0);
+ hand.zones.hand.push(dispel);
+ assert.throws(()=>target(dispel),{code:'OFFICIAL_TARGET_CARD_REJECTED'});
+ assert.equal(hand.crystals,5);
+ ally.hp-=20;
+ const hp=foe.hp;
+ assert.ok(target(judgement).accepted);
+ assert.equal(ally.hp,ally.character.combat.hp);
+ assert.ok(foe.hp<hp);
+ assert.equal(hand.crystals,0);
+ assert.deepEqual(hand.zones.hand,[dispel]);
+ assert.deepEqual(g.cards[0],other);
+});
