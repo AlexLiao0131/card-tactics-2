@@ -22,6 +22,20 @@ export class GridPicker{
     this.getMoltenMesh=getMoltenMesh;this.getTerrainMeshes=getTerrainMeshes;this.hitMeshes=new Map();this.unitHits=new Map();
   }
 
+  makePickProxy(registry,name,options){
+    // Every tile box shares identical vertices/indices. The independent mesh
+    // still owns its metadata, world transform and precise existing ray pick.
+    // Apply the same Babylon Geometry to a fresh lightweight Mesh, not to a
+    // deep clone of all rendering state. Last owner releases the buffer.
+    const prototype=registry.values().next().value,geometry=prototype?.geometry;
+    if(prototype&&!prototype.isDisposed?.()&&typeof geometry?.applyToMesh==="function"&&typeof BABYLON.Mesh==="function"){
+      const mesh=new BABYLON.Mesh(name,this.scene);
+      geometry.applyToMesh(mesh);
+      return mesh;
+    }
+    return BABYLON.MeshBuilder.CreateBox(name,options,this.scene);
+  }
+
   pickCurrent(x=this.scene.pointerX,y=this.scene.pointerY){
     // The visible 3D character occupies screen pixels ABOVE its ground tile.
     // A ground-only ray can select the tile BEHIND a tall character (especially
@@ -76,7 +90,7 @@ export class GridPicker{
       if(tile.coveredPassage)covered.add(key);
       let mesh=this.hitMeshes.get(key);
       if(!mesh){
-        mesh=BABYLON.MeshBuilder.CreateBox(`tile-hit-${key}`,{width:TILE_SIZE*.995,depth:TILE_SIZE*.995,height:.035},this.scene);
+        mesh=this.makePickProxy(this.hitMeshes,`tile-hit-${key}`,{width:TILE_SIZE*.995,depth:TILE_SIZE*.995,height:.035});
         mesh.metadata={kind:"tile-hit",x:tile.x,y:tile.y};
         mesh.isPickable=true;mesh.visibility=0;mesh.renderingGroupId=0;
         this.hitMeshes.set(key,mesh);
@@ -98,7 +112,7 @@ export class GridPicker{
       const height=Math.max(.75,Number(unit.collisionHeight||1.7));
       let mesh=this.unitHits.get(id);
       if(!mesh){
-        mesh=BABYLON.MeshBuilder.CreateBox(`unit-hit-${id}`,{width:TILE_SIZE*.78,depth:TILE_SIZE*.78,height:1},this.scene);
+        mesh=this.makePickProxy(this.unitHits,`unit-hit-${id}`,{width:TILE_SIZE*.78,depth:TILE_SIZE*.78,height:1});
         mesh.metadata={kind:"unit-hit",unitId:id,x:unit.x,y:unit.y};
         mesh.isPickable=true;mesh.visibility=0;mesh.renderingGroupId=0;
         mesh.receiveShadows=false;
