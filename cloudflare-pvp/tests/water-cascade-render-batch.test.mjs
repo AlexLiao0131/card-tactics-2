@@ -128,3 +128,79 @@ test('cascade render batches preserve exact local-light membership and rebuild w
   renderer.clearCascadeRenderBatch();assert(original.every(m=>m.isVisible));assert.equal(renderer.cascadeRenderBatch,null);
  }finally{globalThis.BABYLON=prior;}
 });
+
+
+test('parametric cascade rings share tessellation and exact lighting while retaining original shape and depth-prepass material',()=>{
+ const previous=globalThis.BABYLON;
+ const idMatrix={m:[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],clone(){return this;},invert(){return this;},transpose(){return this;}};
+ class Vec {
+  constructor(x=0,y=0,z=0){this.x=x;this.y=y;this.z=z;}
+  setAll(v){this.x=this.y=this.z=v;}
+  scale(v){return new Vec(this.x*v,this.y*v,this.z*v);}
+ }
+ class Mesh{
+  constructor(name){this.name=name;this.isVisible=true;this.buffers={};}
+  setVerticesData(k,v){this.buffers[k]=v;}
+  thinInstanceSetBuffer(k,v){this.buffers[k]=v;}
+  isDisposed(){return this.disposed===true;}
+  dispose(){this.disposed=true;}
+ }
+ class VertexData{
+  applyToMesh(mesh){mesh.data=this;}
+  static CreateTorus(opts){const x=new VertexData();x.options=opts;x.normals=[1,0,0];return x;}
+ }
+ class CustomMaterial{
+  constructor(name){this.name=name;this.attrs=[];}
+  AddAttribute(a){this.attrs.push(a);}
+  Vertex_Definitions(code){this.definitions=code;}
+  Vertex_Before_PositionUpdated(code){this.transform=code;}
+ }
+ globalThis.BABYLON={Mesh,VertexData,CustomMaterial,Vector3:Vec,Color3:Vec,VertexBuffer:{PositionKind:'p',NormalKind:'n',UVKind:'uv'}};
+ try{
+  const renderer=Object.assign(Object.create(WaterRenderer.prototype),{
+   scene:{activeCamera:{},getEngine:()=>({webGLVersion:2,getCaps:()=>({instancedArrays:true,uintIndices:true,maxVertexAttribs:16})})},
+   cascades:new Map(),cascadeMaterial:{},foamMaterial:{},updateCascadeRenderBatch(){}
+  });
+  let id=0;
+  const create=(shape)=>({
+   uniqueId:++id,isVisible:true,cascadeRingShape:shape,cascadeBatchGeometryKey:shape?JSON.stringify(shape):null,
+   geometry:{copy:()=>({applyToMesh(){}})},getVerticesData(k){return k==='uv'?[0,0,1,0,0,1]:k==='n'?[0,1,0,0,1,0,0,1,0]:[0,0,0,1,0,0,0,0,1];},getIndices:()=>[0,1,2],
+   computeWorldMatrix:()=>idMatrix,getWorldMatrix:()=>idMatrix,isDisposed:()=>false
+  });
+  const bindings=new Map();
+  for(let i=0;i<50;i++){
+   const mesh=create(),foam=create([.70+i*.006,.026+i*.0001,20]),r1=create([.85+i*.006,.02,18]),r2=create([1.00+i*.006,.02,18]);
+   for(const m of [mesh,foam,r1,r2])bindings.set(m.uniqueId,i<25?['light-a']:['light-b']);
+   renderer.cascades.set(i,{mesh,impacts:[{foam,ripples:[r1,r2]}]});
+  }
+  assert.equal(renderer.syncCascadeRenderBatch(bindings),true);
+  const batch=renderer.cascadeRenderBatch;
+  assert.equal(batch.groups.length,4);assert.equal(batch.rings.length,150);
+  for(const g of batch.groups){
+   assert.equal(g.mesh.metadata.parametricTorus,true);
+   assert.equal(g.mesh.material.needDepthPrePass,true);
+   assert.equal(g.mesh.material.alpha,.52);
+   assert.equal(g.mesh.material.backFaceCulling,false);
+   assert.deepEqual(g.mesh.material.attrs,['cascadeRingShape','cascadeRingTube']);
+   assert.equal(g.mesh.data.options.diameter,1);assert.equal(g.mesh.data.options.thickness,.02);
+   assert.equal(g.shape.length,g.members.length*2);
+   assert(g.members.every(m=>m.cascadeRingShape[2]===g.mesh.data.options.tessellation));
+   assert(g.members.every(m=>JSON.stringify(bindings.get(m.uniqueId))===JSON.stringify(g.mesh.metadata.localLightNames)));
+  }
+  const old=batch;renderer.clearCascadeRenderBatch();assert(old.owned.every(m=>m.isDisposed()));
+ }finally{globalThis.BABYLON=previous;}
+});
+
+test('torus vertex reconstruction preserves radius and tube thickness across tessellation and dimensions',()=>{
+ for(const seg of [18,20])for(let i=0;i<=seg;i++)for(let j=0;j<=seg;j++){
+  const theta=i*Math.PI*2/seg-Math.PI/2,phi=j*Math.PI*2/seg+Math.PI;
+  const normal=[Math.cos(phi)*Math.cos(theta),Math.sin(phi),-Math.cos(phi)*Math.sin(theta)];
+  const center=[.5*Math.cos(theta),0,-.5*Math.sin(theta)];
+  const p0=center.map((v,k)=>Math.fround(v+normal[k]*.01));
+  for(const diameter of [.68,.83,1.04,1.24,1.5])for(const thickness of [.02,.031,.044]){
+   const exact=center.map((v,k)=>Math.fround(v*diameter+normal[k]*thickness*.5));
+   const reconstructed=p0.map((v,k)=>Math.fround((v-Math.fround(normal[k])*.01)*Math.fround(diameter)+Math.fround(normal[k])*Math.fround(thickness)*.5));
+   assert(reconstructed.every((v,k)=>Math.abs(v-exact[k])<1e-6));
+  }
+ }
+});

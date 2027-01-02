@@ -624,8 +624,8 @@ export class WaterRenderer{
     return m;
   }
 
-  makeSideMaterial(name,color,alpha){
-    const m=new BABYLON.StandardMaterial(name,this.scene);
+  makeSideMaterial(name,color,alpha,material=null){
+    const m=material??new BABYLON.StandardMaterial(name,this.scene);
     m.diffuseColor=color;
     m.emissiveColor=color.scale(.08);
     m.alpha=alpha;
@@ -633,6 +633,21 @@ export class WaterRenderer{
     m.specularPower=18;
     m.backFaceCulling=false;
     m.needDepthPrePass=true;
+    return m;
+  }
+
+  // The native torus builder positions each vertex as center radius plus
+  // tube normal * tube radius. Keep one original tessellation and supply
+  // each exact diameter/thickness as an instance attribute. Its normal,
+  // UV, topology, alpha, light membership and depth prepass stay intact.
+  makeParametricCascadeFoamMaterial(){
+    if(this.parametricCascadeFoamMaterial)return this.parametricCascadeFoamMaterial;
+    const m=this.makeSideMaterial("water-foam-parametric",new BABYLON.Color3(.78,.93,1),.52,
+      new BABYLON.CustomMaterial("water-foam-parametric",this.scene));
+    m.AddAttribute("cascadeRingShape");m.AddAttribute("cascadeRingTube");
+    m.Vertex_Definitions("attribute vec2 cascadeRingShape; attribute vec3 cascadeRingTube;");
+    m.Vertex_Before_PositionUpdated("positionUpdated=(positionUpdated-cascadeRingTube*.01)*cascadeRingShape.x+cascadeRingTube*(cascadeRingShape.y*.5);");
+    this.parametricCascadeFoamMaterial=m;
     return m;
   }
 
@@ -3636,14 +3651,16 @@ export class WaterRenderer{
       const count=Math.max(1,group.points.length),center=group.points.reduce((acc,point)=>({x:acc.x+point.x/count,y:acc.y+point.y/count,z:acc.z+point.z/count}),{x:0,y:0,z:0});
       const foamOptions={diameter:TILE_SIZE*(.30+.22*impactScale),thickness:.026+.018*Math.min(1,impactScale),tessellation:20};
       const foam=this.createCascadeImpactRing(`cascade-foam-${edge.id}-${group.spanIndex}`,foamOptions);
-      foam.cascadeBatchGeometryKey=JSON.stringify([foamOptions.diameter,foamOptions.thickness,foamOptions.tessellation]);
+      foam.cascadeRingShape=[foamOptions.diameter,foamOptions.thickness,foamOptions.tessellation];
+      foam.cascadeBatchGeometryKey=JSON.stringify(foam.cascadeRingShape);
       foam.metadata={...(foam.metadata||{}),cascadeBatchSource:true};
       foam.material=this.foamMaterial;foam.alphaIndex=SURFACE_RENDER_ORDER.FOAM;foam.isPickable=false;foam.position.set(center.x,center.y+.020,center.z);foam.visibility=mesh.visibility;foam.parent=root;
       const ripples=[];
       for(let i=0;i<2;i++){
         const rippleOptions={diameter:TILE_SIZE*(.28+.12*i+.16*impactScale),thickness:.020,tessellation:18};
         const ripple=this.createCascadeImpactRing(`cascade-ripple-${i}-${edge.id}-${group.spanIndex}`,rippleOptions);
-        ripple.cascadeBatchGeometryKey=JSON.stringify([rippleOptions.diameter,rippleOptions.thickness,rippleOptions.tessellation]);
+        ripple.cascadeRingShape=[rippleOptions.diameter,rippleOptions.thickness,rippleOptions.tessellation];
+        ripple.cascadeBatchGeometryKey=JSON.stringify(ripple.cascadeRingShape);
         ripple.metadata={...(ripple.metadata||{}),cascadeBatchSource:true};
         ripple.material=this.foamMaterial;ripple.alphaIndex=SURFACE_RENDER_ORDER.FOAM;ripple.isPickable=false;ripple.position.set(center.x+dir.dx*TILE_SIZE*.035,center.y+.012+i*.002,center.z+dir.dy*TILE_SIZE*.035);ripple.visibility=0;ripple.parent=root;ripples.push(ripple);
       }
@@ -3672,6 +3689,8 @@ export class WaterRenderer{
       this.clearCascadeRenderBatch();return hadBatch;
     }
     const entries=[...this.cascades.values()];
+    const parametric=typeof BABYLON.CustomMaterial==="function"&&typeof BABYLON.VertexData?.CreateTorus==="function"&&
+      this.scene.getEngine().webGLVersion>=2&&Number(caps.maxVertexAttribs)>=12;
     // EnvironmentRenderer selects exact local-light membership on original
     // logical geometry. Merge only identical membership sets (as static prop
     // batching already does). Larger batch bounds never select extra lights.
@@ -3687,7 +3706,8 @@ export class WaterRenderer{
     for(const e of entries){
       add(curtainPlans,e.mesh,null);
       for(const impact of e.impacts||[])for(const m of [impact.foam,...impact.ripples])
-        if(m.cascadeBatchGeometryKey&&m.geometry?.copy)add(ringPlans,m,m.cascadeBatchGeometryKey);
+        if(m.cascadeBatchGeometryKey&&m.geometry?.copy)add(ringPlans,m,parametric&&m.cascadeRingShape?
+          "torus-tessellation:"+m.cascadeRingShape[2]:m.cascadeBatchGeometryKey);
     }
     for(const plans of [curtainPlans,ringPlans])for(const [key,plan] of plans)
       if(plan.members.length<2)plans.delete(key);
@@ -3738,12 +3758,18 @@ export class WaterRenderer{
       for(const plan of ringPlans.values()){
         const members=plan.members;
         const item=new BABYLON.Mesh("water-cascade-foam-batch-"+batch.groups.length,this.scene);batch.owned.push(item);
-        members[0].geometry.copy(item.name+"-geometry").applyToMesh(item);
-        item.material=this.foamMaterial;item.alphaIndex=SURFACE_RENDER_ORDER.FOAM;item.isPickable=false;item.useVertexColors=true;item.hasVertexAlpha=true;
-        item.metadata={kind:"water-cascade-foam-batch",logicalRings:members.length,localLightNames:plan.lights};
-        const matrix=new Float32Array(members.length*16),color=new Float32Array(members.length*4);
+        const useShape=parametric&&members.every(m=>m.cascadeRingShape)&&members.every(m=>m.cascadeRingShape[2]===members[0].cascadeRingShape[2]);
+        if(useShape){
+          const data=BABYLON.VertexData.CreateTorus({diameter:1,thickness:.02,tessellation:members[0].cascadeRingShape[2]});
+          data.applyToMesh(item,false);item.setVerticesData("cascadeRingTube",data.normals,false,3);
+          item.doNotSyncBoundingInfo=true;
+        }else members[0].geometry.copy(item.name+"-geometry").applyToMesh(item);
+        item.material=useShape?this.makeParametricCascadeFoamMaterial():this.foamMaterial;item.alphaIndex=SURFACE_RENDER_ORDER.FOAM;item.isPickable=false;item.useVertexColors=true;item.hasVertexAlpha=true;
+        item.metadata={kind:"water-cascade-foam-batch",logicalRings:members.length,localLightNames:plan.lights,parametricTorus:!!useShape};
+        const matrix=new Float32Array(members.length*16),color=new Float32Array(members.length*4),shape=useShape?new Float32Array(members.length*2):null;
         item.thinInstanceSetBuffer("matrix",matrix,16,false);item.thinInstanceSetBuffer("color",color,4,false);
-        batch.groups.push({mesh:item,members,matrix,color});
+        if(shape)item.thinInstanceSetBuffer("cascadeRingShape",shape,2,false);
+        batch.groups.push({mesh:item,members,matrix,color,shape,min:shape?new BABYLON.Vector3():null,max:shape?new BABYLON.Vector3():null});
       }
       for(const {mesh:source} of batch.sources)source.isVisible=false;
       this.updateCascadeRenderBatch();
@@ -3779,8 +3805,22 @@ export class WaterRenderer{
       for(const e of batch.groups){
         const sorted=e.members.map((m,i)=>{const w=m.computeWorldMatrix(true);return{m,i,w,d:BABYLON.Vector3.DistanceSquared(m.getBoundingInfo().boundingSphere.centerWorld,cp)};})
           .sort((a,b)=>b.d-a.d||a.i-b.i);
-        for(let i=0;i<sorted.length;i++){const {m,w}=sorted[i];e.matrix.set(w.m,i*16);const j=i*4;e.color[j]=e.color[j+1]=e.color[j+2]=1;e.color[j+3]=m.visibility??1;}
-        e.mesh.thinInstanceBufferUpdated("matrix");e.mesh.thinInstanceBufferUpdated("color");e.mesh.thinInstanceRefreshBoundingInfo(false);
+        if(e.shape){e.min.setAll(Infinity);e.max.setAll(-Infinity);}
+        for(let i=0;i<sorted.length;i++){
+          const {m,w}=sorted[i];e.matrix.set(w.m,i*16);const j=i*4;e.color[j]=e.color[j+1]=e.color[j+2]=1;e.color[j+3]=m.visibility??1;
+          if(e.shape){
+            e.shape[i*2]=m.cascadeRingShape[0];e.shape[i*2+1]=m.cascadeRingShape[1];
+            const box=m.getBoundingInfo().boundingBox;
+            e.min.minimizeInPlace(box.minimumWorld);e.max.maximizeInPlace(box.maximumWorld);
+          }
+        }
+        e.mesh.thinInstanceBufferUpdated("matrix");e.mesh.thinInstanceBufferUpdated("color");
+        if(e.shape){
+          e.mesh.thinInstanceBufferUpdated("cascadeRingShape");
+          // The shader expands the unit torus, so its raw bound is not the
+          // real instance bound. Use the exact existing source-world bounds.
+          e.mesh.getBoundingInfo().reConstruct(e.min,e.max,e.mesh.computeWorldMatrix(true));
+        }else e.mesh.thinInstanceRefreshBoundingInfo(false);
       }
       batch.cameraKey=cameraKey;
     }catch(error){
